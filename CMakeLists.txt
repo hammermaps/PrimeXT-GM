@@ -92,6 +92,19 @@ else()
 	target_compile_options(pxwm_format PRIVATE /W4)
 endif()
 
+# PXWM headless runtime prototype (load/transform/trace/reference render).
+add_library(pxwm_runtime STATIC
+	"${CMAKE_SOURCE_DIR}/common/worldformat/pxwm_runtime.cpp"
+)
+target_include_directories(pxwm_runtime PUBLIC "${CMAKE_SOURCE_DIR}/common")
+target_link_libraries(pxwm_runtime PUBLIC pxwm_format)
+target_compile_features(pxwm_runtime PUBLIC cxx_std_17)
+if(NOT MSVC)
+	target_compile_options(pxwm_runtime PRIVATE -fno-exceptions -fvisibility=hidden -Wall -Wextra)
+else()
+	target_compile_options(pxwm_runtime PRIVATE /W4)
+endif()
+
 # multithreaded build flag for MSVC
 add_compile_options($<$<CXX_COMPILER_ID:MSVC>:/MP>) 
 

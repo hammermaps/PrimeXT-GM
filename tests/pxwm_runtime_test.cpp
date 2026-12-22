@@ -1,0 +1,201 @@
+/*
+ * PXWM runtime prototype regression test (Phase 2 / AP-4 slice).
+ * Copyright (C) 2026 PrimeXT contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Build/run:
+ *   g++ -std=c++17 -fsanitize=address -Icommon \
+ *       -Iexternal/vcpkg/installed/x64-linux/include \
+ *       tests/pxwm_runtime_test.cpp common/worldformat/pxwm.cpp \
+ *       common/worldformat/pxwm_runtime.cpp \
+ *       external/vcpkg/installed/x64-linux/lib/liblz4.a -o pxwm_runtime_test
+ *   ./pxwm_runtime_test <fixture.pxwm> [render.ppm]
+ */
+#include "worldformat/pxwm.h"
+#include "worldformat/pxwm_runtime.h"
+#include "pxwm_fixture.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <cstring>
+#include <string>
+#include <vector>
+
+namespace
+{
+	int g_failures = 0;
+
+	void Check(bool condition, const char *expr, int line)
+	{
+		if (!condition)
+		{
+			++g_failures;
+			std::fprintf(stderr, "FAIL line %d: %s\n", line, expr);
+		}
+	}
+
+#define CHECK(x) Check((x), #x, __LINE__)
+
+	bool Near(double a, double b, double eps = 1e-3)
+	{
+		return std::fabs(a - b) <= eps;
+	}
+
+	pxwm::RenderCamera MakeCamera(const double origin[3], const double target[3])
+	{
+		pxwm::RenderCamera cam;
+		for (int a = 0; a < 3; ++a)
+			cam.origin[a] = origin[a];
+		const double dx = target[0] - origin[0];
+		const double dy = target[1] - origin[1];
+		const double dz = target[2] - origin[2];
+		const double horiz = std::sqrt(dx * dx + dy * dy);
+		cam.yaw = std::atan2(dy, dx) * 180.0 / 3.14159265358979323846;
+		cam.pitch = std::atan2(dz, std::max(horiz, 1e-9)) * 180.0 / 3.14159265358979323846;
+		return cam;
+	}
+}
+
+int main(int argc, char **argv)
+{
+	if (argc < 2)
+	{
+		std::fprintf(stderr, "usage: %s <fixture.pxwm> [render.ppm]\n", argv[0]);
+		return 2;
+	}
+	const std::string fixture_path = argv[1];
+	const std::string render_path = argc > 2 ? argv[2] : std::string();
+
+	pxwm::WriteOptions options;
+	options.compress = true;
+	pxwm::World fixture = pxwm_test_fixture::MakeWorld();
+	std::string error;
+	if (!pxwm::WriteFile(fixture, fixture_path, error, &options))
+	{
+		std::fprintf(stderr, "fixture write failed: %s\n", error.c_str());
+		return 1;
+	}
+
+	pxwm::RuntimeWorld runtime;
+	if (!runtime.LoadFromFile(fixture_path, error))
+	{
+		std::fprintf(stderr, "runtime load failed: %s\n", error.c_str());
+		return 1;
+	}
+	CHECK(runtime.stats().cells == 2);
+	CHECK(runtime.stats().meshes == 3);
+	CHECK(runtime.stats().render_triangles > 1000);
+	CHECK(runtime.stats().collision_shapes == 3);
+	CHECK(runtime.stats().entities == 1);
+	CHECK(runtime.stats().lights == 1);
+	CHECK(runtime.stats().patches == 1);
+
+	const pxwm::Cell *left = nullptr, *right = nullptr;
+	const double lpoint[3] = { 3500, 2000, 100 };
+	const double rpoint[3] = { 4500, 2000, 100 };
+	CHECK(runtime.CellForPoint(lpoint, &left));
+	CHECK(runtime.CellForPoint(rpoint, &right));
+	CHECK(left != nullptr && right != nullptr && left->id != right->id);
+	if (left && right)
+	{
+		// World <-> cell-local transform roundtrip.
+		const double world[3] = { 4608.5, 2048.25, 512.75 };
+		float local[3] = {};
+		CHECK(runtime.WorldToLocal(right->id, world, local, error));
+		CHECK(Near(local[0], 512.5, 0.01));
+		CHECK(Near(local[1], 2048.25, 0.01));
+		CHECK(Near(local[2], 512.75, 0.01));
+		double back[3] = {};
+		CHECK(runtime.LocalToWorld(right->id, local, back, error));
+		for (int a = 0; a < 3; ++a)
+			CHECK(Near(back[a], world[a], 0.01));
+	}
+
+	// Collision: floor in both cells and cross-cell curved wall collision in the right cell.
+	pxwm::TraceResult hit;
+	const double start[3] = { 3500, 2000, 500 };
+	const double end[3] = { 3500, 2000, -100 };
+	CHECK(runtime.TraceLine(start, end, hit, error));
+	CHECK(hit.hit && Near(hit.point[2], 0.0) && hit.cell_id == left->id);
+	const double rstart[3] = { 4500, 2000, 500 };
+	const double rend[3] = { 4500, 2000, -100 };
+	pxwm::TraceResult rhit;
+	CHECK(runtime.TraceLine(rstart, rend, rhit, error));
+	CHECK(rhit.hit && rhit.cell_id == right->id);
+	const double w0[3] = { 3500, 1200, 250 };
+	const double w1[3] = { 4900, 1200, 250 };
+	pxwm::TraceResult whit;
+	CHECK(runtime.TraceLine(w0, w1, whit, error));
+	CHECK(whit.hit);
+	CHECK(whit.cell_id == right->id);
+	CHECK(whit.material_id == 2);
+	CHECK(whit.point[0] > 4096.0 && whit.point[0] < 4900.0);
+	const double miss0[3] = { 3500, 2000, 500 };
+	const double miss1[3] = { 3500, 2000, 100 };
+	pxwm::TraceResult miss;
+	CHECK(runtime.TraceLine(miss0, miss1, miss, error));
+	CHECK(!miss.hit);
+
+	// Reference render: camera stands in the left cell and looks across the
+	// x=4096 cell boundary at the floor and curved wall in both cells.
+	pxwm::RenderCamera cam = MakeCamera((const double[3]){ 3300, 2700, 700 }, (const double[3]){ 4600, 1300, 220 });
+	cam.width = 320;
+	cam.height = 240;
+	cam.fov_x = 75.0;
+	pxwm::RenderTarget target;
+	CHECK(runtime.Render(cam, target, error));
+	CHECK(target.width == 320 && target.height == 240);
+	CHECK(target.rgb.size() == size_t(320 * 240 * 3));
+	CHECK(target.stats.triangles_total > 1000);
+	CHECK(target.stats.triangles_submitted > 1000);
+	CHECK(target.stats.triangles_rasterized > 100);
+	CHECK(target.stats.pixels_covered > 3000);
+	CHECK(target.stats.cells_touched == 2);
+	uint64_t non_bg = 0, blue_pixels = 0, neutral_pixels = 0;
+	for (size_t i = 0; i < target.rgb.size(); i += 3)
+	{
+		const int r = target.rgb[i + 0], g = target.rgb[i + 1], b = target.rgb[i + 2];
+		if (r == 10 && g == 12 && b == 18)
+			continue;
+		++non_bg;
+		if (b > r + 18 && b > g + 4)
+			++blue_pixels;
+		if (r >= b + 4 && r >= g - 4)
+			++neutral_pixels;
+	}
+	CHECK(non_bg > 3000);
+	CHECK(blue_pixels > 50);
+	CHECK(neutral_pixels > 200);
+
+	const std::string description = runtime.Describe();
+	CHECK(description.find("cells=2") != std::string::npos);
+	CHECK(description.find("collision_shapes=3") != std::string::npos);
+	if (!render_path.empty())
+	{
+		CHECK(pxwm::WritePpm(target, render_path, error));
+		FILE *f = std::fopen(render_path.c_str(), "rb");
+		CHECK(f != nullptr);
+		if (f)
+		{
+			char magic[3] = {};
+			CHECK(std::fread(magic, 1, 2, f) == 2 && std::memcmp(magic, "P6", 2) == 0);
+			std::fclose(f);
+		}
+	}
+
+	if (g_failures != 0)
+	{
+		std::fprintf(stderr, "%d PXWM runtime test assertion(s) failed\n", g_failures);
+		return 1;
+	}
+	std::printf("%s", description.c_str());
+	std::printf("render: triangles_rasterized=%llu pixels=%llu cells_touched=%u blue=%llu neutral=%llu\n",
+		(unsigned long long)target.stats.triangles_rasterized,
+		(unsigned long long)target.stats.pixels_covered,
+		target.stats.cells_touched,
+		(unsigned long long)blue_pixels,
+		(unsigned long long)neutral_pixels);
+	std::printf("PXWM runtime prototype tests passed\n");
+	return 0;
+}

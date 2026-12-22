@@ -31,6 +31,7 @@ if(BUILD_COMPILERS)
 	add_subdirectory(pxrad)
 	add_subdirectory(pxvis)
 	add_subdirectory(pxwmdump)
+	add_subdirectory(pxwmrun)
 
 	# append all targets to list
 	list(APPEND UTILS_TARGETS
@@ -41,6 +42,7 @@ if(BUILD_COMPILERS)
 		pxrad
 		pxvis
 		pxwmdump
+		pxwmrun
 	)
 endif()
 
