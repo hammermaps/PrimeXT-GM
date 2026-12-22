@@ -16,6 +16,7 @@ list(APPEND DIR_SOURCES
 	"../common/zone.cpp"
 	"../common/crashhandler.cpp"
 	"flow.cpp"
+	"pxwm_vis.cpp"
 	"qvis.cpp"
 	"soundpvs.cpp"
 	"winding.cpp"
@@ -29,6 +30,7 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
 endif()
 
 add_executable(${PROJECT_NAME} ${DIR_SOURCES})
+target_link_libraries(${PROJECT_NAME} PRIVATE pxwm_format pxwm_runtime)
 target_include_directories(${PROJECT_NAME} PRIVATE
 	"."
 	"../common"

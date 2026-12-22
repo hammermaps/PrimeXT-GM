@@ -66,7 +66,7 @@ def main():
     args = parser.parse_args()
 
     tools = pathlib.Path(args.tools).resolve()
-    for tool in ("pxcsg", "pxbsp", "pxwmdump", "pxwmrun"):
+    for tool in ("pxcsg", "pxbsp", "pxvis", "pxwmdump", "pxwmrun"):
         if not (tools / tool).is_file():
             raise SystemExit(f"missing devkit tool: {tools / tool}")
     map_path = pathlib.Path(args.map).resolve()
@@ -100,6 +100,12 @@ def main():
         light_match = re.search(r"\blights=(\d+)", dump)
         if not light_match or int(light_match.group(1)) == 0:
             raise SystemExit("light entities were not exported as WLGT chunks")
+
+        # pxvis in PXWM mode computes and writes the optional global VISI chunk.
+        run([tools / "pxvis", "demo.pxwm"], tmp)
+        vis_dump = run([tools / "pxwmdump", pxwm], tmp)
+        if "visibility_cells=" not in vis_dump or "visibility_cells=0" in vis_dump:
+            raise SystemExit("pxvis did not write a VISI chunk")
 
         # Patch source preservation: a patchDef2 in the .map must reach PXWM as PATC.
         (tmp / "patch.map").write_text(inject_patch(map_path.read_text()))

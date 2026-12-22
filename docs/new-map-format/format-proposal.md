@@ -473,7 +473,7 @@ Zuständigkeit):
 | --- | --- | --- |
 | `pxcsg` | CSG → BSP30-Zwischenstand | Map/Entities/Materialien lesen, CSG/Brushes/Patches tessellieren, globale Chunks + provisorische Render-/Kollisionsgeometrie in `.pxwm` schreiben |
 | `pxbsp` | BSP-Baum, Faces/Leafs/Clipnodes | Zellpartitionierung/Bounds prüfen, Geometrie/Kollision an Zellgrenzen deterministisch aufteilen, `CELL`/`GEOM`/`COLL` finalisieren |
-| `pxvis` | BSP30-PVS/PHS | optionale Zell-Sichtbarkeit (`VISI`) berechnen/schreiben; ohne sie bleibt „alle Zellen sichtbar“ gültig; BSP30-PVS wird nicht als PXWM-Datenmodell vorausgesetzt |
+| `pxvis` | BSP30-PVS/PHS; PXWM-Prototyp | Bei `.pxwm`-Eingabe werden Zell-Sichtbarkeitslisten über konservative Line-of-Sight-Proben gegen die Kollisionsmeshes berechnet und als `VISI` geschrieben; ohne `VISI` bleibt „alle Zellen sichtbar“ gültig; BSP30-PVS bleibt eigener Pfad |
 | `pxrad` | BSP30-Lighting/Deluxemaps/HDR-PXED | PXWM-Lichtbacken für Meshes/Materialien, `LMAP`/`WLGT`/`LPRB` schreiben; LDR zuerst, HDR optional; BSP30-Radiosity wird nicht ungeprüft übernommen |
 
 ### 10.2 CLI
@@ -600,7 +600,8 @@ Konkrete Umsetzungsvorschläge: `open_point_proposals.md`.
 | `utils/pxwmrun/pxwm_run.cpp` | CLI `pxwmrun <map.pxwm> [--render out.ppm --camera x,y,z --look x,y,z --trace ...]`; lädt/validiert, rendert Referenzbild, führt Trace aus |
 | `tests/pxwm_runtime_test.cpp`, `tests/pxwm_fixture.h` | Gemeinsame Fixture (zwei Zellen, Boden über Zellgrenze, Bézier-Wand inkl. Kollision, Licht, Entity); Runtime-Test prüft Laden, Transforms, Boden-/Wand-Trace über Zellgrenze, Renderstatistik, Bildpixel und einen PATC-only-World ohne GEOM/Collision |
 | `utils/pxbsp/pxwm_writer.cpp` | Compiler-Backend-Prototyp: `pxbsp -format pxwm` konvertiert die fertige BSP30-Zwischengeometrie (Faces/Vertices/Texinfo/Entities) in ein PXWM v1 mit 4096er-Zellen, engen zell-lokalen Bounds, symmetrischen Nachbar-IDs, geclippten Render-Dreiecken und separaten `COLL`-Chunks; `patchDef2`-Quellen aus der `.map` werden als `PATC` erhalten, `light`-Entities werden zusätzlich als `WLGT`-Chunks exportiert; Standard bleibt `bsp30` |
-| `tests/pxwm_compile_test.py` | Python-Integrationstest mit Devkit-Tools (`pxcsg -nowadtextures` -> `pxbsp -format pxwm` -> `pxwmdump`; prüft unverändertes `.bsp` und BSP30-Defaultpfad) |
+| `tests/pxwm_compile_test.py` | Python-Integrationstest mit Devkit-Tools (`pxcsg -nowadtextures` -> `pxbsp -format pxwm` -> `pxvis` -> `pxwmdump`; prüft unverändertes `.bsp`, BSP30-Defaultpfad, `PATC`/`WLGT` und `VISI`) |
+| `utils/pxvis/pxwm_vis.cpp` | PXWM-Modus von `pxvis`: konservative Zell-Sichtbarkeit (27 Stichproben je Zelle, Line-of-Sight gegen Kollisionsmeshes), schreibt optionale globale `VISI`-Liste |
 | `CMakeLists.txt`, `utils/CMakeLists.txt`, `utils/pxwmdump/CMakeLists.txt`, `utils/pxwmrun/CMakeLists.txt` | Bibliotheken `pxwm_format`/`pxwm_runtime` (STATIC, `lz4::lz4`) und Tools `pxwmdump`/`pxwmrun` in `devkit/` |
 | `vcpkg.json` | LZ4 1.10.0 als Basisdependency |
 | `LICENSE`, `NOTICE`, `THIRD_PARTY_NOTICES.md`, `LICENSES/` | Lizenzstufe 1 (Root-Scope, Notices, maschinenlesbare Inventur, GPL/LZ4/Tracy/HammerTime-Texte) |
@@ -686,8 +687,11 @@ Konkrete Umsetzungsvorschläge: `open_point_proposals.md`.
   korrekt dargestellt.
 - `VISI`-Einträge begrenzen die Referenzdarstellung auf die für die Kamerazelle
   gelisteten Zellen; fehlt der Eintrag, bleibt der konservative Alle-sichtbar-
-  Fallback aktiv. `pxvis`-PXWM-Erzeugung und feinere Zell-/Portal-Sichtbarkeit
-  folgen als eigener Schritt.
+  Fallback aktiv. `pxvis map.pxwm` erzeugt `VISI` als Prototyp über 27
+  Stichproben je Zelle und Line-of-Sight-Tests gegen die Kollisionsmeshes;
+  Über-Schätzung ist sicher (mehr Zellen werden gerendert), und Welten ohne
+  Kollisionsgeometrie bleiben vollständig sichtbar. Feinere Portal-/PVS-
+  Optimierung und Streaming-Culling folgen.
 - Der Prototyp lädt die vollständige Datei in den Speicher; selektives
   Zell-Streaming und Chunk-Größen über 256 MiB sind nicht Teil von V1.
 - Compiler-Backend-Stand: `pxbsp -format pxwm` ist der erste konvertierende
@@ -701,9 +705,9 @@ Konkrete Umsetzungsvorschläge: `open_point_proposals.md`.
   gespiegelt; der Runtime-Layer führt WLGT und Entity-Lichter über die
   Quellposition zusammen, damit eine Lichtquelle nicht doppelt beleuchtet.
   `pxcsg` schreibt weiterhin das BSP30-Zwischenformat (kein `-format=pxwm` in
-  `pxcsg`), `pxvis`/`pxrad` sind noch nicht PXWM-fähig; getrennte
-  Kollisionsoptimierung fehlt noch (Collision wird aus denselben Faces
-  abgeleitet). Fehlende WAD-Texturen fallen auf Material `default` zurück; der
+  `pxcsg`), `pxvis` unterstützt `.pxwm` als Prototyp (siehe oben), `pxrad`
+  ist noch nicht PXWM-fähig; getrennte Kollisionsoptimierung fehlt noch
+  (Collision wird aus denselben Faces abgeleitet). Fehlende WAD-Texturen fallen auf Material `default` zurück; der
   BSP30-Pfad bleibt Default und unverändert.
 - Lizenzstufe 1 ist umgesetzt; die rechtliche Freigabe der Legacy-Dateien
   (Stufe 2, Entscheidung A/B/C) bleibt offen und wird nicht durch die neuen

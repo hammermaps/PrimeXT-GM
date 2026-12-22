@@ -16,6 +16,8 @@
 #include "app_info.h"
 #include "build_info.h"
 
+extern int PXWM_VisFile( const char *source );
+
 int	g_numportals;
 int	g_portalleafs;
 portal_t	*g_portals;
@@ -566,7 +568,8 @@ static void PrintVisUsage( void )
 	Msg( "    -nosort        : don't sort portals (disable optimization)\n" );
 	Msg( "    -maxdistance   : limit visible distance (e.g. for fogged levels)\n" );
 	Msg( "    -compat <type> : enable compatibility mode (goldsrc/xashxt)\n" );
-	Msg( "    bspfile        : The bspfile to compile\n\n" );
+	Msg( "    bspfile        : The bspfile to compile\n" );
+	Msg( "    map.pxwm       : PXWM world file; writes optional VISI cell visibility\n\n" );
 }
 
 /*
@@ -596,6 +599,7 @@ int main( int argc, char **argv )
 	int		i;
 	double	start, end;
 	char	str[64];
+	bool	pxwm_mode = false;
 
 	atexit( Sys_CloseLog );
 	CrashHandler::Setup();
@@ -650,7 +654,11 @@ int main( int argc, char **argv )
 		}
 		else if( !source[0] )
 		{
-			Q_strncpy( source, COM_ExpandArg( argv[i] ), sizeof( source ));
+			const char *expanded = COM_ExpandArg( argv[i] );
+			const size_t len = Q_strlen( expanded );
+			if( len > 5 && !Q_stricmp( expanded + len - 5, ".pxwm" ))
+				pxwm_mode = true;
+			Q_strncpy( source, expanded, sizeof( source ));
 			COM_StripExtension( source );
 		}
 		else
@@ -680,6 +688,13 @@ int main( int argc, char **argv )
 		BuildInfo::GetArchitecture(), 
 		BuildInfo::GetPlatform()
 	);
+
+	if( pxwm_mode )
+	{
+		const int rc = PXWM_VisFile( source );
+		CrashHandler::Restore();
+		return rc;
+	}
 
 	PrintVisSettings();
 
