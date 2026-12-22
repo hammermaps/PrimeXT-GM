@@ -1,0 +1,11 @@
+PrimeXT-GM
+Copyright (C) PrimeXT contributors and respective legacy/third-party authors.
+
+PrimeXT-owned contributions are provided under GPL-3.0-or-later unless a file
+states otherwise. Legacy files derived from Valve LLC / id Software retain
+their original notices and are not relicensed here. Third-party components
+and assets remain under their respective licenses; see
+THIRD_PARTY_NOTICES.md and LICENSES/.
+
+The PXWM world-format module (common/worldformat/ via the xash3d common
+symlink) is new code and carries SPDX GPL-3.0-or-later headers.

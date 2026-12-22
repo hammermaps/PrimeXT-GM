@@ -12,6 +12,17 @@ mkdir -p "$MOD/primext/bin" "$MOD/sdk"
 cp -a "$ROOT/game_dir/." "$MOD/primext/"
 rm -rf "$MOD/primext/devkit" "$MOD/primext/primext.fgd"
 
+# License and third-party notices required for staged distributions.
+for doc in LICENSE NOTICE THIRD_PARTY_NOTICES.md; do
+	if [ -f "$ROOT/$doc" ]; then
+		cp -a "$ROOT/$doc" "$MOD/primext/"
+	fi
+done
+if [ -d "$ROOT/LICENSES" ]; then
+	mkdir -p "$MOD/primext/LICENSES"
+	cp -a "$ROOT/LICENSES/." "$MOD/primext/LICENSES/"
+fi
+
 # PrimeXT client/server libraries and loader.
 cp -a "$ROOT/build/$CONFIG/primext/bin/." "$MOD/primext/bin/"
 for loader in primext_run primext.exe primext; do

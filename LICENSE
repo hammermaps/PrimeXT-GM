@@ -1,0 +1,25 @@
+PrimeXT-GM license scope
+========================
+
+This file states the licensing scope for PrimeXT-GM. It is not legal advice
+and does not replace the copyright and license notices in individual files.
+
+PrimeXT-owned contributions and newly created modules
+-----------------------------------------------------
+New code and documentation authored by PrimeXT contributors are licensed
+under the GNU General Public License version 3 or (at your option) any later
+version (GPL-3.0-or-later), unless a file carries a different explicit
+notice. The full license text is in LICENSES/GPL-3.0-or-later.txt.
+
+Legacy and third-party files
+----------------------------
+Existing files retain their original copyright and license notices. Some
+legacy files are derived from Valve LLC and/or id Software sources and carry
+restrictive notices; they are NOT relicensed by this file. Other components
+(submodules, vendored code, tools and assets) are covered by their own
+licenses. See NOTICE, THIRD_PARTY_NOTICES.md and LICENSES/.
+
+Do not redistribute this repository or binaries built from it without
+clarifying the legacy/third-party rights described in those files. The
+repository is currently intended for internal development pending that legal
+review (see docs/new-map-format/open_point_proposals.md, section 4).
