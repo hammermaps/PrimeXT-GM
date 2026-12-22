@@ -641,14 +641,20 @@ Konkrete Umsetzungsvorschläge: `open_point_proposals.md`.
 - `WLGT` (optional, ein Chunk pro `cell_id`): `u32 light_count`; je Licht
   `u64 id`, `u32 type`, `u32 flags`, `f64 origin[3]`, `f32 color[3]`,
   `f32 intensity`, `f32 radius`.
+- `VISI` (optional, global): `u32 cell_count`; je Zelle `u64 cell_id`,
+  `u32 visible_count`, `u64 visible_ids[visible_count]`; Einträge müssen auf
+  existierende Zellen verweisen, doppelte Zell-IDs/Listenwerte sind ungültig.
+  Fehlt `VISI` oder fehlt der Kamerazell-Eintrag, bleiben alle Zellen sichtbar.
 
 ### 13.3 Bewusste Prototyp-Grenzen
 
 - Entity-IDs sind im Prototyp ≥ 1; `owner_id = 0` steht für die statische Welt und implizierten Weltspawn (kein eigenes Weltspawn-Entity im `ENTS`-Chunk).
-- `LMAP`, `LPRB`, `VISI`, `ASET` sind als bekannte optionale Chunk-Typen
-  reserviert, aber noch nicht implementiert; optionale Vorkommen werden
-  übersprungen, erforderliche abgelehnt. Unbekannte optionale Chunks werden
-  dekodiert und beim Schreiben/Neuschreiben erhalten (`World::unknown_chunks`).
+- `VISI` ist als optionaler Zell-Sichtbarkeits-Chunk implementiert
+  (Roundtrip, Validierung, Dump und Runtime-Culling). `LMAP`, `LPRB`, `ASET`
+  sind als bekannte optionale Chunk-Typen reserviert, aber noch nicht
+  implementiert; optionale Vorkommen werden übersprungen, erforderliche
+  abgelehnt. Unbekannte optionale Chunks werden dekodiert und beim
+  Schreiben/Neuschreiben erhalten (`World::unknown_chunks`).
 - Zell-Clipping ist für Dreiecke implementiert (`ClipTriangleToCell`,
   Sutherland-Hodgman, `double`, `epsilon=1e-4`, Flächenfilter `1e-6`);
   Konvex-Hull-Splitting und Weld/Stitching folgen im Compiler-Backend (AP-3).
@@ -678,6 +684,10 @@ Konkrete Umsetzungsvorschläge: `open_point_proposals.md`.
   `GEOM`-Meshes gerendert, damit Compiler mit Quell- und Mesh-Ausgabe keine
   Fläche doppelt rasterisieren. Ein PATC-only-World ohne `GEOM`/`COLL` wird
   korrekt dargestellt.
+- `VISI`-Einträge begrenzen die Referenzdarstellung auf die für die Kamerazelle
+  gelisteten Zellen; fehlt der Eintrag, bleibt der konservative Alle-sichtbar-
+  Fallback aktiv. `pxvis`-PXWM-Erzeugung und feinere Zell-/Portal-Sichtbarkeit
+  folgen als eigener Schritt.
 - Der Prototyp lädt die vollständige Datei in den Speicher; selektives
   Zell-Streaming und Chunk-Größen über 256 MiB sind nicht Teil von V1.
 - Compiler-Backend-Stand: `pxbsp -format pxwm` ist der erste konvertierende

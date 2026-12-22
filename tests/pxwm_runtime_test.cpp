@@ -184,6 +184,25 @@ int main(int argc, char **argv)
 		}
 	}
 
+	// Visibility chunk: when the camera cell has a VISI entry, cells outside the
+	// list must not be submitted to the reference renderer.
+	if (left && right)
+	{
+		pxwm::World vis_world = pxwm_test_fixture::MakeWorld();
+		pxwm::CellVisibility cv;
+		cv.cell_id = left->id;
+		cv.visible_cells.push_back(left->id);
+		vis_world.visibility.push_back(cv);
+		std::vector<uint8_t> vis_bytes;
+		CHECK(pxwm::WriteBytes(vis_world, vis_bytes, error, &options));
+		pxwm::RuntimeWorld vis_runtime;
+		CHECK(vis_runtime.LoadFromBytes(vis_bytes.data(), vis_bytes.size(), error));
+		pxwm::RenderTarget vis_target;
+		CHECK(vis_runtime.Render(cam, vis_target, error));
+		CHECK(vis_target.stats.cells_touched == 1);
+		CHECK(vis_target.stats.pixels_covered > 500);
+	}
+
 	// PATC-only world: patch chunks must tessellate and render even without a
 	// pre-tessellated GEOM mesh or collision shape.
 	{

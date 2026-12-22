@@ -299,6 +299,27 @@ namespace
 		CHECK(summary.find("cells=2") != std::string::npos);
 		CHECK(summary.find("patches=1") != std::string::npos);
 		CHECK(summary.find("TEST") != std::string::npos);
+
+		// Optional VISI chunk roundtrip and serialization.
+		pxwm::World vis_world = pxwm_test_fixture::MakeWorld();
+		pxwm::CellVisibility cv;
+		cv.cell_id = vis_world.cells[0].id;
+		cv.visible_cells.push_back(vis_world.cells[0].id);
+		vis_world.visibility.push_back(cv);
+		std::vector<uint8_t> vis_bytes;
+		CHECK(pxwm::WriteBytes(vis_world, vis_bytes, error, &opt));
+		pxwm::World vis_parsed;
+		CHECK(pxwm::ParseBytes(vis_bytes.data(), vis_bytes.size(), vis_parsed, error));
+		CHECK(vis_parsed.visibility.size() == 1);
+		CHECK(vis_parsed.visibility[0].cell_id == cv.cell_id);
+		CHECK(vis_parsed.visibility[0].visible_cells.size() == 1);
+		CHECK(vis_parsed.visibility[0].visible_cells[0] == cv.cell_id);
+		pxwm::World vis_with_bad = vis_world;
+		vis_with_bad.visibility[0].visible_cells.push_back(123456789);
+		CHECK(!pxwm::ValidateWorld(vis_with_bad, error));
+		std::string vis_summary;
+		CHECK(pxwm::DumpWorld(vis_parsed, vis_parsed.source_chunks.data(), vis_parsed.source_chunks.size(), vis_summary, error));
+		CHECK(vis_summary.find("visibility_cells=1") != std::string::npos);
 	}
 }
 
