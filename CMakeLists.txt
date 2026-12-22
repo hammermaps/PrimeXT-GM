@@ -80,6 +80,17 @@ include_directories(${CMAKE_BINARY_DIR})
 
 # PXWM world-format support shared by developer tools (Phase 2 prototype).
 find_package(lz4 CONFIG REQUIRED)
+# Dependency-free C PXWM metadata reader for engine/game adapters.
+add_library(pxwm_meta STATIC
+	"${CMAKE_SOURCE_DIR}/common/worldformat/pxwm_meta.c"
+)
+target_include_directories(pxwm_meta PUBLIC "${CMAKE_SOURCE_DIR}/common")
+if(NOT MSVC)
+	target_compile_options(pxwm_meta PRIVATE -fvisibility=hidden -Wall -Wextra)
+else()
+	target_compile_options(pxwm_meta PRIVATE /W4)
+endif()
+
 add_library(pxwm_format STATIC
 	"${CMAKE_SOURCE_DIR}/common/worldformat/pxwm.cpp"
 )

@@ -697,9 +697,12 @@ Konkrete Umsetzungsvorschläge: `open_point_proposals.md`.
   (`common/pxwm_probe.h`, `engine/common/model.c`) erkennt PXWM-Dateien
   deterministisch, prüft Header-/Directory-Bounds und lehnt ungültige oder
   noch nicht unterstützte PXWM-Karten mit klarer Meldung ab, statt sie als
-  BSP30 zu parsen; die eigentliche `Mod_LoadModel`-Einbindung, der
-  PrimeXT-OpenGL-Renderer und die Server/PhysX-Pfade (AP-4) stehen noch aus.
-  BSP30 bleibt dort unverändert.
+  BSP30 zu parsen. Als Adapter-Grundlage parst der dependency-freie
+  C-Reader `common/worldformat/pxwm_meta.h/.c` Header, `INFO`, `STRS`, `ENTS`
+  (als Valve-Entity-Text inkl. `pxwm_id`/`pxwm_cell`), `MATL` und `CELL` mit
+  eingebettetem LZ4-Blockdecoder (Standalone-Test `tests/pxwm_meta_test.c`);
+  die eigentliche `Mod_LoadModel`-Einbindung, der PrimeXT-OpenGL-Renderer und
+  die Server/PhysX-Pfade (AP-4) stehen noch aus. BSP30 bleibt dort unverändert.
 - Der Referenz-Renderer nutzt flache Materialfarben, Punktlichter aus
   `WLGT`/`light`-Entities, SH9-Proben und LDR-`LMAP`-Lightmaps mit
   perspektivkorrektem Per-Pixel-UV-Sampling (keine Textur-Sampling-
