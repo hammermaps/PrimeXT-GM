@@ -709,9 +709,11 @@ Konkrete Umsetzungsvorschläge: `open_point_proposals.md`.
   Entities und einzelnem Empty-Leaf an; der PrimeXT-Server ueberspringt den
   BSP-Parser und baut in `CPhysicPhysX::BuildPxwmCollisionTree` ein
   PhysX-Triangle-Mesh aus den C-API-Kollisionsshapes (Zellursprung inklusive).
-  Der PrimeXT-OpenGL-Client-Renderer, lokale Listen-Server und die
-  `.pxwm`-Dateinamens-/Precache-Aufloesung stehen noch aus; nicht-dedizierte
-  Laeufe lehnen PXWM weiterhin mit klarer Meldung ab. BSP30 bleibt unverändert.
+  Der PrimeXT-OpenGL-Client-Renderer und lokale Listen-Server stehen noch
+  aus; nicht-dedizierte Laeufe lehnen PXWM weiterhin mit klarer Meldung ab.
+  Der Engine-Loader versucht bei fehlender `maps/<name>.bsp` automatisch
+  `maps/<name>.pxwm`; der Server-PhysX-Adapter nutzt denselben Fallback beim
+  Nachladen der Kollisionsdatei. BSP30 bleibt unveraendert.
 - Der Referenz-Renderer nutzt flache Materialfarben, Punktlichter aus
   `WLGT`/`light`-Entities, SH9-Proben und LDR-`LMAP`-Lightmaps mit
   perspektivkorrektem Per-Pixel-UV-Sampling (keine Textur-Sampling-

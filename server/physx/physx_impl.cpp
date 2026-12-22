@@ -2254,7 +2254,16 @@ int CPhysicPhysX :: BuildPxwmCollisionTree( model_t *model, char *szMapName )
 	m_pSceneMesh = NULL;
 
 	int length = 0;
-	unsigned char *file = (unsigned char *)LOAD_FILE( model->name, &length );
+	char pxwm_path[MAX_QPATH];
+	Q_strncpy( pxwm_path, model->name, sizeof( pxwm_path ));
+	unsigned char *file = (unsigned char *)LOAD_FILE( pxwm_path, &length );
+	if(( !file || length <= 0 ) && Q_strlen( pxwm_path ) > 4
+		&& !Q_stricmp( pxwm_path + Q_strlen( pxwm_path ) - 4, ".bsp" ))
+	{
+		if( file ) FREE_FILE( file );
+		Q_strncpy( pxwm_path + Q_strlen( pxwm_path ) - 4, ".pxwm", 5 );
+		file = (unsigned char *)LOAD_FILE( pxwm_path, &length );
+	}
 	if( !file || length <= 0 )
 	{
 		ALERT( at_error, "BuildPxwmCollisionTree: unable to load %s\n", model->name );
