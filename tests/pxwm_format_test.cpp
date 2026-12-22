@@ -345,6 +345,30 @@ namespace
 		pxwm::World asset_bad = asset_world;
 		asset_bad.assets[0].path.clear();
 		CHECK(!pxwm::ValidateWorld(asset_bad, error));
+
+		// Optional LPRB light-probe roundtrip.
+		pxwm::World probe_world = pxwm_test_fixture::MakeWorld();
+		pxwm::LightProbe probe;
+		probe.cell_id = probe_world.cells[0].id;
+		for (int a = 0; a < 3; ++a)
+			probe.position[a] = (probe_world.cells[0].local_min[a] + probe_world.cells[0].local_max[a]) * 0.5f;
+		probe.sh[0][0] = 0.5f;
+		probe.sh[4][2] = -0.25f;
+		probe_world.light_probes.push_back(probe);
+		std::vector<uint8_t> probe_bytes;
+		CHECK(pxwm::WriteBytes(probe_world, probe_bytes, error, &opt));
+		pxwm::World probe_parsed;
+		CHECK(pxwm::ParseBytes(probe_bytes.data(), probe_bytes.size(), probe_parsed, error));
+		CHECK(probe_parsed.light_probes.size() == 1);
+		CHECK(probe_parsed.light_probes[0].cell_id == probe.cell_id);
+		CHECK(Near(probe_parsed.light_probes[0].sh[0][0], 0.5f));
+		CHECK(Near(probe_parsed.light_probes[0].sh[4][2], -0.25f));
+		std::string probe_summary;
+		CHECK(pxwm::DumpWorld(probe_parsed, probe_parsed.source_chunks.data(), probe_parsed.source_chunks.size(), probe_summary, error));
+		CHECK(probe_summary.find("light_probes=1") != std::string::npos);
+		pxwm::World probe_bad = probe_world;
+		probe_bad.light_probes[0].cell_id = 123456789;
+		CHECK(!pxwm::ValidateWorld(probe_bad, error));
 	}
 }
 

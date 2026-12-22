@@ -118,6 +118,9 @@ def main():
             raise SystemExit("pxrad did not preserve/refresh WLGT chunks")
         if "visibility_cells=" not in rad_dump or "patches=" not in rad_dump:
             raise SystemExit("pxrad lost VISI or PATC chunks during PXWM rewrite")
+        probe_match = re.search(r"\blight_probes=(\d+)", rad_dump)
+        if not probe_match or int(probe_match.group(1)) == 0:
+            raise SystemExit("pxrad did not write LPRB SH probes")
 
         # Patch source preservation: a patchDef2 in the .map must reach PXWM as PATC.
         (tmp / "patch.map").write_text(inject_patch(map_path.read_text()))

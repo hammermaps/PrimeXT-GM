@@ -203,6 +203,26 @@ int main(int argc, char **argv)
 		CHECK(vis_target.stats.pixels_covered > 500);
 	}
 
+	// LPRB probe adds SH ambient contribution to reference shading.
+	if (left)
+	{
+		pxwm::World probe_world = pxwm_test_fixture::MakeWorld();
+		pxwm::LightProbe probe;
+		probe.cell_id = left->id;
+		for (int a = 0; a < 3; ++a)
+			probe.position[a] = (probe_world.cells[0].local_min[a] + probe_world.cells[0].local_max[a]) * 0.5f;
+		for (int a = 0; a < 3; ++a)
+			probe.sh[0][a] = 2.0f;
+		probe_world.light_probes.push_back(probe);
+		std::vector<uint8_t> probe_bytes;
+		CHECK(pxwm::WriteBytes(probe_world, probe_bytes, error, &options));
+		pxwm::RuntimeWorld probe_runtime;
+		CHECK(probe_runtime.LoadFromBytes(probe_bytes.data(), probe_bytes.size(), error));
+		pxwm::RenderTarget probe_target;
+		CHECK(probe_runtime.Render(cam, probe_target, error));
+		CHECK(probe_target.rgb != target.rgb);
+	}
+
 	// PATC-only world: patch chunks must tessellate and render even without a
 	// pre-tessellated GEOM mesh or collision shape.
 	{
