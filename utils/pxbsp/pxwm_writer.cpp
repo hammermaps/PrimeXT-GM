@@ -1,0 +1,553 @@
+/*
+ * PXWM output backend for pxbsp (prototype).
+ * Copyright (C) 2026 PrimeXT contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Converts the post-BSP30 face/texinfo/entity state produced by the existing
+ * pxcsg -> pxbsp pipeline into a PXWM v1 World. Static world triangles are
+ * clipped into 4096-unit cells; render geometry and collision geometry are
+ * emitted as separate chunks. This is the first compiler-backend slice and
+ * deliberately stays behind -format=pxwm; the BSP30 path remains the default.
+ */
+#include "bsp5.h"
+
+#include "worldformat/pxwm.h"
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdio>
+#include <cstring>
+#include <map>
+#include <string>
+#include <utility>
+#include <vector>
+
+extern int g_numvertexes;
+extern dvertex_t g_dvertexes[];
+extern int g_numedges;
+extern dedge_t g_dedges[];
+extern int g_numsurfedges;
+extern dsurfedge_t g_dsurfedges[];
+extern int g_numfaces;
+extern dface_t g_dfaces[];
+extern int g_numplanes;
+extern dplane_t g_dplanes[];
+extern int g_numtexinfo;
+extern dtexinfo_t g_texinfo[];
+extern char g_dentdata[];
+extern int g_entdatasize;
+extern int g_nummodels;
+extern dmodel_t g_dmodels[];
+extern int g_texdatasize;
+extern byte *g_dtexdata;
+
+namespace
+{
+	struct Tri
+	{
+		double p[3][3];
+	};
+
+	struct CellBuilder
+	{
+		pxwm::Mesh mesh;
+		pxwm::CollisionShape collision;
+	};
+
+	struct Stats
+	{
+		int faces = 0;
+		int source_tris = 0;
+		int clipped_tris = 0;
+		int degenerate_tris = 0;
+		int cells = 0;
+		int materials = 0;
+		int entities = 0;
+	};
+
+	constexpr uint32_t kDefaultCellSize = 4096;
+	constexpr double kAreaEpsilon = 1e-6;
+
+	bool IsFinite(double v)
+	{
+		return std::isfinite(v);
+	}
+
+	bool TextureName(int texinfo, std::string &name)
+	{
+		name = "default";
+		if (texinfo < 0 || texinfo >= g_numtexinfo || !g_dtexdata)
+			return false;
+		const dtexinfo_t *info = &g_texinfo[texinfo];
+		if (info->miptex < 0)
+			return false;
+		const dmiptexlump_t *lump = reinterpret_cast<const dmiptexlump_t *>(g_dtexdata);
+		if (info->miptex >= lump->nummiptex)
+			return false;
+		const int ofs = lump->dataofs[info->miptex];
+		if (ofs < 0 || ofs + int(sizeof(miptex_t)) > g_texdatasize)
+			return false;
+		const miptex_t *miptex = reinterpret_cast<const miptex_t *>(g_dtexdata + ofs);
+		if (!miptex->name[0])
+			return false;
+		name = miptex->name;
+		return true;
+	}
+
+	void TextureCoords(int texinfo, const double p[3], float uv[2])
+	{
+		uv[0] = 0;
+		uv[1] = 0;
+		if (texinfo < 0 || texinfo >= g_numtexinfo)
+			return;
+		const dtexinfo_t &tx = g_texinfo[texinfo];
+		uv[0] = float(p[0] * tx.vecs[0][0] + p[1] * tx.vecs[0][1] + p[2] * tx.vecs[0][2] + tx.vecs[0][3]);
+		uv[1] = float(p[0] * tx.vecs[1][0] + p[1] * tx.vecs[1][1] + p[2] * tx.vecs[1][2] + tx.vecs[1][3]);
+	}
+
+	bool FaceVertices(const dface_t &face, std::vector<std::array<double, 3>> &out)
+	{
+		out.clear();
+		if (face.numedges < 3)
+			return false;
+		out.reserve(size_t(face.numedges));
+		for (int i = 0; i < face.numedges; ++i)
+		{
+			const int edge_index = face.firstedge + i;
+			if (edge_index < 0 || edge_index >= g_numsurfedges)
+				return false;
+			const int e = g_dsurfedges[edge_index];
+			const int edge = abs(e);
+			if (edge <= 0 || edge >= g_numedges)
+				return false;
+			const int vert = g_dedges[edge].v[(e > 0) ? 0 : 1];
+			if (vert < 0 || vert >= g_numvertexes)
+				return false;
+			const float *v = g_dvertexes[vert].point;
+			out.push_back({ double(v[0]), double(v[1]), double(v[2]) });
+		}
+		return out.size() >= 3;
+	}
+
+	void TriangleNormal(const Tri &tri, double normal[3])
+	{
+		const double ax = tri.p[1][0] - tri.p[0][0];
+		const double ay = tri.p[1][1] - tri.p[0][1];
+		const double az = tri.p[1][2] - tri.p[0][2];
+		const double bx = tri.p[2][0] - tri.p[0][0];
+		const double by = tri.p[2][1] - tri.p[0][1];
+		const double bz = tri.p[2][2] - tri.p[0][2];
+		normal[0] = ay * bz - az * by;
+		normal[1] = az * bx - ax * bz;
+		normal[2] = ax * by - ay * bx;
+		const double len = std::sqrt(normal[0] * normal[0] + normal[1] * normal[1] + normal[2] * normal[2]);
+		if (len > 1e-12)
+		{
+			normal[0] /= len;
+			normal[1] /= len;
+			normal[2] /= len;
+		}
+	}
+
+	double TriangleArea2(const Tri &tri)
+	{
+		double n[3];
+		TriangleNormal(tri, n);
+		const double ax = tri.p[1][0] - tri.p[0][0];
+		const double ay = tri.p[1][1] - tri.p[0][1];
+		const double az = tri.p[1][2] - tri.p[0][2];
+		const double bx = tri.p[2][0] - tri.p[0][0];
+		const double by = tri.p[2][1] - tri.p[0][1];
+		const double bz = tri.p[2][2] - tri.p[0][2];
+		const double cx = ay * bz - az * by;
+		const double cy = az * bx - ax * bz;
+		const double cz = ax * by - ay * bx;
+		return 0.5 * std::sqrt(cx * cx + cy * cy + cz * cz);
+	}
+
+	void UpdateBounds(const float p[3], float mins[3], float maxs[3])
+	{
+		for (int a = 0; a < 3; ++a)
+		{
+			mins[a] = std::min(mins[a], p[a]);
+			maxs[a] = std::max(maxs[a], p[a]);
+		}
+	}
+
+	int NextEntityId()
+	{
+		static int next_id = 0;
+		return ++next_id;
+	}
+
+	std::string StripQuotes(const std::string &token)
+	{
+		if (token.size() >= 2 && token.front() == '"' && token.back() == '"')
+			return token.substr(1, token.size() - 2);
+		return token;
+	}
+
+	// Entity parsing is implemented against a local World so the parser can be
+	// called from WritePXWMFile without leaking globals.
+	void ParseEntityTokens(const std::vector<std::string> &tokens, pxwm::World &world,
+		const pxwm::CellGrid &grid, const std::map<uint64_t, pxwm::Cell> &cells, int &count)
+	{
+		count = 0;
+		size_t i = 0;
+		while (i < tokens.size())
+		{
+			if (tokens[i] != "{")
+			{
+				++i;
+				continue;
+			}
+			++i;
+			pxwm::Entity ent;
+			ent.id = uint64_t(NextEntityId());
+			ent.classname = "unknown";
+			ent.cell_id = pxwm::kGlobalCellId;
+			bool have_origin = false;
+			double origin[3] = { 0, 0, 0 };
+			while (i < tokens.size() && tokens[i] != "}")
+			{
+				if (i + 1 >= tokens.size())
+					break;
+				std::string key = StripQuotes(tokens[i++]);
+				std::string value = StripQuotes(tokens[i++]);
+				if (key == "classname")
+					ent.classname = value;
+				else if (key == "origin" || key == "angles")
+				{
+					double v[3] = {};
+					if (std::sscanf(value.c_str(), "%lf %lf %lf", &v[0], &v[1], &v[2]) == 3)
+					{
+						if (key == "origin")
+						{
+							for (int a = 0; a < 3; ++a) origin[a] = v[a];
+							have_origin = true;
+						}
+						else
+						{
+							for (int a = 0; a < 3; ++a) ent.angles[a] = float(v[a]);
+						}
+					}
+				}
+				ent.keyvalues.emplace_back(std::move(key), std::move(value));
+			}
+			if (i < tokens.size() && tokens[i] == "}")
+				++i;
+			for (int a = 0; a < 3; ++a) ent.origin[a] = have_origin ? origin[a] : 0.0;
+			if (have_origin)
+			{
+				int32_t idx[3] = {};
+				if (grid.IndexForPoint(ent.origin, idx))
+				{
+					uint64_t cid = 0;
+					if (grid.IdForIndex(idx[0], idx[1], idx[2], cid) && cells.find(cid) != cells.end())
+						ent.cell_id = cid;
+				}
+			}
+			world.entities.push_back(std::move(ent));
+			count++;
+		}
+	}
+
+	bool BuildWorld(const std::vector<std::array<double, 3>> &world_bounds, pxwm::World &world,
+		Stats &stats, std::string &error)
+	{
+		world = pxwm::World();
+		world.info.cell_size = kDefaultCellSize;
+		world.info.grid_origin[0] = world.info.grid_origin[1] = world.info.grid_origin[2] = 0;
+		for (int a = 0; a < 3; ++a)
+		{
+			world.info.world_min[a] = world_bounds[0][a];
+			world.info.world_max[a] = world_bounds[1][a];
+		}
+		pxwm::CellGrid grid;
+		grid.cell_size = kDefaultCellSize;
+		grid.origin[0] = grid.origin[1] = grid.origin[2] = 0;
+
+		std::map<std::string, uint32_t> material_ids;
+		std::map<uint64_t, pxwm::Cell> cells;
+		std::map<std::pair<uint64_t, uint32_t>, CellBuilder> builders;
+
+		auto materialForTexture = [&](const std::string &texture) -> uint32_t
+		{
+			auto it = material_ids.find(texture);
+			if (it != material_ids.end())
+				return it->second;
+			const uint32_t id = uint32_t(world.materials.size() + 1);
+			pxwm::Material mat;
+			mat.id = id;
+			mat.name = texture;
+			mat.base_texture = texture;
+			mat.shader = 1;
+			world.materials.push_back(mat);
+			material_ids[texture] = id;
+			return id;
+		};
+
+		auto ensureCell = [&](uint64_t cid, int64_t origin[3]) -> pxwm::Cell &
+		{
+			auto it = cells.find(cid);
+			if (it != cells.end())
+				return it->second;
+			pxwm::Cell cell;
+			cell.id = cid;
+			for (int a = 0; a < 3; ++a)
+			{
+				cell.origin[a] = origin[a];
+				cell.local_min[a] = 0.0f;
+				cell.local_max[a] = float(kDefaultCellSize);
+			}
+			auto res = cells.emplace(cid, cell);
+			return res.first->second;
+		};
+
+		auto appendTri = [&](uint64_t cid, const int64_t origin[3], uint32_t material_id,
+			const double tri[3][3], const double normal[3], int texinfo)
+		{
+			CellBuilder &builder = builders[{ cid, material_id }];
+			if (builder.mesh.submeshes.empty())
+			{
+				builder.mesh.cell_id = cid;
+				builder.mesh.owner_id = 0;
+				builder.collision.cell_id = cid;
+				builder.collision.owner_id = 0;
+				builder.collision.kind = pxwm::kCollisionTriangleMesh;
+				builder.collision.content_flags = 0;
+				builder.collision.material_id = material_id;
+			}
+			const uint32_t base = uint32_t(builder.mesh.vertices.size());
+			for (int i = 0; i < 3; ++i)
+			{
+				pxwm::Vertex v;
+				float local[3];
+				for (int a = 0; a < 3; ++a)
+				{
+					local[a] = float(tri[i][a] - double(origin[a]));
+					v.position[a] = local[a];
+				}
+				v.normal[0] = float(normal[0]);
+				v.normal[1] = float(normal[1]);
+				v.normal[2] = float(normal[2]);
+				TextureCoords(texinfo, tri[i], v.uv);
+				builder.mesh.vertices.push_back(v);
+				builder.collision.vertices.push_back(local[0]);
+				builder.collision.vertices.push_back(local[1]);
+				builder.collision.vertices.push_back(local[2]);
+			}
+			builder.mesh.indices.push_back(base);
+			builder.mesh.indices.push_back(base + 1);
+			builder.mesh.indices.push_back(base + 2);
+			builder.collision.indices.push_back(base);
+			builder.collision.indices.push_back(base + 1);
+			builder.collision.indices.push_back(base + 2);
+			stats.clipped_tris++;
+		};
+
+		for (int fi = 0; fi < g_numfaces; ++fi)
+		{
+			const dface_t &face = g_dfaces[fi];
+			std::vector<std::array<double, 3>> points;
+			if (!FaceVertices(face, points))
+				continue;
+			std::string texture;
+			TextureName(face.texinfo, texture);
+			const uint32_t material_id = materialForTexture(texture);
+			double normal[3] = { 0, 0, 1 };
+			if (face.planenum >= 0 && face.planenum < g_numplanes)
+			{
+				const float *n = g_dplanes[face.planenum].normal;
+				normal[0] = double(n[0]);
+				normal[1] = double(n[1]);
+				normal[2] = double(n[2]);
+				if (face.side)
+				{
+					normal[0] = -normal[0];
+					normal[1] = -normal[1];
+					normal[2] = -normal[2];
+				}
+			}
+			stats.faces++;
+			for (size_t i = 1; i + 1 < points.size(); ++i)
+			{
+				Tri tri = { { { points[0][0], points[0][1], points[0][2] },
+					{ points[i][0], points[i][1], points[i][2] },
+					{ points[i + 1][0], points[i + 1][1], points[i + 1][2] } } };
+				stats.source_tris++;
+				if (TriangleArea2(tri) < kAreaEpsilon)
+				{
+					stats.degenerate_tris++;
+					continue;
+				}
+				int32_t min_idx[3] = {}, max_idx[3] = {};
+				double tmin[3] = { tri.p[0][0], tri.p[0][1], tri.p[0][2] };
+				double tmax[3] = { tri.p[0][0], tri.p[0][1], tri.p[0][2] };
+				for (int v = 1; v < 3; ++v)
+					for (int a = 0; a < 3; ++a)
+					{
+						tmin[a] = std::min(tmin[a], tri.p[v][a]);
+						tmax[a] = std::max(tmax[a], tri.p[v][a]);
+					}
+				if (!grid.IndexForPoint(tmin, min_idx) || !grid.IndexForPoint(tmax, max_idx))
+					continue;
+				for (int32_t gx = min_idx[0]; gx <= max_idx[0]; ++gx)
+				for (int32_t gy = min_idx[1]; gy <= max_idx[1]; ++gy)
+				for (int32_t gz = min_idx[2]; gz <= max_idx[2]; ++gz)
+				{
+					uint64_t cid = 0;
+					int64_t origin[3] = {};
+					if (!grid.IdForIndex(gx, gy, gz, cid) || !grid.OriginForIndex(gx, gy, gz, origin))
+						continue;
+					std::vector<std::array<std::array<double, 3>, 3>> clipped;
+					if (!pxwm::ClipTriangleToCell(tri.p, grid, gx, gy, gz, clipped, 1e-4))
+						continue;
+					if (clipped.empty())
+						continue;
+					ensureCell(cid, origin);
+					for (const auto &ct : clipped)
+					{
+						Tri out = { { { ct[0][0], ct[0][1], ct[0][2] },
+							{ ct[1][0], ct[1][1], ct[1][2] },
+							{ ct[2][0], ct[2][1], ct[2][2] } } };
+						if (TriangleArea2(out) < kAreaEpsilon)
+							continue;
+						appendTri(cid, origin, material_id, out.p, normal, face.texinfo);
+					}
+				}
+			}
+		}
+
+		for (const auto &kv : cells)
+			world.cells.push_back(kv.second);
+		for (auto &kv : builders)
+		{
+			CellBuilder &builder = kv.second;
+			pxwm::Submesh sub;
+			sub.material_id = kv.first.second;
+			sub.first_index = 0;
+			sub.index_count = uint32_t(builder.mesh.indices.size());
+			for (int a = 0; a < 3; ++a)
+			{
+				sub.bounds_min[a] = 1e30f;
+				sub.bounds_max[a] = -1e30f;
+			}
+			for (const pxwm::Vertex &v : builder.mesh.vertices)
+				UpdateBounds(v.position, sub.bounds_min, sub.bounds_max);
+			builder.mesh.submeshes.push_back(sub);
+			world.meshes.push_back(std::move(builder.mesh));
+			world.collision_shapes.push_back(std::move(builder.collision));
+		}
+		// Neighbor links between directly adjacent touched cells.
+		for (pxwm::Cell &cell : world.cells)
+		{
+			// no-op placeholder: neighbors are optional in V1; adjacency is
+			// derived from the packed grid index by the runtime when needed.
+			cell.neighbors.clear();
+		}
+
+		// Parse entities after cells are known so point entities can be bound.
+		std::vector<std::string> tokens;
+		std::string current;
+		bool in_quote = false;
+		for (int i = 0; i < g_entdatasize; ++i)
+		{
+			const char c = g_dentdata[i];
+			if (!c) break;
+			if (in_quote)
+			{
+				current.push_back(c);
+				if (c == '"') { in_quote = false; tokens.push_back(current); current.clear(); }
+				continue;
+			}
+			if (c == '"')
+			{
+				if (!current.empty()) { tokens.push_back(current); current.clear(); }
+				current.push_back(c);
+				in_quote = true;
+			}
+			else if (c == '{' || c == '}')
+			{
+				if (!current.empty()) { tokens.push_back(current); current.clear(); }
+				tokens.push_back(std::string(1, c));
+			}
+			else if (c == ' ' || c == '\t' || c == '\r' || c == '\n')
+			{
+				if (!current.empty()) { tokens.push_back(current); current.clear(); }
+			}
+			else current.push_back(c);
+		}
+		if (!current.empty()) tokens.push_back(current);
+		ParseEntityTokens(tokens, world, grid, cells, stats.entities);
+		stats.cells = int(world.cells.size());
+		stats.materials = int(world.materials.size());
+
+		if (world.cells.empty() || world.meshes.empty())
+		{
+			error = "PXWM backend: no static world geometry produced";
+			return false;
+		}
+		if (!pxwm::ValidateWorld(world, error))
+			return false;
+		return true;
+	}
+}
+
+bool WritePXWMFile(const char *source, std::string &error)
+{
+	if (!g_dentdata[0] && g_entdatasize <= 0)
+	{
+		error = "PXWM backend: missing entity data";
+		return false;
+	}
+	std::vector<std::array<double, 3>> bounds = {
+		{ 1e30, 1e30, 1e30 },
+		{ -1e30, -1e30, -1e30 }
+	};
+	for (int i = 0; i < g_numvertexes; ++i)
+	{
+		const float *p = g_dvertexes[i].point;
+		for (int a = 0; a < 3; ++a)
+		{
+			bounds[0][a] = std::min(bounds[0][a], double(p[a]));
+			bounds[1][a] = std::max(bounds[1][a], double(p[a]));
+		}
+	}
+	if (g_numvertexes == 0 || bounds[0][0] > bounds[1][0] || bounds[0][1] > bounds[1][1] || bounds[0][2] > bounds[1][2])
+	{
+		error = "PXWM backend: invalid world bounds";
+		return false;
+	}
+	if (g_nummodels > 0)
+	{
+		for (int a = 0; a < 3; ++a)
+		{
+			bounds[0][a] = std::min(bounds[0][a], double(g_dmodels[0].mins[a]));
+			bounds[1][a] = std::max(bounds[1][a], double(g_dmodels[0].maxs[a]));
+		}
+	}
+	pxwm::World world;
+	Stats stats;
+	if (!BuildWorld(bounds, world, stats, error))
+		return false;
+	std::string output = source;
+	const size_t dot = output.find_last_of('.');
+	const size_t slash = output.find_last_of("/\\");
+	if (dot != std::string::npos && (slash == std::string::npos || dot > slash))
+		output.erase(dot);
+	output += ".pxwm";
+	pxwm::WriteOptions options;
+	options.compress = true;
+	if (!pxwm::WriteFile(world, output, error, &options))
+	{
+		error = "PXWM backend: write failed: " + error;
+		return false;
+	}
+	Msg("PXWM: wrote %s (faces=%d source_tris=%d clipped_tris=%d cells=%d materials=%d entities=%d)\n",
+		output.c_str(), stats.faces, stats.source_tris, stats.clipped_tris,
+		stats.cells, stats.materials, stats.entities);
+	error.clear();
+	return true;
+}

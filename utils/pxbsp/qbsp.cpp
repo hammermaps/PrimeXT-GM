@@ -22,6 +22,7 @@ bool	g_nofill = DEFAULT_NOFILL;
 bool	g_notjunc = DEFAULT_NOTJUNC;
 bool	g_noclip = DEFAULT_NOCLIP;
 bool	g_forcevis = DEFAULT_FORCEVIS;
+bool	g_format_pxwm = false;
 
 int	g_maxnode_size = DEFAULT_MAXNODE_SIZE;
 int	g_merge_level = DEFAULT_MERGE_LEVEL;
@@ -609,6 +610,37 @@ int main( int argc, char **argv )
 		{
 			g_prtepsilon = atof( argv[i+1] );
 			i++;
+		}
+		else if( !Q_strcmp( argv[i], "-format" ))
+		{
+			i++;
+			if( i >= argc )
+			{
+				MsgDev( D_ERROR, "\n-format requires bsp30 or pxwm\n" );
+				break;
+			}
+			if( !Q_strcmp( argv[i], "pxwm" ))
+				g_format_pxwm = true;
+			else if( !Q_strcmp( argv[i], "bsp30" ))
+				g_format_pxwm = false;
+			else
+			{
+				MsgDev( D_ERROR, "\nUnknown output format \"%s\"\n", argv[i] );
+				break;
+			}
+		}
+		else if( !Q_strncmp( argv[i], "-format=", 8 ))
+		{
+			const char *fmt = argv[i] + 8;
+			if( !Q_strcmp( fmt, "pxwm" ))
+				g_format_pxwm = true;
+			else if( !Q_strcmp( fmt, "bsp30" ))
+				g_format_pxwm = false;
+			else
+			{
+				MsgDev( D_ERROR, "\nUnknown output format \"%s\"\n", fmt );
+				break;
+			}
 		}
 		else if( argv[i][0] == '-' )
 		{

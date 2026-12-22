@@ -771,5 +771,13 @@ void FinishBSPFile(const char *source)
 
 	MsgDev(D_REPORT, "total planes %d, output planes %d\n", g_nummapplanes, g_numplanes);
 
+	if (g_format_pxwm)
+	{
+		std::string error;
+		if (!WritePXWMFile(source, error))
+			COM_FatalError("PXWM output failed: %s\n", error.c_str());
+		return;
+	}
+
 	WriteBSPFile(source);
 }

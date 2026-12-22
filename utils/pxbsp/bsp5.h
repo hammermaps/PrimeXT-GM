@@ -19,6 +19,7 @@
 #include "file_system.h"
 #include "port.h"
 #include "compatibility_mode.h"
+#include <string>
 
 #ifndef DOUBLEVEC_T
 #error you must add -dDOUBLEVEC_T to the project!
@@ -254,6 +255,7 @@ void EmitNodeFaces( node_t *headnode );
 int EmitVertex( const vec3_t point );
 void BeginBSPFile( void );
 void FinishBSPFile( const char *source );
+bool WritePXWMFile( const char *source, std::string &error );
 int FindFloatPlane( const vec3_t normal, vec_t dist );
 
 //=============================================================================
@@ -268,6 +270,7 @@ extern bool	g_nofill;
 extern bool	g_notjunc;
 extern bool	g_noclip;
 extern bool	g_forcevis;
+extern bool	g_format_pxwm;
 
 extern int	g_maxnode_size;
 extern int	g_merge_level;
