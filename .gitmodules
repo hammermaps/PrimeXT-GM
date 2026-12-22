@@ -4,3 +4,7 @@
 [submodule "external/tracy"]
 	path = external/tracy
 	url = https://github.com/wolfpld/tracy.git
+
+[submodule "xash3d"]
+	path = xash3d
+	url = https://github.com/hammermaps/xash3d-fwgs-gm.git
