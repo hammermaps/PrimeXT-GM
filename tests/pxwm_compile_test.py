@@ -66,7 +66,7 @@ def main():
     args = parser.parse_args()
 
     tools = pathlib.Path(args.tools).resolve()
-    for tool in ("pxcsg", "pxbsp", "pxvis", "pxwmdump", "pxwmrun"):
+    for tool in ("pxcsg", "pxbsp", "pxvis", "pxrad", "pxwmdump", "pxwmrun"):
         if not (tools / tool).is_file():
             raise SystemExit(f"missing devkit tool: {tools / tool}")
     map_path = pathlib.Path(args.map).resolve()
@@ -106,6 +106,15 @@ def main():
         vis_dump = run([tools / "pxwmdump", pxwm], tmp)
         if "visibility_cells=" not in vis_dump or "visibility_cells=0" in vis_dump:
             raise SystemExit("pxvis did not write a VISI chunk")
+
+        # pxrad PXWM metadata pass refreshes WLGT and preserves the other chunks.
+        run([tools / "pxrad", "demo.pxwm"], tmp)
+        rad_dump = run([tools / "pxwmdump", pxwm], tmp)
+        rad_light = re.search(r"\blights=(\d+)", rad_dump)
+        if not rad_light or int(rad_light.group(1)) == 0:
+            raise SystemExit("pxrad did not preserve/refresh WLGT chunks")
+        if "visibility_cells=" not in rad_dump or "patches=" not in rad_dump:
+            raise SystemExit("pxrad lost VISI or PATC chunks during PXWM rewrite")
 
         # Patch source preservation: a patchDef2 in the .map must reach PXWM as PATC.
         (tmp / "patch.map").write_text(inject_patch(map_path.read_text()))

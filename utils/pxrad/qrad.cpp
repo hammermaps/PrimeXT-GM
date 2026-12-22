@@ -18,6 +18,8 @@
 #include "crashhandler.h"
 #include "build_info.h"
 
+extern int PXWM_RadFile( const char *source );
+
 /*
 NOTES
 -----
@@ -2887,7 +2889,8 @@ static void PrintRadUsage( void )
 #ifdef HLRAD_PARANOIA_BUMP
 	Msg( "    -gammamode #   : gamma correction mode (0, 1, 2)\n" );
 #endif
-	Msg( "    bspfile        : The bspfile to compile\n\n" );
+	Msg( "    bspfile        : The bspfile to compile\n" );
+	Msg( "    map.pxwm       : PXWM world; WLGT metadata pass (LMAP/LPRB pending)\n\n" );
 }
 
 /*
@@ -2902,6 +2905,7 @@ int main( int argc, char **argv )
 	double	start, end;
 	char	str[64];
 	int		i;
+	bool	pxwm_mode = false;
 
 	atexit( Sys_CloseLog );
 	source[0] = '\0';
@@ -3174,7 +3178,11 @@ int main( int argc, char **argv )
 		}
 		else if( !source[0] )
 		{
-			Q_strncpy( source, COM_ExpandArg( argv[i] ), sizeof( source ));
+			const char *expanded = COM_ExpandArg( argv[i] );
+			const size_t len = Q_strlen( expanded );
+			if( len > 5 && !Q_stricmp( expanded + len - 5, ".pxwm" ))
+				pxwm_mode = true;
+			Q_strncpy( source, expanded, sizeof( source ));
 			COM_StripExtension( source );
 		}
 		else
@@ -3220,6 +3228,13 @@ int main( int argc, char **argv )
 		BuildInfo::GetArchitecture(), 
 		BuildInfo::GetPlatform()
 	);
+
+	if( pxwm_mode )
+	{
+		const int rc = PXWM_RadFile( source );
+		CrashHandler::Restore();
+		return rc;
+	}
 
 	PrintRadSettings();
 
