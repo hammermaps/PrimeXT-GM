@@ -320,6 +320,31 @@ namespace
 		std::string vis_summary;
 		CHECK(pxwm::DumpWorld(vis_parsed, vis_parsed.source_chunks.data(), vis_parsed.source_chunks.size(), vis_summary, error));
 		CHECK(vis_summary.find("visibility_cells=1") != std::string::npos);
+
+		// Optional ASET asset manifest roundtrip.
+		pxwm::World asset_world = pxwm_test_fixture::MakeWorld();
+		pxwm::Asset asset;
+		asset.path = "textures/test_asset";
+		asset.expected_size = 4096;
+		asset.crc32 = 0x12345678u;
+		asset.flags = 3;
+		asset_world.assets.push_back(asset);
+		std::vector<uint8_t> asset_bytes;
+		CHECK(pxwm::WriteBytes(asset_world, asset_bytes, error, &opt));
+		pxwm::World asset_parsed;
+		CHECK(pxwm::ParseBytes(asset_bytes.data(), asset_bytes.size(), asset_parsed, error));
+		CHECK(asset_parsed.assets.size() == 1);
+		CHECK(asset_parsed.assets[0].path == asset.path);
+		CHECK(asset_parsed.assets[0].expected_size == asset.expected_size);
+		CHECK(asset_parsed.assets[0].crc32 == asset.crc32);
+		CHECK(asset_parsed.assets[0].flags == asset.flags);
+		std::string asset_summary;
+		CHECK(pxwm::DumpWorld(asset_parsed, asset_parsed.source_chunks.data(), asset_parsed.source_chunks.size(), asset_summary, error));
+		CHECK(asset_summary.find("assets=1") != std::string::npos);
+		CHECK(asset_summary.find("textures/test_asset") != std::string::npos);
+		pxwm::World asset_bad = asset_world;
+		asset_bad.assets[0].path.clear();
+		CHECK(!pxwm::ValidateWorld(asset_bad, error));
 	}
 }
 

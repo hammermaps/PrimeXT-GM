@@ -20,6 +20,7 @@
 #include <cstdio>
 #include <cstring>
 #include <map>
+#include <set>
 #include <sstream>
 #include <string>
 #include <utility>
@@ -68,6 +69,7 @@ namespace
 		int entities = 0;
 		int patches = 0;
 		int lights = 0;
+		int assets = 0;
 	};
 
 	constexpr uint32_t kDefaultCellSize = 4096;
@@ -762,6 +764,18 @@ namespace
 		if (!current.empty()) tokens.push_back(current);
 		ParseEntityTokens(tokens, world, grid, cells, stats.entities);
 		CollectEntityLights(world, stats);
+		{
+			std::set<std::string> seen_assets;
+			for (const pxwm::Material &mat : world.materials)
+			{
+				if (mat.base_texture.empty() || !seen_assets.insert(mat.base_texture).second)
+					continue;
+				pxwm::Asset asset;
+				asset.path = mat.base_texture;
+				world.assets.push_back(std::move(asset));
+				stats.assets++;
+			}
+		}
 		stats.cells = int(world.cells.size());
 		stats.materials = int(world.materials.size());
 
@@ -834,9 +848,9 @@ bool WritePXWMFile(const char *source, std::string &error)
 		error = "PXWM backend: write failed: " + error;
 		return false;
 	}
-	Msg("PXWM: wrote %s (faces=%d source_tris=%d clipped_tris=%d cells=%d materials=%d entities=%d patches=%d lights=%d)\n",
+	Msg("PXWM: wrote %s (faces=%d source_tris=%d clipped_tris=%d cells=%d materials=%d assets=%d entities=%d patches=%d lights=%d)\n",
 		output.c_str(), stats.faces, stats.source_tris, stats.clipped_tris,
-		stats.cells, stats.materials, stats.entities, stats.patches, stats.lights);
+		stats.cells, stats.materials, stats.assets, stats.entities, stats.patches, stats.lights);
 	error.clear();
 	return true;
 }

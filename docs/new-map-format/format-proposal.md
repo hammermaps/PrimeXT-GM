@@ -599,7 +599,7 @@ Konkrete Umsetzungsvorschläge: `open_point_proposals.md`.
 | `common/worldformat/pxwm_runtime.h`, `pxwm_runtime.cpp` | Headless-Runtime-Slice: geladenen `World` indexieren, Welt-/Zellkoordinaten umrechnen, Kollisions-Trace über Zellen, `PATC`-Tessellierung in zell-lokale Render-Meshes, Referenz-Renderer (kamerazell-relativ, Z-Buffer, Material-/Licht-Shading, PPM-Ausgabe) |
 | `utils/pxwmrun/pxwm_run.cpp` | CLI `pxwmrun <map.pxwm> [--render out.ppm --camera x,y,z --look x,y,z --trace ...]`; lädt/validiert, rendert Referenzbild, führt Trace aus |
 | `tests/pxwm_runtime_test.cpp`, `tests/pxwm_fixture.h` | Gemeinsame Fixture (zwei Zellen, Boden über Zellgrenze, Bézier-Wand inkl. Kollision, Licht, Entity); Runtime-Test prüft Laden, Transforms, Boden-/Wand-Trace über Zellgrenze, Renderstatistik, Bildpixel und einen PATC-only-World ohne GEOM/Collision |
-| `utils/pxbsp/pxwm_writer.cpp` | Compiler-Backend-Prototyp: `pxbsp -format pxwm` konvertiert die fertige BSP30-Zwischengeometrie (Faces/Vertices/Texinfo/Entities) in ein PXWM v1 mit 4096er-Zellen, engen zell-lokalen Bounds, symmetrischen Nachbar-IDs, geclippten Render-Dreiecken und separaten `COLL`-Chunks; `patchDef2`-Quellen aus der `.map` werden als `PATC` erhalten, `light`-Entities werden zusätzlich als `WLGT`-Chunks exportiert; Standard bleibt `bsp30` |
+| `utils/pxbsp/pxwm_writer.cpp` | Compiler-Backend-Prototyp: `pxbsp -format pxwm` konvertiert die fertige BSP30-Zwischengeometrie (Faces/Vertices/Texinfo/Entities) in ein PXWM v1 mit 4096er-Zellen, engen zell-lokalen Bounds, symmetrischen Nachbar-IDs, geclippten Render-Dreiecken und separaten `COLL`-Chunks; `patchDef2`-Quellen aus der `.map` werden als `PATC` erhalten, `light`-Entities werden zusätzlich als `WLGT`-Chunks exportiert, Material-Texturnamen landen im `ASET`-Manifest; Standard bleibt `bsp30` |
 | `tests/pxwm_compile_test.py` | Python-Integrationstest mit Devkit-Tools (`pxcsg -nowadtextures` -> `pxbsp -format pxwm` -> `pxvis` -> `pxwmdump`; prüft unverändertes `.bsp`, BSP30-Defaultpfad, `PATC`/`WLGT` und `VISI`) |
 | `utils/pxvis/pxwm_vis.cpp` | PXWM-Modus von `pxvis`: konservative Zell-Sichtbarkeit (27 Stichproben je Zelle, Line-of-Sight gegen Kollisionsmeshes), schreibt optionale globale `VISI`-Liste |
 | `utils/pxrad/pxwm_rad.cpp` | PXWM-Metadatenpass von `pxrad`: leitet `WLGT`-Chunks aus Light-Entities ab, validiert/schreibt PXWM unter Erhalt der übrigen Chunks; `LMAP`/`LPRB`-Baking folgt |
@@ -647,12 +647,18 @@ Konkrete Umsetzungsvorschläge: `open_point_proposals.md`.
   `u32 visible_count`, `u64 visible_ids[visible_count]`; Einträge müssen auf
   existierende Zellen verweisen, doppelte Zell-IDs/Listenwerte sind ungültig.
   Fehlt `VISI` oder fehlt der Kamerazell-Eintrag, bleiben alle Zellen sichtbar.
+- `ASET` (optional, global): `u32 asset_count`; je Asset `u32 path_ref`,
+  `u32 flags`, `u32 crc32`, `u64 expected_size`; Pfade kommen aus `STRS`,
+  müssen nichtleer und eindeutig sein. Der Compiler-Prototyp füllt bisher
+  Material-Texturnamen mit `expected_size=0`, `crc32=0`, `flags=0`; Auflösung
+  gegen WAD-/Asset-Dateien und Hashprüfung folgen.
 
 ### 13.3 Bewusste Prototyp-Grenzen
 
 - Entity-IDs sind im Prototyp ≥ 1; `owner_id = 0` steht für die statische Welt und implizierten Weltspawn (kein eigenes Weltspawn-Entity im `ENTS`-Chunk).
-- `VISI` ist als optionaler Zell-Sichtbarkeits-Chunk implementiert
-  (Roundtrip, Validierung, Dump und Runtime-Culling). `LMAP`, `LPRB`, `ASET`
+- `VISI` ist als optionaler Zell-Sichtbarkeits-Chunk und `ASET` als
+  optionales Asset-Manifest implementiert (Roundtrip, Validierung, Dump;
+  `ASET` zusätzlich Compiler-Ausgabe der Material-Texturnamen). `LMAP`, `LPRB`
   sind als bekannte optionale Chunk-Typen reserviert, aber noch nicht
   implementiert; optionale Vorkommen werden übersprungen, erforderliche
   abgelehnt. Unbekannte optionale Chunks werden dekodiert und beim

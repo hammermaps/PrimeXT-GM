@@ -100,6 +100,9 @@ def main():
         light_match = re.search(r"\blights=(\d+)", dump)
         if not light_match or int(light_match.group(1)) == 0:
             raise SystemExit("light entities were not exported as WLGT chunks")
+        asset_match = re.search(r"\bassets=(\d+)", dump)
+        if not asset_match or int(asset_match.group(1)) == 0:
+            raise SystemExit("material textures were not exported as ASET assets")
 
         # pxvis in PXWM mode computes and writes the optional global VISI chunk.
         run([tools / "pxvis", "demo.pxwm"], tmp)
