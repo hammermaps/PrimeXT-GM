@@ -4,7 +4,8 @@
   "version-string": "latest",
   "builtin-baseline": "962e5e39f8a25f42522f51fffc574e05a3efd26b",
   "dependencies": [
-    { "name": "fmt", "version>=": "10.1.0" }
+    { "name": "fmt", "version>=": "10.1.0" },
+    { "name": "lz4", "version>=": "1.10.0" }
   ],
   "overrides": [
     { "name": "physx", "version": "4.1.2#6" }

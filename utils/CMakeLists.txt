@@ -30,6 +30,7 @@ if(BUILD_COMPILERS)
 	add_subdirectory(pxcsg)
 	add_subdirectory(pxrad)
 	add_subdirectory(pxvis)
+	add_subdirectory(pxwmdump)
 
 	# append all targets to list
 	list(APPEND UTILS_TARGETS
@@ -39,6 +40,7 @@ if(BUILD_COMPILERS)
 		pxcsg
 		pxrad
 		pxvis
+		pxwmdump
 	)
 endif()
 

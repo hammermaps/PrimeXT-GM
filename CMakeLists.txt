@@ -78,6 +78,20 @@ add_custom_target(build_info ALL
 
 include_directories(${CMAKE_BINARY_DIR})
 
+# PXWM world-format support shared by developer tools (Phase 2 prototype).
+find_package(lz4 CONFIG REQUIRED)
+add_library(pxwm_format STATIC
+	"${CMAKE_SOURCE_DIR}/common/worldformat/pxwm.cpp"
+)
+target_include_directories(pxwm_format PUBLIC "${CMAKE_SOURCE_DIR}/common")
+target_link_libraries(pxwm_format PUBLIC lz4::lz4)
+target_compile_features(pxwm_format PUBLIC cxx_std_17)
+if(NOT MSVC)
+	target_compile_options(pxwm_format PRIVATE -fno-exceptions -fvisibility=hidden -Wall -Wextra)
+else()
+	target_compile_options(pxwm_format PRIVATE /W4)
+endif()
+
 # multithreaded build flag for MSVC
 add_compile_options($<$<CXX_COMPILER_ID:MSVC>:/MP>) 
 
