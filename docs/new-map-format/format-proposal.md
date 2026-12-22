@@ -595,8 +595,11 @@ Konkrete Umsetzungsvorschläge: `open_point_proposals.md`.
 | --- | --- |
 | `common/worldformat/pxwm.h`, `pxwm.cpp` | Formatkern (Header/Directory/Chunks), `ParseBytes`/`ParseFile`, `WriteBytes`/`WriteFile`, `ValidateWorld`, `DetectFormat`, `DumpWorld`, Zell-Clipping, Bézier-Tessellierung, einfacher Triangle-Trace, Netzwerk-Origin-Quantisierung |
 | `utils/pxwmdump/pxwm_dump.cpp` | CLI-Validator/Dump (`pxwmdump <map.pxwm>`; Exit 0 gültig, 1 ungültig) |
-| `tests/pxwm_format_test.cpp` | Roundtrip (LZ4/unkomprimiert), Zell-Clipping, gekrümmte Wand/PATC, Kollision/Trace, unbekannter optionaler Chunk, Netzwerkkoordinate, Format-Probe (BSP29/BSP30/BSP2), Negativtests (CRC/Magic/Header/Truncation/ungültige Referenzen/unbekanntes Pflichtfeature) |
-| `CMakeLists.txt`, `utils/CMakeLists.txt`, `utils/pxwmdump/CMakeLists.txt` | Bibliothek `pxwm_format` (STATIC, Link gegen `lz4::lz4`) und Tool `pxwmdump` in `devkit/` |
+| `tests/pxwm_format_test.cpp` | Roundtrip (LZ4/unkomprimiert), Zell-Clipping, gekrümmte Wand/PATC, Kollision/Trace (inkl. Zellgrenze), unbekannter optionaler Chunk, Netzwerkkoordinate, Format-Probe (BSP29/BSP30/BSP2), Negativtests (CRC/Magic/Header/Truncation/ungültige Referenzen/unbekanntes Pflichtfeature) |
+| `common/worldformat/pxwm_runtime.h`, `pxwm_runtime.cpp` | Headless-Runtime-Slice: geladenen `World` indexieren, Welt-/Zellkoordinaten umrechnen, Kollisions-Trace über Zellen, Referenz-Renderer (kamerazell-relativ, Z-Buffer, Material-/Licht-Shading, PPM-Ausgabe) |
+| `utils/pxwmrun/pxwm_run.cpp` | CLI `pxwmrun <map.pxwm> [--render out.ppm --camera x,y,z --look x,y,z --trace ...]`; lädt/validiert, rendert Referenzbild, führt Trace aus |
+| `tests/pxwm_runtime_test.cpp`, `tests/pxwm_fixture.h` | Gemeinsame Fixture (zwei Zellen, Boden über Zellgrenze, Bézier-Wand inkl. Kollision, Licht, Entity); Runtime-Test prüft Laden, Transforms, Boden-/Wand-Trace über Zellgrenze, Renderstatistik und Bildpixel |
+| `CMakeLists.txt`, `utils/CMakeLists.txt`, `utils/pxwmdump/CMakeLists.txt`, `utils/pxwmrun/CMakeLists.txt` | Bibliotheken `pxwm_format`/`pxwm_runtime` (STATIC, `lz4::lz4`) und Tools `pxwmdump`/`pxwmrun` in `devkit/` |
 | `vcpkg.json` | LZ4 1.10.0 als Basisdependency |
 | `LICENSE`, `NOTICE`, `THIRD_PARTY_NOTICES.md`, `LICENSES/` | Lizenzstufe 1 (Root-Scope, Notices, maschinenlesbare Inventur, GPL/LZ4/Tracy/HammerTime-Texte) |
 | `scripts/stage_mod.sh` | Staging der Lizenzdateien nach `mod/primext/` sowie HLAM-`LICENSE.md`/`README.md` |
@@ -655,6 +658,14 @@ Konkrete Umsetzungsvorschläge: `open_point_proposals.md`.
   getestet; die Engine-Protokollerweiterung/Capability und die
   V1-Übergangsvalidierung sind Teil von AP-4 (Runtime), nicht des
   Formatkerns. BSP30 bleibt unverändert.
+- Der Runtime-Slice ist **headless**: `pxwm_runtime` und `pxwmrun` beweisen
+  Laden, Zelltransforms, Kollision über Zellgrenzen und Referenz-Rendering mit
+  der Fixture (inkl. Kamerazell-relativer Projektion); die Einbindung in
+  `xash3d`-`Mod_LoadModel`, den PrimeXT-OpenGL-Renderer und die
+  Server/PhysX-Pfade (AP-4) steht noch aus. BSP30 bleibt dort unverändert.
+- Der Referenz-Renderer nutzt flache Materialfarben und Punktlichter aus
+  `WLGT`/`light`-Entities (keine Lightmaps, Texturen, Schatten oder HDR);
+  Kollisions-Trace deckt Triangle-Meshes ab, Konvex-Hull-Planes noch nicht.
 - Der Prototyp lädt die vollständige Datei in den Speicher; selektives
   Zell-Streaming und Chunk-Größen über 256 MiB sind nicht Teil von V1.
 - Lizenzstufe 1 ist umgesetzt; die rechtliche Freigabe der Legacy-Dateien
