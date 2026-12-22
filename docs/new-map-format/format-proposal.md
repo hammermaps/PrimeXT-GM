@@ -599,7 +599,7 @@ Konkrete Umsetzungsvorschläge: `open_point_proposals.md`.
 | `common/worldformat/pxwm_runtime.h`, `pxwm_runtime.cpp` | Headless-Runtime-Slice: geladenen `World` indexieren, Welt-/Zellkoordinaten umrechnen, Kollisions-Trace über Zellen, `PATC`-Tessellierung in zell-lokale Render-Meshes, Referenz-Renderer (kamerazell-relativ, Z-Buffer, Material-/Licht-Shading, PPM-Ausgabe) |
 | `utils/pxwmrun/pxwm_run.cpp` | CLI `pxwmrun <map.pxwm> [--render out.ppm --camera x,y,z --look x,y,z --trace ...]`; lädt/validiert, rendert Referenzbild, führt Trace aus |
 | `tests/pxwm_runtime_test.cpp`, `tests/pxwm_fixture.h` | Gemeinsame Fixture (zwei Zellen, Boden über Zellgrenze, Bézier-Wand inkl. Kollision, Licht, Entity); Runtime-Test prüft Laden, Transforms, Boden-/Wand-Trace über Zellgrenze, Renderstatistik, Bildpixel und einen PATC-only-World ohne GEOM/Collision |
-| `utils/pxbsp/pxwm_writer.cpp` | Compiler-Backend-Prototyp: `pxbsp -format pxwm` konvertiert die fertige BSP30-Zwischengeometrie (Faces/Vertices/Texinfo/Entities) in ein PXWM v1 mit 4096er-Zellen, engen zell-lokalen Bounds, symmetrischen Nachbar-IDs, geclippten Render-Dreiecken und separaten `COLL`-Chunks; `patchDef2`-Quellen aus der `.map` werden als `PATC` erhalten; Standard bleibt `bsp30` |
+| `utils/pxbsp/pxwm_writer.cpp` | Compiler-Backend-Prototyp: `pxbsp -format pxwm` konvertiert die fertige BSP30-Zwischengeometrie (Faces/Vertices/Texinfo/Entities) in ein PXWM v1 mit 4096er-Zellen, engen zell-lokalen Bounds, symmetrischen Nachbar-IDs, geclippten Render-Dreiecken und separaten `COLL`-Chunks; `patchDef2`-Quellen aus der `.map` werden als `PATC` erhalten, `light`-Entities werden zusätzlich als `WLGT`-Chunks exportiert; Standard bleibt `bsp30` |
 | `tests/pxwm_compile_test.py` | Python-Integrationstest mit Devkit-Tools (`pxcsg -nowadtextures` -> `pxbsp -format pxwm` -> `pxwmdump`; prüft unverändertes `.bsp` und BSP30-Defaultpfad) |
 | `CMakeLists.txt`, `utils/CMakeLists.txt`, `utils/pxwmdump/CMakeLists.txt`, `utils/pxwmrun/CMakeLists.txt` | Bibliotheken `pxwm_format`/`pxwm_runtime` (STATIC, `lz4::lz4`) und Tools `pxwmdump`/`pxwmrun` in `devkit/` |
 | `vcpkg.json` | LZ4 1.10.0 als Basisdependency |
@@ -683,6 +683,9 @@ Konkrete Umsetzungsvorschläge: `open_point_proposals.md`.
   nebenliegenden `.map` gelesen und als `PATC`-Quellen (4x4-Kontrollpunkte
   inkl. UVs, Ankerzelle über den Schwerpunkt, Material aus der Patch-Textur)
   serialisiert; das CSG-tessellierte `GEOM` bleibt kanonische Rendergeometrie.
+  `light`-Entities werden mit Farbe, Intensität/Radius-Keys in `WLGT`-Chunks
+  gespiegelt; der Runtime-Layer führt WLGT und Entity-Lichter über die
+  Quellposition zusammen, damit eine Lichtquelle nicht doppelt beleuchtet.
   `pxcsg` schreibt weiterhin das BSP30-Zwischenformat (kein `-format=pxwm` in
   `pxcsg`), `pxvis`/`pxrad` sind noch nicht PXWM-fähig; getrennte
   Kollisionsoptimierung fehlt noch (Collision wird aus denselben Faces

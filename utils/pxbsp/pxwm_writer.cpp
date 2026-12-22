@@ -15,6 +15,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cctype>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -66,6 +67,7 @@ namespace
 		int materials = 0;
 		int entities = 0;
 		int patches = 0;
+		int lights = 0;
 	};
 
 	constexpr uint32_t kDefaultCellSize = 4096;
@@ -252,6 +254,66 @@ namespace
 			}
 			world.entities.push_back(std::move(ent));
 			count++;
+		}
+	}
+
+	bool ContainsLightClass(const std::string &classname)
+	{
+		std::string upper = classname;
+		for (char &c : upper)
+			c = char(std::toupper((unsigned char)c));
+		return upper.find("LIGHT") != std::string::npos;
+	}
+
+	void CollectEntityLights(pxwm::World &world, Stats &stats)
+	{
+		uint64_t next_id = 1;
+		for (const pxwm::Entity &ent : world.entities)
+		{
+			if (!ContainsLightClass(ent.classname))
+				continue;
+			double color[3] = { 1.0, 1.0, 1.0 };
+			double intensity = 1.0;
+			double radius = 512.0;
+			for (const auto &kv : ent.keyvalues)
+			{
+				std::string key = kv.first;
+				for (char &c : key) c = char(std::toupper((unsigned char)c));
+				if (key == "_LIGHT" || key == "LIGHT" || key == "COLOR")
+				{
+					double r = 255.0, g = 255.0, b = 255.0;
+					if (std::sscanf(kv.second.c_str(), "%lf %lf %lf", &r, &g, &b) == 3)
+					{
+						color[0] = r / 255.0;
+						color[1] = g / 255.0;
+						color[2] = b / 255.0;
+					}
+				}
+				else if (key == "_INTENSITY" || key == "INTENSITY")
+				{
+					const double v = std::atof(kv.second.c_str());
+					if (std::isfinite(v) && v >= 0.0) intensity = v;
+				}
+				else if (key == "_RADIUS" || key == "RADIUS" || key == "DISTANCE")
+				{
+					const double v = std::atof(kv.second.c_str());
+					if (std::isfinite(v) && v > 0.0) radius = v;
+				}
+			}
+			pxwm::Light light;
+			light.id = next_id++;
+			light.type = 0;
+			light.flags = 0;
+			for (int a = 0; a < 3; ++a)
+			{
+				light.origin[a] = ent.origin[a];
+				light.color[a] = float(color[a]);
+			}
+			light.intensity = float(intensity);
+			light.radius = float(radius);
+			light.cell_id = ent.cell_id;
+			world.lights.push_back(light);
+			stats.lights++;
 		}
 	}
 
@@ -699,6 +761,7 @@ namespace
 		}
 		if (!current.empty()) tokens.push_back(current);
 		ParseEntityTokens(tokens, world, grid, cells, stats.entities);
+		CollectEntityLights(world, stats);
 		stats.cells = int(world.cells.size());
 		stats.materials = int(world.materials.size());
 
@@ -771,9 +834,9 @@ bool WritePXWMFile(const char *source, std::string &error)
 		error = "PXWM backend: write failed: " + error;
 		return false;
 	}
-	Msg("PXWM: wrote %s (faces=%d source_tris=%d clipped_tris=%d cells=%d materials=%d entities=%d patches=%d)\n",
+	Msg("PXWM: wrote %s (faces=%d source_tris=%d clipped_tris=%d cells=%d materials=%d entities=%d patches=%d lights=%d)\n",
 		output.c_str(), stats.faces, stats.source_tris, stats.clipped_tris,
-		stats.cells, stats.materials, stats.entities, stats.patches);
+		stats.cells, stats.materials, stats.entities, stats.patches, stats.lights);
 	error.clear();
 	return true;
 }

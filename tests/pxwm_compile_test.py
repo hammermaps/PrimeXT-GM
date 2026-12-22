@@ -7,6 +7,7 @@ pxwmdump and pxwmrun. The default fixture is the existing DSP example map.
 import argparse
 import hashlib
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
@@ -96,6 +97,9 @@ def main():
             raise SystemExit("pxwmdump did not report cell adjacency")
         if len(neighbor_lines) > 1 and not any(not line.rstrip().endswith("neighbors=0") for line in neighbor_lines):
             raise SystemExit("multi-cell PXWM output has no adjacent-cell links")
+        light_match = re.search(r"\blights=(\d+)", dump)
+        if not light_match or int(light_match.group(1)) == 0:
+            raise SystemExit("light entities were not exported as WLGT chunks")
 
         # Patch source preservation: a patchDef2 in the .map must reach PXWM as PATC.
         (tmp / "patch.map").write_text(inject_patch(map_path.read_text()))
