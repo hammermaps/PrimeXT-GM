@@ -369,6 +369,39 @@ namespace
 		pxwm::World probe_bad = probe_world;
 		probe_bad.light_probes[0].cell_id = 123456789;
 		CHECK(!pxwm::ValidateWorld(probe_bad, error));
+
+		// Optional LMAP LDR lightmap page/binding roundtrip.
+		pxwm::World lmap_world = pxwm_test_fixture::MakeWorld();
+		pxwm::LightmapPage page;
+		page.cell_id = lmap_world.cells[0].id;
+		page.local_index = 0;
+		page.width = 2;
+		page.height = 2;
+		page.format = 0;
+		page.data.assign(12, 128);
+		lmap_world.lightmap_pages.push_back(page);
+		pxwm::LightmapBinding binding;
+		binding.cell_id = page.cell_id;
+		binding.material_id = lmap_world.materials[0].id;
+		binding.owner_id = 0;
+		binding.page_index = 0;
+		binding.uv_min[0] = 0; binding.uv_min[1] = 0;
+		binding.uv_max[0] = 1; binding.uv_max[1] = 1;
+		lmap_world.lightmap_bindings.push_back(binding);
+		std::vector<uint8_t> lmap_bytes;
+		CHECK(pxwm::WriteBytes(lmap_world, lmap_bytes, error, &opt));
+		pxwm::World lmap_parsed;
+		CHECK(pxwm::ParseBytes(lmap_bytes.data(), lmap_bytes.size(), lmap_parsed, error));
+		CHECK(lmap_parsed.lightmap_pages.size() == 1);
+		CHECK(lmap_parsed.lightmap_pages[0].data.size() == 12);
+		CHECK(lmap_parsed.lightmap_pages[0].cell_id == page.cell_id);
+		CHECK(lmap_parsed.lightmap_bindings.size() == 1);
+		std::string lmap_summary;
+		CHECK(pxwm::DumpWorld(lmap_parsed, lmap_parsed.source_chunks.data(), lmap_parsed.source_chunks.size(), lmap_summary, error));
+		CHECK(lmap_summary.find("lightmap_pages=1") != std::string::npos);
+		pxwm::World lmap_bad = lmap_world;
+		lmap_bad.lightmap_bindings[0].page_index = 7;
+		CHECK(!pxwm::ValidateWorld(lmap_bad, error));
 	}
 }
 

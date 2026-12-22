@@ -474,7 +474,7 @@ Zuständigkeit):
 | `pxcsg` | CSG → BSP30-Zwischenstand | Map/Entities/Materialien lesen, CSG/Brushes/Patches tessellieren, globale Chunks + provisorische Render-/Kollisionsgeometrie in `.pxwm` schreiben |
 | `pxbsp` | BSP-Baum, Faces/Leafs/Clipnodes | Zellpartitionierung/Bounds prüfen, Geometrie/Kollision an Zellgrenzen deterministisch aufteilen, `CELL`/`GEOM`/`COLL` finalisieren |
 | `pxvis` | BSP30-PVS/PHS; PXWM-Prototyp | Bei `.pxwm`-Eingabe werden Zell-Sichtbarkeitslisten über konservative Line-of-Sight-Proben gegen die Kollisionsmeshes berechnet und als `VISI` geschrieben; ohne `VISI` bleibt „alle Zellen sichtbar“ gültig; BSP30-PVS bleibt eigener Pfad |
-| `pxrad` | BSP30-Lighting/Deluxemaps/HDR-PXED; PXWM-Prototyp | Bei `.pxwm`-Eingabe werden WLGT aus Light-Entities und SH9-Proben (`LPRB`, eine Probe je Zelle) erzeugt und die Datei unter Erhalt von `GEOM`/`COLL`/`PATC`/`VISI`/`ASET` neu geschrieben; echtes PXWM-Lichtbacken (`LMAP`, LDR/HDR) und Radiosity sind noch offen |
+| `pxrad` | BSP30-Lighting/Deluxemaps/HDR-PXED; PXWM-Prototyp | Bei `.pxwm`-Eingabe werden WLGT aus Light-Entities, SH9-Proben (`LPRB`, eine Probe je Zelle) und LDR-Lightmaps (`LMAP`, 32×32-RGB8-Seiten je Zelle/Material) erzeugt und die Datei unter Erhalt von `GEOM`/`COLL`/`PATC`/`VISI`/`ASET` neu geschrieben; HDR-Lightmaps, Radiosity und Per-Pixel-Atlas-Packing sind noch offen |
 
 ### 10.2 CLI
 
@@ -604,7 +604,7 @@ Konkrete Umsetzungsvorschläge: `open_point_proposals.md`.
 | `pxbsp -format pxwm` | Compiler-Backend-Prototyp: `pxbsp -format pxwm` konvertiert die fertige BSP30-Zwischengeometrie (Faces/Vertices/Texinfo/Entities) in ein PXWM v1 mit 4096er-Zellen, engen zell-lokalen Bounds, symmetrischen Nachbar-IDs, geclippten Render-Dreiecken und separaten `COLL`-Chunks; `patchDef2`-Quellen aus der `.map` werden als `PATC` erhalten, `light`-Entities werden zusätzlich als `WLGT`-Chunks exportiert, Material-Texturnamen landen im `ASET`-Manifest; Standard bleibt `bsp30` |
 | `tests/pxwm_compile_test.py` | Python-Integrationstest mit Devkit-Tools (`pxcsg -nowadtextures` -> `pxbsp -format pxwm` -> `pxvis` -> `pxwmdump`; prüft unverändertes `.bsp`, BSP30-Defaultpfad, `PATC`/`WLGT` und `VISI`) |
 | `utils/pxvis/pxwm_vis.cpp` | PXWM-Modus von `pxvis`: konservative Zell-Sichtbarkeit (27 Stichproben je Zelle, Line-of-Sight gegen Kollisionsmeshes), schreibt optionale globale `VISI`-Liste |
-| `utils/pxrad/pxwm_rad.cpp` | PXWM-Metadatenpass von `pxrad`: leitet `WLGT` aus Light-Entities und je Zelle eine SH9-`LPRB`-Probe ab, validiert/schreibt PXWM unter Erhalt der übrigen Chunks; `LMAP`-Baking folgt |
+| `utils/pxrad/pxwm_rad.cpp` | PXWM-Metadatenpass von `pxrad`: leitet `WLGT`, je Zelle eine SH9-`LPRB`-Probe und `LMAP`-LDR-Seiten aus Light-Entities ab, validiert/schreibt PXWM unter Erhalt der übrigen Chunks |
 | `CMakeLists.txt`, `utils/CMakeLists.txt`, `utils/pxwmdump/CMakeLists.txt`, `utils/pxwmrun/CMakeLists.txt` | Bibliotheken `pxwm_format`/`pxwm_runtime` (STATIC, `lz4::lz4`) und Tools `pxwmdump`/`pxwmrun` in `devkit/` |
 | `vcpkg.json` | LZ4 1.10.0 als Basisdependency |
 | `LICENSE`, `NOTICE`, `THIRD_PARTY_NOTICES.md`, `LICENSES/` | Lizenzstufe 1 (Root-Scope, Notices, maschinenlesbare Inventur, GPL/LZ4/Tracy/HammerTime-Texte) |
@@ -658,18 +658,24 @@ Konkrete Umsetzungsvorschläge: `open_point_proposals.md`.
   `f32 position[3]` (zell-lokal, bei globaler Zelle Weltkoordinaten),
   `f32 sh[9][3]` (reale orthonormale SH9-Radiance-Basis, RGB). Proben müssen
   auf existierende Zellen/Positionen innerhalb der Zell-Bounds verweisen.
+- `LMAP` (optional, ein Chunk pro `cell_id`): `u32 page_count`; je Seite
+  `u32 width`, `u32 height`, `u32 format` (`0` = LDR RGB8), `u32 data_size`,
+  `u8 data[data_size]` (genau `width*height*3`); danach `u32 binding_count`;
+  je Bindung `u32 material_id`, `u64 owner_id`, `u32 page_index` (lokal zur
+  Zelle), `f32 uv_min[2]`, `f32 uv_max[2]`. Seiten sind zell-lokal adressiert;
+  Bindings müssen auf existierende Zelle/Material/Owner und eine Seite
+  derselben Zelle verweisen, `uv_max >= uv_min`, endliche Werte.
 
 ### 13.3 Bewusste Prototyp-Grenzen
 
 - Entity-IDs sind im Prototyp ≥ 1; `owner_id = 0` steht für die statische Welt und implizierten Weltspawn (kein eigenes Weltspawn-Entity im `ENTS`-Chunk).
-- `VISI` ist als optionaler Zell-Sichtbarkeits-Chunk, `ASET` als optionales
-  Asset-Manifest und `LPRB` als optionale SH9-Lichtprobe implementiert
+- `VISI`, `ASET`, `LPRB` und `LMAP` sind als optionale Chunks implementiert
   (Roundtrip, Validierung, Dump; `ASET` zusätzlich Compiler-Ausgabe der
-  Material-Texturnamen, `LPRB`/`WLGT`-Erzeugung im `pxrad`-Metadatenpass).
-  `LMAP` ist als bekannter optionaler Chunk-Typ reserviert, aber noch nicht
-  implementiert; optionale Vorkommen werden übersprungen, erforderliche
-  abgelehnt. Unbekannte optionale Chunks werden dekodiert und beim
-  Schreiben/Neuschreiben erhalten (`World::unknown_chunks`).
+  Material-Texturnamen, `LPRB`/`WLGT` und `LMAP`-LDR-Seiten im
+  `pxrad`-Metadatenpass). `LMAP` nutzt im Prototyp 32×32-RGB8-Seiten pro
+  Zelle/Material und UV-Bindings; fehlende optionale Vorkommen werden
+  übersprungen, unbekannte optionale Chunks beim Schreiben erhalten
+  (`World::unknown_chunks`).
 - Zell-Clipping ist für Dreiecke implementiert (`ClipTriangleToCell`,
   Sutherland-Hodgman, `double`, `epsilon=1e-4`, Flächenfilter `1e-6`);
   Vertex-Weld (exakte Dedup für Render- und Kollisionsvertices) und
@@ -694,9 +700,11 @@ Konkrete Umsetzungsvorschläge: `open_point_proposals.md`.
   BSP30 zu parsen; die eigentliche `Mod_LoadModel`-Einbindung, der
   PrimeXT-OpenGL-Renderer und die Server/PhysX-Pfade (AP-4) stehen noch aus.
   BSP30 bleibt dort unverändert.
-- Der Referenz-Renderer nutzt flache Materialfarben und Punktlichter aus
-  `WLGT`/`light`-Entities (keine Lightmaps, Texturen, Schatten oder HDR);
-  Kollisions-Trace deckt Triangle-Meshes ab, Konvex-Hull-Planes noch nicht.
+- Der Referenz-Renderer nutzt flache Materialfarben, Punktlichter aus
+  `WLGT`/`light`-Entities, SH9-Proben und LDR-`LMAP`-Lightmaps (keine
+  Textur-Sampling-Schattierung, keine Per-Pixel-Lightmap-Interpolation,
+  keine Schatten oder HDR); Kollisions-Trace deckt Triangle-Meshes ab,
+  Konvex-Hull-Planes noch nicht.
 - Der Runtime-Layer tesselliert `PATC`-Quell-Patches beim Indexaufbau
   deterministisch in zell-lokale Render-Meshes. `GEOM` bleibt die kanonische
   V1-Renderdarstellung; die `PATC`-Tessellierung wird nur für Welten ohne
@@ -704,10 +712,12 @@ Konkrete Umsetzungsvorschläge: `open_point_proposals.md`.
   Fläche doppelt rasterisieren. Ein PATC-only-World ohne `GEOM`/`COLL` wird
   korrekt dargestellt.
 - `LPRB`-SH9-Proben addieren eine zell-lokale Ambient-/Direktlichtnäherung im
-  Referenz-Shading (Skalierung 0.35); ohne Probeneintrag bleibt das bisherige
-  Fill-/Punktlicht-Shading aktiv. `VISI`-Einträge begrenzen die
-  Referenzdarstellung auf die für die Kamerazelle gelisteten Zellen; fehlt der
-  Eintrag, bleibt der konservative Alle-sichtbar-Fallback aktiv. `pxvis map.pxwm` erzeugt `VISI` als Prototyp über 27
+  Referenz-Shading (Skalierung 0.35); `LMAP`-LDR-Seiten mischen ihren Texelwert
+  über die Dreiecks-Schwerpunkt-UV (35% dynamisches Shading, 65% Lightmap ×
+  Materialfarbe) ein; ohne Probeneintrag bleibt das bisherige Fill-/
+  Punktlicht-Shading aktiv. `VISI`-Einträge begrenzen die Referenzdarstellung
+  auf die für die Kamerazelle gelisteten Zellen; fehlt der Eintrag, bleibt der
+  konservative Alle-sichtbar-Fallback aktiv. `pxvis map.pxwm` erzeugt `VISI` als Prototyp über 27
   Stichproben je Zelle und Line-of-Sight-Tests gegen die Kollisionsmeshes;
   Über-Schätzung ist sicher (mehr Zellen werden gerendert), und Welten ohne
   Kollisionsgeometrie bleiben vollständig sichtbar. Feinere Portal-/PVS-

@@ -223,6 +223,35 @@ int main(int argc, char **argv)
 		CHECK(probe_target.rgb != target.rgb);
 	}
 
+	// LMAP LDR page/binding replaces part of shading with static texel color.
+	if (left)
+	{
+		pxwm::World lmap_world = pxwm_test_fixture::MakeWorld();
+		pxwm::LightmapPage page;
+		page.cell_id = left->id;
+		page.local_index = 0;
+		page.width = 1;
+		page.height = 1;
+		page.format = 0;
+		page.data.assign(3, 255);
+		lmap_world.lightmap_pages.push_back(page);
+		pxwm::LightmapBinding binding;
+		binding.cell_id = left->id;
+		binding.material_id = 0;
+		binding.owner_id = 0;
+		binding.page_index = 0;
+		binding.uv_min[0] = 0; binding.uv_min[1] = 0;
+		binding.uv_max[0] = 1; binding.uv_max[1] = 1;
+		lmap_world.lightmap_bindings.push_back(binding);
+		std::vector<uint8_t> lmap_bytes;
+		CHECK(pxwm::WriteBytes(lmap_world, lmap_bytes, error, &options));
+		pxwm::RuntimeWorld lmap_runtime;
+		CHECK(lmap_runtime.LoadFromBytes(lmap_bytes.data(), lmap_bytes.size(), error));
+		pxwm::RenderTarget lmap_target;
+		CHECK(lmap_runtime.Render(cam, lmap_target, error));
+		CHECK(lmap_target.rgb != target.rgb);
+	}
+
 	// PATC-only world: patch chunks must tessellate and render even without a
 	// pre-tessellated GEOM mesh or collision shape.
 	{

@@ -127,6 +127,10 @@ def main():
         probe_match = re.search(r"\blight_probes=(\d+)", rad_dump)
         if not probe_match or int(probe_match.group(1)) == 0:
             raise SystemExit("pxrad did not write LPRB SH probes")
+        lmap_pages = re.search(r"\blightmap_pages=(\d+)", rad_dump)
+        lmap_bindings = re.search(r"\blightmap_bindings=(\d+)", rad_dump)
+        if not lmap_pages or int(lmap_pages.group(1)) == 0 or not lmap_bindings or int(lmap_bindings.group(1)) == 0:
+            raise SystemExit("pxrad did not write LMAP lightmap pages/bindings")
 
         # Patch source preservation: a patchDef2 in the .map must reach PXWM as PATC.
         (tmp / "patch.map").write_text(inject_patch(map_path.read_text()))
