@@ -597,7 +597,7 @@ Konkrete Umsetzungsvorschläge: `open_point_proposals.md`.
 | `utils/pxwmdump/pxwm_dump.cpp` | CLI-Validator/Dump (`pxwmdump <map.pxwm>`; Exit 0 gültig, 1 ungültig) |
 | `tests/pxwm_format_test.cpp` | Roundtrip (LZ4/unkomprimiert), Zell-Clipping, gekrümmte Wand/PATC, Kollision/Trace (inkl. Zellgrenze), unbekannter optionaler Chunk, Netzwerkkoordinate, Format-Probe (BSP29/BSP30/BSP2), Negativtests (CRC/Magic/Header/Truncation/ungültige Referenzen/unbekanntes Pflichtfeature) |
 | `common/worldformat/pxwm_runtime.h`, `pxwm_runtime.cpp` | Headless-Runtime-Slice: geladenen `World` indexieren, Welt-/Zellkoordinaten umrechnen, Kollisions-Trace über Zellen, `PATC`-Tessellierung in zell-lokale Render-Meshes, Referenz-Renderer (kamerazell-relativ, Z-Buffer, Material-/Licht-Shading, PPM-Ausgabe) |
-| `common/worldformat/pxwm_c_api.h`, `pxwm_c_api.cpp` | C-kompatible Runtime-Brücke für Engine-/Game-Module: opakes Handle, Datei-/Byte-Laden, Weltinfo, Kollisions-Trace, Entity-Abfragen (Classname/Origin/Angles/Cell-ID/KeyValues); in `pxwm_runtime` eingebunden |
+| `common/worldformat/pxwm_c_api.h`, `pxwm_c_api.cpp` | C-kompatible Runtime-Brücke für Engine-/Game-Module: opakes Handle, Datei-/Byte-Laden, Weltinfo, Kollisions-Trace, Kollisions-Shape-Export (Kind/Flags/Material/Owner/Cell/Vertex-/Index-/Plane-Pointer), Entity-Abfragen (Classname/Origin/Angles/Cell-ID/KeyValues); in `pxwm_runtime` eingebunden |
 | `utils/pxwmrun/pxwm_run.cpp` | CLI `pxwmrun <map.pxwm> [--render out.ppm --camera x,y,z --look x,y,z --trace ...]`; lädt/validiert, rendert Referenzbild, führt Trace aus |
 | `tests/pxwm_runtime_test.cpp`, `tests/pxwm_fixture.h` | Gemeinsame Fixture (zwei Zellen, Boden über Zellgrenze, Bézier-Wand inkl. Kollision, Licht, Entity); Runtime-Test prüft Laden, Transforms, Boden-/Wand-Trace über Zellgrenze, Renderstatistik, Bildpixel und einen PATC-only-World ohne GEOM/Collision |
 | `utils/common/pxwm_export.cpp` | Gemeinsamer PXWM-Backend-Kern für `pxcsg -format pxwm` und `pxbsp -format pxwm`: Faces/Vertices/Texinfo/Entities zu Zellen clippen, Materialien/Patches/Lichter/Assets/`COLL` schreiben |
@@ -692,7 +692,10 @@ Konkrete Umsetzungsvorschläge: `open_point_proposals.md`.
 - Der Runtime-Slice ist **headless**: `pxwm_runtime` und `pxwmrun` beweisen
   Laden, Zelltransforms, Kollision über Zellgrenzen und Referenz-Rendering mit
   der Fixture (inkl. Kamerazell-relativer Projektion); `pxwm_c_api.h` stellt
-  dieselbe Welt als C-ABI-Handle für künftige Engine-/PrimeXT-Adapter bereit.
+  dieselbe Welt als C-ABI-Handle für Engine-/PrimeXT-Adapter bereit und
+  exportiert neben Info/Trace/Entities nun auch Kollisions-Shapes mit
+  Vertex-/Index-/Plane-Pointern (gültig bis `pxwm_world_free`) für den
+  Server/PhysX-Adapter.
   Der erste Engine-Slice
   (`common/pxwm_probe.h`, `engine/common/model.c`) erkennt PXWM-Dateien
   deterministisch, prüft Header-/Directory-Bounds und lehnt ungültige oder
