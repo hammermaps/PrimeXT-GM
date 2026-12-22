@@ -7,13 +7,17 @@ import { themes as prismThemes } from 'prism-react-renderer';
 const config = {
   title: 'PrimeXT Documentation',
   tagline: 'New stage of Half-Life 1 modding',
-  url: 'https://snmetamorph.github.io',
-  baseUrl: '/PrimeXT/',
+  url: 'https://hammermaps.github.io',
+  baseUrl: '/PrimeXT-GM/',
   onBrokenLinks: 'throw',
-  onBrokenMarkdownLinks: 'warn',
+  markdown: {
+    hooks: {
+      onBrokenMarkdownLinks: 'warn',
+    },
+  },
   favicon: 'img/favicon.ico?v=2',
-  organizationName: 'SNMetamorph', // Usually your GitHub org/user name.
-  projectName: 'PrimeXT', // Usually your repo name.
+  organizationName: 'hammermaps', // Usually your GitHub org/user name.
+  projectName: 'PrimeXT-GM', // Usually your repo name.
   plugins: [],
   themes: [
     [
@@ -34,11 +38,11 @@ const config = {
       ({
         docs: {
           sidebarPath: require.resolve('./sidebars.js'),
-          editUrl: 'https://github.com/SNMetamorph/PrimeXT/tree/master/documentation',
+          editUrl: 'https://github.com/hammermaps/PrimeXT-GM/tree/master/documentation',
         },
         blog: {
           showReadingTime: true,
-          editUrl: 'https://github.com/SNMetamorph/PrimeXT/tree/master/documentation',
+          editUrl: 'https://github.com/hammermaps/PrimeXT-GM/tree/master/documentation',
         },
         theme: {
           customCss: require.resolve('./src/css/custom.css'),
@@ -51,8 +55,8 @@ const config = {
           changefreq: 'daily',
           priority: 0.5,
           ignorePatterns: [
-            '/PrimeXT/search/**',
-            '/PrimeXT/blog/tags/**'
+            '/PrimeXT-GM/search/**',
+            '/PrimeXT-GM/blog/tags/**'
           ],
         },
       }),
@@ -76,7 +80,7 @@ const config = {
             label: 'Documentation',
           },
           {
-            href: 'https://github.com/SNMetamorph/PrimeXT',
+            href: 'https://github.com/hammermaps/PrimeXT-GM',
             label: 'GitHub',
             position: 'right',
           },

@@ -7,17 +7,18 @@ After doing everything that described in there: you'll get opened browser window
 Also, all of your changes in Markdown pages will be immediately shown in browser. 
 If you want to help with documenting PrimeXT, use this instructions and feel free to do pull request!
 
-This website is built using [Docusaurus 2](https://docusaurus.io/), a modern static website generator.
+This website is built using [Docusaurus 3](https://docusaurus.io/), a modern static website generator.
 
 ### Installation
-First of all, for working with all this stuff you need to install [Node.js](https://nodejs.org/en/download/), if you haven't.
-Next, make sure that your working directory is `/documentation`, and in 'Windows Terminal' or 'Command Prompt' execute command below (it'll install all necessary packages)
+First of all, for working with all this stuff you need to install [Node.js](https://nodejs.org/en/download/) (18+, CI uses Node 22.x), if you haven't.
+Next, make sure that your working directory is `documentation`, and execute the command below to install all necessary packages:
 
 ```
 npm ci
 ```
 
-So, this command starts a local development server and opens up a browser window. Most changes are reflected live without having to restart the server.
+Then start the local development server and open the shown URL in a browser. Most changes are reflected live without having to restart the server:
+
 ```
 npm run start
 ```
