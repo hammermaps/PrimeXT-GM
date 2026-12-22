@@ -599,6 +599,8 @@ Konkrete Umsetzungsvorschläge: `open_point_proposals.md`.
 | `common/worldformat/pxwm_runtime.h`, `pxwm_runtime.cpp` | Headless-Runtime-Slice: geladenen `World` indexieren, Welt-/Zellkoordinaten umrechnen, Kollisions-Trace über Zellen, Referenz-Renderer (kamerazell-relativ, Z-Buffer, Material-/Licht-Shading, PPM-Ausgabe) |
 | `utils/pxwmrun/pxwm_run.cpp` | CLI `pxwmrun <map.pxwm> [--render out.ppm --camera x,y,z --look x,y,z --trace ...]`; lädt/validiert, rendert Referenzbild, führt Trace aus |
 | `tests/pxwm_runtime_test.cpp`, `tests/pxwm_fixture.h` | Gemeinsame Fixture (zwei Zellen, Boden über Zellgrenze, Bézier-Wand inkl. Kollision, Licht, Entity); Runtime-Test prüft Laden, Transforms, Boden-/Wand-Trace über Zellgrenze, Renderstatistik und Bildpixel |
+| `utils/pxbsp/pxwm_writer.cpp` | Compiler-Backend-Prototyp: `pxbsp -format pxwm` konvertiert die fertige BSP30-Zwischengeometrie (Faces/Vertices/Texinfo/Entities) in ein PXWM v1 mit 4096er-Zellen, geclippten Render-Dreiecken und separaten `COLL`-Chunks; Standard bleibt `bsp30` |
+| `tests/pxwm_compile_test.py` | Python-Integrationstest mit Devkit-Tools (`pxcsg -nowadtextures` -> `pxbsp -format pxwm` -> `pxwmdump`; prüft unverändertes `.bsp` und BSP30-Defaultpfad) |
 | `CMakeLists.txt`, `utils/CMakeLists.txt`, `utils/pxwmdump/CMakeLists.txt`, `utils/pxwmrun/CMakeLists.txt` | Bibliotheken `pxwm_format`/`pxwm_runtime` (STATIC, `lz4::lz4`) und Tools `pxwmdump`/`pxwmrun` in `devkit/` |
 | `vcpkg.json` | LZ4 1.10.0 als Basisdependency |
 | `LICENSE`, `NOTICE`, `THIRD_PARTY_NOTICES.md`, `LICENSES/` | Lizenzstufe 1 (Root-Scope, Notices, maschinenlesbare Inventur, GPL/LZ4/Tracy/HammerTime-Texte) |
@@ -668,6 +670,13 @@ Konkrete Umsetzungsvorschläge: `open_point_proposals.md`.
   Kollisions-Trace deckt Triangle-Meshes ab, Konvex-Hull-Planes noch nicht.
 - Der Prototyp lädt die vollständige Datei in den Speicher; selektives
   Zell-Streaming und Chunk-Größen über 256 MiB sind nicht Teil von V1.
+- Compiler-Backend-Stand: `pxbsp -format pxwm` ist der erste konvertierende
+  Backend-Slice. `pxcsg` schreibt weiterhin das BSP30-Zwischenformat (kein
+  `-format=pxwm` in `pxcsg`), `pxvis`/`pxrad` sind noch nicht PXWM-fähig;
+  `PATC`-Quellstrukturen und getrennte Kollisionsoptimierung sind in diesem
+  Slice noch nicht erhalten (Collision wird aus denselben Faces abgeleitet).
+  Fehlende WAD-Texturen fallen auf Material `default` zurück; der BSP30-Pfad
+  bleibt Default und unverändert.
 - Lizenzstufe 1 ist umgesetzt; die rechtliche Freigabe der Legacy-Dateien
   (Stufe 2, Entscheidung A/B/C) bleibt offen und wird nicht durch die neuen
   Dateien ersetzt.
