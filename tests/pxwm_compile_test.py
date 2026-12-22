@@ -88,6 +88,12 @@ def main():
             raise SystemExit("pxbsp -format pxwm did not produce demo.pxwm")
         if sha256(bsp) != bsp_before:
             raise SystemExit("pxbsp -format pxwm modified the intermediate demo.bsp")
+        log_path = tmp / "demo.log"
+        if log_path.is_file():
+            log_text = log_path.read_text(errors="replace")
+            weld_match = re.search(r"\bwelded_render=(\d+)", log_text)
+            if weld_match and int(weld_match.group(1)) == 0:
+                raise SystemExit("pxbsp PXWM backend did not weld duplicate render vertices")
 
         dump = run([tools / "pxwmdump", pxwm], tmp)
         if "PXWM 1.0" not in dump or "cells=" not in dump:

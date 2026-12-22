@@ -54,6 +54,9 @@ namespace
 		int patches = 0;
 		int lights = 0;
 		int assets = 0;
+		int welded_render_vertices = 0;
+		int welded_collision_vertices = 0;
+		int duplicate_collision_tris = 0;
 	};
 
 	constexpr uint32_t kDefaultCellSize = 4096;
@@ -439,6 +442,109 @@ namespace
 		}
 	}
 
+	void OptimizeCellBuilder(CellBuilder &builder, Stats &stats)
+	{
+		// Weld exact duplicate render vertices; this keeps submesh index ranges
+		// valid because triangles are never reordered or removed from GEOM.
+		if (!builder.mesh.vertices.empty() && builder.mesh.indices.size() % 3 == 0)
+		{
+			std::vector<pxwm::Vertex> welded;
+			std::map<std::array<float, 8>, uint32_t> lookup;
+			std::vector<uint32_t> remap(builder.mesh.vertices.size(), 0);
+			for (size_t i = 0; i < builder.mesh.vertices.size(); ++i)
+			{
+				const pxwm::Vertex &v = builder.mesh.vertices[i];
+				std::array<float, 8> key = {
+					v.position[0], v.position[1], v.position[2],
+					v.normal[0], v.normal[1], v.normal[2],
+					v.uv[0], v.uv[1]
+				};
+				auto it = lookup.find(key);
+				if (it != lookup.end())
+				{
+					remap[i] = it->second;
+					continue;
+				}
+				uint32_t index = uint32_t(welded.size());
+				welded.push_back(v);
+				lookup.emplace(key, index);
+				remap[i] = index;
+			}
+			stats.welded_render_vertices += int(builder.mesh.vertices.size() - welded.size());
+			for (uint32_t &index : builder.mesh.indices)
+			{
+				if (index >= remap.size())
+					continue;
+				index = remap[index];
+			}
+			builder.mesh.vertices.swap(welded);
+		}
+
+		// Weld collision vertices and drop duplicate/degenerate collision
+		// triangles independently from render geometry.
+		if (!builder.collision.vertices.empty() && builder.collision.indices.size() % 3 == 0)
+		{
+			std::vector<float> welded;
+			std::map<std::array<float, 3>, uint32_t> lookup;
+			const size_t old_count = builder.collision.vertices.size() / 3;
+			std::vector<uint32_t> remap(old_count, 0);
+			for (size_t i = 0; i < old_count; ++i)
+			{
+				std::array<float, 3> key = {
+					builder.collision.vertices[i * 3],
+					builder.collision.vertices[i * 3 + 1],
+					builder.collision.vertices[i * 3 + 2]
+				};
+				auto it = lookup.find(key);
+				if (it != lookup.end())
+				{
+					remap[i] = it->second;
+					continue;
+				}
+				uint32_t index = uint32_t(welded.size() / 3);
+				welded.push_back(key[0]);
+				welded.push_back(key[1]);
+				welded.push_back(key[2]);
+				lookup.emplace(key, index);
+				remap[i] = index;
+			}
+			std::vector<uint32_t> new_indices;
+			std::set<std::array<uint32_t, 3>> seen;
+			for (size_t i = 0; i + 2 < builder.collision.indices.size(); i += 3)
+			{
+				uint32_t a_old = builder.collision.indices[i];
+				uint32_t b_old = builder.collision.indices[i + 1];
+				uint32_t c_old = builder.collision.indices[i + 2];
+				if (a_old >= remap.size() || b_old >= remap.size() || c_old >= remap.size())
+				{
+					new_indices.push_back(a_old);
+					new_indices.push_back(b_old);
+					new_indices.push_back(c_old);
+					continue;
+				}
+				std::array<uint32_t, 3> tri = { remap[a_old], remap[b_old], remap[c_old] };
+				if (tri[0] == tri[1] || tri[1] == tri[2] || tri[0] == tri[2])
+				{
+					stats.duplicate_collision_tris++;
+					continue;
+				}
+				std::array<uint32_t, 3> key = tri;
+				std::sort(key.begin(), key.end());
+				if (!seen.insert(key).second)
+				{
+					stats.duplicate_collision_tris++;
+					continue;
+				}
+				new_indices.push_back(tri[0]);
+				new_indices.push_back(tri[1]);
+				new_indices.push_back(tri[2]);
+			}
+			stats.welded_collision_vertices += int(old_count - welded.size() / 3);
+			builder.collision.vertices.swap(welded);
+			builder.collision.indices.swap(new_indices);
+		}
+	}
+
 	bool BuildWorld(const std::vector<std::array<double, 3>> &world_bounds, const std::string &map_path,
 		pxwm::World &world, Stats &stats, std::string &error)
 	{
@@ -653,6 +759,7 @@ namespace
 		for (auto &kv : builders)
 		{
 			CellBuilder &builder = kv.second;
+			OptimizeCellBuilder(builder, stats);
 			pxwm::Submesh sub;
 			sub.material_id = kv.first.second;
 			sub.first_index = 0;
@@ -832,9 +939,10 @@ bool WritePXWMFile(const char *source, std::string &error)
 		error = "PXWM backend: write failed: " + error;
 		return false;
 	}
-	Msg("PXWM: wrote %s (faces=%d source_tris=%d clipped_tris=%d cells=%d materials=%d assets=%d entities=%d patches=%d lights=%d)\n",
+	Msg("PXWM: wrote %s (faces=%d source_tris=%d clipped_tris=%d cells=%d materials=%d assets=%d entities=%d patches=%d lights=%d welded_render=%d welded_collision=%d duplicate_collision_tris=%d)\n",
 		output.c_str(), stats.faces, stats.source_tris, stats.clipped_tris,
-		stats.cells, stats.materials, stats.assets, stats.entities, stats.patches, stats.lights);
+		stats.cells, stats.materials, stats.assets, stats.entities, stats.patches, stats.lights,
+		stats.welded_render_vertices, stats.welded_collision_vertices, stats.duplicate_collision_tris);
 	error.clear();
 	return true;
 }

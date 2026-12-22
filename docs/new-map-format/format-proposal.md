@@ -672,7 +672,9 @@ Konkrete Umsetzungsvorschläge: `open_point_proposals.md`.
   Schreiben/Neuschreiben erhalten (`World::unknown_chunks`).
 - Zell-Clipping ist für Dreiecke implementiert (`ClipTriangleToCell`,
   Sutherland-Hodgman, `double`, `epsilon=1e-4`, Flächenfilter `1e-6`);
-  Konvex-Hull-Splitting und Weld/Stitching folgen im Compiler-Backend (AP-3).
+  Vertex-Weld (exakte Dedup für Render- und Kollisionsvertices) und
+  Duplikat-/Degenerat-Entfernung für Kollisionstriangles sind im
+  Compiler-Backend umgesetzt; Konvex-Hull-Splitting und Stitching folgen (AP-3).
 - Bézier-Tessellierung ist eine deterministische uniform-adaptive
   Bernstein-Auswertung (max. 64 Segmente/Kante, Prototyp getestet mit 24 Segmenten);
   `PATC` bleibt optional und quellsynchron. NURBS/Trim folgen nicht in V1.
