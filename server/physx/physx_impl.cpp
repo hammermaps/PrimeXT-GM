@@ -2261,7 +2261,7 @@ int CPhysicPhysX :: BuildPxwmCollisionTree( model_t *model, char *szMapName )
 		&& !Q_stricmp( pxwm_path + Q_strlen( pxwm_path ) - 4, ".bsp" ))
 	{
 		if( file ) FREE_FILE( file );
-		Q_strncpy( pxwm_path + Q_strlen( pxwm_path ) - 4, ".pxwm", 5 );
+		Q_strncpy( pxwm_path + Q_strlen( pxwm_path ) - 4, ".pxwm", 6 );
 		file = (unsigned char *)LOAD_FILE( pxwm_path, &length );
 	}
 	if( !file || length <= 0 )
