@@ -95,6 +95,7 @@ endif()
 # PXWM headless runtime prototype (load/transform/trace/reference render).
 add_library(pxwm_runtime STATIC
 	"${CMAKE_SOURCE_DIR}/common/worldformat/pxwm_runtime.cpp"
+	"${CMAKE_SOURCE_DIR}/common/worldformat/pxwm_c_api.cpp"
 )
 target_include_directories(pxwm_runtime PUBLIC "${CMAKE_SOURCE_DIR}/common")
 target_link_libraries(pxwm_runtime PUBLIC pxwm_format)
@@ -128,6 +129,12 @@ if(ENABLE_ASAN)
 	endif()
 endif()
 
+# set build output directory
+set(DIR_COMMON_OUTPUT
+	${CMAKE_BINARY_DIR}/${CMAKE_BUILD_TYPE}/${GAMEDIR}/bin/
+)
+message(STATUS "Compiled binaries output directory: ${DIR_COMMON_OUTPUT}")
+
 if(ENABLE_TRACY_PROFILER)
 	add_subdirectory("${CMAKE_SOURCE_DIR}/tracy_client")
 endif()
@@ -147,12 +154,6 @@ endif()
 if(BUILD_GAME_LAUNCHER)
 	add_subdirectory(game_launcher)
 endif()
-
-# set build output directory
-set(DIR_COMMON_OUTPUT 
-	${CMAKE_BINARY_DIR}/${CMAKE_BUILD_TYPE}/${GAMEDIR}/bin/
-)
-message(STATUS "Compiled binaries output directory: ${DIR_COMMON_OUTPUT}")
 
 if(BUILD_CLIENT)
 	set_target_properties(client PROPERTIES DEBUG_POSTFIX "${XASH_BUILD_POSTFIX}")
