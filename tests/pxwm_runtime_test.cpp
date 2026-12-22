@@ -184,6 +184,38 @@ int main(int argc, char **argv)
 		}
 	}
 
+	// PATC-only world: patch chunks must tessellate and render even without a
+	// pre-tessellated GEOM mesh or collision shape.
+	{
+		pxwm::World patch_only = pxwm_test_fixture::MakeWorld();
+		patch_only.meshes.clear();
+		patch_only.collision_shapes.clear();
+		std::vector<uint8_t> patch_bytes;
+		CHECK(pxwm::WriteBytes(patch_only, patch_bytes, error, &options));
+		pxwm::RuntimeWorld patch_runtime;
+		CHECK(patch_runtime.LoadFromBytes(patch_bytes.data(), patch_bytes.size(), error));
+		CHECK(patch_runtime.stats().patches == 1);
+		CHECK(patch_runtime.stats().meshes == 0);
+		CHECK(patch_runtime.stats().render_triangles > 100);
+		pxwm::RenderCamera patch_cam = MakeCamera((const double[3]){ 3300, 2700, 700 }, (const double[3]){ 4600, 1300, 220 });
+		patch_cam.width = 320;
+		patch_cam.height = 240;
+		patch_cam.fov_x = 75.0;
+		pxwm::RenderTarget patch_target;
+		CHECK(patch_runtime.Render(patch_cam, patch_target, error));
+		CHECK(patch_target.stats.triangles_rasterized > 0);
+		CHECK(patch_target.stats.pixels_covered > 500);
+		uint64_t patch_blue = 0;
+		for (size_t i = 0; i < patch_target.rgb.size(); i += 3)
+		{
+			const int r = patch_target.rgb[i + 0], g = patch_target.rgb[i + 1], b = patch_target.rgb[i + 2];
+			if (b > r + 18 && b > g + 4)
+				++patch_blue;
+		}
+		CHECK(patch_blue > 50);
+		CHECK(patch_target.stats.cells_touched == 1);
+	}
+
 	if (g_failures != 0)
 	{
 		std::fprintf(stderr, "%d PXWM runtime test assertion(s) failed\n", g_failures);

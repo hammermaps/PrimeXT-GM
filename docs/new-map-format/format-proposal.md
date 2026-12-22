@@ -596,9 +596,9 @@ Konkrete Umsetzungsvorschläge: `open_point_proposals.md`.
 | `common/worldformat/pxwm.h`, `pxwm.cpp` | Formatkern (Header/Directory/Chunks), `ParseBytes`/`ParseFile`, `WriteBytes`/`WriteFile`, `ValidateWorld`, `DetectFormat`, `DumpWorld`, Zell-Clipping, Bézier-Tessellierung, einfacher Triangle-Trace, Netzwerk-Origin-Quantisierung |
 | `utils/pxwmdump/pxwm_dump.cpp` | CLI-Validator/Dump (`pxwmdump <map.pxwm>`; Exit 0 gültig, 1 ungültig) |
 | `tests/pxwm_format_test.cpp` | Roundtrip (LZ4/unkomprimiert), Zell-Clipping, gekrümmte Wand/PATC, Kollision/Trace (inkl. Zellgrenze), unbekannter optionaler Chunk, Netzwerkkoordinate, Format-Probe (BSP29/BSP30/BSP2), Negativtests (CRC/Magic/Header/Truncation/ungültige Referenzen/unbekanntes Pflichtfeature) |
-| `common/worldformat/pxwm_runtime.h`, `pxwm_runtime.cpp` | Headless-Runtime-Slice: geladenen `World` indexieren, Welt-/Zellkoordinaten umrechnen, Kollisions-Trace über Zellen, Referenz-Renderer (kamerazell-relativ, Z-Buffer, Material-/Licht-Shading, PPM-Ausgabe) |
+| `common/worldformat/pxwm_runtime.h`, `pxwm_runtime.cpp` | Headless-Runtime-Slice: geladenen `World` indexieren, Welt-/Zellkoordinaten umrechnen, Kollisions-Trace über Zellen, `PATC`-Tessellierung in zell-lokale Render-Meshes, Referenz-Renderer (kamerazell-relativ, Z-Buffer, Material-/Licht-Shading, PPM-Ausgabe) |
 | `utils/pxwmrun/pxwm_run.cpp` | CLI `pxwmrun <map.pxwm> [--render out.ppm --camera x,y,z --look x,y,z --trace ...]`; lädt/validiert, rendert Referenzbild, führt Trace aus |
-| `tests/pxwm_runtime_test.cpp`, `tests/pxwm_fixture.h` | Gemeinsame Fixture (zwei Zellen, Boden über Zellgrenze, Bézier-Wand inkl. Kollision, Licht, Entity); Runtime-Test prüft Laden, Transforms, Boden-/Wand-Trace über Zellgrenze, Renderstatistik und Bildpixel |
+| `tests/pxwm_runtime_test.cpp`, `tests/pxwm_fixture.h` | Gemeinsame Fixture (zwei Zellen, Boden über Zellgrenze, Bézier-Wand inkl. Kollision, Licht, Entity); Runtime-Test prüft Laden, Transforms, Boden-/Wand-Trace über Zellgrenze, Renderstatistik, Bildpixel und einen PATC-only-World ohne GEOM/Collision |
 | `utils/pxbsp/pxwm_writer.cpp` | Compiler-Backend-Prototyp: `pxbsp -format pxwm` konvertiert die fertige BSP30-Zwischengeometrie (Faces/Vertices/Texinfo/Entities) in ein PXWM v1 mit 4096er-Zellen, engen zell-lokalen Bounds, symmetrischen Nachbar-IDs, geclippten Render-Dreiecken und separaten `COLL`-Chunks; Standard bleibt `bsp30` |
 | `tests/pxwm_compile_test.py` | Python-Integrationstest mit Devkit-Tools (`pxcsg -nowadtextures` -> `pxbsp -format pxwm` -> `pxwmdump`; prüft unverändertes `.bsp` und BSP30-Defaultpfad) |
 | `CMakeLists.txt`, `utils/CMakeLists.txt`, `utils/pxwmdump/CMakeLists.txt`, `utils/pxwmrun/CMakeLists.txt` | Bibliotheken `pxwm_format`/`pxwm_runtime` (STATIC, `lz4::lz4`) und Tools `pxwmdump`/`pxwmrun` in `devkit/` |
@@ -668,6 +668,12 @@ Konkrete Umsetzungsvorschläge: `open_point_proposals.md`.
 - Der Referenz-Renderer nutzt flache Materialfarben und Punktlichter aus
   `WLGT`/`light`-Entities (keine Lightmaps, Texturen, Schatten oder HDR);
   Kollisions-Trace deckt Triangle-Meshes ab, Konvex-Hull-Planes noch nicht.
+- Der Runtime-Layer tesselliert `PATC`-Quell-Patches beim Indexaufbau
+  deterministisch in zell-lokale Render-Meshes und rendert sie gemeinsam mit
+  `GEOM`-Meshes; ein PATC-only-World ohne `GEOM`/`COLL` wird korrekt
+  dargestellt. Compiler müssen bei aktiver `PATC`-Quelle die doppelte
+  Ausgabe als `GEOM`-Mesh vermeiden (die Fixture hält beides für den
+  Quell-/Kollisionstest).
 - Der Prototyp lädt die vollständige Datei in den Speicher; selektives
   Zell-Streaming und Chunk-Größen über 256 MiB sind nicht Teil von V1.
 - Compiler-Backend-Stand: `pxbsp -format pxwm` ist der erste konvertierende
