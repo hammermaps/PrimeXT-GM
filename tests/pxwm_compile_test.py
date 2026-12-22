@@ -28,6 +28,35 @@ def sha256(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def inject_patch(map_text):
+    """Insert a small 4x4 patchDef2 into the first (worldspawn) entity."""
+    start = map_text.index("{")
+    depth = 0
+    end = None
+    for pos in range(start, len(map_text)):
+        c = map_text[pos]
+        if c == "{":
+            depth += 1
+        elif c == "}":
+            depth -= 1
+            if depth == 0:
+                end = pos
+                break
+    if end is None:
+        raise SystemExit("could not find worldspawn closing brace")
+    rows = []
+    for j in range(4):
+        cols = []
+        for i in range(4):
+            x = 300.0 + j * 64.0
+            y = 1500.0 + i * 64.0
+            z = 64.0 + 24.0 * (j / 3.0) * (i / 3.0)
+            cols.append(f"( {x:.1f} {y:.1f} {z:.1f} {i / 3.0:.2f} {j / 3.0:.2f} )")
+        rows.append("( " + " ".join(cols) + " )")
+    patch = "{\npatchDef2\n{\npatch_tex\n( 4 4 0 0 0 )\n(\n" + "\n".join(rows) + "\n)\n}\n}\n"
+    return map_text[:end] + patch + map_text[end:]
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--tools", required=True, help="devkit directory with pxcsg/pxbsp/pxwmdump/pxwmrun")
@@ -67,6 +96,14 @@ def main():
             raise SystemExit("pxwmdump did not report cell adjacency")
         if len(neighbor_lines) > 1 and not any(not line.rstrip().endswith("neighbors=0") for line in neighbor_lines):
             raise SystemExit("multi-cell PXWM output has no adjacent-cell links")
+
+        # Patch source preservation: a patchDef2 in the .map must reach PXWM as PATC.
+        (tmp / "patch.map").write_text(inject_patch(map_path.read_text()))
+        run([tools / "pxcsg", "-nowadtextures", "patch"], tmp)
+        run([tools / "pxbsp", "-format", "pxwm", "patch"], tmp)
+        patch_dump = run([tools / "pxwmdump", tmp / "patch.pxwm"], tmp)
+        if "patches=1" not in patch_dump or "grid=4x4" not in patch_dump:
+            raise SystemExit("patchDef2 source was not preserved as a PATC chunk")
 
         # The legacy default must still produce/refresh BSP30 when -format is omitted.
         shutil.copyfile(map_path, tmp / "legacy.map")

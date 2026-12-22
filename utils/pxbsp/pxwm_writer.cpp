@@ -19,6 +19,7 @@
 #include <cstdio>
 #include <cstring>
 #include <map>
+#include <sstream>
 #include <string>
 #include <utility>
 #include <vector>
@@ -64,6 +65,7 @@ namespace
 		int cells = 0;
 		int materials = 0;
 		int entities = 0;
+		int patches = 0;
 	};
 
 	constexpr uint32_t kDefaultCellSize = 4096;
@@ -253,8 +255,144 @@ namespace
 		}
 	}
 
-	bool BuildWorld(const std::vector<std::array<double, 3>> &world_bounds, pxwm::World &world,
-		Stats &stats, std::string &error)
+	struct ParsedPatch
+	{
+		std::string texture;
+		uint32_t width = 0;
+		uint32_t height = 0;
+		std::vector<double> points; // row-major: v * width + u, xyz
+		std::vector<float> uvs; // row-major: v * width + u, uv
+	};
+
+	class MapTokenReader
+	{
+	public:
+		explicit MapTokenReader(const std::string &text) : m_text(text) {}
+
+		bool Next(std::string &out)
+		{
+			out.clear();
+			for (;;)
+			{
+				while (m_pos < m_text.size())
+				{
+					const unsigned char c = (unsigned char)m_text[m_pos];
+					if (c == ' ' || c == '\t' || c == '\r' || c == '\n')
+						++m_pos;
+					else break;
+				}
+				if (m_pos >= m_text.size())
+					return false;
+				if (m_text[m_pos] == '/' && m_pos + 1 < m_text.size() && m_text[m_pos + 1] == '/')
+				{
+					m_pos += 2;
+					while (m_pos < m_text.size() && m_text[m_pos] != '\n') ++m_pos;
+					continue;
+				}
+				if (m_text[m_pos] == '/' && m_pos + 1 < m_text.size() && m_text[m_pos + 1] == '*')
+				{
+					m_pos += 2;
+					while (m_pos + 1 < m_text.size() && !(m_text[m_pos] == '*' && m_text[m_pos + 1] == '/')) ++m_pos;
+					if (m_pos + 1 < m_text.size()) m_pos += 2;
+					continue;
+				}
+				break;
+			}
+			const char c = m_text[m_pos];
+			if (c == '"')
+			{
+				++m_pos;
+				while (m_pos < m_text.size() && m_text[m_pos] != '"')
+					out.push_back(m_text[m_pos++]);
+				if (m_pos < m_text.size()) ++m_pos;
+				return true;
+			}
+			if (c == '{' || c == '}' || c == '(' || c == ')')
+			{
+				out.push_back(c);
+				++m_pos;
+				return true;
+			}
+			while (m_pos < m_text.size())
+			{
+				const char ch = m_text[m_pos];
+				if (ch == ' ' || ch == '\t' || ch == '\r' || ch == '\n' || ch == '{' || ch == '}' || ch == '(' || ch == ')')
+					break;
+				out.push_back(ch);
+				++m_pos;
+			}
+			return !out.empty();
+		}
+
+	private:
+		const std::string &m_text;
+		size_t m_pos = 0;
+	};
+
+	void ParseMapPatches(const std::string &path, std::vector<ParsedPatch> &patches)
+	{
+		FILE *f = std::fopen(path.c_str(), "rb");
+		if (!f)
+			return;
+		std::string text;
+		char buf[4096];
+		size_t n = 0;
+		while ((n = std::fread(buf, 1, sizeof(buf), f)) != 0)
+			text.append(buf, n);
+		std::fclose(f);
+		MapTokenReader reader(text);
+		std::string tok;
+		while (reader.Next(tok))
+		{
+			if (tok != "patchDef2")
+				continue;
+			ParsedPatch pp;
+			if (!reader.Next(tok) || tok != "{") continue;
+			if (!reader.Next(pp.texture)) continue;
+			if (!reader.Next(tok) || tok != "(") continue;
+			double dims[5] = {};
+			bool ok = true;
+			for (int k = 0; k < 5; ++k)
+			{
+				if (!reader.Next(tok)) { ok = false; break; }
+				dims[k] = std::atof(tok.c_str());
+			}
+			if (!ok || !reader.Next(tok) || tok != ")") continue;
+			if (dims[0] < 2 || dims[1] < 2 || dims[0] > 32 || dims[1] > 32) continue;
+			pp.width = uint32_t(dims[0]);
+			pp.height = uint32_t(dims[1]);
+			const size_t count = size_t(pp.width) * size_t(pp.height);
+			pp.points.assign(count * 3, 0.0);
+			pp.uvs.assign(count * 2, 0.0f);
+			if (!reader.Next(tok) || tok != "(") continue;
+			for (uint32_t j = 0; j < pp.width && ok; ++j)
+			{
+				if (!reader.Next(tok) || tok != "(") { ok = false; break; }
+				for (uint32_t i = 0; i < pp.height && ok; ++i)
+				{
+					double vals[5] = {};
+					if (!reader.Next(tok) || tok != "(") { ok = false; break; }
+					for (int k = 0; k < 5; ++k)
+					{
+						if (!reader.Next(tok)) { ok = false; break; }
+						vals[k] = std::atof(tok.c_str());
+					}
+					if (!ok || !reader.Next(tok) || tok != ")") { ok = false; break; }
+					const size_t idx = size_t(i) * size_t(pp.width) + size_t(j);
+					for (int a = 0; a < 3; ++a) pp.points[idx * 3 + a] = vals[a];
+					pp.uvs[idx * 2 + 0] = float(vals[3]);
+					pp.uvs[idx * 2 + 1] = float(vals[4]);
+				}
+				if (!ok || !reader.Next(tok) || tok != ")") { ok = false; break; }
+			}
+			if (!ok || !reader.Next(tok) || tok != ")")
+				continue;
+			patches.push_back(std::move(pp));
+		}
+	}
+
+	bool BuildWorld(const std::vector<std::array<double, 3>> &world_bounds, const std::string &map_path,
+		pxwm::World &world, Stats &stats, std::string &error)
 	{
 		world = pxwm::World();
 		world.info.cell_size = kDefaultCellSize;
@@ -482,6 +620,52 @@ namespace
 			world.meshes.push_back(std::move(builder.mesh));
 			world.collision_shapes.push_back(std::move(builder.collision));
 		}
+		// Preserve patchDef2 source curves from the .map side as PATC chunks.
+		// The CSG-derived GEOM remains the canonical V1 render mesh.
+		std::vector<ParsedPatch> map_patches;
+		ParseMapPatches(map_path, map_patches);
+		for (const ParsedPatch &pp : map_patches)
+		{
+			if (pp.points.empty()) continue;
+			double centroid[3] = { 0, 0, 0 };
+			const size_t count = pp.points.size() / 3;
+			for (size_t i = 0; i < count; ++i)
+				for (int a = 0; a < 3; ++a) centroid[a] += pp.points[i * 3 + a];
+			for (int a = 0; a < 3; ++a) centroid[a] /= double(count);
+			uint64_t anchor = 0;
+			int32_t idx[3] = {};
+			if (grid.IndexForPoint(centroid, idx))
+			{
+				uint64_t cid = 0;
+				if (grid.IdForIndex(idx[0], idx[1], idx[2], cid) && cells.find(cid) != cells.end())
+					anchor = cid;
+			}
+			if (anchor == 0)
+			{
+				const double first[3] = { pp.points[0], pp.points[1], pp.points[2] };
+				if (grid.IndexForPoint(first, idx))
+				{
+					uint64_t cid = 0;
+					if (grid.IdForIndex(idx[0], idx[1], idx[2], cid) && cells.find(cid) != cells.end())
+						anchor = cid;
+				}
+			}
+			if (anchor == 0) continue;
+			pxwm::Patch patch;
+			patch.cell_id = anchor;
+			patch.owner_id = 0;
+			patch.kind = 1;
+			patch.u_count = pp.width;
+			patch.v_count = pp.height;
+			patch.material_id = materialForTexture(pp.texture);
+			patch.tolerance = 1.0f;
+			patch.has_control_uvs = true;
+			patch.control_points = pp.points;
+			patch.control_uvs = pp.uvs;
+			world.patches.push_back(std::move(patch));
+			stats.patches++;
+		}
+
 		// Parse entities after cells are known so point entities can be bound.
 		std::vector<std::string> tokens;
 		std::string current;
@@ -562,9 +746,17 @@ bool WritePXWMFile(const char *source, std::string &error)
 			bounds[1][a] = std::max(bounds[1][a], double(g_dmodels[0].maxs[a]));
 		}
 	}
+	std::string map_path = source;
+	{
+		const size_t dot = map_path.find_last_of('.');
+		const size_t slash = map_path.find_last_of("/\\");
+		if (dot != std::string::npos && (slash == std::string::npos || dot > slash))
+			map_path.erase(dot);
+	}
+	map_path += ".map";
 	pxwm::World world;
 	Stats stats;
-	if (!BuildWorld(bounds, world, stats, error))
+	if (!BuildWorld(bounds, map_path, world, stats, error))
 		return false;
 	std::string output = source;
 	const size_t dot = output.find_last_of('.');
@@ -579,9 +771,9 @@ bool WritePXWMFile(const char *source, std::string &error)
 		error = "PXWM backend: write failed: " + error;
 		return false;
 	}
-	Msg("PXWM: wrote %s (faces=%d source_tris=%d clipped_tris=%d cells=%d materials=%d entities=%d)\n",
+	Msg("PXWM: wrote %s (faces=%d source_tris=%d clipped_tris=%d cells=%d materials=%d entities=%d patches=%d)\n",
 		output.c_str(), stats.faces, stats.source_tris, stats.clipped_tris,
-		stats.cells, stats.materials, stats.entities);
+		stats.cells, stats.materials, stats.entities, stats.patches);
 	error.clear();
 	return true;
 }
