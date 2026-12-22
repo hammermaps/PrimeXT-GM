@@ -701,10 +701,10 @@ Konkrete Umsetzungsvorschläge: `open_point_proposals.md`.
   PrimeXT-OpenGL-Renderer und die Server/PhysX-Pfade (AP-4) stehen noch aus.
   BSP30 bleibt dort unverändert.
 - Der Referenz-Renderer nutzt flache Materialfarben, Punktlichter aus
-  `WLGT`/`light`-Entities, SH9-Proben und LDR-`LMAP`-Lightmaps (keine
-  Textur-Sampling-Schattierung, keine Per-Pixel-Lightmap-Interpolation,
-  keine Schatten oder HDR); Kollisions-Trace deckt Triangle-Meshes ab,
-  Konvex-Hull-Planes noch nicht.
+  `WLGT`/`light`-Entities, SH9-Proben und LDR-`LMAP`-Lightmaps mit
+  perspektivkorrektem Per-Pixel-UV-Sampling (keine Textur-Sampling-
+  Schattierung, keine Schatten oder HDR); Kollisions-Trace deckt
+  Triangle-Meshes ab, Konvex-Hull-Planes noch nicht.
 - Der Runtime-Layer tesselliert `PATC`-Quell-Patches beim Indexaufbau
   deterministisch in zell-lokale Render-Meshes. `GEOM` bleibt die kanonische
   V1-Renderdarstellung; die `PATC`-Tessellierung wird nur für Welten ohne
@@ -712,12 +712,13 @@ Konkrete Umsetzungsvorschläge: `open_point_proposals.md`.
   Fläche doppelt rasterisieren. Ein PATC-only-World ohne `GEOM`/`COLL` wird
   korrekt dargestellt.
 - `LPRB`-SH9-Proben addieren eine zell-lokale Ambient-/Direktlichtnäherung im
-  Referenz-Shading (Skalierung 0.35); `LMAP`-LDR-Seiten mischen ihren Texelwert
-  über die Dreiecks-Schwerpunkt-UV (35% dynamisches Shading, 65% Lightmap ×
-  Materialfarbe) ein; ohne Probeneintrag bleibt das bisherige Fill-/
-  Punktlicht-Shading aktiv. `VISI`-Einträge begrenzen die Referenzdarstellung
-  auf die für die Kamerazelle gelisteten Zellen; fehlt der Eintrag, bleibt der
-  konservative Alle-sichtbar-Fallback aktiv. `pxvis map.pxwm` erzeugt `VISI` als Prototyp über 27
+  Referenz-Shading (Skalierung 0.35); `LMAP`-LDR-Seiten werden im Rasterizer
+  perspektivkorrekt pro Pixel über die interpolierte Material-UV gesampelt und
+  mit 35% dynamischem Shading / 65% Lightmap × Materialfarbe gemischt; ohne
+  Probeneintrag bleibt das bisherige Fill-/Punktlicht-Shading aktiv.
+  `VISI`-Einträge begrenzen die Referenzdarstellung auf die für die
+  Kamerazelle gelisteten Zellen; fehlt der Eintrag, bleibt der konservative
+  Alle-sichtbar-Fallback aktiv. `pxvis map.pxwm` erzeugt `VISI` als Prototyp über 27
   Stichproben je Zelle und Line-of-Sight-Tests gegen die Kollisionsmeshes;
   Über-Schätzung ist sicher (mehr Zellen werden gerendert), und Welten ohne
   Kollisionsgeometrie bleiben vollständig sichtbar. Feinere Portal-/PVS-
