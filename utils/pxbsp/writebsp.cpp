@@ -10,6 +10,7 @@
 
 
 #include "bsp5.h"
+#include "pxwm_export.h"
 
 //===========================================================================
 plane_t		g_mapplanes[MAX_INTERNAL_MAP_PLANES];

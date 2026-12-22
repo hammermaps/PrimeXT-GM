@@ -255,7 +255,6 @@ void EmitNodeFaces( node_t *headnode );
 int EmitVertex( const vec3_t point );
 void BeginBSPFile( void );
 void FinishBSPFile( const char *source );
-bool WritePXWMFile( const char *source, std::string &error );
 int FindFloatPlane( const vec3_t normal, vec_t dist );
 
 //=============================================================================

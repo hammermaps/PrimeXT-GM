@@ -127,6 +127,18 @@ def main():
         if "patches=1" not in patch_dump or "grid=4x4" not in patch_dump:
             raise SystemExit("patchDef2 source was not preserved as a PATC chunk")
 
+        # Direct pxcsg backend: writes PXWM without touching a legacy .bsp.
+        (tmp / "direct.map").write_text(inject_patch(map_path.read_text()))
+        run([tools / "pxcsg", "-format", "pxwm", "-nowadtextures", "direct"], tmp)
+        direct_pxwm = tmp / "direct.pxwm"
+        if not direct_pxwm.is_file():
+            raise SystemExit("pxcsg -format pxwm did not produce direct.pxwm")
+        if (tmp / "direct.bsp").exists():
+            raise SystemExit("pxcsg -format pxwm created/overwrote direct.bsp")
+        direct_dump = run([tools / "pxwmdump", direct_pxwm], tmp)
+        if "patch" not in direct_dump or "patches=1" not in direct_dump or "cells=" not in direct_dump:
+            raise SystemExit("direct pxcsg PXWM output is missing patches/cells")
+
         # The legacy default must still produce/refresh BSP30 when -format is omitted.
         shutil.copyfile(map_path, tmp / "legacy.map")
         run([tools / "pxcsg", "-nowadtextures", "legacy"], tmp)

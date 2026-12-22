@@ -1,5 +1,5 @@
 /*
- * PXWM output backend for pxbsp (prototype).
+ * Shared PXWM output backend for pxcsg/pxbsp (prototype).
  * Copyright (C) 2026 PrimeXT contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -9,8 +9,11 @@
  * emitted as separate chunks. This is the first compiler-backend slice and
  * deliberately stays behind -format=pxwm; the BSP30 path remains the default.
  */
-#include "bsp5.h"
+#include "pxwm_export.h"
 
+#include "cmdlib.h"
+#include "mathlib.h"
+#include "bspfile.h"
 #include "worldformat/pxwm.h"
 
 #include <algorithm>
@@ -25,25 +28,6 @@
 #include <string>
 #include <utility>
 #include <vector>
-
-extern int g_numvertexes;
-extern dvertex_t g_dvertexes[];
-extern int g_numedges;
-extern dedge_t g_dedges[];
-extern int g_numsurfedges;
-extern dsurfedge_t g_dsurfedges[];
-extern int g_numfaces;
-extern dface_t g_dfaces[];
-extern int g_numplanes;
-extern dplane_t g_dplanes[];
-extern int g_numtexinfo;
-extern dtexinfo_t g_texinfo[];
-extern char g_dentdata[];
-extern int g_entdatasize;
-extern int g_nummodels;
-extern dmodel_t g_dmodels[];
-extern int g_texdatasize;
-extern byte *g_dtexdata;
 
 namespace
 {

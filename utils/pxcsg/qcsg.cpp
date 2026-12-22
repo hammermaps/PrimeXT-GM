@@ -13,6 +13,11 @@
 #include "compatibility_mode.h"
 #include "app_info.h"
 #include "build_info.h"
+#include "pxwm_export.h"
+
+#include <array>
+#include <cstdio>
+#include <vector>
 
 // default compiler settings
 #define DEFAULT_ONLYENTS		false
@@ -33,6 +38,15 @@ size_t		g_compatibility_mode = DEFAULT_COMPAT_MODE;
 static FILE	*out_surfaces[MAX_MAP_HULLS];
 static FILE	*out_detbrush[MAX_MAP_HULLS];
 vec3_t		world_mins, world_maxs, world_size;
+struct pxwm_csg_face_t
+{
+	int planenum = 0;
+	int texinfo = 0;
+	std::vector<std::array<double, 3>> points;
+};
+static std::vector<pxwm_csg_face_t> g_pxwm_faces;
+static bool g_format_pxwm = false;
+static bool g_collect_pxwm_faces = false;
 static FILE	*test_mapfile = NULL;
 
 //======================================================================
@@ -58,6 +72,17 @@ void EmitFace( int hull, const bface_t *f, int detaillevel )
 
 	// put in an extra line break
 	fprintf( out_surfaces[hull], "\n" );
+
+	if( hull == 0 && g_collect_pxwm_faces && f->w && f->w->numpoints >= 3 )
+	{
+		pxwm_csg_face_t face;
+		face.planenum = f->planenum;
+		face.texinfo = f->texinfo;
+		face.points.reserve( f->w->numpoints );
+		for( int i = 0; i < f->w->numpoints; i++ )
+			face.points.push_back({ double(f->w->p[i][0]), double(f->w->p[i][1]), double(f->w->p[i][2]) });
+		g_pxwm_faces.push_back( std::move( face ));
+	}
 
 	ThreadUnlock ();
 }
@@ -279,6 +304,8 @@ void ProcessModels( const char *source )
 			WriteMapKeyValues( ent );
 		}
 
+		g_collect_pxwm_faces = g_format_pxwm && i == 0;
+
 		if( ent->numbrushes )
 		{
 			ChopEntityBrushes( ent );
@@ -296,6 +323,8 @@ void ProcessModels( const char *source )
 
 		if( test_mapfile )
 			fprintf( test_mapfile, "}\n" );
+
+		g_collect_pxwm_faces = false;
 	}
 
 	// close surface and detail files
@@ -612,6 +641,83 @@ void WriteBSP( const char *source )
 	WriteBSPFile( path );
 }
 
+/*
+============
+WritePXWMDirect
+
+Build a provisional PXWM world directly from the CSG worldspawn faces.
+The BSP30 output file is intentionally not touched in this mode.
+============
+*/
+static bool WritePXWMDirect( const char *source )
+{
+	WriteMiptex();
+	UnparseMapEntities();
+
+	g_numvertexes = 0;
+	g_numedges = 0;
+	g_numsurfedges = 0;
+	g_numfaces = 0;
+	g_nummodels = 0;
+
+	for( const pxwm_csg_face_t &face : g_pxwm_faces )
+	{
+		const int n = int(face.points.size());
+		if( n < 3 ) continue;
+		if( face.planenum < 0 || face.planenum > 65535 )
+		{
+			Msg( "PXWM: face plane index out of range for prototype\n" );
+			return false;
+		}
+		if( face.texinfo < 0 )
+			continue; // discardable/nodraw face without a material
+		if( face.texinfo >= g_numtexinfo || face.texinfo > 32767 )
+		{
+			Msg( "PXWM: face texinfo index out of range for prototype\n" );
+			return false;
+		}
+		if( g_numfaces >= MAX_MAP_FACES || g_numvertexes + n > MAX_MAP_VERTS
+			|| g_numedges + n > MAX_MAP_EDGES || g_numsurfedges + n > MAX_MAP_SURFEDGES )
+		{
+			Msg( "PXWM: CSG world exceeds legacy intermediate face/vertex/edge arrays\n" );
+			return false;
+		}
+		dface_t &df = g_dfaces[g_numfaces];
+		memset( &df, 0, sizeof( df ));
+		df.planenum = (word)face.planenum;
+		df.side = 0;
+		df.texinfo = (int16_t)face.texinfo;
+		df.firstedge = g_numsurfedges;
+		df.numedges = (int16_t)n;
+		df.lightofs = -1;
+
+		const int first_vertex = g_numvertexes;
+		for( int k = 0; k < n; k++ )
+		{
+			dvertex_t &v = g_dvertexes[g_numvertexes++];
+			v.point[0] = float(face.points[k][0]);
+			v.point[1] = float(face.points[k][1]);
+			v.point[2] = float(face.points[k][2]);
+		}
+		for( int k = 0; k < n; k++ )
+		{
+			const int e = g_numedges++;
+			g_dedges[e].v[0] = (uint16_t)(first_vertex + k);
+			g_dedges[e].v[1] = (uint16_t)(first_vertex + ((k + 1) % n));
+			g_dsurfedges[g_numsurfedges++] = e;
+		}
+		g_numfaces++;
+	}
+
+	std::string error;
+	if( !WritePXWMFile( source, error ))
+	{
+		Msg( "PXWM output failed: %s\n", error.c_str());
+		return false;
+	}
+	return true;
+}
+
 //=========================================
 /*
 ============
@@ -655,6 +761,7 @@ static void PrintCsgUsage( void )
 	Msg( "    -nonullifytrigger: remove 'aaatrigger' visible faces\n" );
 	Msg( "    -compat <type>   : enable compatibility mode (goldsrc/xashxt)\n" );
 	Msg( "    -epsilon         : CSG chop precision epsilon\n" );
+	Msg( "    -format <fmt>    : output format: bsp30 (default) or pxwm\n" );
 	Msg( "    mapfile          : the mapfile to compile\n\n" );
 }
 
@@ -744,6 +851,37 @@ int main( int argc, char **argv )
 		{
 			g_csgepsilon = atof( argv[i+1] );
 			i++;
+		}
+		else if( !Q_strcmp( argv[i], "-format" ))
+		{
+			i++;
+			if( i >= argc )
+			{
+				MsgDev( D_ERROR, "\n-format requires bsp30 or pxwm\n" );
+				break;
+			}
+			if( !Q_strcmp( argv[i], "pxwm" ))
+				g_format_pxwm = true;
+			else if( !Q_strcmp( argv[i], "bsp30" ))
+				g_format_pxwm = false;
+			else
+			{
+				MsgDev( D_ERROR, "\nUnknown output format \"%s\"\n", argv[i] );
+				break;
+			}
+		}
+		else if( !Q_strncmp( argv[i], "-format=", 8 ))
+		{
+			const char *fmt = argv[i] + 8;
+			if( !Q_strcmp( fmt, "pxwm" ))
+				g_format_pxwm = true;
+			else if( !Q_strcmp( fmt, "bsp30" ))
+				g_format_pxwm = false;
+			else
+			{
+				MsgDev( D_ERROR, "\nUnknown output format \"%s\"\n", fmt );
+				break;
+			}
 		}
 		else if( argv[i][0] == '-' )
 		{
@@ -837,7 +975,30 @@ int main( int argc, char **argv )
 	}
 
 	// write it all back out again.
-	WriteBSP( source );
+	if( g_format_pxwm )
+	{
+		if( !WritePXWMDirect( source ))
+		{
+			CrashHandler::Restore();
+			return 1;
+		}
+		char temp_path[1024];
+		for( int hull = 0; hull < MAX_MAP_HULLS; hull++ )
+		{
+			Q_snprintf( temp_path, sizeof( temp_path ), "%s.p%i", source, hull );
+			remove( temp_path );
+			Q_snprintf( temp_path, sizeof( temp_path ), "%s.b%i", source, hull );
+			remove( temp_path );
+		}
+		Q_snprintf( temp_path, sizeof( temp_path ), "%s.hsz", source );
+		remove( temp_path );
+		Q_snprintf( temp_path, sizeof( temp_path ), "%s.pln", source );
+		remove( temp_path );
+	}
+	else
+	{
+		WriteBSP( source );
+	}
 
 	// release dynamically allocated data
 	TEX_FreeTextures();

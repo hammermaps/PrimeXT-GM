@@ -5,6 +5,7 @@ include(CompilerRuntime)
 
 # find and add source files
 list(APPEND DIR_SOURCES
+	"../common/pxwm_export.cpp"
 	"../common/bspfile.cpp"
 	"../common/cmdlib.cpp"
 	"../common/conprint.cpp"
@@ -27,7 +28,6 @@ list(APPEND DIR_SOURCES
 	"tjunc.cpp"
 	"tree.cpp"
 	"writebsp.cpp"
-	"pxwm_writer.cpp"
 )
 
 # add version info

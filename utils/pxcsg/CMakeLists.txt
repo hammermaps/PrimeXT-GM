@@ -17,6 +17,7 @@ list(APPEND DIR_SOURCES
 	"../common/threads.cpp"
 	"../common/wadfile.cpp"
 	"../common/zone.cpp"
+	"../common/pxwm_export.cpp"
 	"../common/crashhandler.cpp"
 	"${CMAKE_SOURCE_DIR}/public/crclib.cpp"
 	"brush.cpp"
@@ -35,6 +36,7 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
 endif()
 
 add_executable(${PROJECT_NAME} ${DIR_SOURCES})
+target_link_libraries(${PROJECT_NAME} PRIVATE pxwm_format)
 target_include_directories(${PROJECT_NAME} PRIVATE
 	"."
 	"../common"

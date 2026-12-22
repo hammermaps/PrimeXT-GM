@@ -600,7 +600,8 @@ Konkrete Umsetzungsvorschläge: `open_point_proposals.md`.
 | `common/worldformat/pxwm_c_api.h`, `pxwm_c_api.cpp` | C-kompatible Runtime-Brücke für Engine-/Game-Module: opakes Handle, Datei-/Byte-Laden, Weltinfo, Kollisions-Trace, Entity-Abfragen (Classname/Origin/Angles/Cell-ID/KeyValues); in `pxwm_runtime` eingebunden |
 | `utils/pxwmrun/pxwm_run.cpp` | CLI `pxwmrun <map.pxwm> [--render out.ppm --camera x,y,z --look x,y,z --trace ...]`; lädt/validiert, rendert Referenzbild, führt Trace aus |
 | `tests/pxwm_runtime_test.cpp`, `tests/pxwm_fixture.h` | Gemeinsame Fixture (zwei Zellen, Boden über Zellgrenze, Bézier-Wand inkl. Kollision, Licht, Entity); Runtime-Test prüft Laden, Transforms, Boden-/Wand-Trace über Zellgrenze, Renderstatistik, Bildpixel und einen PATC-only-World ohne GEOM/Collision |
-| `utils/pxbsp/pxwm_writer.cpp` | Compiler-Backend-Prototyp: `pxbsp -format pxwm` konvertiert die fertige BSP30-Zwischengeometrie (Faces/Vertices/Texinfo/Entities) in ein PXWM v1 mit 4096er-Zellen, engen zell-lokalen Bounds, symmetrischen Nachbar-IDs, geclippten Render-Dreiecken und separaten `COLL`-Chunks; `patchDef2`-Quellen aus der `.map` werden als `PATC` erhalten, `light`-Entities werden zusätzlich als `WLGT`-Chunks exportiert, Material-Texturnamen landen im `ASET`-Manifest; Standard bleibt `bsp30` |
+| `utils/common/pxwm_export.cpp` | Gemeinsamer PXWM-Backend-Kern für `pxcsg -format pxwm` und `pxbsp -format pxwm`: Faces/Vertices/Texinfo/Entities zu Zellen clippen, Materialien/Patches/Lichter/Assets/`COLL` schreiben |
+| `pxbsp -format pxwm` | Compiler-Backend-Prototyp: `pxbsp -format pxwm` konvertiert die fertige BSP30-Zwischengeometrie (Faces/Vertices/Texinfo/Entities) in ein PXWM v1 mit 4096er-Zellen, engen zell-lokalen Bounds, symmetrischen Nachbar-IDs, geclippten Render-Dreiecken und separaten `COLL`-Chunks; `patchDef2`-Quellen aus der `.map` werden als `PATC` erhalten, `light`-Entities werden zusätzlich als `WLGT`-Chunks exportiert, Material-Texturnamen landen im `ASET`-Manifest; Standard bleibt `bsp30` |
 | `tests/pxwm_compile_test.py` | Python-Integrationstest mit Devkit-Tools (`pxcsg -nowadtextures` -> `pxbsp -format pxwm` -> `pxvis` -> `pxwmdump`; prüft unverändertes `.bsp`, BSP30-Defaultpfad, `PATC`/`WLGT` und `VISI`) |
 | `utils/pxvis/pxwm_vis.cpp` | PXWM-Modus von `pxvis`: konservative Zell-Sichtbarkeit (27 Stichproben je Zelle, Line-of-Sight gegen Kollisionsmeshes), schreibt optionale globale `VISI`-Liste |
 | `utils/pxrad/pxwm_rad.cpp` | PXWM-Metadatenpass von `pxrad`: leitet `WLGT`-Chunks aus Light-Entities ab, validiert/schreibt PXWM unter Erhalt der übrigen Chunks; `LMAP`/`LPRB`-Baking folgt |
@@ -714,8 +715,11 @@ Konkrete Umsetzungsvorschläge: `open_point_proposals.md`.
   `light`-Entities werden mit Farbe, Intensität/Radius-Keys in `WLGT`-Chunks
   gespiegelt; der Runtime-Layer führt WLGT und Entity-Lichter über die
   Quellposition zusammen, damit eine Lichtquelle nicht doppelt beleuchtet.
-  `pxcsg` schreibt weiterhin das BSP30-Zwischenformat (kein `-format=pxwm` in
-  `pxcsg`), `pxvis` unterstützt `.pxwm` als Prototyp (siehe oben), `pxrad`
+  `pxcsg -format pxwm` schreibt direkt ein PXWM aus den CSG-Weltfaces
+  (Weltspawn-Geometrie, 4096er-Clipping, `COLL`, Entities, `PATC` aus der
+  `.map`, `WLGT`, `ASET`) und überschreibt keine `.bsp`; `pxbsp -format pxwm`
+  bleibt der BSP-basierte Pfad für partitionierte Faces. `pxvis` unterstützt
+  `.pxwm` als Prototyp (siehe oben), `pxrad`
   führt für `.pxwm` vorerst einen WLGT-Metadatenpass aus (kein `LMAP`/`LPRB`-
   Baking); getrennte Kollisionsoptimierung fehlt noch (Collision wird aus
   denselben Faces abgeleitet). Fehlende WAD-Texturen fallen auf Material `default` zurück; der
