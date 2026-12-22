@@ -60,6 +60,13 @@ int main()
 	}
 	CHECK(total_vertices > 0 && total_indices > 0);
 	CHECK(total_planes == 0);
+	{
+		double origin[3] = {};
+		pxwm_collision_shape_t shape{};
+		CHECK(pxwm_world_collision_shape_info(world, 0, &shape));
+		CHECK(pxwm_world_cell_origin(world, shape.cell_id, origin));
+		CHECK(!pxwm_world_cell_origin(world, 123456789ULL, origin));
+	}
 	pxwm_collision_shape_t bad{};
 	CHECK(!pxwm_world_collision_shape_info(world, 99, &bad));
 	CHECK(!pxwm_world_collision_shape_info(nullptr, 0, &bad));

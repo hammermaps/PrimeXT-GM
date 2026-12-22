@@ -76,6 +76,7 @@ public:
 	int		FLoadTree( char *szMapName );
 	int		CheckBINFile( char *szMapName );
 	int		BuildCollisionTree( char *szMapName );
+	int		BuildPxwmCollisionTree( model_t *model, char *szMapName );
 	bool	UpdateEntityTransform( CBaseEntity *pEntity );
 	void	UpdateEntityAABB( CBaseEntity *pEntity );
 	bool	UpdateActorPos( CBaseEntity *pEntity );

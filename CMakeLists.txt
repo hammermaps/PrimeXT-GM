@@ -117,6 +117,12 @@ else()
 	target_compile_options(pxwm_runtime PRIVATE /W4)
 endif()
 
+# Shared PrimeXT targets (client/server) link these static libraries; they
+# must be position-independent.
+foreach(_pxwm_target pxwm_meta pxwm_format pxwm_runtime)
+	set_target_properties(${_pxwm_target} PROPERTIES POSITION_INDEPENDENT_CODE ON)
+endforeach()
+
 # multithreaded build flag for MSVC
 add_compile_options($<$<CXX_COMPILER_ID:MSVC>:/MP>) 
 

@@ -703,9 +703,15 @@ Konkrete Umsetzungsvorschläge: `open_point_proposals.md`.
   BSP30 zu parsen. Als Adapter-Grundlage parst der dependency-freie
   C-Reader `common/worldformat/pxwm_meta.h/.c` Header, `INFO`, `STRS`, `ENTS`
   (als Valve-Entity-Text inkl. `pxwm_id`/`pxwm_cell`), `MATL` und `CELL` mit
-  eingebettetem LZ4-Blockdecoder (Standalone-Test `tests/pxwm_meta_test.c`);
-  die eigentliche `Mod_LoadModel`-Einbindung, der PrimeXT-OpenGL-Renderer und
-  die Server/PhysX-Pfade (AP-4) stehen noch aus. BSP30 bleibt dort unverändert.
+  eingebettetem LZ4-Blockdecoder (Standalone-Test `tests/pxwm_meta_test.c`).
+  Der erste dedizierte Server-Slice ist verdrahtet: `Mod_LoadModel` akzeptiert
+  PXWM nur bei `Host_IsDedicated()`, legt ein `mod_pxwm`-Modell mit Bounds,
+  Entities und einzelnem Empty-Leaf an; der PrimeXT-Server ueberspringt den
+  BSP-Parser und baut in `CPhysicPhysX::BuildPxwmCollisionTree` ein
+  PhysX-Triangle-Mesh aus den C-API-Kollisionsshapes (Zellursprung inklusive).
+  Der PrimeXT-OpenGL-Client-Renderer, lokale Listen-Server und die
+  `.pxwm`-Dateinamens-/Precache-Aufloesung stehen noch aus; nicht-dedizierte
+  Laeufe lehnen PXWM weiterhin mit klarer Meldung ab. BSP30 bleibt unverändert.
 - Der Referenz-Renderer nutzt flache Materialfarben, Punktlichter aus
   `WLGT`/`light`-Entities, SH9-Proben und LDR-`LMAP`-Lightmaps mit
   perspektivkorrektem Per-Pixel-UV-Sampling (keine Textur-Sampling-

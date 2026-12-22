@@ -38,6 +38,8 @@ GNU General Public License for more details.
 #include "decomposed_shape.h"
 #include "meshdesc_factory.h"
 #include "crclib.h"
+#include "enginecallback.h"
+#include "worldformat/pxwm_c_api.h"
 #include <PxMat33.h>
 #include <PxMat44.h>
 #include <vector>
@@ -2240,6 +2242,97 @@ int CPhysicPhysX :: ConvertEdgeToIndex( model_t *model, int edge )
 	return (e > 0) ? model->edges[e].v[0] : model->edges[-e].v[1];
 }
 
+int CPhysicPhysX :: BuildPxwmCollisionTree( model_t *model, char *szMapName )
+{
+	if( !m_pPhysics || !model )
+		return FALSE;
+	if( m_pSceneActor )
+		m_pSceneActor->release();
+	m_pSceneActor = NULL;
+	if( m_pSceneMesh )
+		m_pSceneMesh->release();
+	m_pSceneMesh = NULL;
+
+	int length = 0;
+	unsigned char *file = (unsigned char *)LOAD_FILE( model->name, &length );
+	if( !file || length <= 0 )
+	{
+		ALERT( at_error, "BuildPxwmCollisionTree: unable to load %s\n", model->name );
+		if( file ) FREE_FILE( file );
+		return FALSE;
+	}
+	char error[256] = {};
+	pxwm_world_t *world = pxwm_world_load_bytes( file, (size_t)length, error, sizeof( error ));
+	FREE_FILE( file );
+	if( !world )
+	{
+		ALERT( at_error, "BuildPxwmCollisionTree: %s\n", error );
+		return FALSE;
+	}
+
+	std::vector<PxVec3> points;
+	std::vector<PxU32> indices;
+	const uint32_t shape_count = pxwm_world_collision_shape_count( world );
+	for( uint32_t i = 0; i < shape_count; ++i )
+	{
+		pxwm_collision_shape_t shape{};
+		if( !pxwm_world_collision_shape_info( world, i, &shape ))
+			continue;
+		if( shape.kind != 1u || shape.vertex_count == 0 || shape.index_count < 3 || !shape.vertices || !shape.indices )
+			continue;
+		double origin[3] = {};
+		if( !pxwm_world_cell_origin( world, shape.cell_id, origin ))
+		{
+			ALERT( at_warning, "BuildPxwmCollisionTree: missing cell origin for %llu\n", (unsigned long long)shape.cell_id );
+			continue;
+		}
+		const PxU32 base = (PxU32)points.size();
+		for( uint32_t v = 0; v < shape.vertex_count; ++v )
+		{
+			points.push_back( PxVec3(
+				float(origin[0] + double(shape.vertices[v * 3 + 0])),
+				float(origin[1] + double(shape.vertices[v * 3 + 1])),
+				float(origin[2] + double(shape.vertices[v * 3 + 2])) ));
+		}
+		for( uint32_t k = 0; k < shape.index_count; ++k )
+		{
+			if( shape.indices[k] >= shape.vertex_count )
+				continue;
+			indices.push_back( base + shape.indices[k] );
+		}
+	}
+	pxwm_world_free( world );
+
+	if( points.empty() || indices.size() < 3 )
+	{
+		ALERT( at_error, "BuildPxwmCollisionTree: no collision triangles for %s\n", model->name );
+		return FALSE;
+	}
+
+	PxTriangleMeshDesc levelDesc;
+	levelDesc.points.count = (PxU32)points.size();
+	levelDesc.points.data = points.data();
+	levelDesc.points.stride = sizeof( PxVec3 );
+	levelDesc.triangles.count = (PxU32)(indices.size() / 3);
+	levelDesc.triangles.data = indices.data();
+	levelDesc.triangles.stride = 3 * sizeof( PxU32 );
+	levelDesc.flags = (PxMeshFlags)0;
+
+	char szHullFilename[MAX_PATH];
+	Q_snprintf( szHullFilename, sizeof( szHullFilename ), "cache/maps/%s.bin", szMapName );
+	if( m_pCooking )
+	{
+		UserStream outputFileStream( szHullFilename, false );
+		m_pCooking->cookTriangleMesh( levelDesc, outputFileStream );
+	}
+	UserStream inputFileStream( szHullFilename, true );
+	m_pSceneMesh = m_pPhysics->createTriangleMesh( inputFileStream );
+	m_fWorldChanged = TRUE;
+	ALERT( at_console, "PXWM collision: %u triangles, %u vertices from %u shapes\n",
+		(unsigned)(indices.size() / 3), (unsigned)points.size(), (unsigned)shape_count );
+	return (m_pSceneMesh != NULL) ? TRUE : FALSE;
+}
+
 int CPhysicPhysX :: BuildCollisionTree( char *szMapName )
 {
 	if( !m_pPhysics )
@@ -2262,6 +2355,9 @@ int CPhysicPhysX :: BuildCollisionTree( char *szMapName )
 
 	// save off mapname
 	Q_strcpy( m_szMapName, szMapName );
+
+	if( m_pWorldModel->type == mod_pxwm )
+		return BuildPxwmCollisionTree( m_pWorldModel, szMapName );
 
 	ALERT( at_console, "Tree Collision out of Date. Rebuilding...\n" );
 

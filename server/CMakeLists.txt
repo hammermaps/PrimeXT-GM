@@ -169,9 +169,26 @@ if(ENABLE_STATIC_CRT_LINKING)
 	set_compiler_runtime(${PROJECT_NAME} STATIC)
 endif()
 
+if(ENABLE_TRACY_PROFILER)
+	target_link_libraries(${PROJECT_NAME} PRIVATE tracy-client)
+	if(UNIX AND NOT APPLE)
+		# Keep the shared Tracy client next to server_amd64.so in mod/primext/bin.
+		set_target_properties(${PROJECT_NAME} PROPERTIES
+			BUILD_WITH_INSTALL_RPATH TRUE
+			INSTALL_RPATH "$ORIGIN"
+		)
+	elseif(APPLE)
+		set_target_properties(${PROJECT_NAME} PROPERTIES
+			BUILD_WITH_INSTALL_RPATH TRUE
+			INSTALL_RPATH "@loader_path"
+		)
+	endif()
+endif()
+
 # link dependency libraries
 find_package(fmt CONFIG REQUIRED)
 target_link_libraries(${PROJECT_NAME} PRIVATE fmt::fmt)
+target_link_libraries(${PROJECT_NAME} PRIVATE pxwm_runtime)
 
 if(ENABLE_PHYSX)
 	find_package(PhysX REQUIRED)

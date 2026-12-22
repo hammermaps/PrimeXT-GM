@@ -419,6 +419,12 @@ resource management
 */
 void SV_ProcessWorldData( model_t *mod, qboolean create, const byte *buffer )
 {
+	if (mod && mod->type == mod_pxwm)
+	{
+		if (create)
+			ALERT(at_console, "PXWM world model %s loaded by server adapter\n", mod->name);
+		return;
+	}
 	if (create) 
 		Mod_LoadWorld(mod, buffer);
 	else
