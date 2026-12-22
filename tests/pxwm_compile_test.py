@@ -62,6 +62,11 @@ def main():
         dump = run([tools / "pxwmdump", pxwm], tmp)
         if "PXWM 1.0" not in dump or "cells=" not in dump:
             raise SystemExit("pxwmdump did not report a valid PXWM world")
+        neighbor_lines = [line for line in dump.splitlines() if "neighbors=" in line]
+        if not neighbor_lines:
+            raise SystemExit("pxwmdump did not report cell adjacency")
+        if len(neighbor_lines) > 1 and not any(not line.rstrip().endswith("neighbors=0") for line in neighbor_lines):
+            raise SystemExit("multi-cell PXWM output has no adjacent-cell links")
 
         # The legacy default must still produce/refresh BSP30 when -format is omitted.
         shutil.copyfile(map_path, tmp / "legacy.map")

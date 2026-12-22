@@ -298,8 +298,8 @@ namespace
 			for (int a = 0; a < 3; ++a)
 			{
 				cell.origin[a] = origin[a];
-				cell.local_min[a] = 0.0f;
-				cell.local_max[a] = float(kDefaultCellSize);
+				cell.local_min[a] = 1e30f;
+				cell.local_max[a] = -1e30f;
 			}
 			auto res = cells.emplace(cid, cell);
 			return res.first->second;
@@ -420,8 +420,50 @@ namespace
 			}
 		}
 
-		for (const auto &kv : cells)
-			world.cells.push_back(kv.second);
+		// Tighten each cell's local bounds to the clipped geometry it owns.
+		for (auto &kv : builders)
+		{
+			const uint64_t cid = kv.first.first;
+			pxwm::Cell &cell = cells[cid];
+			for (const pxwm::Vertex &v : kv.second.mesh.vertices)
+			{
+				for (int a = 0; a < 3; ++a)
+				{
+					cell.local_min[a] = std::min(cell.local_min[a], v.position[a]);
+					cell.local_max[a] = std::max(cell.local_max[a], v.position[a]);
+				}
+			}
+		}
+		for (auto &kv : cells)
+		{
+			pxwm::Cell &cell = kv.second;
+			if (cell.local_min[0] > cell.local_max[0] || cell.local_min[1] > cell.local_max[1] || cell.local_min[2] > cell.local_max[2])
+				continue;
+			world.cells.push_back(cell);
+		}
+		// Build explicit adjacency for face-adjacent loaded cells. Neighbor links
+		// are symmetric and only reference cells present in the CELLS chunk.
+		for (pxwm::Cell &cell : world.cells)
+		{
+			int32_t idx[3] = {};
+			const double cell_point[3] = { double(cell.origin[0]), double(cell.origin[1]), double(cell.origin[2]) };
+			if (!grid.IndexForPoint(cell_point, idx))
+				continue;
+			static const int offsets[6][3] = {
+				{ 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 },
+				{ 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 }
+			};
+			for (const auto &off : offsets)
+			{
+				uint64_t nid = 0;
+				if (!grid.IdForIndex(idx[0] + off[0], idx[1] + off[1], idx[2] + off[2], nid))
+					continue;
+				if (cells.find(nid) != cells.end())
+					cell.neighbors.push_back(nid);
+			}
+			std::sort(cell.neighbors.begin(), cell.neighbors.end());
+			cell.neighbors.erase(std::unique(cell.neighbors.begin(), cell.neighbors.end()), cell.neighbors.end());
+		}
 		for (auto &kv : builders)
 		{
 			CellBuilder &builder = kv.second;
@@ -440,14 +482,6 @@ namespace
 			world.meshes.push_back(std::move(builder.mesh));
 			world.collision_shapes.push_back(std::move(builder.collision));
 		}
-		// Neighbor links between directly adjacent touched cells.
-		for (pxwm::Cell &cell : world.cells)
-		{
-			// no-op placeholder: neighbors are optional in V1; adjacency is
-			// derived from the packed grid index by the runtime when needed.
-			cell.neighbors.clear();
-		}
-
 		// Parse entities after cells are known so point entities can be bound.
 		std::vector<std::string> tokens;
 		std::string current;
