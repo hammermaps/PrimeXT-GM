@@ -662,9 +662,13 @@ Konkrete Umsetzungsvorschläge: `open_point_proposals.md`.
   Formatkerns. BSP30 bleibt unverändert.
 - Der Runtime-Slice ist **headless**: `pxwm_runtime` und `pxwmrun` beweisen
   Laden, Zelltransforms, Kollision über Zellgrenzen und Referenz-Rendering mit
-  der Fixture (inkl. Kamerazell-relativer Projektion); die Einbindung in
-  `xash3d`-`Mod_LoadModel`, den PrimeXT-OpenGL-Renderer und die
-  Server/PhysX-Pfade (AP-4) steht noch aus. BSP30 bleibt dort unverändert.
+  der Fixture (inkl. Kamerazell-relativer Projektion). Der erste Engine-Slice
+  (`common/pxwm_probe.h`, `engine/common/model.c`) erkennt PXWM-Dateien
+  deterministisch, prüft Header-/Directory-Bounds und lehnt ungültige oder
+  noch nicht unterstützte PXWM-Karten mit klarer Meldung ab, statt sie als
+  BSP30 zu parsen; die eigentliche `Mod_LoadModel`-Einbindung, der
+  PrimeXT-OpenGL-Renderer und die Server/PhysX-Pfade (AP-4) stehen noch aus.
+  BSP30 bleibt dort unverändert.
 - Der Referenz-Renderer nutzt flache Materialfarben und Punktlichter aus
   `WLGT`/`light`-Entities (keine Lightmaps, Texturen, Schatten oder HDR);
   Kollisions-Trace deckt Triangle-Meshes ab, Konvex-Hull-Planes noch nicht.

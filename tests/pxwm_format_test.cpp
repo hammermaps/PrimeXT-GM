@@ -10,6 +10,7 @@
  *   ./pxwm_format_test [fixture-output.pxwm]
  */
 #include "worldformat/pxwm.h"
+#include "pxwm_probe.h"
 #include "pxwm_fixture.h"
 
 #include <cmath>
@@ -279,6 +280,19 @@ namespace
 		CHECK(pxwm::WriteBytes(world, bytes, error, &opt));
 		pxwm::World parsed;
 		CHECK(pxwm::ParseBytes(bytes.data(), bytes.size(), parsed, error));
+		pxwm_probe_info_t probe_info;
+		CHECK(PXWM_ProbeHeader(bytes.data(), bytes.size(), &probe_info) == PXWM_PROBE_OK);
+		CHECK(probe_info.version_major == 1 && probe_info.chunk_count > 0);
+		CHECK(PXWM_ProbeHeader(bytes.data(), 32, &probe_info) == PXWM_PROBE_TRUNCATED);
+		std::vector<uint8_t> bad_probe = bytes;
+		bad_probe[0] = 'X';
+		CHECK(PXWM_ProbeHeader(bad_probe.data(), bad_probe.size(), &probe_info) == PXWM_PROBE_BAD_MAGIC);
+		bad_probe = bytes;
+		bad_probe[4] = 2;
+		CHECK(PXWM_ProbeHeader(bad_probe.data(), bad_probe.size(), &probe_info) == PXWM_PROBE_BAD_VERSION);
+		bad_probe = bytes;
+		bad_probe[47] |= 0x80;
+		CHECK(PXWM_ProbeHeader(bad_probe.data(), bad_probe.size(), &probe_info) == PXWM_PROBE_UNSUPPORTED_FEATURE);
 		std::string summary;
 		CHECK(pxwm::DumpWorld(parsed, parsed.source_chunks.data(), parsed.source_chunks.size(), summary, error));
 		CHECK(summary.find("PXWM 1.0") != std::string::npos);
