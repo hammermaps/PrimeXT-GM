@@ -460,6 +460,49 @@ void ClientCommand( edict_t *pEntity )
 	{
 		GetClassPtr((CBasePlayer *)pev)->SelectItem((char *)CMD_ARGV(1));
 	}
+	else if ( FStrEq( pcmd, "setpos" ))
+	{
+		if( CMD_ARGC() >= 4 )
+		{
+			CBasePlayer *pPlayer = GetClassPtr((CBasePlayer *)pev);
+			const Vector position( atof( CMD_ARGV( 1 )), atof( CMD_ARGV( 2 )), atof( CMD_ARGV( 3 )));
+			pPlayer->SetAbsOrigin( position );
+			pPlayer->SetAbsVelocity( g_vecZero );
+			pPlayer->pev->flags &= ~FL_ONGROUND;
+		}
+		else
+		{
+			ClientPrint( pev, HUD_PRINTCONSOLE, "usage: setpos <x> <y> <z>\n" );
+		}
+	}
+	else if ( FStrEq( pcmd, "setang" ))
+	{
+		if( CMD_ARGC() >= 2 )
+		{
+			CBasePlayer *pPlayer = GetClassPtr((CBasePlayer *)pev);
+			const Vector angles( atof( CMD_ARGV( 1 )), CMD_ARGC() >= 3 ? atof( CMD_ARGV( 2 )) : 0.0f,
+				CMD_ARGC() >= 4 ? atof( CMD_ARGV( 3 )) : 0.0f );
+			pPlayer->pev->v_angle = angles;
+			pPlayer->SetAbsAngles( angles );
+			pPlayer->pev->fixangle = TRUE;
+		}
+		else
+		{
+			ClientPrint( pev, HUD_PRINTCONSOLE, "usage: setang <pitch> <yaw> [roll]\n" );
+		}
+	}
+	else if ( FStrEq( pcmd, "setvel" ))
+	{
+		if( CMD_ARGC() >= 4 )
+		{
+			CBasePlayer *pPlayer = GetClassPtr((CBasePlayer *)pev);
+			pPlayer->SetAbsVelocity( Vector( atof( CMD_ARGV( 1 )), atof( CMD_ARGV( 2 )), atof( CMD_ARGV( 3 ))));
+		}
+		else
+		{
+			ClientPrint( pev, HUD_PRINTCONSOLE, "usage: setvel <x> <y> <z>\n" );
+		}
+	}
 	else if (((pstr = strstr(pcmd, "weapon_")) != NULL)  && (pstr == pcmd))
 	{
 		GetClassPtr((CBasePlayer *)pev)->SelectItem(pcmd);

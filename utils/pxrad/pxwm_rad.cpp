@@ -5,8 +5,8 @@
  *
  * First PXWM slice: re-derive WLGT chunks from light entities, validate and
  * rewrite the world while preserving geometry, collision, patches and VISI.
- * Lightmap (LMAP) and light-probe (LPRB) baking are intentionally not part of
- * this metadata pass yet.
+ * The metadata pass also bakes SH9 probes (LPRB) and per-cell lightmap pages
+ * (LMAP) in either LDR RGB8 or, with -hdr, RGB16F format.
  */
 #include "qrad.h"
 #include "worldformat/pxwm.h"
@@ -82,7 +82,7 @@ namespace
 	}
 
 	void BuildLightmaps(pxwm::World &world, std::vector<pxwm::LightmapPage> &pages,
-		std::vector<pxwm::LightmapBinding> &bindings)
+		std::vector<pxwm::LightmapBinding> &bindings, bool hdr)
 	{
 		constexpr uint32_t kPageSize = 32;
 		pages.clear();
@@ -116,14 +116,29 @@ namespace
 				pxwm::LightmapPage page;
 				page.width = kPageSize;
 				page.height = kPageSize;
-				page.format = 0;
-				page.data.resize(size_t(kPageSize) * size_t(kPageSize) * 3u);
-				for (size_t i = 0; i + 2 < page.data.size(); i += 3)
+				page.format = hdr ? pxwm::kLightmapFormatHdrRgb16f : pxwm::kLightmapFormatLdrRgb8;
+				const size_t bytes_per_pixel = hdr ? 6u : 3u;
+				page.data.resize(size_t(kPageSize) * size_t(kPageSize) * bytes_per_pixel);
+				auto store_pixel = [&](size_t pixel_index, const double rgb[3])
 				{
-					page.data[i + 0] = 30;
-					page.data[i + 1] = 30;
-					page.data[i + 2] = 30;
-				}
+					const size_t offset = pixel_index * bytes_per_pixel;
+					for (int c = 0; c < 3; ++c)
+					{
+						if (hdr)
+						{
+							const uint16_t half = pxwm::EncodeLightmapHalf(float(rgb[c]));
+							page.data[offset + size_t(c) * 2 + 0] = uint8_t(half & 0xff);
+							page.data[offset + size_t(c) * 2 + 1] = uint8_t(half >> 8);
+						}
+						else
+						{
+							page.data[offset + size_t(c)] = uint8_t(std::min(1.0, std::max(0.0, rgb[c])) * 255.0 + 0.5);
+						}
+					}
+				};
+				const double fill_rgb[3] = { 30.0 / 255.0, 30.0 / 255.0, 30.0 / 255.0 };
+				for (size_t i = 0; i < size_t(kPageSize) * size_t(kPageSize); ++i)
+					store_pixel(i, fill_rgb);
 				for (uint32_t i = sm.first_index; i + 2 < end_index; i += 3)
 				{
 					const uint32_t ia = mesh.indices[i], ib = mesh.indices[i + 1], ic = mesh.indices[i + 2];
@@ -178,9 +193,7 @@ namespace
 								for (int c = 0; c < 3; ++c)
 									rgb[c] += double(light.color[c]) * factor;
 							}
-							const size_t offset = (size_t(y) * kPageSize + size_t(x)) * 3u;
-							for (int c = 0; c < 3; ++c)
-								page.data[offset + size_t(c)] = uint8_t(std::min(1.0, std::max(0.0, rgb[c])) * 255.0 + 0.5);
+							store_pixel(size_t(y) * kPageSize + size_t(x), rgb);
 						}
 					}
 				}
@@ -266,7 +279,7 @@ int PXWM_RadFile(const char *source)
 	{
 		std::vector<pxwm::LightmapPage> pages;
 		std::vector<pxwm::LightmapBinding> bindings;
-		BuildLightmaps(world, pages, bindings);
+		BuildLightmaps(world, pages, bindings, g_hdr);
 		world.lightmap_pages = std::move(pages);
 		world.lightmap_bindings = std::move(bindings);
 	}
@@ -277,7 +290,8 @@ int PXWM_RadFile(const char *source)
 		Msg("PXWM rad: cannot write %s: %s\n", path.c_str(), error.c_str());
 		return 1;
 	}
-	Msg("PXWM rad: %zu lights, %zu SH9 probes, %zu lightmap pages/%zu bindings -> %s (WLGT/LPRB/LMAP LDR bake)\n",
-		world.lights.size(), world.light_probes.size(), world.lightmap_pages.size(), world.lightmap_bindings.size(), path.c_str());
+	Msg("PXWM rad: %zu lights, %zu SH9 probes, %zu lightmap pages/%zu bindings -> %s (WLGT/LPRB/LMAP %s bake)\n",
+		world.lights.size(), world.light_probes.size(), world.lightmap_pages.size(), world.lightmap_bindings.size(),
+		path.c_str(), g_hdr ? "HDR" : "LDR");
 	return 0;
 }

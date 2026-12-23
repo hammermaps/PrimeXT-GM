@@ -250,6 +250,13 @@ bool Mod_BoxVisible( const Vector mins, const Vector maxs, const byte *visbits )
 	mnode_t	*headnode;
 	int	i, count;
 
+	// PXWM worlds have no BSP leaf/PVS table; the renderer and server use
+	// PXWM cell visibility (currently conservative all-visible). Returning
+	// true here avoids culling studio models, sprites and decals against an
+	// empty BSP PVS while their geometry still lives in the PXWM world.
+	if( worldmodel && worldmodel->type == mod_pxwm )
+		return true;
+
 	if( !visbits || !mins || !maxs || RP_CUBEPASS())
 		return true;
 

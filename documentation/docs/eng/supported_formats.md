@@ -18,6 +18,7 @@ Asset lookup is case-insensitive, and external files override their embedded or 
 | BSP2 (`QBSP2` magic) | Accepted by the engine loader for extended maps (`QBSP2_VERSION`) |
 | XASH extra header v4 (`XASH`, 12 lumps) | Required for PrimeXT extended map data (lightmaps/deluxemaps, faceinfo, cubemaps, vertex normals, vertex lighting, world lights, `PXED`, vis light data, surface light data) |
 | BSPX | Optional `BSPX` lump directory accepted after the BSP and XASH extra headers; used for additional named lumps |
+| PXWM (`PXWM` magic, `.pxwm`) | Experimental v1 prototype (cell-based mesh/collision container). Loaded when `maps/<name>.bsp` is missing and `maps/<name>.pxwm` exists; built with `pxcsg -format pxwm` (direct) or `pxcsg` + `pxbsp -format pxwm`, then `pxvis` and `pxrad [-hdr]`. BSP30 remains the default and stable map path |
 
 The standard 15 lumps follow the Quake/Half-Life layout (entities, planes, textures, vertexes, visibility, nodes, texinfo, faces, lighting, clipnodes, leafs, marksurfaces, edges, surfedges, models). The XASH extra header v4 adds 12 extra lumps:
 

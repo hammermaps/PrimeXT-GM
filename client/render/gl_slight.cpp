@@ -547,6 +547,8 @@ at the given position in worldspace
 */
 void R_PointAmbientFromLeaf(const Vector &point, mstudiolight_t *light)
 {
+	if( Pxwm_HasLightProbes( ))
+		return;
 	memset(light->ambient, 0, sizeof(light->ambient));
 
 	// try to approximate ambient lighting only if we can't use lightprobes or vertex lighting
@@ -729,6 +731,8 @@ given light for a studiomodel
 */
 void R_LightForStudio( const Vector &point, mstudiolight_t *light, bool ambient )
 {
+	if( Pxwm_SampleLight( point, light ))
+		return;
 	R_LightVec( point, light, ambient );
 	R_PointAmbientFromLeaf( point, light );
 }

@@ -192,15 +192,17 @@ Nachteile / Aufwand:
    und wird im Client-Renderer sowie serverseitig in `AddToFullPack` über die
    leichten `PXWM_MetaLoadCells`/`PXWM_MetaPointCell`/`PXWM_MetaCellVisible`
    Metadatenabfragen zur Filterung genutzt; ohne `VISI`/Zelltreffer gilt
-   weiterhin der konservative Alles-sichtbar-Fallback. Feine Portal-PVS und
+   weiterhin der konservative Alles-sichtbar-Fallback. `pxvis` schreibt aktuell
+   einen all-visible `VISI`-Chunk (der frühere 27-Sample-LOS-Test blendete
+   Zellen hinter Türen fälschlich aus); feine Portal-PVS und
    Netzwerk-Capability bleiben offen; Metadaten-Streaming ist über
    `PXWM_MetaLoadStream`/`PXWM_MetaLoadCellsStream` und den Engine-Modellpfad
    begonnen, selektives Zell-Streaming von `GEOM`/`COLL` in Renderer/PhysX ist
    noch offen.
 2. Konvex-Hull-Splitting/Stitching im Compiler-Backend (AP-3) sowie
    Engine-Loader/Runtime-Erweiterungen (AP-4); `LMAP`/`LPRB`/`VISI`/`ASET`/
-   `CUBE` sind implementiert (LDR-Prototyp), HDR-Lightmaps und feinere
-   Kollisionsoptimierung bleiben offen.
+   `CUBE` sind implementiert (`LMAP` LDR RGB8 sowie mit `pxrad -hdr` HDR
+   RGB16F), Radiosity und feinere Kollisionsoptimierung bleiben offen.
 3. Engine-Netzwerkprotokoll-Capability für PXWM-Entities (AP-4); die
    V1-Übergangsvalidierung für initiale ENTS und dynamische Entity-Positionen
    (Spawn-/Transfer-Verweigerung außerhalb ±32767) ist umgesetzt.

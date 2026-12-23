@@ -452,6 +452,54 @@ namespace
 		pxwm::World lmap_bad = lmap_world;
 		lmap_bad.lightmap_bindings[0].page_index = 7;
 		CHECK(!pxwm::ValidateWorld(lmap_bad, error));
+
+		// Optional LMAP HDR RGB16F page: roundtrip, feature bit, half helpers
+		// and rejection of NaN/Inf half-float texels.
+		pxwm::World lmap_hdr = pxwm_test_fixture::MakeWorld();
+		pxwm::LightmapPage hdr_page;
+		hdr_page.cell_id = lmap_hdr.cells[0].id;
+		hdr_page.local_index = 0;
+		hdr_page.width = 2;
+		hdr_page.height = 2;
+		hdr_page.format = pxwm::kLightmapFormatHdrRgb16f;
+		hdr_page.data.resize(2 * 2 * 6);
+		const float test_values[3] = { 0.5f, 2.0f, 8.0f };
+		for (size_t p = 0; p < 4; ++p)
+		{
+			for (int c = 0; c < 3; ++c)
+			{
+				const uint16_t half = pxwm::EncodeLightmapHalf(test_values[c]);
+				hdr_page.data[p * 6 + size_t(c) * 2] = uint8_t(half & 0xff);
+				hdr_page.data[p * 6 + size_t(c) * 2 + 1] = uint8_t(half >> 8);
+			}
+		}
+		CHECK(Near(pxwm::DecodeLightmapHalf(pxwm::EncodeLightmapHalf(0.5f)), 0.5f));
+		CHECK(Near(pxwm::DecodeLightmapHalf(pxwm::EncodeLightmapHalf(2.0f)), 2.0f));
+		CHECK(pxwm::IsValidLightmapHalf(pxwm::EncodeLightmapHalf(65504.0f)));
+		CHECK(!pxwm::IsValidLightmapHalf(0x7c00)); // +Inf
+		CHECK(!pxwm::IsValidLightmapHalf(0x8000)); // negative zero / sign bit
+		lmap_hdr.lightmap_pages.push_back(hdr_page);
+		pxwm::LightmapBinding hdr_binding = binding;
+		hdr_binding.cell_id = hdr_page.cell_id;
+		hdr_binding.material_id = lmap_hdr.materials[0].id;
+		hdr_binding.page_index = 0;
+		lmap_hdr.lightmap_bindings.push_back(hdr_binding);
+		std::vector<uint8_t> hdr_bytes;
+		CHECK(pxwm::WriteBytes(lmap_hdr, hdr_bytes, error, &opt));
+		pxwm::World hdr_parsed;
+		CHECK(pxwm::ParseBytes(hdr_bytes.data(), hdr_bytes.size(), hdr_parsed, error));
+		CHECK(hdr_parsed.lightmap_pages.size() == 1);
+		CHECK(hdr_parsed.lightmap_pages[0].format == pxwm::kLightmapFormatHdrRgb16f);
+		CHECK(hdr_parsed.lightmap_pages[0].data.size() == 24);
+		CHECK((hdr_parsed.header.features_optional & pxwm::kFeatureLightmapHdr) != 0);
+		CHECK((hdr_parsed.header.features_optional & pxwm::kFeatureLightmapLdr) == 0);
+		std::string hdr_summary;
+		CHECK(pxwm::DumpWorld(hdr_parsed, hdr_parsed.source_chunks.data(), hdr_parsed.source_chunks.size(), hdr_summary, error));
+		CHECK(hdr_summary.find("format=rgb16f") != std::string::npos);
+		pxwm::World hdr_bad = lmap_hdr;
+		hdr_bad.lightmap_pages[0].data[0] = 0x00;
+		hdr_bad.lightmap_pages[0].data[1] = 0x7c; // encode +Inf half
+		CHECK(!pxwm::ValidateWorld(hdr_bad, error));
 	}
 }
 

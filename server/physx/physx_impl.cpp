@@ -208,6 +208,7 @@ void CPhysicPhysX :: InitPhysic( void )
 
 void CPhysicPhysX :: FreePhysic( void )
 {
+	ClearPxwmOwnerMeshes();
 	if (m_pScene) m_pScene->release();
 	if (m_pCooking) m_pCooking->release();
 	if (m_pDispatcher) m_pDispatcher->release();
@@ -1006,6 +1007,39 @@ PxConvexMesh *CPhysicPhysX :: ConvexMeshFromEntity( CBaseEntity *pObject )
 	return pCollision;
 }
 
+PxTriangleMesh *CPhysicPhysX :: TriangleMeshFromPxwmEntity( CBaseEntity *pObject )
+{
+	if( !pObject )
+		return NULL;
+
+	model_t *model = (model_t *)MODEL_HANDLE( pObject->pev->modelindex );
+	if( !model || model->type != mod_pxwm || model->name[0] != '*' )
+		return NULL;
+
+	int modelnum = atoi( model->name + 1 );
+	if( modelnum <= 0 )
+		return NULL;
+
+	auto owner_it = m_pxwmSubmodelToOwner.find( (uint64_t)modelnum );
+	if( owner_it == m_pxwmSubmodelToOwner.end() )
+		return NULL;
+	auto mesh_it = m_pxwmOwnerMeshes.find( owner_it->second );
+	if( mesh_it == m_pxwmOwnerMeshes.end() )
+		return NULL;
+	return mesh_it->second;
+}
+
+void CPhysicPhysX :: ClearPxwmOwnerMeshes( void )
+{
+	for( auto &it : m_pxwmOwnerMeshes )
+	{
+		if( it.second )
+			it.second->release();
+	}
+	m_pxwmOwnerMeshes.clear();
+	m_pxwmSubmodelToOwner.clear();
+}
+
 PxTriangleMesh *CPhysicPhysX :: TriangleMeshFromEntity( CBaseEntity *pObject )
 {
 	if( !pObject || !m_pPhysics )
@@ -1030,6 +1064,9 @@ PxTriangleMesh *CPhysicPhysX :: TriangleMeshFromEntity( CBaseEntity *pObject )
 		break;
 	case mod_studio:
 		pCollision = TriangleMeshFromStudio( pObject->pev, pObject->pev->modelindex, pObject->pev->body, pObject->pev->skin );	
+		break;
+	case mod_pxwm:
+		pCollision = TriangleMeshFromPxwmEntity( pObject );
 		break;
 	}
 
@@ -1176,12 +1213,24 @@ void *CPhysicPhysX :: CreateBoxFromEntity( CBaseEntity *pObject )
 	PxBoxGeometry boxGeometry;
 	boxGeometry.halfExtents = pObject->pev->size * k_PaddingFactor;
 
+	// Some decorative monsters (e.g. monster_furniture with a broken/empty
+	// studio model bounds) have a zero entity size; PhysX rejects a zero
+	// box geometry, so skip their physics shadow instead of spamming errors.
+	if( boxGeometry.halfExtents.x <= 0.0f || boxGeometry.halfExtents.y <= 0.0f || boxGeometry.halfExtents.z <= 0.0f )
+	{
+		ALERT( at_warning, "PhysX: skipping zero-size box for entity %s (size %.2f %.2f %.2f)\n",
+			pObject->GetClassname(), pObject->pev->size.x, pObject->pev->size.y, pObject->pev->size.z );
+		return NULL;
+	}
+
 	PxRigidDynamic *pActor = m_pPhysics->createRigidDynamic(PxTransform(PxIdentity));
 	PxShape *pShape = PxRigidActorExt::createExclusiveShape(*pActor, boxGeometry, *m_pDefaultMaterial);
 
-	if (!pActor)
+	if (!pActor || !pShape)
 	{
-		ALERT( at_error, "failed to create rigidbody from entity %s\n", pObject->GetClassname());
+		ALERT( at_error, "failed to create rigidbody from entity %s (box size %.2f %.2f %.2f)\n",
+			pObject->GetClassname(), pObject->pev->size.x, pObject->pev->size.y, pObject->pev->size.z );
+		if( pActor ) pActor->release();
 		return NULL;
 	}
 
@@ -1235,6 +1284,13 @@ void *CPhysicPhysX::CreateKinematicBodyFromEntity(CBaseEntity *pObject)
 
 	PxMeshScale scale(pObject->GetScale());
 	PxShape *pShape = PxRigidActorExt::createExclusiveShape(*pActor, PxTriangleMeshGeometry(pCollision, scale), *m_pDefaultMaterial);
+	if( !pShape )
+	{
+		ALERT( at_error, "failed to create kinematic shape from entity %s (scale %.2f %.2f %.2f)\n",
+			pObject->GetClassname(), scale.scale.x, scale.scale.y, scale.scale.z );
+		pActor->release();
+		return NULL;
+	}
 	m_pScene->addActor(*pActor);
 	pObject->m_iActorType = ACTOR_KINEMATIC;
 	pObject->m_pUserData = pActor;
@@ -1257,9 +1313,11 @@ void *CPhysicPhysX :: CreateStaticBodyFromEntity( CBaseEntity *pObject )
 	PxRigidStatic *pActor = m_pPhysics->createRigidStatic(pose);
 	PxShape *pShape = PxRigidActorExt::createExclusiveShape(*pActor, PxTriangleMeshGeometry(pCollision, scale), *material);
 
-	if( !pActor )
+	if( !pActor || !pShape )
 	{
-		ALERT( at_error, "failed to create static from entity %s\n", pObject->GetClassname( ));
+		ALERT( at_error, "failed to create static from entity %s (scale %.2f %.2f %.2f)\n",
+			pObject->GetClassname( ), scale.scale.x, scale.scale.y, scale.scale.z );
+		if( pActor ) pActor->release();
 		return NULL;
 	}
 
@@ -1288,9 +1346,11 @@ void *CPhysicPhysX::CreateTriggerFromEntity(CBaseEntity *pEntity)
 	PxRigidDynamic *pActor = m_pPhysics->createRigidDynamic(PxTransform(centerOrigin));
 	PxShape *pShape = PxRigidActorExt::createExclusiveShape(*pActor, boxGeometry, *m_pDefaultMaterial);
 
-	if (!pActor)
+	if (!pActor || !pShape)
 	{
-		ALERT( at_error, "failed to create trigger actor from entity %s\n", pEntity->GetClassname());
+		ALERT( at_error, "failed to create trigger actor from entity %s (box size %.2f %.2f %.2f)\n",
+			pEntity->GetClassname(), pEntity->pev->size.x, pEntity->pev->size.y, pEntity->pev->size.z );
+		if( pActor ) pActor->release();
 		return NULL;
 	}
 
@@ -2250,6 +2310,7 @@ int CPhysicPhysX :: BuildPxwmCollisionTree( model_t *model, char *szMapName )
 {
 	if( !m_pPhysics || !model )
 		return FALSE;
+	ClearPxwmOwnerMeshes();
 	if( m_pSceneActor )
 		m_pSceneActor->release();
 	m_pSceneActor = NULL;
@@ -2283,6 +2344,29 @@ int CPhysicPhysX :: BuildPxwmCollisionTree( model_t *model, char *szMapName )
 		return FALSE;
 	}
 
+	// Map brush submodel names (*N) to PXWM owner entity ids so entity
+	// collision can select the matching owner COLL shapes.
+	const uint32_t entity_count = pxwm_world_entity_count( world );
+	for( uint32_t e = 0; e < entity_count; ++e )
+	{
+		const char *model_value = pxwm_world_entity_value( world, e, "model" );
+		if( !model_value || model_value[0] != '*' )
+			continue;
+		uint64_t owner_id = 0;
+		if( !pxwm_world_entity_value( world, e, "classname" )
+			|| !pxwm_world_entity_info( world, e, nullptr, nullptr, nullptr, nullptr, &owner_id ))
+			continue;
+		const int modelnum = atoi( model_value + 1 );
+		if( modelnum > 0 )
+			m_pxwmSubmodelToOwner[(uint64_t)modelnum] = owner_id;
+	}
+
+	struct OwnerMeshBuild
+	{
+		std::vector<PxVec3> points;
+		std::vector<PxU32> indices;
+	};
+	std::map<uint64_t, OwnerMeshBuild> owner_meshes;
 	std::vector<PxVec3> points;
 	std::vector<PxU32> indices;
 	const uint32_t shape_count = pxwm_world_collision_shape_count( world );
@@ -2299,19 +2383,28 @@ int CPhysicPhysX :: BuildPxwmCollisionTree( model_t *model, char *szMapName )
 			ALERT( at_warning, "BuildPxwmCollisionTree: missing cell origin for %llu\n", (unsigned long long)shape.cell_id );
 			continue;
 		}
+		OwnerMeshBuild *owner_build = shape.owner_id ? &owner_meshes[shape.owner_id] : nullptr;
 		const PxU32 base = (PxU32)points.size();
+		const PxU32 owner_base = owner_build ? (PxU32)owner_build->points.size() : 0;
 		for( uint32_t v = 0; v < shape.vertex_count; ++v )
 		{
-			points.push_back( PxVec3(
+			const PxVec3 p(
 				float(origin[0] + double(shape.vertices[v * 3 + 0])),
 				float(origin[1] + double(shape.vertices[v * 3 + 1])),
-				float(origin[2] + double(shape.vertices[v * 3 + 2])) ));
+				float(origin[2] + double(shape.vertices[v * 3 + 2])) );
+			if( !owner_build )
+				points.push_back( p );
+			else
+				owner_build->points.push_back( p );
 		}
 		for( uint32_t k = 0; k < shape.index_count; ++k )
 		{
 			if( shape.indices[k] >= shape.vertex_count )
 				continue;
-			indices.push_back( base + shape.indices[k] );
+			if( !owner_build )
+				indices.push_back( base + shape.indices[k] );
+			else
+				owner_build->indices.push_back( owner_base + shape.indices[k] );
 		}
 	}
 	pxwm_world_free( world );
@@ -2341,8 +2434,35 @@ int CPhysicPhysX :: BuildPxwmCollisionTree( model_t *model, char *szMapName )
 	UserStream inputFileStream( szHullFilename, true );
 	m_pSceneMesh = m_pPhysics->createTriangleMesh( inputFileStream );
 	m_fWorldChanged = TRUE;
-	ALERT( at_console, "PXWM collision: %u triangles, %u vertices from %u shapes\n",
-		(unsigned)(indices.size() / 3), (unsigned)points.size(), (unsigned)shape_count );
+
+	if( m_pCooking )
+	{
+		for( auto &kv : owner_meshes )
+		{
+			OwnerMeshBuild &build = kv.second;
+			if( build.points.empty() || build.indices.size() < 3 )
+				continue;
+			PxTriangleMeshDesc ownerDesc;
+			ownerDesc.points.count = (PxU32)build.points.size();
+			ownerDesc.points.data = build.points.data();
+			ownerDesc.points.stride = sizeof( PxVec3 );
+			ownerDesc.triangles.count = (PxU32)( build.indices.size() / 3 );
+			ownerDesc.triangles.data = build.indices.data();
+			ownerDesc.triangles.stride = 3 * sizeof( PxU32 );
+			ownerDesc.flags = (PxMeshFlags)0;
+
+			MemoryWriteBuffer cooked;
+			if( !m_pCooking->cookTriangleMesh( ownerDesc, cooked ) || cooked.getSize() == 0 )
+				continue;
+			MemoryReadBuffer cookedInput( cooked.getData(), cooked.getSize() );
+			if( PxTriangleMesh *ownerMesh = m_pPhysics->createTriangleMesh( cookedInput ))
+				m_pxwmOwnerMeshes[kv.first] = ownerMesh;
+		}
+	}
+
+	ALERT( at_console, "PXWM collision: %u triangles, %u vertices from %u shapes (%u entity owner meshes)\n",
+		(unsigned)(indices.size() / 3), (unsigned)points.size(), (unsigned)shape_count,
+		(unsigned)m_pxwmOwnerMeshes.size() );
 	return (m_pSceneMesh != NULL) ? TRUE : FALSE;
 }
 
@@ -2572,6 +2692,7 @@ void CPhysicPhysX :: FreeWorld()
 
 	m_holdableController->ClearAllTargets();
 	m_eventHandler->onWorldShutdown();
+	ClearPxwmOwnerMeshes();
 	m_pSceneActor = nullptr;
 }
 

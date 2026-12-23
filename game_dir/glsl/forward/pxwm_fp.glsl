@@ -22,6 +22,11 @@ varying vec3 var_WorldNormal;
 void main( void )
 {
 	vec4 albedo = texture2D( u_ColorMap, var_TexDiffuse );
+	// GoldSrc masked textures use palette index 255 (stored as alpha 0 by
+	// the PXWM WAD loader). Alpha-test them so grates/glass cutouts don't
+	// render as solid colour-keyed quads.
+	if( albedo.a < 0.5 )
+		discard;
 	vec3 lm = texture2D( u_LightMap, var_TexLight ).rgb;
 	// Mirrors the software reference mix: a small ambient term keeps unlit
 	// backfaces readable, while the baked LMAP page supplies the static light.

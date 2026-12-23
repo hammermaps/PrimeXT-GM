@@ -204,6 +204,10 @@ namespace
 			ent.cell_id = pxwm::kGlobalCellId;
 			bool have_origin = false;
 			double origin[3] = { 0, 0, 0 };
+			bool have_angle_key = false;
+			bool have_angles_key = false;
+			float angle_angles[3] = { 0, 0, 0 };
+			float euler_angles[3] = { 0, 0, 0 };
 			while (i < tokens.size() && tokens[i] != "}")
 			{
 				if (i + 1 >= tokens.size())
@@ -212,27 +216,54 @@ namespace
 				std::string value = StripQuotes(tokens[i++]);
 				if (key == "classname")
 					ent.classname = value;
-				else if (key == "origin" || key == "angles")
+				else if (key == "origin")
 				{
 					double v[3] = {};
 					if (std::sscanf(value.c_str(), "%lf %lf %lf", &v[0], &v[1], &v[2]) == 3)
 					{
-						if (key == "origin")
-						{
-							for (int a = 0; a < 3; ++a) origin[a] = v[a];
-							have_origin = true;
-						}
-						else
-						{
-							for (int a = 0; a < 3; ++a) ent.angles[a] = float(v[a]);
-						}
+						for (int a = 0; a < 3; ++a) origin[a] = v[a];
+						have_origin = true;
 					}
 				}
-				ent.keyvalues.emplace_back(std::move(key), std::move(value));
+				else if (key == "angle")
+				{
+					double yaw = 0.0;
+					if (std::sscanf(value.c_str(), "%lf", &yaw) == 1)
+					{
+						// Match mapents.cpp: Quake style -1/-2 mean up/down.
+						angle_angles[0] = yaw == -1.0 ? -90.0f : (yaw == -2.0 ? 90.0f : 0.0f);
+						angle_angles[1] = yaw >= 0.0 ? float(yaw) : 0.0f;
+						angle_angles[2] = 0.0f;
+						have_angle_key = true;
+					}
+				}
+				else if (key == "angles")
+				{
+					double v[3] = {};
+					if (std::sscanf(value.c_str(), "%lf %lf %lf", &v[0], &v[1], &v[2]) == 3)
+					{
+						for (int a = 0; a < 3; ++a) euler_angles[a] = float(v[a]);
+						have_angles_key = true;
+					}
+				}
+				// Emit orientation only once through the canonical "angles"
+				// field in PXWM metadata. Replaying the raw "angle"/"angles"
+				// keyvalues later can override it in map key order (e.g. the
+				// intro-room keyboard has angle=315 before default angles=0).
+				if (key != "angle" && key != "angles")
+					ent.keyvalues.emplace_back(std::move(key), std::move(value));
 			}
 			if (i < tokens.size() && tokens[i] == "}")
 				++i;
 			for (int a = 0; a < 3; ++a) ent.origin[a] = have_origin ? origin[a] : 0.0;
+			if (have_angle_key)
+			{
+				for (int a = 0; a < 3; ++a) ent.angles[a] = angle_angles[a];
+			}
+			else if (have_angles_key)
+			{
+				for (int a = 0; a < 3; ++a) ent.angles[a] = euler_angles[a];
+			}
 			if (have_origin)
 			{
 				int32_t idx[3] = {};

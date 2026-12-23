@@ -33,6 +33,8 @@ GNU General Public License for more details.
 #include <PxMaterial.h>
 #include <PxCooking.h>
 #include <PxTriangle.h>
+#include <map>
+#include <vector>
 	
 class DebugRenderer;
 class EventHandler;
@@ -106,7 +108,9 @@ private:
 	physx::PxConvexMesh	*ConvexMeshFromEntity( CBaseEntity *pObject );
 	physx::PxTriangleMesh *TriangleMeshFromBmodel( entvars_t *pev, int modelindex );
 	physx::PxTriangleMesh *TriangleMeshFromStudio( entvars_t *pev, int modelindex, int32_t body, int32_t skin );
+	physx::PxTriangleMesh *TriangleMeshFromPxwmEntity( CBaseEntity *pObject );
 	physx::PxTriangleMesh *TriangleMeshFromEntity( CBaseEntity *pObject );
+	void ClearPxwmOwnerMeshes( void );
 	physx::PxActor *ActorFromEntity( CBaseEntity *pObject );
 	physx::PxBounds3 GetIntersectionBounds( const physx::PxBounds3 &a, const physx::PxBounds3 &b );
 	CBaseEntity	*EntityFromActor( physx::PxActor *pObject );
@@ -137,6 +141,11 @@ private:
 
 	physx::PxTriangleMesh *m_pSceneMesh;
 	physx::PxActor *m_pSceneActor;	// scene with installed shape
+	// PXWM brush-entity collision: submodel *N -> PXWM owner entity id, and
+	// owner entity id -> cooked local-space triangle mesh. World/owner meshes
+	// are separate because entity shapes are in entity-local coordinates.
+	std::map<uint64_t, uint64_t> m_pxwmSubmodelToOwner;
+	std::map<uint64_t, physx::PxTriangleMesh *> m_pxwmOwnerMeshes;
 	physx::PxBounds3 m_worldBounds;
 	physx::PxMaterial *m_pDefaultMaterial;
 	physx::PxMaterial *m_pConveyorMaterial;

@@ -2890,7 +2890,7 @@ static void PrintRadUsage( void )
 	Msg( "    -gammamode #   : gamma correction mode (0, 1, 2)\n" );
 #endif
 	Msg( "    bspfile        : The bspfile to compile\n" );
-	Msg( "    map.pxwm       : PXWM world; WLGT metadata pass (LMAP/LPRB pending)\n\n" );
+	Msg( "    map.pxwm       : PXWM world; WLGT/LPRB/LMAP metadata bake (add -hdr for RGB16F LMAP pages)\n\n" );
 }
 
 /*

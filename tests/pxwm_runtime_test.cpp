@@ -252,6 +252,41 @@ int main(int argc, char **argv)
 		CHECK(lmap_target.rgb != target.rgb);
 	}
 
+	// LMAP HDR RGB16F page is accepted by the runtime and changes shading.
+	if (left)
+	{
+		pxwm::World lmap_world = pxwm_test_fixture::MakeWorld();
+		pxwm::LightmapPage page;
+		page.cell_id = left->id;
+		page.local_index = 0;
+		page.width = 1;
+		page.height = 1;
+		page.format = pxwm::kLightmapFormatHdrRgb16f;
+		page.data.resize(6);
+		for (int c = 0; c < 3; ++c)
+		{
+			const uint16_t half = pxwm::EncodeLightmapHalf(2.5f);
+			page.data[size_t(c) * 2] = uint8_t(half & 0xff);
+			page.data[size_t(c) * 2 + 1] = uint8_t(half >> 8);
+		}
+		lmap_world.lightmap_pages.push_back(page);
+		pxwm::LightmapBinding binding;
+		binding.cell_id = left->id;
+		binding.material_id = 0;
+		binding.owner_id = 0;
+		binding.page_index = 0;
+		binding.uv_min[0] = 0; binding.uv_min[1] = 0;
+		binding.uv_max[0] = 1; binding.uv_max[1] = 1;
+		lmap_world.lightmap_bindings.push_back(binding);
+		std::vector<uint8_t> lmap_bytes;
+		CHECK(pxwm::WriteBytes(lmap_world, lmap_bytes, error, &options));
+		pxwm::RuntimeWorld lmap_runtime;
+		CHECK(lmap_runtime.LoadFromBytes(lmap_bytes.data(), lmap_bytes.size(), error));
+		pxwm::RenderTarget hdr_target;
+		CHECK(lmap_runtime.Render(cam, hdr_target, error));
+		CHECK(hdr_target.rgb != target.rgb);
+	}
+
 	// PATC-only world: patch chunks must tessellate and render even without a
 	// pre-tessellated GEOM mesh or collision shape.
 	{

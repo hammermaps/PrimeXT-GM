@@ -534,6 +534,7 @@ static void PrintBspUsage( void )
 	Msg( "    -maxnodesize val : sets the maximum portal node size\n" );
 	Msg( "    -compat <type>   : enable compatibility mode (goldsrc/xashxt)\n" );
 	Msg( "    -epsilon         : portal chop precision epsilon\n" );
+	Msg( "    -format <fmt>    : output format: bsp30 (default) or pxwm\n" );
 	Msg( "    mapfile          : the mapfile to compile\n\n" );
 }
 

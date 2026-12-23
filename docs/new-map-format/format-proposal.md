@@ -473,24 +473,33 @@ Zuständigkeit):
 | --- | --- | --- |
 | `pxcsg` | CSG → BSP30-Zwischenstand | Map/Entities/Materialien lesen, CSG/Brushes/Patches tessellieren, globale Chunks + provisorische Render-/Kollisionsgeometrie in `.pxwm` schreiben |
 | `pxbsp` | BSP-Baum, Faces/Leafs/Clipnodes | Zellpartitionierung/Bounds prüfen, Geometrie/Kollision an Zellgrenzen deterministisch aufteilen, `CELL`/`GEOM`/`COLL` finalisieren |
-| `pxvis` | BSP30-PVS/PHS; PXWM-Prototyp | Bei `.pxwm`-Eingabe werden Zell-Sichtbarkeitslisten über konservative Line-of-Sight-Proben gegen die Kollisionsmeshes berechnet und als `VISI` geschrieben; ohne `VISI` bleibt „alle Zellen sichtbar“ gültig; BSP30-PVS bleibt eigener Pfad |
-| `pxrad` | BSP30-Lighting/Deluxemaps/HDR-PXED; PXWM-Prototyp | Bei `.pxwm`-Eingabe werden WLGT aus Light-Entities, SH9-Proben (`LPRB`, eine Probe je Zelle) und LDR-Lightmaps (`LMAP`, 32×32-RGB8-Seiten je Zelle/Material) erzeugt und die Datei unter Erhalt von `GEOM`/`COLL`/`PATC`/`VISI`/`ASET` neu geschrieben; HDR-Lightmaps, Radiosity und Per-Pixel-Atlas-Packing sind noch offen |
+| `pxvis` | BSP30-PVS/PHS; PXWM-Prototyp | Bei `.pxwm`-Eingabe wird die optionale globale `VISI`-Liste geschrieben. Aktuell ist das ein **konservativer All-visible-Fallback** (jede Zelle listet alle Zellen), weil die frühere 27-Punkt-Line-of-Sight-Probe in großen Zellen durch Wände/Portalnähe unter-schätzte; ohne `VISI` bleibt „alle Zellen sichtbar“ gültig; BSP30-PVS bleibt eigener Pfad |
+| `pxrad` | BSP30-Lighting/Deluxemaps/HDR-PXED; PXWM-Prototyp | Bei `.pxwm`-Eingabe werden WLGT aus Light-Entities, SH9-Proben (`LPRB`, eine Probe je Zelle) und `LMAP`-Seiten (32×32-RGB8 je Zelle/Material; mit `-hdr` RGB16F) erzeugt und die Datei unter Erhalt von `GEOM`/`COLL`/`PATC`/`VISI`/`ASET` neu geschrieben; Radiosity und Per-Pixel-Atlas-Packing sind noch offen |
 
 ### 10.2 CLI
 
-- Kanonischer Schalter in Anlehnung an die bestehenden Einzelstrich-Optionen:
-  `-format=<bsp30|pxwm>` (zusätzlich `-format bsp30|pxwm`; die endgültige
-  Parserform wird mit den bestehenden `argv`-Routinen abgestimmt).
-- Default ohne Schalter: `bsp30`. Unbekannter Wert: Fehlermeldung, Exitcode
-  != 0.
-- Bei `pxwm`: Ausgabedatei `<basis>.pxwm`; bestehende `.bsp`-Datei wird nicht
-  überschrieben. Bei BSP30 bleibt `<basis>.bsp`. Existiert die Zieldatei bereits
-  und wird keine explizite Überschreiboption gesetzt, gilt das bestehende
-  Tool-Verhalten (vor Implementierung dokumentieren).
-- Jede Stufe prüft die Magic der Eingabe gegen das gewählte Format und bricht
-  bei falschem Format ab. PXWM-Compileroptionen, die BSP30 nicht darstellen
-  kann (z. B. Zellen, getrennte Collision, Kurven, große Koordinaten), führen
-  bei `bsp30` zu einem klaren Fehler; Legacy-Maps bleiben unverändert.
+- **Umgesetzte Schalter (Phase-2-Prototyp):**
+  - `pxcsg -format=<bsp30|pxwm>` bzw. `pxcsg -format bsp30|pxwm`;
+    Default `bsp30`. Bei `pxwm` wird direkt `<basis>.pxwm` aus allen
+    CSG-Faces geschrieben (Welt + Brush-Entities, `model=*N` und
+    `pxwm_mins/maxs` in `ENTS`, `GEOM`/`COLL`/`PATC`/`WLGT`/`ASET`); die
+    `.bsp` bleibt unangetastet.
+  - `pxbsp -format=<bsp30|pxwm>` bzw. `pxbsp -format bsp30|pxwm`;
+    konvertiert den fertigen BSP30-Zwischenstand in `.pxwm` (Default bleibt
+    `bsp30`).
+  - `pxvis <input>` und `pxrad <input>` erkennen `.pxwm` an der Datei/Magic
+    automatisch (kein eigenes `-format`); `pxvis` schreibt `VISI`, `pxrad`
+    schreibt `WLGT`/`LPRB`/`LMAP`.
+  - `pxrad -hdr` erzeugt HDR-`LMAP` (RGB16F); `-onlylights` erhält vorhandene
+    HDR-Chunks, `-nohdrprobes` deaktiviert nur `LPRB`.
+  - Diagnose: `pxwmdump <map.pxwm>` validiert/dumpt, `pxwmrun <map.pxwm>`
+    rendert/tract headless.
+- Unbekannter Formatwert oder falsche Magic: Fehlermeldung, Exitcode != 0.
+- Bei `pxwm`: Ausgabedatei `<basis>.pxwm`; eine bestehende `.bsp` wird nicht
+  überschrieben. Bei BSP30 bleibt `<basis>.bsp`.
+- Jede Stufe prüft die Magic der Eingabe und bricht bei falschem Format ab.
+  PXWM-spezifische Optionen (z. B. Zellen, getrennte Collision) führen bei
+  `bsp30` zu einem klaren Fehler; Legacy-Maps bleiben unverändert.
 - Die bestehenden `px*`-Buildoptionen (`COMPATIBILITY_TYPE`, Threads, Logs)
   bleiben erhalten; PXWM darf nicht von GoldSrc-Kompatibilitätsdefines
   abhängen, die BSP30-Layout/Semantik voraussetzen.
@@ -603,11 +612,11 @@ Konkrete Umsetzungsvorschläge: `open_point_proposals.md`.
 | `utils/common/pxwm_export.cpp` | Gemeinsamer PXWM-Backend-Kern für `pxcsg -format pxwm` und `pxbsp -format pxwm`: Faces/Vertices/Texinfo/Entities zu Zellen clippen, Materialien/Patches/Lichter/Assets/`COLL` schreiben |
 | `pxbsp -format pxwm` | Compiler-Backend-Prototyp: `pxbsp -format pxwm` konvertiert die fertige BSP30-Zwischengeometrie (Faces/Vertices/Texinfo/Entities) in ein PXWM v1 mit 4096er-Zellen, engen zell-lokalen Bounds, symmetrischen Nachbar-IDs, geclippten Render-Dreiecken und separaten `COLL`-Chunks; `patchDef2`-Quellen aus der `.map` werden als `PATC` erhalten, `light`-Entities werden zusätzlich als `WLGT`-Chunks exportiert, Material-Texturnamen landen im `ASET`-Manifest; Standard bleibt `bsp30` |
 | `tests/pxwm_compile_test.py` | Python-Integrationstest mit Devkit-Tools (`pxcsg -nowadtextures` -> `pxbsp -format pxwm` -> `pxvis` -> `pxwmdump`; prüft unverändertes `.bsp`, BSP30-Defaultpfad, `PATC`/`WLGT` und `VISI`) |
-| `utils/pxvis/pxwm_vis.cpp` | PXWM-Modus von `pxvis`: konservative Zell-Sichtbarkeit (27 Stichproben je Zelle, Line-of-Sight gegen Kollisionsmeshes), schreibt optionale globale `VISI`-Liste |
-| `utils/pxrad/pxwm_rad.cpp` | PXWM-Metadatenpass von `pxrad`: leitet `WLGT`, je Zelle eine SH9-`LPRB`-Probe und `LMAP`-LDR-Seiten aus Light-Entities ab, validiert/schreibt PXWM unter Erhalt der übrigen Chunks (einschließlich `CUBE`) |
-| `client/render/gl_pxwm.cpp`, `game_dir/glsl/forward/pxwm_{vs,fs}.glsl` | PrimeXT-Client-Renderer für PXWM: GEOM-Batches, WAD-Texturen, LDR-LMaps, `VISI`-Zellfilter, Wasser-Alpha, Cubemap-Reflexionen, dynamisches Licht (`u_LightOrigin`/`u_LightDiffuse`) |
+| `utils/pxvis/pxwm_vis.cpp` | PXWM-Modus von `pxvis`: schreibt optionale globale `VISI`-Liste derzeit als konservativen All-visible-Fallback (alle Zellen je Zelle); portalbasierte PVS/Fein-Sampling offen |
+| `utils/pxrad/pxwm_rad.cpp` | PXWM-Metadatenpass von `pxrad`: leitet `WLGT`, je Zelle eine SH9-`LPRB`-Probe und `LMAP`-Seiten (LDR RGB8; mit `-hdr` RGB16F) aus Light-Entities ab, validiert/schreibt PXWM unter Erhalt der übrigen Chunks (einschließlich `CUBE`) |
+| `client/render/gl_pxwm.cpp`, `game_dir/glsl/forward/pxwm_{vp,fp}.glsl` | PrimeXT-Client-Renderer für PXWM: GEOM-Batches (Welt `owner_id=0` statisch, Brush-Entity-Batches `owner_id!=0` mit `u_ModelMatrix` aus aktueller Entity-Origin/Angles über `*N`-Submodellname), WAD-Texturen (inkl. maskierter `{`-Texturen mit Alpha-Discard; transparente WAD-Texel werden beim Laden gegen Paletten-Blau via Flood-Fill auf Nachbarfarben erweitert), LDR-LMaps und HDR-LMaps (RGBA16F), `VISI`-Zellfilter (mit All-visible-Fallback; Owner-Batches immer sichtbar), Backface-Culling (`GL_Cull(GL_FRONT)`), Wasser-Alpha, Cubemap-Reflexionen (Standard-Oberflächen mit Reflexionsfaktor 0, nur Wasser/entsprechende Materialien reflektieren), dynamisches Licht (`u_LightOrigin`/`u_LightDiffuse`) |
 | `client/render/gl_cubemap.cpp` | `Mod_SetupPxwmCubemaps`: registriert `CUBE`-Probes und Skybox-Default-Cubemap ohne BSP-Lump |
-| `xash3d/engine/server/sv_game.c`, `xash3d/engine/server/sv_world.c`, `xash3d/engine/common/pm_trace.c`, `server/physx/physx_impl.cpp` | PXWM-Engineadapter: PXWM-Erkennung/Entities, Vollsichtbarkeits-Fallback (`pfnSetFatPVS`/`PAS`), Wasser-Contents/PMove und PhysX-Weltkollision aus `COLL` |
+| `xash3d/engine/server/sv_game.c`, `xash3d/engine/server/sv_world.c`, `xash3d/engine/common/pm_trace.c`, `server/physx/physx_impl.cpp` | PXWM-Engineadapter: PXWM-Erkennung/Entities, Vollsichtbarkeits-Fallback (`pfnSetFatPVS`/`PAS`), Wasser-Contents/PMove, PhysX-Weltkollision aus `COLL`; `SV_ClipMoveToEntity` routet `mod_pxwm`-Hüllen (Welt und Brush-Submodelle) über den PhysX-Sweep statt über BSP-Clipnodes (sonst schlagen Monster-Spawns/TestPosition mit der riesigen Bounding-Box fehl); `BuildPxwmCollisionTree` baut zusätzlich lokale Triangle-Meshes je `owner_id` für Brush-Entity-Physik, und `TriangleMeshFromEntity` nutzt sie für `mod_pxwm`-Submodelle (`*N`→Owner-ID aus `ENTS`); `Mod_BoxVisible` umgeht die leere BSP-PVS für PXWM (sonst werden Studio-Modelle wie Monster trotz geladener Entities weggcullt) |
 | `CMakeLists.txt`, `utils/CMakeLists.txt`, `utils/pxwmdump/CMakeLists.txt`, `utils/pxwmrun/CMakeLists.txt` | Bibliotheken `pxwm_format`/`pxwm_runtime` (STATIC, `lz4::lz4`) und Tools `pxwmdump`/`pxwmrun` in `devkit/` |
 | `vcpkg.json` | LZ4 1.10.0 als Basisdependency |
 | `LICENSE`, `NOTICE`, `THIRD_PARTY_NOTICES.md`, `LICENSES/` | Lizenzstufe 1 (Root-Scope, Notices, maschinenlesbare Inventur, GPL/LZ4/Tracy/HammerTime-Texte) |
@@ -668,21 +677,26 @@ Konkrete Umsetzungsvorschläge: `open_point_proposals.md`.
   `f32 sh[9][3]` (reale orthonormale SH9-Radiance-Basis, RGB). Proben müssen
   auf existierende Zellen/Positionen innerhalb der Zell-Bounds verweisen.
 - `LMAP` (optional, ein Chunk pro `cell_id`): `u32 page_count`; je Seite
-  `u32 width`, `u32 height`, `u32 format` (`0` = LDR RGB8), `u32 data_size`,
-  `u8 data[data_size]` (genau `width*height*3`); danach `u32 binding_count`;
-  je Bindung `u32 material_id`, `u64 owner_id`, `u32 page_index` (lokal zur
-  Zelle), `f32 uv_min[2]`, `f32 uv_max[2]`. Seiten sind zell-lokal adressiert;
-  Bindings müssen auf existierende Zelle/Material/Owner und eine Seite
-  derselben Zelle verweisen, `uv_max >= uv_min`, endliche Werte.
+  `u32 width`, `u32 height`, `u32 format` (`0` = LDR RGB8, `1` = HDR RGB16F),
+  `u32 data_size`, `u8 data[data_size]` (`width*height*3` Byte bei RGB8,
+  `width*height*6` Byte mit je drei little-endian binary16-Werten bei RGB16F;
+  HDR-Werte müssen nichtnegative endliche Halbfloats sein); danach
+  `u32 binding_count`; je Bindung `u32 material_id`, `u64 owner_id`,
+  `u32 page_index` (lokal zur Zelle), `f32 uv_min[2]`, `f32 uv_max[2]`.
+  Seiten sind zell-lokal adressiert; Bindings müssen auf existierende
+  Zelle/Material/Owner und eine Seite derselben Zelle verweisen,
+  `uv_max >= uv_min`, endliche Werte.
 
 ### 13.3 Bewusste Prototyp-Grenzen
 
 - Entity-IDs sind im Prototyp ≥ 1; `owner_id = 0` steht für die statische Welt und implizierten Weltspawn (kein eigenes Weltspawn-Entity im `ENTS`-Chunk).
 - `VISI`, `ASET`, `LPRB` und `LMAP` sind als optionale Chunks implementiert
   (Roundtrip, Validierung, Dump; `ASET` zusätzlich Compiler-Ausgabe der
-  Material-Texturnamen, `LPRB`/`WLGT` und `LMAP`-LDR-Seiten im
-  `pxrad`-Metadatenpass). `LMAP` nutzt im Prototyp 32×32-RGB8-Seiten pro
-  Zelle/Material und UV-Bindings; fehlende optionale Vorkommen werden
+  Material-Texturnamen, `LPRB`/`WLGT` und `LMAP`-Seiten im
+  `pxrad`-Metadatenpass). `LMAP` nutzt im Prototyp 32×32-Seiten pro
+  Zelle/Material und UV-Bindings in LDR RGB8 (`format=0`) oder mit
+  `pxrad -hdr` in HDR RGB16F (`format=1`, nichtnegative endliche
+  binary16-Werte, `FEATURE_LIGHTMAP_HDR`); fehlende optionale Vorkommen werden
   übersprungen, unbekannte optionale Chunks beim Schreiben erhalten
   (`World::unknown_chunks`).
 - Zell-Clipping ist für Dreiecke implementiert (`ClipTriangleToCell`,
@@ -721,8 +735,10 @@ Konkrete Umsetzungsvorschläge: `open_point_proposals.md`.
   Der PrimeXT-OpenGL-Client-Renderer und der lokale Listen-Server sind
   inzwischen verdrahtet: `client/render/gl_pxwm.cpp` lädt `GEOM`/`MATL`/`LMAP`/
   `CUBE`/`ENTS` aus dem PXWM-Modell, rendert Zellen mit optionaler `VISI`-
-  Filterung, WAD-Materialtexturen, LDR-Lightmaps (32×32-Seiten), translucentes
-  Wasser und Cubemap-Reflexionen (`u_EnvMap`), und der Server baut die
+  Filterung, WAD-Materialtexturen, LDR-Lightmaps (32×32-Seiten) und
+  HDR-Lightmaps (RGB16F als RGBA16F-Textur über den Engine-Uploader),
+  translucentes Wasser und Cubemap-Reflexionen (`u_EnvMap`), und der Server
+  baut die
   PhysX-Kollision aus `COLL` (inkl. Wasser-Contents über `SV_WaterLinks`/
   `PM_PointContents`). Seit AP-4 werden im PXWM-Fall alle Entities
   vollsichtbar an den Client gesendet (`pfnSetFatPVS`/`pfnSetFatPAS` liefern
@@ -762,9 +778,9 @@ Konkrete Umsetzungsvorschläge: `open_point_proposals.md`.
   `maps/<name>.pxwm`; der Server-PhysX-Adapter nutzt denselben Fallback beim
   Nachladen der Kollisionsdatei. BSP30 bleibt unveraendert.
 - Der Referenz-Renderer nutzt flache Materialfarben, Punktlichter aus
-  `WLGT`/`light`-Entities, SH9-Proben und LDR-`LMAP`-Lightmaps mit
-  perspektivkorrektem Per-Pixel-UV-Sampling (keine Textur-Sampling-
-  Schattierung, keine Schatten oder HDR); Kollisions-Trace deckt
+  `WLGT`/`light`-Entities, SH9-Proben und `LMAP`-Lightmaps (LDR RGB8 oder HDR
+  RGB16F) mit perspektivkorrektem Per-Pixel-UV-Sampling (keine Textur-
+  Sampling-Schattierung, keine Schatten); Kollisions-Trace deckt
   Triangle-Meshes ab, Konvex-Hull-Planes noch nicht.
 - Der Runtime-Layer tesselliert `PATC`-Quell-Patches beim Indexaufbau
   deterministisch in zell-lokale Render-Meshes. `GEOM` bleibt die kanonische
@@ -773,17 +789,19 @@ Konkrete Umsetzungsvorschläge: `open_point_proposals.md`.
   Fläche doppelt rasterisieren. Ein PATC-only-World ohne `GEOM`/`COLL` wird
   korrekt dargestellt.
 - `LPRB`-SH9-Proben addieren eine zell-lokale Ambient-/Direktlichtnäherung im
-  Referenz-Shading (Skalierung 0.35); `LMAP`-LDR-Seiten werden im Rasterizer
+  Referenz-Shading (Skalierung 0.35); `LMAP`-Seiten (LDR RGB8 oder HDR RGB16F)
+  werden im Rasterizer
   perspektivkorrekt pro Pixel über die interpolierte Material-UV gesampelt und
   mit 35% dynamischem Shading / 65% Lightmap × Materialfarbe gemischt; ohne
   Probeneintrag bleibt das bisherige Fill-/Punktlicht-Shading aktiv.
   `VISI`-Einträge begrenzen die Referenzdarstellung auf die für die
   Kamerazelle gelisteten Zellen; fehlt der Eintrag, bleibt der konservative
-  Alle-sichtbar-Fallback aktiv. `pxvis map.pxwm` erzeugt `VISI` als Prototyp über 27
-  Stichproben je Zelle und Line-of-Sight-Tests gegen die Kollisionsmeshes;
-  Über-Schätzung ist sicher (mehr Zellen werden gerendert), und Welten ohne
-  Kollisionsgeometrie bleiben vollständig sichtbar. Feinere Portal-/PVS-
-  Optimierung und Streaming-Culling folgen.
+  Alle-sichtbar-Fallback aktiv. `pxvis map.pxwm` schreibt `VISI` derzeit als
+  konservativen All-visible-Fallback (alle Zellen je Zelle), weil die frühere
+  27-Stichproben-Line-of-Sight-Probe in großen Zellen besonders an Türen und
+  dünnen Wänden Zellen fälschlich ausblendete (sichtbares „Void“-Problem);
+  Welten ohne Kollisionsgeometrie bleiben ohnehin vollständig sichtbar.
+  Feinere Portal-/PVS-Optimierung und Streaming-Culling folgen.
 - Der Prototyp lädt die vollständige Datei in den Speicher; selektives
   Zell-Streaming und Chunk-Größen über 256 MiB sind nicht Teil von V1.
 - Compiler-Backend-Stand: `pxbsp -format pxwm` ist der erste konvertierende
@@ -796,15 +814,33 @@ Konkrete Umsetzungsvorschläge: `open_point_proposals.md`.
   `light`-Entities werden mit Farbe, Intensität/Radius-Keys in `WLGT`-Chunks
   gespiegelt; der Runtime-Layer führt WLGT und Entity-Lichter über die
   Quellposition zusammen, damit eine Lichtquelle nicht doppelt beleuchtet.
-  `pxcsg -format pxwm` schreibt direkt ein PXWM aus den CSG-Weltfaces
-  (Weltspawn-Geometrie, 4096er-Clipping, `COLL`, Entities, `PATC` aus der
-  `.map`, `WLGT`, `ASET`) und überschreibt keine `.bsp`; `pxbsp -format pxwm`
-  bleibt der BSP-basierte Pfad für partitionierte Faces. `pxvis` unterstützt
-  `.pxwm` als Prototyp (siehe oben), `pxrad` führt für `.pxwm` einen
-  WLGT/SH9-`LPRB`-Metadatenpass inklusive LDR-`LMAP`-Seiten aus; HDR-Lightmaps
-  und getrennte Kollisionsoptimierung fehlen noch (Collision wird aus denselben Faces
+  `pxcsg -format pxwm` schreibt direkt ein PXWM aus allen CSG-Faces,
+  gruppiert nach Modell: Weltspawn (`owner_id=0`) plus Brush-Entity-Faces
+  (Submodelle `*N`, `owner_id = N`) inklusive `model=*N` und
+  `pxwm_mins/maxs`-Keys in `ENTS` (auch für unsichtbare Nodraw-Trigger, deren
+  Bounds aus den Map-Entity-Bounds initialisiert werden), 4096er-Clipping,
+  `COLL`, Entities, `PATC` aus der `.map`, `WLGT`, `ASET`, und überschreibt
+  keine `.bsp`. Zuvor enthielt der direkte Pfad nur Weltspawn-Faces und keine
+  Entity-Submodelle; dadurch fehlten im Spiel alle Brush-Entities (Türen,
+  Wände, Trigger). `pxbsp -format pxwm` bleibt der BSP-basierte Pfad für
+  partitionierte Faces. `pxvis` unterstützt `.pxwm` als Prototyp (siehe oben,
+  aktuell All-visible), `pxrad` führt für `.pxwm` einen WLGT/SH9-`LPRB`-
+  Metadatenpass inklusive `LMAP`-Seiten aus (LDR RGB8 oder mit `-hdr` HDR
+  RGB16F); Radiosity, Per-Pixel-Atlas-Packing und getrennte
+  Kollisionsoptimierung fehlen noch (Collision wird aus denselben Faces
   abgeleitet). Fehlende WAD-Texturen fallen auf Material `default` zurück; der
-  BSP30-Pfad bleibt Default und unverändert.
+  BSP30-Pfad bleibt Default und unverändert. Brush-Entity-Physik nutzt
+  inzwischen lokale `owner_id`-Triangle-Meshes aus `COLL`; `func_door`/
+  `func_wall` erhalten kinematische/statische Actor-Shapes, Trigger mit
+  gültigen `pxwm_mins/maxs` ihre Trigger-Boxen. Entities mit Nullgröße (z. B.
+  `monster_furniture` mit leeren Model-Bounds) überspringen ihre Box-Physik mit
+  Warnung statt eine ungültige PxGeometry zu erzeugen; Monster-Studio-Modelle
+  werden über den `Mod_BoxVisible`-PXWM-Fallback sichtbar. Brush-Entity-Meshes
+  werden im Client nicht mehr statisch in den Welt-Batch geschrieben: der
+  Renderer trennt `owner_id=0` (Welt) von `owner_id!=0` (Entities), ermittelt
+  die Entity über den `*N`-Submodellnamen und zeichnet mit deren aktueller
+  Origin/Angles (`u_ModelMatrix` im PXWM-Vertexshader), sodass bewegliche Türen
+  und Plattformen ohne Neubacken folgen.
 - Lizenzstufe 1 ist umgesetzt; die rechtliche Freigabe der Legacy-Dateien
   (Stufe 2, Entscheidung A/B/C) bleibt offen und wird nicht durch die neuen
   Dateien ersetzt.

@@ -88,14 +88,13 @@ namespace
 		{
 			pxwm::CellVisibility cv;
 			cv.cell_id = from.id;
-			cv.visible_cells.push_back(from.id);
+			// Sparse line-of-sight sampling under-estimates visibility through
+			// doorways in large cells (samples can land in solid walls and hide
+			// an entire connected cell). Until portal-based visibility exists,
+			// emit the conservative all-visible list; the renderer/server still
+			// consume VISI and can tighten it later without breaking maps.
 			for (const pxwm::Cell &to : world.cells)
-			{
-				if (to.id == from.id)
-					continue;
-				if (world.collision_shapes.empty() || CellsSeeEachOther(runtime, from, to, error))
-					cv.visible_cells.push_back(to.id);
-			}
+				cv.visible_cells.push_back(to.id);
 			std::sort(cv.visible_cells.begin(), cv.visible_cells.end());
 			cv.visible_cells.erase(std::unique(cv.visible_cells.begin(), cv.visible_cells.end()), cv.visible_cells.end());
 			updated.visibility.push_back(std::move(cv));

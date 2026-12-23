@@ -15,8 +15,10 @@
 #include "build_info.h"
 #include "pxwm_export.h"
 
+#include <algorithm>
 #include <array>
 #include <cstdio>
+#include <cstring>
 #include <vector>
 
 // default compiler settings
@@ -42,11 +44,13 @@ struct pxwm_csg_face_t
 {
 	int planenum = 0;
 	int texinfo = 0;
+	int model = 0; // 0 = worldspawn, >0 = brush entity submodel *N
 	std::vector<std::array<double, 3>> points;
 };
 static std::vector<pxwm_csg_face_t> g_pxwm_faces;
 static bool g_format_pxwm = false;
 static bool g_collect_pxwm_faces = false;
+static int g_pxwm_collect_model = 0;
 static FILE	*test_mapfile = NULL;
 
 //======================================================================
@@ -78,6 +82,7 @@ void EmitFace( int hull, const bface_t *f, int detaillevel )
 		pxwm_csg_face_t face;
 		face.planenum = f->planenum;
 		face.texinfo = f->texinfo;
+		face.model = g_pxwm_collect_model;
 		face.points.reserve( f->w->numpoints );
 		for( int i = 0; i < f->w->numpoints; i++ )
 			face.points.push_back({ double(f->w->p[i][0]), double(f->w->p[i][1]), double(f->w->p[i][2]) });
@@ -304,7 +309,14 @@ void ProcessModels( const char *source )
 			WriteMapKeyValues( ent );
 		}
 
-		g_collect_pxwm_faces = g_format_pxwm && i == 0;
+		g_collect_pxwm_faces = g_format_pxwm && ent->numbrushes > 0;
+		g_pxwm_collect_model = 0;
+		if( g_format_pxwm && ent->numbrushes > 0 )
+		{
+			const char *model = ValueForKey( (entity_t *)ent, "model" );
+			if( model && model[0] == '*' )
+				g_pxwm_collect_model = atoi( model + 1 );
+		}
 
 		if( ent->numbrushes )
 		{
@@ -651,6 +663,8 @@ The BSP30 output file is intentionally not touched in this mode.
 */
 static bool WritePXWMDirect( const char *source )
 {
+	SetModelNumbers();
+	SetLightStyles();
 	WriteMiptex();
 	UnparseMapEntities();
 
@@ -659,8 +673,43 @@ static bool WritePXWMDirect( const char *source )
 	g_numsurfedges = 0;
 	g_numfaces = 0;
 	g_nummodels = 0;
+	memset( g_dmodels, 0, sizeof( g_dmodels ));
 
-	for( const pxwm_csg_face_t &face : g_pxwm_faces )
+	// Initialize brush-submodel bounds for every entity with a model,
+	// including invisible brush entities such as triggers whose faces are
+	// nodraw and therefore never reach g_pxwm_faces. Their collision/trigger
+	// boxes still need valid pxwm_mins/maxs on the entity.
+	for( int entnum = 1; entnum < g_mapentities.Count(); ++entnum )
+	{
+		mapent_t *ent = &g_mapentities[entnum];
+		if( !ent->numbrushes )
+			continue;
+		const char *model = ValueForKey( (entity_t *)ent, "model" );
+		if( !model || model[0] != '*' )
+			continue;
+		const int modelnum = atoi( model + 1 );
+		if( modelnum <= 0 || modelnum >= MAX_MAP_MODELS )
+			continue;
+		if( ent->absmin[0] > ent->absmax[0] || ent->absmin[1] > ent->absmax[1] || ent->absmin[2] > ent->absmax[2] )
+			continue;
+		for( int a = 0; a < 3; ++a )
+		{
+			g_dmodels[modelnum].mins[a] = ent->absmin[a];
+			g_dmodels[modelnum].maxs[a] = ent->absmax[a];
+		}
+		if( modelnum + 1 > g_nummodels )
+			g_nummodels = modelnum + 1;
+	}
+
+	// Emit faces grouped by brush submodel so pxwm_export can map face ranges
+	// to entity owner ids via g_dmodels exactly like the BSP30 path. World
+	// faces stay in model 0.
+	std::vector<pxwm_csg_face_t> sorted_faces = g_pxwm_faces;
+	std::stable_sort( sorted_faces.begin(), sorted_faces.end(),
+		[]( const pxwm_csg_face_t &a, const pxwm_csg_face_t &b ) { return a.model < b.model; });
+
+	int active_model = -1;
+	for( const pxwm_csg_face_t &face : sorted_faces )
 	{
 		const int n = int(face.points.size());
 		if( n < 3 ) continue;
@@ -682,6 +731,32 @@ static bool WritePXWMDirect( const char *source )
 			Msg( "PXWM: CSG world exceeds legacy intermediate face/vertex/edge arrays\n" );
 			return false;
 		}
+		const int model = ( face.model >= 0 && face.model < MAX_MAP_MODELS ) ? face.model : 0;
+		if( model != active_model )
+		{
+			active_model = model;
+			g_dmodels[model].firstface = g_numfaces;
+			g_dmodels[model].numfaces = 0;
+			for( int a = 0; a < 3; ++a )
+			{
+				g_dmodels[model].mins[a] = face.points[0][a];
+				g_dmodels[model].maxs[a] = face.points[0][a];
+			}
+			if( model + 1 > g_nummodels )
+				g_nummodels = model + 1;
+		}
+		for( int k = 0; k < n; ++k )
+		{
+			for( int a = 0; a < 3; ++a )
+			{
+				if( face.points[k][a] < g_dmodels[model].mins[a] )
+					g_dmodels[model].mins[a] = face.points[k][a];
+				if( face.points[k][a] > g_dmodels[model].maxs[a] )
+					g_dmodels[model].maxs[a] = face.points[k][a];
+			}
+		}
+		g_dmodels[model].numfaces++;
+
 		dface_t &df = g_dfaces[g_numfaces];
 		memset( &df, 0, sizeof( df ));
 		df.planenum = (word)face.planenum;
@@ -964,6 +1039,14 @@ int main( int argc, char **argv )
 		DumpBrushPlanes();
 
 		BoundWorld ();
+
+		if( g_format_pxwm )
+		{
+			// PXWM face collection needs the *N model assignments before
+			// ProcessModels emits entity faces; the BSP30 path performs this
+			// inside WriteBSP after the surface files have been produced.
+			SetModelNumbers();
+		}
 
 		ProcessModels ( source );
 

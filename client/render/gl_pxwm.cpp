@@ -20,6 +20,7 @@ touched; PXWM data only enters this path when model_t::type == mod_pxwm.
 #include "texture_handle.h"
 #include "render_api/renderer_callbacks.h"
 #include "worldformat/pxwm.h"
+#include "spherical_harmonics.h"
 
 #include <algorithm>
 #include <cctype>
@@ -48,9 +49,19 @@ namespace
 		TextureHandle diffuse;
 		TextureHandle lightmap;
 		uint64_t cell_id = 0;
+		uint64_t owner_id = 0;
 		uint32_t first_index = 0;
 		uint32_t index_count = 0;
 		bool is_water = false;
+	};
+
+	struct PxwmOwner
+	{
+		uint64_t id = 0;
+		std::string model_name;
+		double origin[3] = { 0, 0, 0 };
+		float angles[3] = { 0, 0, 0 };
+		bool has_batches = false;
 	};
 
 	struct PxwmWad
@@ -70,6 +81,8 @@ namespace
 		TextureHandle white;
 		std::vector<PxwmBatch> batches;
 		std::vector<pxwm::Cell> cells;
+		std::vector<pxwm::LightProbe> probes;
+		std::unordered_map<uint64_t, PxwmOwner> owners;
 		std::unordered_map<uint64_t, std::vector<uint64_t>> visibility;
 		std::vector<TextureHandle> owned_textures;
 		std::vector<const unsigned char *> raw_files;
@@ -283,6 +296,51 @@ namespace
 					rgba[px * 4 + 2] = palette[idx * 3 + 2];
 					rgba[px * 4 + 3] = ( transparent && idx == 255 ) ? 0 : 255;
 				}
+				if( transparent )
+				{
+					// Index 255 usually maps to saturated blue in Half-Life
+					// palettes. Leaving that RGB in alpha-zero texels causes
+					// blue fringes under bilinear/mip filtering; flood the
+					// transparent regions with the nearest opaque texel colour
+					// while keeping alpha zero.
+					std::vector<int> queue;
+					std::vector<unsigned char> filled( mip_size, 0 );
+					queue.reserve( mip_size );
+					for( size_t px = 0; px < mip_size; ++px )
+					{
+						if( rgba[px * 4 + 3] != 0 )
+						{
+							filled[px] = 1;
+							queue.push_back( int( px ));
+						}
+					}
+					for( size_t head = 0; head < queue.size(); ++head )
+					{
+						const int px = queue[head];
+						const int x = px % w;
+						const int y = px / w;
+						for( int dy = -1; dy <= 1; ++dy )
+						{
+							for( int dx = -1; dx <= 1; ++dx )
+							{
+								if( !dx && !dy )
+									continue;
+								const int nx = x + dx;
+								const int ny = y + dy;
+								if( nx < 0 || ny < 0 || nx >= w || ny >= h )
+									continue;
+								const int npx = ny * w + nx;
+								if( filled[npx] )
+									continue;
+								filled[npx] = 1;
+								rgba[npx * 4 + 0] = rgba[px * 4 + 0];
+								rgba[npx * 4 + 1] = rgba[px * 4 + 1];
+								rgba[npx * 4 + 2] = rgba[px * 4 + 2];
+								queue.push_back( npx );
+							}
+						}
+					}
+				}
 				width = w;
 				height = h;
 				has_alpha = transparent;
@@ -354,9 +412,12 @@ namespace
 		{
 			if( page.cell_id != cell_id || page.local_index != page_index )
 				continue;
-			if( page.width == 0 || page.height == 0 || page.format != 0 )
+			if( page.width == 0 || page.height == 0 )
 				return nullptr;
-			if( page.data.size() != size_t( page.width ) * size_t( page.height ) * 3 )
+			if( page.format != pxwm::kLightmapFormatLdrRgb8 && page.format != pxwm::kLightmapFormatHdrRgb16f )
+				return nullptr;
+			const size_t bytes_per_pixel = page.format == pxwm::kLightmapFormatHdrRgb16f ? 6 : 3;
+			if( page.data.size() != size_t( page.width ) * size_t( page.height ) * bytes_per_pixel )
 				return nullptr;
 			return &page;
 		}
@@ -366,6 +427,31 @@ namespace
 	static TextureHandle CreateLightmapTexture( const pxwm::LightmapPage &page, uint32_t &serial )
 	{
 		const size_t pixels = size_t( page.width ) * size_t( page.height );
+		char name[64];
+		Q_snprintf( name, sizeof( name ), "*pxwmlm%u", serial++ );
+		if( page.format == pxwm::kLightmapFormatHdrRgb16f )
+		{
+			// LMAP RGB16F: expand to RGBA16F for the engine texture uploader.
+			std::vector<unsigned char> rgba16f( pixels * 8 );
+			for( size_t i = 0; i < pixels; ++i )
+			{
+				const unsigned char *src = page.data.data() + i * 6;
+				unsigned char *dst = rgba16f.data() + i * 8;
+				dst[0] = src[0];
+				dst[1] = src[1];
+				dst[2] = src[2];
+				dst[3] = src[3];
+				dst[4] = src[4];
+				dst[5] = src[5];
+				dst[6] = 0x00;
+				dst[7] = 0x3c; // binary16 1.0 alpha
+			}
+			const int flags = TF_CLAMP | TF_NOMIPMAP | TF_ARB_FLOAT | TF_ARB_16BIT | TF_HAS_ALPHA;
+			TextureHandle handle = CREATE_TEXTURE( name, int( page.width ), int( page.height ), rgba16f.data(), flags );
+			if( handle.Initialized() )
+				AddOwnedTexture( handle );
+			return handle;
+		}
 		std::vector<unsigned char> rgba( pixels * 4 );
 		for( size_t i = 0; i < pixels; ++i )
 		{
@@ -374,11 +460,11 @@ namespace
 			rgba[i * 4 + 2] = page.data[i * 3 + 2];
 			rgba[i * 4 + 3] = 255;
 		}
-		char name[64];
-		Q_snprintf( name, sizeof( name ), "*pxwmlm%u", serial++ );
 		TextureHandle handle = CREATE_TEXTURE( name, int( page.width ), int( page.height ), rgba.data(), TF_CLAMP | TF_NOMIPMAP );
 		if( handle.Initialized() )
 			AddOwnedTexture( handle );
+		else
+			ALERT( at_error, "PXWM renderer: failed to create LDR LMAP texture %s (%ux%u)\n", name, page.width, page.height );
 		return handle;
 	}
 
@@ -428,15 +514,38 @@ namespace
 		return best;
 	}
 
-	static void SetBatchUniforms( uint32_t program, const PxwmBatch &batch )
+	static void BuildOwnerMatrix( const PxwmOwner &owner, const cl_entity_t *clent, float (&out)[16] )
+	{
+		Vector origin( float( owner.origin[0] ), float( owner.origin[1] ), float( owner.origin[2] ));
+		Vector angles( owner.angles[0], owner.angles[1], owner.angles[2] );
+		if( clent )
+		{
+			origin = clent->origin;
+			angles = clent->angles;
+		}
+		matrix4x4 transform( origin, angles, 1.0f );
+		transform.CopyToArray( out );
+	}
+
+	static void SetBatchUniforms( uint32_t program, const PxwmBatch &batch, const float *modelMatrix )
 	{
 		if( !program || program >= uint32_t( num_glsl_programs ))
 			return;
+		static const float identity[16] = {
+			1.0f, 0.0f, 0.0f, 0.0f,
+			0.0f, 1.0f, 0.0f, 0.0f,
+			0.0f, 0.0f, 1.0f, 0.0f,
+			0.0f, 0.0f, 0.0f, 1.0f
+		};
+		if( !modelMatrix )
+			modelMatrix = identity;
 		glsl_program_t *shader = &glsl_programs[program];
 		for( int i = 0; i < shader->numUniforms; ++i )
 		{
 			uniform_t *u = &shader->uniforms[i];
-			if( u->type == UT_COLORMAP )
+			if( u->type == UT_MODELMATRIX )
+				u->SetValue( modelMatrix );
+			else if( u->type == UT_COLORMAP )
 				u->SetValue( batch.diffuse.ToInt() );
 			else if( u->type == UT_LIGHTMAP )
 				u->SetValue( batch.lightmap.ToInt() );
@@ -450,7 +559,7 @@ namespace
 					u->SetValue( 1.0f, 1.0f, 1.0f, 1.0f );
 			}
 			else if( u->type == UT_REFLECTSCALE )
-				u->SetValue( batch.is_water ? 0.65f : 0.10f );
+				u->SetValue( batch.is_water ? 0.65f : 0.0f );
 			else if( u->type == UT_VIEWORIGIN )
 				u->SetValue( float( RI->view.origin[0] ), float( RI->view.origin[1] ), float( RI->view.origin[2] ));
 			else if( u->type == UT_ENVMAP )
@@ -505,6 +614,7 @@ void Pxwm_FreeWorld( void )
 	g_pxwm.batches.clear();
 	g_pxwm.cells.clear();
 	g_pxwm.visibility.clear();
+	g_pxwm.owners.clear();
 	g_pxwm.white = TextureHandle::Null();
 	g_pxwm.loaded = false;
 	g_pxwm.has_sky = false;
@@ -535,9 +645,36 @@ void Pxwm_LoadWorld( model_t *mod )
 	}
 
 	g_pxwm.cells = world.cells;
+	g_pxwm.probes = world.light_probes;
 	g_pxwm.visibility.clear();
 	for( const pxwm::CellVisibility &cv : world.visibility )
 		g_pxwm.visibility[cv.cell_id] = cv.visible_cells;
+
+	// Entity-owned brush meshes are drawn with their entity's live model
+	// matrix. Remember the PXWM entity id -> *N submodel mapping from ENT.
+	g_pxwm.owners.clear();
+	for( const pxwm::Entity &ent : world.entities )
+	{
+		if( ent.id == 0 )
+			continue;
+		PxwmOwner owner;
+		owner.id = ent.id;
+		owner.origin[0] = ent.origin[0];
+		owner.origin[1] = ent.origin[1];
+		owner.origin[2] = ent.origin[2];
+		owner.angles[0] = ent.angles[0];
+		owner.angles[1] = ent.angles[1];
+		owner.angles[2] = ent.angles[2];
+		for( const auto &kv : ent.keyvalues )
+		{
+			if( EqualsNoCase( kv.first.c_str(), "model" ) && !kv.second.empty())
+			{
+				owner.model_name = kv.second;
+				break;
+			}
+		}
+		g_pxwm.owners[ent.id] = owner;
+	}
 
 	if( ::world )
 	{
@@ -560,6 +697,8 @@ void Pxwm_LoadWorld( model_t *mod )
 
 	std::vector<PxwmVertex> vertices;
 	std::vector<uint32_t> indices;
+	size_t page_lightmaps = 0;
+	size_t white_lightmaps = 0;
 	vertices.reserve( 1024 );
 	indices.reserve( 2048 );
 
@@ -614,6 +753,7 @@ void Pxwm_LoadWorld( model_t *mod )
 				page = FindLightmapPage( world, binding->cell_id, binding->page_index );
 			if( page )
 			{
+				page_lightmaps++;
 				const uint64_t cache_key = binding->cell_id ^ ( uint64_t( binding->page_index ) << 48 ) ^ ( uint64_t( page->width ) << 32 );
 				auto lm_it = lightmap_cache.find( cache_key );
 				if( lm_it == lightmap_cache.end() )
@@ -669,12 +809,28 @@ void Pxwm_LoadWorld( model_t *mod )
 			PxwmBatch batch;
 			batch.diffuse = diffuse;
 			batch.lightmap = lightmap;
+			if( !page )
+			{
+				white_lightmaps++;
+				if( white_lightmaps <= 3 )
+					ALERT( at_warning, "PXWM renderer: no LMAP page for cell %llu material %u owner %llu (binding=%p)\n",
+						(unsigned long long)mesh.cell_id, sm.material_id, (unsigned long long)mesh.owner_id, (const void *)binding );
+			}
 			batch.cell_id = mesh.cell_id;
+			batch.owner_id = mesh.owner_id;
 			batch.first_index = base_index;
 			batch.index_count = uint32_t( indices.size() ) - base_index;
 			batch.is_water = owner_is_water && ( StartsWithNoCase( material_name.c_str(), "WATER" ) || material_name[0] == '!' || material_name[0] == '{' );
 			if( batch.index_count >= 3 )
+			{
+				if( batch.owner_id != 0 )
+				{
+					auto owner_it = g_pxwm.owners.find( batch.owner_id );
+					if( owner_it != g_pxwm.owners.end())
+						owner_it->second.has_batches = true;
+				}
 				g_pxwm.batches.push_back( batch );
+			}
 		}
 	}
 
@@ -697,8 +853,97 @@ void Pxwm_LoadWorld( model_t *mod )
 		Mod_SetupPxwmCubemaps( world.cubemaps, g_pxwm.has_sky );
 	}
 
-	ALERT( at_console, "PXWM renderer: %s loaded (%u vertices, %u triangles, %u batches)\n",
-		mod->name, unsigned( vertices.size() ), unsigned( indices.size() / 3 ), unsigned( g_pxwm.batches.size() ));
+	ALERT( at_console, "PXWM renderer: %s loaded (%u vertices, %u triangles, %u batches, %zu LMAP pages, %zu bindings, %zu page batches, %zu white batches)\n",
+		mod->name, unsigned( vertices.size() ), unsigned( indices.size() / 3 ), unsigned( g_pxwm.batches.size()),
+		world.lightmap_pages.size(), world.lightmap_bindings.size(), page_lightmaps, white_lightmaps );
+}
+
+bool Pxwm_HasLightProbes( void )
+{
+	return g_pxwm.loaded && !g_pxwm.probes.empty();
+}
+
+bool Pxwm_SampleLight( const Vector &point, mstudiolight_t *light )
+{
+	if( !light || !g_pxwm.loaded || g_pxwm.probes.empty() || g_pxwm.cells.empty() )
+		return false;
+
+	const pxwm::LightProbe *best = nullptr;
+	double best_dist = 1e30;
+	for( const pxwm::LightProbe &probe : g_pxwm.probes )
+	{
+		const pxwm::Cell *cell = nullptr;
+		for( const pxwm::Cell &candidate : g_pxwm.cells )
+		{
+			if( candidate.id == probe.cell_id )
+			{
+				cell = &candidate;
+				break;
+			}
+		}
+		const double origin[3] = {
+			cell ? double( cell->origin[0] ) : 0.0,
+			cell ? double( cell->origin[1] ) : 0.0,
+			cell ? double( cell->origin[2] ) : 0.0
+		};
+		const double dx = double( point[0] ) - ( origin[0] + double( probe.position[0] ));
+		const double dy = double( point[1] ) - ( origin[1] + double( probe.position[1] ));
+		const double dz = double( point[2] ) - ( origin[2] + double( probe.position[2] ));
+		const double dist = dx * dx + dy * dy + dz * dz;
+		if( cell && cell->id == probe.cell_id )
+		{
+			bool inside = true;
+			for( int a = 0; a < 3; ++a )
+			{
+				if( double( point[a] ) < origin[a] + double( cell->local_min[a] ) ||
+					double( point[a] ) > origin[a] + double( cell->local_max[a] ))
+				{
+					inside = false;
+					break;
+				}
+			}
+			if( inside )
+			{
+				best = &probe;
+				best_dist = 0.0;
+				break;
+			}
+		}
+		if( !best || dist < best_dist )
+		{
+			best = &probe;
+			best_dist = dist;
+		}
+	}
+	if( !best )
+		return false;
+
+	SphericalHarmonics::RGB sh;
+	for( int band = 0; band < 9; ++band )
+		for( int channel = 0; channel < 3; ++channel )
+			sh.c[band][channel] = best->sh[band][channel];
+
+	static const float axes[6][3] = {
+		{ 1.0f, 0.0f, 0.0f }, { -1.0f, 0.0f, 0.0f },
+		{ 0.0f, 1.0f, 0.0f }, { 0.0f, -1.0f, 0.0f },
+		{ 0.0f, 0.0f, 1.0f }, { 0.0f, 0.0f, -1.0f }
+	};
+	memset( light, 0, sizeof( *light ));
+	light->diffuse = Vector( 1.0f, 1.0f, 1.0f );
+	light->normal = Vector( 0.0f, 0.0f, 1.0f );
+	light->ambientlight = 255;
+	light->shadelight = 0;
+	for( int side = 0; side < 6; ++side )
+	{
+		float irr[3] = { 0.0f, 0.0f, 0.0f };
+		sh.Irradiance( axes[side], irr );
+		for( int a = 0; a < 3; ++a )
+		{
+			const float lm = bound( 0.0f, irr[a], 1.0f );
+			light->ambient[side][a] = 0.35f + lm * 0.65f;
+		}
+	}
+	return true;
 }
 
 void Pxwm_SetupSkyView( void )
@@ -728,7 +973,10 @@ void Pxwm_DrawWorld( void )
 	GL_DepthMask( GL_TRUE );
 	GL_Blend( GL_FALSE );
 	GL_AlphaTest( GL_FALSE );
-	pglDisable( GL_CULL_FACE );
+	// GoldSrc BSP faces are wound clockwise when viewed from the front;
+	// GL_FRONT therefore culls back-facing triangles (same as the BSP30
+	// world path) instead of showing the back side of every brush.
+	GL_Cull( GL_FRONT );
 	GL_BindShader( &glsl_programs[g_pxwm.program] );
 	pglBindVertexArray( g_pxwm.vao );
 
@@ -785,6 +1033,8 @@ void Pxwm_DrawWorld( void )
 
 	auto batch_visible = [&]( const PxwmBatch &batch ) -> bool
 	{
+		if( batch.owner_id != 0 )
+			return true;
 		if( !visible_cells || batch.cell_id == 0 || batch.cell_id == pxwm::kGlobalCellId )
 			return true;
 		if( std::find( visible_cells->begin(), visible_cells->end(), batch.cell_id ) != visible_cells->end())
@@ -803,24 +1053,65 @@ void Pxwm_DrawWorld( void )
 		return true;
 	};
 
-	auto draw_batches = [&]( bool water )
+	auto draw_batches = [&]( bool water, uint64_t owner_id, const float *modelMatrix )
 	{
 		for( const PxwmBatch &batch : g_pxwm.batches )
 		{
-			if( batch.is_water != water || !batch_visible( batch ))
+			if( batch.owner_id != owner_id || batch.is_water != water || !batch_visible( batch ))
 				continue;
-			SetBatchUniforms( g_pxwm.program, batch );
+			SetBatchUniforms( g_pxwm.program, batch, modelMatrix );
 			pglDrawRangeElements( GL_TRIANGLES, batch.first_index, batch.first_index + batch.index_count - 1,
 				GLsizei( batch.index_count ), GL_UNSIGNED_INT,
 				reinterpret_cast<const void *>( uintptr_t( batch.first_index ) * sizeof( uint32_t )));
 		}
 	};
 
-	draw_batches( false );
+	const float identity[16] = {
+		1.0f, 0.0f, 0.0f, 0.0f,
+		0.0f, 1.0f, 0.0f, 0.0f,
+		0.0f, 0.0f, 1.0f, 0.0f,
+		0.0f, 0.0f, 0.0f, 1.0f
+	};
+
+	// Snapshot client entity pointers by submodel name once per frame; the
+	// draw passes for opaque/translucent owner batches reuse this map.
+	std::unordered_map<std::string, const cl_entity_t *> client_models;
+	for( int i = 1; ; ++i )
+	{
+		cl_entity_t *ent = GET_ENTITY( i );
+		if( !ent )
+			break;
+		if( ent->model && ent->model->type == mod_pxwm )
+			client_models[ent->model->name] = ent;
+	}
+
+	auto draw_owner_batches = [&]( bool water )
+	{
+		for( const auto &kv : g_pxwm.owners )
+		{
+			const PxwmOwner &owner = kv.second;
+			if( !owner.has_batches )
+				continue;
+			const cl_entity_t *clent = nullptr;
+			auto ent_it = client_models.find( owner.model_name );
+			if( ent_it != client_models.end())
+				clent = ent_it->second;
+			float modelMatrix[16];
+			BuildOwnerMatrix( owner, clent, modelMatrix );
+			draw_batches( water, owner.id, modelMatrix );
+		}
+	};
+
+	// World (owner_id 0) is static; owner batches use the live entity origin
+	// and angles, so moving brush entities (doors, platforms, water) follow
+	// the server without rebaking geometry.
+	draw_batches( false, 0, identity );
+	draw_owner_batches( false );
 	GL_Blend( GL_TRUE );
 	pglBlendFunc( GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA );
 	GL_DepthMask( GL_FALSE );
-	draw_batches( true );
+	draw_batches( true, 0, identity );
+	draw_owner_batches( true );
 	GL_DepthMask( GL_TRUE );
 	GL_Blend( GL_FALSE );
 
