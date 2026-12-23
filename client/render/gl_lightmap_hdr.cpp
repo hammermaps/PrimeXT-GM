@@ -183,6 +183,40 @@ static bool Mod_ReadHdrLightmapLump(model_t *mod)
 	return Mod_ReadHdrLightmaps(data.data(), data.size(), ldrSize);
 }
 
+bool Mod_IsPrimeXTMap(model_t *mod)
+{
+	using namespace BspExtData;
+	if (!mod || !mod->name[0])
+		return false;
+	fs::File file(mod->name, "rb");
+	if (!file.IsOpen())
+		return false;
+	const int32_t length = file.Size();
+	uint8_t headers[sizeof(dheader_t) + sizeof(dextrahdr_t)];
+	const int32_t headerSize = int32_t(sizeof(headers));
+	if (length < headerSize || file.Read(headers, headerSize) != headerSize)
+		return false;
+	const uint8_t *extra = headers + sizeof(dheader_t);
+	if (Read32(extra) != IDEXTRAHEADER || Read32(extra + 4) != EXTRA_VERSION)
+		return false;
+	const uint8_t *lump = extra + 8 + LUMP_EXTDATA_PRIMEXT * sizeof(dlump_t);
+	const uint32_t offset = Read32(lump);
+	const uint32_t size = Read32(lump + 4);
+	if (size >= HeaderSize && Contains(size_t(length), offset, size))
+	{
+		std::vector<uint8_t> data(size);
+		file.Seek(int32_t(offset), fs::SeekType::Set);
+		if (file.Read(data.data(), int32_t(size)) != int32_t(size))
+			return false;
+		if (IsPrimeXTMap(data.data(), data.size()))
+			return true;
+	}
+	// Legacy PrimeXT BSPs written before PXMF existed still carry the
+	// PrimeXT-only leaf-lighting lump; GoldSrc-compatible builds do not.
+	const uint8_t *leafLump = extra + 8 + LUMP_LEAF_LIGHTING * sizeof(dlump_t);
+	return Read32(leafLump + 4) > 0;
+}
+
 void Mod_LoadHdrLightmaps(model_t *mod)
 {
 	if (!Mod_ReadHdrLightmapLump(mod))

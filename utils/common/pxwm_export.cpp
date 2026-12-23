@@ -21,11 +21,13 @@
 #include <cctype>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <map>
 #include <set>
 #include <sstream>
 #include <string>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -243,6 +245,31 @@ namespace
 			}
 			world.entities.push_back(std::move(ent));
 			count++;
+		}
+	}
+
+	void BindEntityCells(pxwm::World &world, const pxwm::CellGrid &grid,
+		const std::map<uint64_t, pxwm::Cell> &cells)
+	{
+		for (pxwm::Entity &ent : world.entities)
+		{
+			bool has_origin = false;
+			for (const auto &kv : ent.keyvalues)
+			{
+				if (kv.first == "origin")
+				{
+					has_origin = true;
+					break;
+				}
+			}
+			if (!has_origin)
+				continue;
+			int32_t idx[3] = {};
+			if (!grid.IndexForPoint(ent.origin, idx))
+				continue;
+			uint64_t cid = 0;
+			if (grid.IdForIndex(idx[0], idx[1], idx[2], cid) && cells.find(cid) != cells.end())
+				ent.cell_id = cid;
 		}
 	}
 
@@ -562,7 +589,7 @@ namespace
 
 		std::map<std::string, uint32_t> material_ids;
 		std::map<uint64_t, pxwm::Cell> cells;
-		std::map<std::pair<uint64_t, uint32_t>, CellBuilder> builders;
+		std::map<std::tuple<uint64_t, uint64_t, uint32_t>, CellBuilder> builders;
 
 		auto materialForTexture = [&](const std::string &texture) -> uint32_t
 		{
@@ -597,16 +624,16 @@ namespace
 			return res.first->second;
 		};
 
-		auto appendTri = [&](uint64_t cid, const int64_t origin[3], uint32_t material_id,
+		auto appendTri = [&](uint64_t cid, uint64_t owner_id, const int64_t origin[3], uint32_t material_id,
 			const double tri[3][3], const double normal[3], int texinfo)
 		{
-			CellBuilder &builder = builders[{ cid, material_id }];
+			CellBuilder &builder = builders[{ cid, owner_id, material_id }];
 			if (builder.mesh.submeshes.empty())
 			{
 				builder.mesh.cell_id = cid;
-				builder.mesh.owner_id = 0;
+				builder.mesh.owner_id = owner_id;
 				builder.collision.cell_id = cid;
-				builder.collision.owner_id = 0;
+				builder.collision.owner_id = owner_id;
 				builder.collision.kind = pxwm::kCollisionTriangleMesh;
 				builder.collision.content_flags = 0;
 				builder.collision.material_id = material_id;
@@ -633,15 +660,111 @@ namespace
 			builder.mesh.indices.push_back(base);
 			builder.mesh.indices.push_back(base + 1);
 			builder.mesh.indices.push_back(base + 2);
+			// GoldSrc face edge order is clockwise when viewed from the front;
+			// flip collision triangles so PhysX/trace normals point outward.
 			builder.collision.indices.push_back(base);
-			builder.collision.indices.push_back(base + 1);
 			builder.collision.indices.push_back(base + 2);
+			builder.collision.indices.push_back(base + 1);
 			stats.clipped_tris++;
 		};
+
+		// Parse entities before geometry so entity-owned brush submodels can
+		// be assigned stable PXWM owner ids. Cell binding is completed after
+		// the clipped cells exist.
+		std::vector<std::string> tokens;
+		std::string current;
+		bool in_quote = false;
+		for (int i = 0; i < g_entdatasize; ++i)
+		{
+			const char c = g_dentdata[i];
+			if (!c) break;
+			if (in_quote)
+			{
+				current.push_back(c);
+				if (c == '"') { in_quote = false; tokens.push_back(current); current.clear(); }
+				continue;
+			}
+			if (c == '"')
+			{
+				if (!current.empty()) { tokens.push_back(current); current.clear(); }
+				current.push_back(c);
+				in_quote = true;
+			}
+			else if (c == '{' || c == '}')
+			{
+				if (!current.empty()) { tokens.push_back(current); current.clear(); }
+				tokens.push_back(std::string(1, c));
+			}
+			else if (c == ' ' || c == '\t' || c == '\r' || c == '\n')
+			{
+				if (!current.empty()) { tokens.push_back(current); current.clear(); }
+			}
+			else current.push_back(c);
+		}
+		if (!current.empty()) tokens.push_back(current);
+		{
+			std::map<uint64_t, pxwm::Cell> empty_cells;
+			ParseEntityTokens(tokens, world, grid, empty_cells, stats.entities);
+		}
+
+		// Preserve brush submodel bounds on the owning entity even when the
+		// compiler emitted no faces for it (trigger brushes are invisible).
+		for (pxwm::Entity &ent : world.entities)
+		{
+			int modnum = 0;
+			bool has_model = false;
+			for (const auto &kv : ent.keyvalues)
+			{
+				if (kv.first == "model" && kv.second.size() > 1 && kv.second[0] == '*')
+				{
+					modnum = std::atoi(kv.second.c_str() + 1);
+					has_model = true;
+					break;
+				}
+			}
+			if (!has_model || modnum < 1 || modnum >= g_nummodels)
+				continue;
+			char mins[128], maxs[128];
+			std::snprintf(mins, sizeof(mins), "%.9g %.9g %.9g",
+				g_dmodels[modnum].mins[0], g_dmodels[modnum].mins[1], g_dmodels[modnum].mins[2]);
+			std::snprintf(maxs, sizeof(maxs), "%.9g %.9g %.9g",
+				g_dmodels[modnum].maxs[0], g_dmodels[modnum].maxs[1], g_dmodels[modnum].maxs[2]);
+			ent.keyvalues.emplace_back("pxwm_mins", mins);
+			ent.keyvalues.emplace_back("pxwm_maxs", maxs);
+		}
+
+		// Map GoldSrc brush submodels (*1, *2, ...) to their owner entities
+		// and stamp each face with the matching PXWM owner id.
+		std::map<int, uint64_t> submodel_owner;
+		for (const pxwm::Entity &ent : world.entities)
+		{
+			for (const auto &kv : ent.keyvalues)
+			{
+				if (kv.first != "model" || kv.second.size() < 2 || kv.second[0] != '*')
+					continue;
+				const int modnum = std::atoi(kv.second.c_str() + 1);
+				if (modnum > 0 && modnum < g_nummodels)
+					submodel_owner[modnum] = ent.id;
+			}
+		}
+		std::vector<uint64_t> face_owner(g_numfaces, 0);
+		for (int modnum = 1; modnum < g_nummodels; ++modnum)
+		{
+			auto it = submodel_owner.find(modnum);
+			if (it == submodel_owner.end())
+				continue;
+			const dmodel_t &bm = g_dmodels[modnum];
+			for (int fi = bm.firstface; fi < bm.firstface + bm.numfaces; ++fi)
+			{
+				if (fi >= 0 && fi < g_numfaces)
+					face_owner[fi] = it->second;
+			}
+		}
 
 		for (int fi = 0; fi < g_numfaces; ++fi)
 		{
 			const dface_t &face = g_dfaces[fi];
+			const uint64_t owner_id = (fi < int(face_owner.size())) ? face_owner[fi] : 0;
 			std::vector<std::array<double, 3>> points;
 			if (!FaceVertices(face, points))
 				continue;
@@ -706,7 +829,7 @@ namespace
 							{ ct[2][0], ct[2][1], ct[2][2] } } };
 						if (TriangleArea2(out) < kAreaEpsilon)
 							continue;
-						appendTri(cid, origin, material_id, out.p, normal, face.texinfo);
+						appendTri(cid, owner_id, origin, material_id, out.p, normal, face.texinfo);
 					}
 				}
 			}
@@ -715,7 +838,7 @@ namespace
 		// Tighten each cell's local bounds to the clipped geometry it owns.
 		for (auto &kv : builders)
 		{
-			const uint64_t cid = kv.first.first;
+			const uint64_t cid = std::get<0>(kv.first);
 			pxwm::Cell &cell = cells[cid];
 			for (const pxwm::Vertex &v : kv.second.mesh.vertices)
 			{
@@ -761,7 +884,7 @@ namespace
 			CellBuilder &builder = kv.second;
 			OptimizeCellBuilder(builder, stats);
 			pxwm::Submesh sub;
-			sub.material_id = kv.first.second;
+			sub.material_id = std::get<2>(kv.first);
 			sub.first_index = 0;
 			sub.index_count = uint32_t(builder.mesh.indices.size());
 			for (int a = 0; a < 3; ++a)
@@ -821,39 +944,8 @@ namespace
 			stats.patches++;
 		}
 
-		// Parse entities after cells are known so point entities can be bound.
-		std::vector<std::string> tokens;
-		std::string current;
-		bool in_quote = false;
-		for (int i = 0; i < g_entdatasize; ++i)
-		{
-			const char c = g_dentdata[i];
-			if (!c) break;
-			if (in_quote)
-			{
-				current.push_back(c);
-				if (c == '"') { in_quote = false; tokens.push_back(current); current.clear(); }
-				continue;
-			}
-			if (c == '"')
-			{
-				if (!current.empty()) { tokens.push_back(current); current.clear(); }
-				current.push_back(c);
-				in_quote = true;
-			}
-			else if (c == '{' || c == '}')
-			{
-				if (!current.empty()) { tokens.push_back(current); current.clear(); }
-				tokens.push_back(std::string(1, c));
-			}
-			else if (c == ' ' || c == '\t' || c == '\r' || c == '\n')
-			{
-				if (!current.empty()) { tokens.push_back(current); current.clear(); }
-			}
-			else current.push_back(c);
-		}
-		if (!current.empty()) tokens.push_back(current);
-		ParseEntityTokens(tokens, world, grid, cells, stats.entities);
+		// Cells are known now; bind point entities and derive light records.
+		BindEntityCells(world, grid, cells);
 		CollectEntityLights(world, stats);
 		{
 			std::set<std::string> seen_assets;
@@ -926,6 +1018,15 @@ bool WritePXWMFile(const char *source, std::string &error)
 	Stats stats;
 	if (!BuildWorld(bounds, map_path, world, stats, error))
 		return false;
+	world.cubemaps.clear();
+	for (int i = 0; i < g_numcubemaps && i < MAX_MAP_CUBEMAPS; ++i)
+	{
+		pxwm::Cubemap cube;
+		for (int a = 0; a < 3; ++a)
+			cube.origin[a] = g_dcubemaps[i].origin[a];
+		cube.size = g_dcubemaps[i].size > 0 ? uint32_t(g_dcubemaps[i].size) : 256u;
+		world.cubemaps.push_back(cube);
+	}
 	std::string output = source;
 	const size_t dot = output.find_last_of('.');
 	const size_t slash = output.find_last_of("/\\");

@@ -21,13 +21,23 @@ GNU General Public License for more details.
 #include "physcallback.h"
 #include "enginecallback.h"
 #include "stringlib.h"
+#include "worldformat/pxwm.h"
+#include "bsp_extdata.h"
+#include "filesystem_utils.h"
 
 material_t	*sv_materials;
 matdesc_t	*sv_matdesc_list;
-int	sv_matdesc_count;
+int		sv_matdesc_count;
 
 sv_terrain_t *sv_terrains;
-int	sv_numterrains;
+int		sv_numterrains;
+bool g_pxwmWorld = false;
+bool g_primextMap = false;
+
+bool SV_IsPrimeXTMap()
+{
+	return g_primextMap;
+}
 
 /*
 ==================
@@ -358,6 +368,48 @@ static void Mod_CopyMaterialDesc(material_t *mat, const matdesc_t *desc)
 
 /*
 =================
+SV_ReadMapFormatMarker
+
+Read the explicit PrimeXT map-origin chunk from PXED. Maps without it
+(vanilla/GoldSrc BSP30) must not use PrimeXT dynamic environment lighting.
+=================
+*/
+static bool SV_ReadMapFormatMarker(model_t *mod)
+{
+	using namespace BspExtData;
+	if (!mod || !mod->name[0])
+		return false;
+	fs::File file(mod->name, "rb");
+	if (!file.IsOpen())
+		return false;
+	const int32_t length = file.Size();
+	uint8_t headers[sizeof(dheader_t) + sizeof(dextrahdr_t)];
+	const int32_t headerSize = int32_t(sizeof(headers));
+	if (length < headerSize || file.Read(headers, headerSize) != headerSize)
+		return false;
+	const uint8_t *extra = headers + sizeof(dheader_t);
+	if (Read32(extra) != IDEXTRAHEADER || Read32(extra + 4) != EXTRA_VERSION)
+		return false;
+	const uint8_t *lump = extra + 8 + LUMP_EXTDATA_PRIMEXT * sizeof(dlump_t);
+	const uint32_t offset = Read32(lump);
+	const uint32_t size = Read32(lump + 4);
+	if (size >= HeaderSize && Contains(size_t(length), offset, size))
+	{
+		std::vector<uint8_t> data(size);
+		file.Seek(int32_t(offset), fs::SeekType::Set);
+		if (file.Read(data.data(), int32_t(size)) != int32_t(size))
+			return false;
+		if (IsPrimeXTMap(data.data(), data.size()))
+			return true;
+	}
+	// Legacy PrimeXT BSPs written before PXMF existed still carry the
+	// PrimeXT-only leaf-lighting lump; GoldSrc-compatible builds do not.
+	const uint8_t *leafLump = extra + 8 + LUMP_LEAF_LIGHTING * sizeof(dlump_t);
+	return Read32(leafLump + 4) > 0;
+}
+
+/*
+=================
 Mod_LoadWorld
 
 
@@ -370,6 +422,8 @@ void Mod_LoadWorld( model_t *mod, const byte *buf )
 	dextrahdr_t *extrahdr = (dextrahdr_t *)((byte *)buf + sizeof(dheader_t));
 	
 	COM_FileBase(mod->name, barename);
+	g_primextMap = SV_ReadMapFormatMarker(mod);
+	ALERT(at_console, "BSP v30 map format: %s\n", g_primextMap ? "PrimeXT" : "vanilla/GoldSrc");
 
 	// process landscapes first
 	SV_LoadLandscapes(barename);
@@ -417,10 +471,36 @@ SV_ProcessWorldData
 resource management
 ==================
 */
+bool PXWM_ValidateNetworkOrigin(const double origin[3], const char *classname, int entindex, const char *action, float now)
+{
+	static float last_warn = -1000.0f;
+
+	if (!g_pxwmWorld)
+	{
+		// Listen servers never call SV_ProcessWorldData(), so also detect the
+		// PXWM world through the engine's world-model handle.
+		model_t *world = (model_t *)WORLD_HANDLE();
+		if (!world || world->type != mod_pxwm)
+			return true;
+	}
+	if (pxwm::IsWithinNetworkRangeV1(origin))
+		return true;
+	if (now < last_warn || now - last_warn >= 1.0f)
+	{
+		ALERT(at_warning, "PXWM V1 network range: refusing %s of %s [%d] at (%.1f, %.1f, %.1f); dynamic coordinates must stay within +/-%.0f\n",
+			action, classname ? classname : "entity", entindex, origin[0], origin[1], origin[2], pxwm::kNetworkRangeV1);
+		last_warn = now;
+	}
+	return false;
+}
+
 void SV_ProcessWorldData( model_t *mod, qboolean create, const byte *buffer )
 {
+	g_pxwmWorld = ( create && mod && mod->type == mod_pxwm ) ? true : false;
+
 	if (mod && mod->type == mod_pxwm)
 	{
+		g_primextMap = ( create != 0 );
 		if (create)
 			ALERT(at_console, "PXWM world model %s loaded by server adapter\n", mod->name);
 		return;

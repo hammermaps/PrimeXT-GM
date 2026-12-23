@@ -23,6 +23,7 @@ GNU General Public License for more details.
 #include "gl_sprite.h"
 #include "event_api.h"
 #include "gl_world.h"
+#include "gl_pxwm.h"
 #include "gl_grass.h"
 #include "gl_cvars.h"
 #include "gl_debug.h"
@@ -39,6 +40,7 @@ model_t		*worldmodel = NULL;
 float		gldepthmin, gldepthmax;
 int		sunSize[MAX_SHADOWMAPS] = { 1024, 1024, 1024, 1024 };
 bool g_fRenderInitialized = false;
+bool g_bExternalRenderer = false;
 
 bool R_SkyIsVisible( void )
 {
@@ -284,6 +286,7 @@ void R_MarkWorldVisibleFaces( model_t *model )
 	ClearBounds( RI->view.visMins, RI->view.visMaxs );
 
 	if( !model ) return; // just clear visibility and out
+	if( model->type == mod_pxwm ) return; // renderer uses PXWM cell visibility
 
 	// always skip the leaf 0, because is outside leaf
 	for( i = 1, leaf = &model->leafs[1]; i < model->numleafs + 1; i++, leaf++ )
@@ -536,6 +539,8 @@ static void R_SetupViewCache( const ref_viewpass_t *rvp )
 			}
 
 			ClearBits( RI->view.flags, RF_SKYVISIBLE ); // now sky is invisible
+			if( worldmodel && worldmodel->type == mod_pxwm )
+				Pxwm_SetupSkyView();
 		}
 
 		// we have dynamic lights for this frame
@@ -992,6 +997,8 @@ void R_RenderScene( const ref_viewpass_t *rvp, RefParams params )
 	R_UpdateFogParameters();
 	R_DrawSkyBox();
 	R_RenderSolidBrushList();
+	if( worldmodel && worldmodel->type == mod_pxwm )
+		Pxwm_DrawWorld();
 	R_RenderSolidStudioList();
 	Renderer_GetClientAPI().DrawNormalTriangles();
 	R_RenderSurfOcclusionList();
@@ -1196,7 +1203,10 @@ extern "C" int DLLEXPORT HUD_GetRenderInterface( int version, render_api_t *rend
 	tr.movevars = gEngfuncs.pEventAPI->EV_GetMovevars();
 
 	// check that engine started with ref_gl renderer
-	const char *refName = gEngfuncs.pfnGetCvarString("r_refdll");
+	const char *refName = gEngfuncs.pfnGetCvarString("r_refdll_loaded");
+	if (!refName || !refName[0])
+		refName = gEngfuncs.pfnGetCvarString("r_refdll");
+
 	if (refName && strcmp(refName, "soft") == 0)
 	{
 		HOST_ERROR("PrimeXT cannot be started with software renderer. "
@@ -1204,6 +1214,15 @@ extern "C" int DLLEXPORT HUD_GetRenderInterface( int version, render_api_t *rend
 			"otherwise you can use \"ref -gl\" startup parameter, "
 			"or remove your \"video.cfg\" configuration file."
 		);
+		return FALSE;
+	}
+	else if (refName && strcmp(refName, "vk") == 0)
+	{
+		// Let the engine Vulkan reference renderer draw the world and HUD.
+		// The PrimeXT OpenGL renderer cannot share a Vulkan swapchain.
+		g_bExternalRenderer = true;
+		g_fRenderInitialized = false;
+		ALERT(at_aiconsole, "PrimeXT OpenGL renderer disabled, using engine Vulkan renderer.");
 		return FALSE;
 	}
 	else if (refName && strcmp(refName, "gl") != 0)

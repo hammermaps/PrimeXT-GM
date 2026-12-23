@@ -743,6 +743,7 @@ extern model_t		*worldmodel;
 extern ref_stats_t		r_stats;
 extern ref_buildstats_t	r_buildstats;
 extern ref_instance_t	*RI;
+extern bool g_bExternalRenderer;
 extern ref_globals_t	tr;
 
 //

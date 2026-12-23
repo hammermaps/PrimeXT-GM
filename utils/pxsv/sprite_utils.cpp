@@ -339,8 +339,12 @@ msprite_t *SpriteModel :: LoadSprite( const char *spritename )
 		psprite->type = pinhl->type;
 		psprite->texFormat = pinhl->texFormat;
 		psprite->numframes = pinhl->numframes;
-		psprite->facecull = pinhl->facetype;
-		psprite->radius = pinhl->boundingradius;
+		{
+			union { float f; uint32_t u; } beamField;
+			beamField.f = pinhl->beamlength;
+			psprite->facecull = beamField.u == SPR_CULL_NONE ? SPR_CULL_NONE : SPR_CULL_FRONT;
+		}
+		psprite->radius = static_cast<int>(pinhl->boundingradius);
 		psprite->synctype = pinhl->synctype;
 
 		m_spritemins[0] = m_spritemins[1] = -pinhl->bounds[0] * 0.5f;

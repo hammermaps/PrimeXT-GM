@@ -19,6 +19,9 @@
 #include "file_system.h"
 #include "stringlib.h"
 #include "bsp_extdata.h"
+#include "compatibility_mode.h"
+
+extern size_t g_compatibility_mode;
 
 #if XASH_WIN32
 #include <io.h>
@@ -517,6 +520,21 @@ void WriteBSPFile( const char *filename )
 	header->version = BSPVERSION;
 	extrahdr->id = IDEXTRAHEADER;
 	extrahdr->version = EXTRA_VERSION;
+
+	// Explicit map-origin marker: the extended header itself is also written
+	// for GoldSrc-compatibility BSPs, so the game must not infer PrimeXT from
+	// its presence alone. Vanilla/GoldSrc maps intentionally lack this chunk.
+	uint8_t mapFormat[4] = {};
+	const bool isPrimeXTMap = (g_compatibility_mode == CompatibilityMode::PrimeXT);
+	if (isPrimeXTMap)
+	{
+		BspExtData::Write32(mapFormat, BspExtData::MapFlagPrimeXT);
+		SetPrimeXTChunk(BspExtData::MapFormatChunk, BspExtData::MapFormatVersion, mapFormat, sizeof(mapFormat));
+	}
+	else
+	{
+		SetPrimeXTChunk(BspExtData::MapFormatChunk, BspExtData::MapFormatVersion, nullptr, 0);
+	}
 	
 	wadfile = SafeOpenWrite( filename );
 	SafeWrite( wadfile, header, sizeof( dheader_t ));		// overwritten later

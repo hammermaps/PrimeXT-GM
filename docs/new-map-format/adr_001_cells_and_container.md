@@ -188,12 +188,21 @@ Nachteile / Aufwand:
 
 ## Offene Punkte
 
-1. Umfang der optionalen Zell-Sichtbarkeit in V1 (`VISI` ist im Prototyp nur
-   reserviert; konservativer Fallback „alle Zellen sichtbar“).
-2. Konvex-Hull-Splitting/Weld/Stitching im Compiler-Backend (AP-3) sowie
-   Engine-Loader/Runtime (AP-4); `LMAP`/`LPRB`/`VISI`/`ASET` sind noch nicht
-   implementiert.
-3. Engine-Netzwerkprotokoll-Capability für PXWM-Entities und die
-   V1-Übergangsvalidierung für dynamische Entity-Positionen (AP-4).
+1. Umfang der optionalen Zell-Sichtbarkeit in V1: `VISI` ist implementiert
+   und wird im Client-Renderer sowie serverseitig in `AddToFullPack` über die
+   leichten `PXWM_MetaLoadCells`/`PXWM_MetaPointCell`/`PXWM_MetaCellVisible`
+   Metadatenabfragen zur Filterung genutzt; ohne `VISI`/Zelltreffer gilt
+   weiterhin der konservative Alles-sichtbar-Fallback. Feine Portal-PVS und
+   Netzwerk-Capability bleiben offen; Metadaten-Streaming ist über
+   `PXWM_MetaLoadStream`/`PXWM_MetaLoadCellsStream` und den Engine-Modellpfad
+   begonnen, selektives Zell-Streaming von `GEOM`/`COLL` in Renderer/PhysX ist
+   noch offen.
+2. Konvex-Hull-Splitting/Stitching im Compiler-Backend (AP-3) sowie
+   Engine-Loader/Runtime-Erweiterungen (AP-4); `LMAP`/`LPRB`/`VISI`/`ASET`/
+   `CUBE` sind implementiert (LDR-Prototyp), HDR-Lightmaps und feinere
+   Kollisionsoptimierung bleiben offen.
+3. Engine-Netzwerkprotokoll-Capability für PXWM-Entities (AP-4); die
+   V1-Übergangsvalidierung für initiale ENTS und dynamische Entity-Positionen
+   (Spawn-/Transfer-Verweigerung außerhalb ±32767) ist umgesetzt.
 4. Rechtliche Freigabe der Legacy-Dateien (Entscheidung A/B/C) und
    Release-Paketierung.

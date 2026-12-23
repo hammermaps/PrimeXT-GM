@@ -16,6 +16,7 @@
 #include "eiface.h"
 #include "util.h"
 #include "game.h"
+#include "meshdesc_factory.h"
 #include "cbase.h"
 #include "client.h"
 #include "user_messages.h"
@@ -955,5 +956,6 @@ void GameDLLInit( void )
 
 void GameDLLShutdown( void )
 {
+	CMeshDescFactory::Instance().ClearCache();
 	WorldPhysic->FreePhysic();	// release physic world
 }

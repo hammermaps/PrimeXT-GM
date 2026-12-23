@@ -14,7 +14,7 @@ class MemBlock
 public:
 	MemBlock(int numElements)
 	{
-		// элемент 0 используется в качестве начала списка занятых ячеек
+		// entry 0 is used as the head of the occupied-cells list
 		m_iArraySize = numElements + 1;
 		m_pArray = new chunk_t[m_iArraySize];		
 
@@ -38,7 +38,7 @@ public:
 	{
 		if (m_iArraySize > 1)
 		{
-			m_pArray[0].next = 0; // если он ссылается сам на себя, значит список занятых пуст
+			m_pArray[0].next = 0; // self-reference means the occupied list is empty
 			m_iFirstFree = 1;
 
 			for (int i = 1; i < m_iArraySize; ++i)
@@ -51,9 +51,9 @@ public:
 		if (m_iFirstFree != m_iArraySize)
 		{
 			int savedFirstFree = m_pArray[m_iFirstFree].next;
-			m_pArray[m_iFirstFree].next = m_pArray[0].next; // добавляем свободную ячейку в
-			m_pArray[0].next = m_iFirstFree;				//   список занятых
-			m_iFirstFree = savedFirstFree;	// исключаем ячейку из списка свободных
+			m_pArray[m_iFirstFree].next = m_pArray[0].next; // add the free cell to the
+			m_pArray[0].next = m_iFirstFree;				//   occupied list
+			m_iFirstFree = savedFirstFree;	// remove the cell from the free list
 			return &(m_pArray[m_pArray[0].next].data);
 		}
 		else
@@ -67,7 +67,7 @@ public:
 
 	bool StartPass( void )
 	{
-		m_iCurrent = 0; // начинаем обход с нулевого элемента
+		m_iCurrent = 0; // start traversal from element 0
 
 		if (m_iArraySize > 1)
 			return true;
@@ -92,17 +92,17 @@ public:
 	void DeleteCurrent( void )
 	{
 		int delindex = m_pArray[m_iCurrent].next;
-		m_pArray[m_iCurrent].next = m_pArray[delindex].next; // выбрасываем элемент из цепи занятых
+		m_pArray[m_iCurrent].next = m_pArray[delindex].next; // remove the element from the occupied chain
 		m_pArray[delindex].next = m_iFirstFree;
-		m_iFirstFree = delindex; // включаем элемент в начало цепи свободных
+		m_iFirstFree = delindex; // insert the element at the head of the free chain
 	}
 
 private:
 	chunk_t	*m_pArray;
 	int	m_iArraySize;
-	int	m_iCurrent;	// для прохождения через массив
+	int	m_iCurrent;	// traversal index through the array
 	
-	int	m_iFirstFree;	// начало списка свободных элементов
+	int	m_iFirstFree;	// head of the free-element list
 };
 
 

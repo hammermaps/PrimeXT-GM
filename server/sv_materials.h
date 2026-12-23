@@ -42,6 +42,10 @@ typedef struct sv_terrain_s
 	bool		valid;		// if heightmap was actual
 } sv_terrain_t;
 
+extern bool g_pxwmWorld;
+bool PXWM_ValidateNetworkOrigin(const double origin[3], const char *classname, int entindex, const char *action, float now);
+bool SV_IsPrimeXTMap();
+
 void SV_InitMaterials();
 void COM_InitMatdef();
 sv_terrain_t *SV_FindTerrain(const char *texname);

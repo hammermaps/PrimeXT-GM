@@ -449,6 +449,9 @@ static bool R_HandleLightEntity(cl_entity_t *ent)
 		return false;
 	}
 
+	if (world && FBitSet(world->features, WORLD_VANILLA_BSP))
+		return true; // vanilla BSP30: disable environment dynamic lights
+
 	CDynLight *dlight = CL_AllocDlight(ent->curstate.number);
 	CEntityEnvDynlight entity(ent);
 	TextureHandle tex = TextureHandle::Null();

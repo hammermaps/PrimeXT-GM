@@ -95,14 +95,14 @@ typedef struct
 typedef struct
 {
 	int		ident;		// LittleLong 'ISPR'
-	int		version;		// current version 2
+	int		version;	// current version 2
 	angletype_t	type;		// camera align
 	drawtype_t	texFormat;	// rendering mode
-	int		boundingradius;	// quick face culling
-	int		bounds[2];	// mins\maxs
+	float		boundingradius;	// quick face culling
+	int		bounds[2];	// mins\\maxs
 	int		numframes;	// including groups
-	facetype_t	facetype;		// cullface (Xash3D ext)
-	synctype_t	synctype;		// animation synctype
+	float		beamlength;	// standard Half-Life field; legacy Xash facetype 1 is detected on load
+	synctype_t	synctype;	// animation synctype
 } dsprite_hl_t;
 
 typedef struct

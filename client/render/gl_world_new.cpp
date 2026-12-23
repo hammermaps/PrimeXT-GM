@@ -26,6 +26,7 @@ GNU General Public License for more details.
 #include "gl_cvars.h"
 #include "vertex_fmt.h"
 #include "brush_material.h"
+#include "gl_pxwm.h"
 
 static gl_world_t	worlddata;
 gl_world_t *world = &worlddata;
@@ -2021,6 +2022,18 @@ static void Mod_LoadWorld( model_t *mod, const byte *buf )
 	COM_FileBase( worldmodel->name, world->name );
 	ALERT( at_aiconsole, "Mod_LoadWorld: %s\n", world->name );
 
+	const bool primextMap = Mod_IsPrimeXTMap(mod);
+	if (primextMap)
+	{
+		ClearBits(world->features, WORLD_VANILLA_BSP);
+		ALERT(at_console, "BSP v30 map format: PrimeXT\n");
+	}
+	else
+	{
+		SetBits(world->features, WORLD_VANILLA_BSP);
+		ALERT(at_console, "BSP v30 map format: vanilla/GoldSrc (dynamic environment lights disabled)\n");
+	}
+
 	R_CheckChanges(); // catch all the cvar changes
 	tr.glsl_valid_sequence = 1;
 	tr.params_changed = false;
@@ -2066,7 +2079,7 @@ static void Mod_LoadWorld( model_t *mod, const byte *buf )
 			SetBits( surf->flags, SURF_DRAWSKY );
 	}
 
-	if( extrahdr->id == IDEXTRAHEADER )
+	if( extrahdr->id == IDEXTRAHEADER && !FBitSet( world->features, WORLD_VANILLA_BSP ))
 	{
 		if( extrahdr->version == EXTRA_VERSION )
 		{
@@ -2264,6 +2277,14 @@ resource management
 void R_ProcessWorldData( model_t *mod, qboolean create, const byte *buffer )
 {
 	worldmodel = mod;
+
+	if( mod && mod->type == mod_pxwm )
+	{
+		if( create )
+			Pxwm_LoadWorld( mod );
+		else Pxwm_FreeWorld();
+		return;
+	}
 
 	if( create )
 	{

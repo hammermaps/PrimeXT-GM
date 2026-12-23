@@ -56,7 +56,7 @@ public:
 			Y[i] = D[i] - dDOTx * X[i];
 		normalize( Y );
 
-		// Its z axis is perpendicular to both X and Y, so Z = XЧY.
+		// Its z axis is perpendicular to both X and Y, so Z = X x Y.
 		cross( X, Y, Z );
 
 		// Mfwd = (Minv)T, since transposing inverts a rotation matrix.

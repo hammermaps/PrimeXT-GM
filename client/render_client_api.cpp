@@ -14,6 +14,7 @@ GNU General Public License for more details.
 */
 
 #include "hud.h"
+#include "enginecallback.h"
 #include "utils.h"
 #include "r_view.h"
 #include "postfx_controller.h"
@@ -98,6 +99,38 @@ static void RenderClient_ImGuiManagerNewFrame( void )
 	g_ImGuiManager.NewFrame();
 }
 
+static const unsigned char *RenderClient_LoadFile( const char *path, size_t *size )
+{
+	if( size ) *size = 0;
+	if( !path || !*path )
+		return NULL;
+	int length = 0;
+	byte *buf = gEngfuncs.COM_LoadFile( path, 0, &length );
+	if( !buf )
+	{
+		// PXWM maps use the maps/<name>.bsp lookup name; fall back to the
+		// actual .pxwm file when the engine selected that format.
+		const size_t len = strlen( path );
+		if( len > 4 && !Q_stricmp( path + len - 4, ".bsp" ))
+		{
+			char pxwmPath[MAX_PATH];
+			if( len - 4 < sizeof( pxwmPath ))
+			{
+				memcpy( pxwmPath, path, len - 4 );
+				Q_strcpy( pxwmPath + len - 4, ".pxwm" );
+				buf = gEngfuncs.COM_LoadFile( pxwmPath, 0, &length );
+			}
+		}
+	}
+	if( buf && size ) *size = (size_t)length;
+	return buf;
+}
+
+static void RenderClient_FreeFile( const void *buffer )
+{
+	if( buffer ) gEngfuncs.COM_FreeFile( (void *)buffer );
+}
+
 /*
 ====================
 RenderClientAPI_Init
@@ -125,6 +158,8 @@ void RenderClientAPI_Init( void )
 	api.ImGuiManagerInitialize = RenderClient_ImGuiManagerInitialize;
 	api.ImGuiManagerTerminate = RenderClient_ImGuiManagerTerminate;
 	api.ImGuiManagerNewFrame = RenderClient_ImGuiManagerNewFrame;
+	api.LoadFile = RenderClient_LoadFile;
+	api.FreeFile = RenderClient_FreeFile;
 
 	Renderer_SetClientAPI( api );
 }

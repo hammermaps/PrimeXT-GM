@@ -6,10 +6,12 @@
  * Build/run:
  *   g++ -std=c++17 -Icommon -Iexternal/vcpkg/installed/x64-linux/include \
  *       tests/pxwm_format_test.cpp common/worldformat/pxwm.cpp \
- *       external/vcpkg/installed/x64-linux/lib/liblz4.a -o pxwm_format_test
+ *       common/worldformat/pxwm_meta.c \
+ *       external/vcpkg/installed/x64-linux/lib/liblz4.a -lm -o pxwm_format_test
  *   ./pxwm_format_test [fixture-output.pxwm]
  */
 #include "worldformat/pxwm.h"
+#include "worldformat/pxwm_meta.h"
 #include "pxwm_probe.h"
 #include "pxwm_fixture.h"
 
@@ -261,6 +263,54 @@ namespace
 		CHECK(origin_id != 0 && origin_id != pxwm::kGlobalCellId);
 	}
 
+	void TestNetworkRangeValidation()
+	{
+		pxwm::World world = pxwm_test_fixture::MakeWorld();
+		std::string error;
+		CHECK(!world.entities.empty());
+		world.entities[0].origin[0] = pxwm::kNetworkRangeV1;
+		world.entities[0].origin[1] = -pxwm::kNetworkRangeV1;
+		world.entities[0].origin[2] = 0.0;
+		{
+			const double in_range[3] = { world.entities[0].origin[0], world.entities[0].origin[1], world.entities[0].origin[2] };
+			const double out_of_range[3] = { pxwm::kNetworkRangeV1 + 0.5, 0.0, 0.0 };
+			const double non_finite[3] = { 0.0, std::nan(""), 0.0 };
+			CHECK(pxwm::IsWithinNetworkRangeV1(in_range));
+			CHECK(!pxwm::IsWithinNetworkRangeV1(out_of_range));
+			CHECK(!pxwm::IsWithinNetworkRangeV1(non_finite));
+		}
+		CHECK(pxwm::ValidateWorld(world, error));
+
+		// One half unit beyond the signed 16-bit protocol range must be rejected
+		// by both the canonical validator and the engine-facing metadata reader.
+		world.entities[0].origin[0] = pxwm::kNetworkRangeV1 + 0.5;
+		CHECK(!pxwm::ValidateWorld(world, error));
+		CHECK(error.find("network range") != std::string::npos);
+		pxwm::WriteOptions options;
+		options.compress = false;
+		std::vector<uint8_t> rejected;
+		CHECK(!pxwm::WriteBytes(world, rejected, error, &options));
+
+		pxwm::World serial = pxwm_test_fixture::MakeWorld();
+		serial.entities[0].origin[0] = 32767.0;
+		std::vector<uint8_t> bytes;
+		CHECK(pxwm::WriteBytes(serial, bytes, error, &options));
+		const double from = 32767.0, to = 40000.0;
+		unsigned char from_bytes[sizeof(double)], to_bytes[sizeof(double)];
+		std::memcpy(from_bytes, &from, sizeof(double));
+		std::memcpy(to_bytes, &to, sizeof(double));
+		auto it = std::search(bytes.begin(), bytes.end(), from_bytes, from_bytes + sizeof(double));
+		CHECK(it != bytes.end());
+		if (it != bytes.end())
+		{
+			std::copy(to_bytes, to_bytes + sizeof(double), it);
+			pxwm_meta_t meta;
+			char meta_error[256] = {};
+			CHECK(!PXWM_MetaLoad(bytes.data(), bytes.size(), &meta, meta_error, sizeof(meta_error)));
+			CHECK(std::strstr(meta_error, "network range") != nullptr);
+		}
+	}
+
 	void TestFormatProbeAndDump()
 	{
 		const uint8_t bsp30[4] = { 30, 0, 0, 0 };
@@ -408,6 +458,7 @@ namespace
 int main(int argc, char **argv)
 {
 	TestRoundTrip();
+	TestNetworkRangeValidation();
 	TestCellsAndCurves();
 	TestFormatProbeAndDump();
 

@@ -49,7 +49,7 @@ Based on XashXT, and therefore inherits all the functionality from XashXT and Sp
 ## Developers and contributors
 - **SNMetamorph** - Lead developer
 - **Velaron** - Help with porting to Linux
-- **СASPERX69X** - Testing, documentation, logo
+- **CASPERX69X** - Testing, documentation, logo
 - **ncuxonaT** - Help with renderer development
 - **Lev** - Help with renderer development
 - **g-cont** - Help with common development

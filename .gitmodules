@@ -8,3 +8,9 @@
 [submodule "xash3d"]
 	path = xash3d
 	url = https://github.com/hammermaps/xash3d-fwgs-gm.git
+[submodule "utils/hlam"]
+	path = utils/hlam
+	url = https://github.com/hammermaps/HalfLifeAssetManager-GM.git
+[submodule "utils/hammertime"]
+	path = utils/hammertime
+	url = https://github.com/hammermaps/hammertime.git

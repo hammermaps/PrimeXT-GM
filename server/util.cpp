@@ -193,7 +193,7 @@ const char *UTIL_FunctionToName( DATAMAP *pMap, void *function )
 		{
 			if( pMap->dataDesc[i].flags & FTYPEDESC_FUNCTIONTABLE )
 			{
-				ASSERT( sizeof(pMap->dataDesc[i].func) == sizeof(void *));
+				ASSERT( sizeof(pMap->dataDesc[i].func) >= sizeof(void *));
 				void *pTest = EXTRACT_VOID_FUNCTIONPTR( pMap->dataDesc[i].func );
 				if( pTest == function )
 					return pMap->dataDesc[i].fieldName;

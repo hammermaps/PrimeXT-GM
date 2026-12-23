@@ -188,7 +188,7 @@ endif()
 # link dependency libraries
 find_package(fmt CONFIG REQUIRED)
 target_link_libraries(${PROJECT_NAME} PRIVATE fmt::fmt)
-target_link_libraries(${PROJECT_NAME} PRIVATE pxwm_runtime)
+target_link_libraries(${PROJECT_NAME} PRIVATE pxwm_runtime pxwm_meta)
 
 if(ENABLE_PHYSX)
 	find_package(PhysX REQUIRED)

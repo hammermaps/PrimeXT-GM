@@ -16,6 +16,8 @@ GNU General Public License for more details.
 #ifndef RENDERER_CALLBACKS_H
 #define RENDERER_CALLBACKS_H
 
+#include <stddef.h>
+
 struct ref_params_s;
 struct mstudioevent_s;
 struct cl_entity_s;
@@ -42,6 +44,9 @@ typedef struct renderer_client_api_s
 	void	(*ImGuiManagerInitialize)( void );
 	void	(*ImGuiManagerTerminate)( void );
 	void	(*ImGuiManagerNewFrame)( void );
+	// Raw game-file access for renderer-side loaders (e.g. PXWM maps and WADs).
+	const unsigned char *(*LoadFile)( const char *path, size_t *size );
+	void	(*FreeFile)( const void *buffer );
 } renderer_client_api_t;
 
 // get the registered client callbacks

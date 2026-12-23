@@ -1,5 +1,5 @@
 ---
-sidebar_position: 4
+sidebar_position: 5
 description: Guide to the PrimeXT material system for level-designers and 3D-modellers — physical materials, visual properties, texture binding, and texture naming conventions.
 ---
 

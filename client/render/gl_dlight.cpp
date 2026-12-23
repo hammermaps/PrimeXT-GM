@@ -120,6 +120,9 @@ int HasDynamicLights( void )
 {
 	int numDlights = 0;
 
+	if( !world || FBitSet( world->features, WORLD_VANILLA_BSP ))
+		return numDlights;
+
 	if( !worldmodel->lightdata || !CVAR_TO_BOOL( cv_dynamiclight ))
 		return numDlights;
 
@@ -509,6 +512,12 @@ void R_SetupDynamicLights( void )
 {
 	CDynLight *pl;
 	dlight_t *dl;
+
+	if( world && FBitSet( world->features, WORLD_VANILLA_BSP ))
+	{
+		memset( tr.dlights, 0, sizeof( tr.dlights ));
+		return;
+	}
 
 	for( int lnum = 0; lnum < MAX_ENGINE_DLIGHTS; lnum++ )
 	{

@@ -6,12 +6,17 @@ XASH="$ROOT/xash3d"
 DEPS="${XASHDEPS_ROOT:-$HOME/.local/opt/xashdeps}"
 JOBS="${JOBS:-$(nproc)}"
 BUILD_DEDICATED="${BUILD_DEDICATED:-0}"
+USE_SDL3="${USE_SDL3:-1}"
 
 if [ -d "$DEPS/usr/lib/x86_64-linux-gnu" ]; then
 	export PKG_CONFIG_SYSROOT_DIR="$DEPS"
 	export PKG_CONFIG_PATH="$DEPS/usr/lib/x86_64-linux-gnu/pkgconfig:$DEPS/usr/share/pkgconfig"
 	export LIBRARY_PATH="$DEPS/usr/lib/x86_64-linux-gnu"
 	export LD_LIBRARY_PATH="$DEPS/usr/lib/x86_64-linux-gnu${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+fi
+
+if [ -z "${VULKAN_SDK:-}" ] && [ -f "$DEPS/usr/include/vulkan/vulkan.h" ]; then
+	export VULKAN_SDK="$DEPS/usr"
 fi
 
 cd "$XASH"
@@ -23,6 +28,9 @@ if [ ! -d 3rdparty/freetype/freetype/src ] || [ ! -d 3rdparty/mainui/miniutl ]; 
 fi
 
 waf_args=(-8 --enable-bundled-deps --disable-werror)
+if [ "$USE_SDL3" = "1" ]; then
+	waf_args+=(--use-sdl3)
+fi
 if [ "$BUILD_DEDICATED" = "1" ]; then
 	waf_args+=(-d)
 fi

@@ -246,7 +246,16 @@ eine Bewegung die Teile sonst auseinanderreißen würde. Vorschlag:
    aus ist). Der Validator prüft initiale dynamische Entities gegen diesen
    Bereich und meldet Verstöße; die Laufzeit clampt nicht still, sondern
    verweigert den Spawn/Transfer mit Diagnose. Statische Welt, Licht und
-   Kollision bleiben unabhängig davon bis ±2^20 nutzbar.
+   Kollision bleiben unabhängig davon bis ±2^20 nutzbar. **Umgesetzt (V1):**
+   `pxwm::kNetworkRangeV1`/`ValidateWorld` (C++) und `PXWM_MetaLoad`
+   (`pxwm_meta.c`, Engine-/Server-Ladepfad) lehnen Maps mit initialen
+   ENTS-Records außerhalb ±32767 mit Diagnose ab (konservativ alle Entities;
+   GEOM/WLGT/COLL bleiben unabhängig bis ±2^20); `pxwm_format_test` deckt
+   Grenzwert, Überschreitung und den C-Metadatenpfad ab. Die Laufzeit
+   verweigert außerdem Spawn (`DispatchSpawn`) und Netzwerk-Transfer
+   (`AddToFullPack`) von Entities außerhalb des Bereichs mit Diagnose statt
+   still zu clampen (`PXWM_ValidateNetworkOrigin`/`pxwm::IsWithinNetworkRangeV1`).
+   Die vollständige Capability-/Protokollerweiterung bleibt offen.
 6. **Tests:** Entity bei ±1.000.000 Einheiten, Bewegung über mehrere
    Zellgrenzen, Interpolation über eine Zellgrenze, 1/8-Quantisierung an
    Zellrändern, alter Client lehnt PXWM ab, BSP30-Protokoll unverändert.

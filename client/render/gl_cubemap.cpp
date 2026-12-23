@@ -26,6 +26,7 @@ GNU General Public License for more details.
 #include "gl_debug.h"
 #include "gl_viewport.h"
 #include "gl_unit_cube.h"
+#include <algorithm>
 
 static word g_shaderFilterSpecularIBL;
 
@@ -750,4 +751,42 @@ void Mod_LoadCubemaps(const byte *base, const dlump_t *l)
 	//{
 	//	world->build_default_cubemap = false;
 	//}
+}
+
+/*
+==================
+Mod_SetupPxwmCubemaps
+
+initialize PXWM cubemap probes without a BSP LUMP_CUBEMAPS directory
+==================
+*/
+void Mod_SetupPxwmCubemaps( const std::vector<pxwm::Cubemap> &cubemaps, bool has_sky )
+{
+	if( !world ) return;
+
+	Mod_FreeCubemaps();
+	world->num_cubemaps = 0;
+
+	if( has_sky )
+	{
+		GL_CreateSkyboxCubemap( &world->defaultCubemap );
+		world->build_default_cubemap = true;
+	}
+	else
+	{
+		GL_CreateStubCubemap( &world->defaultCubemap );
+		world->build_default_cubemap = false;
+	}
+
+	const int count = std::min( int( cubemaps.size() ), int( MAX_MAP_CUBEMAPS ));
+	for( int i = 0; i < count; ++i )
+	{
+		dcubemap_t src = {};
+		for( int a = 0; a < 3; ++a )
+			src.origin[a] = int16_t( bound( -32768, cubemaps[i].origin[a], 32767 ));
+		src.size = int16_t( bound( 1, int( cubemaps[i].size ? cubemaps[i].size : 256u ), 2048 ));
+		GL_CreateCubemap( &src, &world->cubemaps[i], i );
+	}
+	world->num_cubemaps = count;
+	world->loading_cubemaps = ( count > 0 ) || has_sky;
 }

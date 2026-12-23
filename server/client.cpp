@@ -45,6 +45,10 @@
 #include "netadr.h"
 #include "user_messages.h"
 #include "beam.h"
+#include "profiler.h"
+#include "worldformat/pxwm_c_api.h"
+#include "worldformat/pxwm_meta.h"
+#include "sv_materials.h"
 #include <algorithm>
 #include <locale>
 
@@ -630,6 +634,7 @@ Called every frame before physics are run
 */
 void PlayerPreThink( edict_t *pEntity )
 {
+	ZoneScoped;
 //	ALERT( at_console, "PreThink( %g, frametime %g )\n", gpGlobals->time, gpGlobals->frametime );
 
 	entvars_t *pev = &pEntity->v;
@@ -648,6 +653,7 @@ Called every frame after physics are run
 */
 void PlayerPostThink( edict_t *pEntity )
 {
+	ZoneScoped;
 //	ALERT( at_console, "PostThink( %g, frametime %g )\n", gpGlobals->time, gpGlobals->frametime );
 
 	entvars_t *pev = &pEntity->v;
@@ -679,6 +685,7 @@ void ParmsChangeLevel( void )
 //
 void StartFrame( void )
 {
+	ZoneScoped;
 //	ALERT( at_console, "SV_Physics( %g, frametime %g )\n", gpGlobals->time, gpGlobals->frametime );
 
 	if ( g_pGameRules )
@@ -693,6 +700,7 @@ void StartFrame( void )
 
 void EndFrame( void )
 {
+	ZoneScoped;
 	if ( g_fGameOver )
 		return;
 
@@ -1018,6 +1026,70 @@ void SetupVisibility( edict_t *pViewEntity, edict_t *pClient, unsigned char **pv
 
 #include "entity_state.h"
 
+// PXWM cell visibility for network entities. The engine BSP PVS is empty for
+// PXWM maps (no leafs), so SetupVisibility returns full visibility and this
+// helper applies the optional VISI cell list from the PXWM metadata. Only
+// INFO/CELL/VISI are decoded; geometry, collision and entity chunks are not
+// parsed here.
+static pxwm_meta_cells_t g_pxwmCellVis;
+static bool g_pxwmCellVisLoaded = false;
+static char g_pxwmCellVisMap[64] = {};
+
+static void PxwmCellVis_Ensure( void )
+{
+	const char *map = ( gpGlobals && gpGlobals->mapname ) ? STRING( gpGlobals->mapname ) : NULL;
+	if( !map || !*map )
+		return;
+	if( !Q_stricmp( g_pxwmCellVisMap, map ))
+		return;
+
+	if( g_pxwmCellVisLoaded )
+	{
+		PXWM_MetaCellsFree( &g_pxwmCellVis );
+		g_pxwmCellVisLoaded = false;
+	}
+	Q_strncpy( g_pxwmCellVisMap, map, sizeof( g_pxwmCellVisMap ));
+
+	char path[MAX_QPATH];
+	Q_snprintf( path, sizeof( path ), "maps/%s.pxwm", map );
+	int length = 0;
+	unsigned char *buffer = (unsigned char *)LOAD_FILE( path, &length );
+	if( !buffer || length <= 0 )
+	{
+		if( buffer ) FREE_FILE( buffer );
+		return;
+	}
+	char error[256] = {};
+	g_pxwmCellVisLoaded = PXWM_MetaLoadCells( buffer, (size_t)length, &g_pxwmCellVis, error, sizeof( error )) != 0;
+	FREE_FILE( buffer );
+	if( !g_pxwmCellVisLoaded )
+		ALERT( at_warning, "PXWM visibility metadata load failed for %s: %s\n", path, error );
+}
+
+static bool PxwmCellVisibleForEntity( edict_t *ent, edict_t *host )
+{
+	PxwmCellVis_Ensure();
+	if( !g_pxwmCellVisLoaded || ent == host )
+		return true;
+	if( FBitSet( ent->v.effects, EF_MERGE_VISIBILITY ))
+		return true;
+
+	double eye[3];
+	for( int a = 0; a < 3; ++a )
+		eye[a] = host->v.origin[a] + host->v.view_ofs[a];
+	if( host->v.flags & FL_DUCKING )
+		for( int a = 0; a < 3; ++a )
+			eye[a] += VEC_HULL_MIN[a] - VEC_DUCK_HULL_MIN[a];
+
+	uint64_t host_cell = 0, ent_cell = 0;
+	if( !PXWM_MetaPointCell( &g_pxwmCellVis, eye, &host_cell ) || !host_cell )
+		return true;
+	double origin[3] = { ent->v.origin[0], ent->v.origin[1], ent->v.origin[2] };
+	if( !PXWM_MetaPointCell( &g_pxwmCellVis, origin, &ent_cell ) || !ent_cell )
+		return true;
+	return PXWM_MetaCellVisible( &g_pxwmCellVis, host_cell, ent_cell ) != 0;
+}
+
 /*
 AddToFullPack
 
@@ -1055,6 +1127,9 @@ int AddToFullPack( struct entity_state_s *state, int e, edict_t *ent, edict_t *h
 	{
 		return 0;
 	}
+
+	if( ent != host && !player && !PxwmCellVisibleForEntity( ent, host ))
+		return 0;
 
 	// Ignore if not the host and not touching a PVS/PAS leaf
 	// If pSet is NULL, then the test will always succeed and the entity will be added to the update
@@ -1134,6 +1209,14 @@ int AddToFullPack( struct entity_state_s *state, int e, edict_t *ent, edict_t *h
 	{
 		state->origin = pEntity->GetAbsOrigin();
 		state->angles = pEntity->GetAbsAngles();
+	}
+
+	if( g_pxwmWorld )
+	{
+		double origin[3] = { state->origin.x, state->origin.y, state->origin.z };
+		const char *classname = ent->v.classname ? STRING( ent->v.classname ) : "entity";
+		if( !PXWM_ValidateNetworkOrigin( origin, classname, e, "transfer", gpGlobals ? gpGlobals->time : 0.0f ))
+			return 0;
 	}
 
 	memcpy( state->mins, ent->v.mins, 3 * sizeof( float ) );

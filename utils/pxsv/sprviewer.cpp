@@ -291,7 +291,7 @@ SPRViewer::handleEvent (mxEvent *event)
 		}
 #endif
 		case 'v':
-		case 0xEC: // м in cp1251
+		case 0xEC: // Cyrillic em (U+043C) in CP1251
 			bUseWeaponOrigin = !mb->isChecked( IDC_OPTIONS_WEAPONORIGIN );
 			mb->setChecked( IDC_OPTIONS_WEAPONORIGIN, bUseWeaponOrigin );
 			break;

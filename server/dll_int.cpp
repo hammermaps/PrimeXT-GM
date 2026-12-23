@@ -28,7 +28,8 @@
 #include	"game.h"
 #include	"gamerules.h"
 #include	"build.h"
-#include	"filesystem_utils.h"
+#include "filesystem_utils.h"
+#include "sv_materials.h"
 
 // Holds engine functionality callbacks
 enginefuncs_t g_engfuncs;
@@ -198,6 +199,13 @@ int DispatchSpawn( edict_t *pent )
 	if( pEntity )
 	{
 //		ALERT( at_aiconsole, "DispatchSpawn: %s\n", pEntity->GetClassname());
+		if( g_pxwmWorld )
+		{
+			double origin[3] = { pEntity->pev->origin.x, pEntity->pev->origin.y, pEntity->pev->origin.z };
+			const char *classname = pEntity->GetClassname();
+			if( !PXWM_ValidateNetworkOrigin( origin, classname, ENTINDEX( pent ), "spawn", gpGlobals ? gpGlobals->time : 0.0f ))
+				return -1;
+		}
 		// Initialize these or entities who don't link to the world won't have anything in here
 		pEntity->pev->absmin = pEntity->GetAbsOrigin() - Vector( 1.0f, 1.0f, 1.0f );
 		pEntity->pev->absmax = pEntity->GetAbsOrigin() + Vector( 1.0f, 1.0f, 1.0f );

@@ -597,14 +597,17 @@ Konkrete Umsetzungsvorschläge: `open_point_proposals.md`.
 | `utils/pxwmdump/pxwm_dump.cpp` | CLI-Validator/Dump (`pxwmdump <map.pxwm>`; Exit 0 gültig, 1 ungültig) |
 | `tests/pxwm_format_test.cpp` | Roundtrip (LZ4/unkomprimiert), Zell-Clipping, gekrümmte Wand/PATC, Kollision/Trace (inkl. Zellgrenze), unbekannter optionaler Chunk, Netzwerkkoordinate, Format-Probe (BSP29/BSP30/BSP2), Negativtests (CRC/Magic/Header/Truncation/ungültige Referenzen/unbekanntes Pflichtfeature) |
 | `common/worldformat/pxwm_runtime.h`, `pxwm_runtime.cpp` | Headless-Runtime-Slice: geladenen `World` indexieren, Welt-/Zellkoordinaten umrechnen, Kollisions-Trace über Zellen, `PATC`-Tessellierung in zell-lokale Render-Meshes, Referenz-Renderer (kamerazell-relativ, Z-Buffer, Material-/Licht-Shading, PPM-Ausgabe) |
-| `common/worldformat/pxwm_c_api.h`, `pxwm_c_api.cpp` | C-kompatible Runtime-Brücke für Engine-/Game-Module: opakes Handle, Datei-/Byte-Laden, Weltinfo, Kollisions-Trace, Kollisions-Shape-Export (Kind/Flags/Material/Owner/Cell/Vertex-/Index-/Plane-Pointer), Entity-Abfragen (Classname/Origin/Angles/Cell-ID/KeyValues); in `pxwm_runtime` eingebunden |
+| `common/worldformat/pxwm_c_api.h`, `pxwm_c_api.cpp` | C-kompatible Runtime-Brücke für Engine-/Game-Module: opakes Handle, Datei-/Byte-Laden, Weltinfo, Kollisions-Trace, Kollisions-Shape-Export (Kind/Flags/Material/Owner/Cell/Vertex-/Index-/Plane-Pointer), Entity-Abfragen (Classname/Origin/Angles/Cell-ID/KeyValues), Punkt-zu-Zelle und `VISI`-Zellsichtbarkeit; in `pxwm_runtime` eingebunden |
 | `utils/pxwmrun/pxwm_run.cpp` | CLI `pxwmrun <map.pxwm> [--render out.ppm --camera x,y,z --look x,y,z --trace ...]`; lädt/validiert, rendert Referenzbild, führt Trace aus |
 | `tests/pxwm_runtime_test.cpp`, `tests/pxwm_fixture.h` | Gemeinsame Fixture (zwei Zellen, Boden über Zellgrenze, Bézier-Wand inkl. Kollision, Licht, Entity); Runtime-Test prüft Laden, Transforms, Boden-/Wand-Trace über Zellgrenze, Renderstatistik, Bildpixel und einen PATC-only-World ohne GEOM/Collision |
 | `utils/common/pxwm_export.cpp` | Gemeinsamer PXWM-Backend-Kern für `pxcsg -format pxwm` und `pxbsp -format pxwm`: Faces/Vertices/Texinfo/Entities zu Zellen clippen, Materialien/Patches/Lichter/Assets/`COLL` schreiben |
 | `pxbsp -format pxwm` | Compiler-Backend-Prototyp: `pxbsp -format pxwm` konvertiert die fertige BSP30-Zwischengeometrie (Faces/Vertices/Texinfo/Entities) in ein PXWM v1 mit 4096er-Zellen, engen zell-lokalen Bounds, symmetrischen Nachbar-IDs, geclippten Render-Dreiecken und separaten `COLL`-Chunks; `patchDef2`-Quellen aus der `.map` werden als `PATC` erhalten, `light`-Entities werden zusätzlich als `WLGT`-Chunks exportiert, Material-Texturnamen landen im `ASET`-Manifest; Standard bleibt `bsp30` |
 | `tests/pxwm_compile_test.py` | Python-Integrationstest mit Devkit-Tools (`pxcsg -nowadtextures` -> `pxbsp -format pxwm` -> `pxvis` -> `pxwmdump`; prüft unverändertes `.bsp`, BSP30-Defaultpfad, `PATC`/`WLGT` und `VISI`) |
 | `utils/pxvis/pxwm_vis.cpp` | PXWM-Modus von `pxvis`: konservative Zell-Sichtbarkeit (27 Stichproben je Zelle, Line-of-Sight gegen Kollisionsmeshes), schreibt optionale globale `VISI`-Liste |
-| `utils/pxrad/pxwm_rad.cpp` | PXWM-Metadatenpass von `pxrad`: leitet `WLGT`, je Zelle eine SH9-`LPRB`-Probe und `LMAP`-LDR-Seiten aus Light-Entities ab, validiert/schreibt PXWM unter Erhalt der übrigen Chunks |
+| `utils/pxrad/pxwm_rad.cpp` | PXWM-Metadatenpass von `pxrad`: leitet `WLGT`, je Zelle eine SH9-`LPRB`-Probe und `LMAP`-LDR-Seiten aus Light-Entities ab, validiert/schreibt PXWM unter Erhalt der übrigen Chunks (einschließlich `CUBE`) |
+| `client/render/gl_pxwm.cpp`, `game_dir/glsl/forward/pxwm_{vs,fs}.glsl` | PrimeXT-Client-Renderer für PXWM: GEOM-Batches, WAD-Texturen, LDR-LMaps, `VISI`-Zellfilter, Wasser-Alpha, Cubemap-Reflexionen, dynamisches Licht (`u_LightOrigin`/`u_LightDiffuse`) |
+| `client/render/gl_cubemap.cpp` | `Mod_SetupPxwmCubemaps`: registriert `CUBE`-Probes und Skybox-Default-Cubemap ohne BSP-Lump |
+| `xash3d/engine/server/sv_game.c`, `xash3d/engine/server/sv_world.c`, `xash3d/engine/common/pm_trace.c`, `server/physx/physx_impl.cpp` | PXWM-Engineadapter: PXWM-Erkennung/Entities, Vollsichtbarkeits-Fallback (`pfnSetFatPVS`/`PAS`), Wasser-Contents/PMove und PhysX-Weltkollision aus `COLL` |
 | `CMakeLists.txt`, `utils/CMakeLists.txt`, `utils/pxwmdump/CMakeLists.txt`, `utils/pxwmrun/CMakeLists.txt` | Bibliotheken `pxwm_format`/`pxwm_runtime` (STATIC, `lz4::lz4`) und Tools `pxwmdump`/`pxwmrun` in `devkit/` |
 | `vcpkg.json` | LZ4 1.10.0 als Basisdependency |
 | `LICENSE`, `NOTICE`, `THIRD_PARTY_NOTICES.md`, `LICENSES/` | Lizenzstufe 1 (Root-Scope, Notices, maschinenlesbare Inventur, GPL/LZ4/Tracy/HammerTime-Texte) |
@@ -649,6 +652,12 @@ Konkrete Umsetzungsvorschläge: `open_point_proposals.md`.
   `u32 visible_count`, `u64 visible_ids[visible_count]`; Einträge müssen auf
   existierende Zellen verweisen, doppelte Zell-IDs/Listenwerte sind ungültig.
   Fehlt `VISI` oder fehlt der Kamerazell-Eintrag, bleiben alle Zellen sichtbar.
+- `CUBE` (optional, global): `u32 count` (max. 4096); je Probe `i32 origin[3]`,
+  `u32 size` (max. 2048, 0 wird als 256 behandelt). Der Exporter übernimmt
+  `env_cubemap`-Positionen aus dem BSP-Cubemap-Lump (`g_dcubemaps`); der
+  Client erzeugt daraus `world->cubemaps` inkl. Skybox-Default-Cubemap und
+  baut sie mit der bestehenden Cubemap-Pipeline. Fehlt `CUBE`, bleibt der
+  bisherige Fallback auf die Default-/Stub-Cubemap aktiv.
 - `ASET` (optional, global): `u32 asset_count`; je Asset `u32 path_ref`,
   `u32 flags`, `u32 crc32`, `u64 expected_size`; Pfade kommen aus `STRS`,
   müssen nichtleer und eindeutig sein. Der Compiler-Prototyp füllt bisher
@@ -709,8 +718,46 @@ Konkrete Umsetzungsvorschläge: `open_point_proposals.md`.
   Entities und einzelnem Empty-Leaf an; der PrimeXT-Server ueberspringt den
   BSP-Parser und baut in `CPhysicPhysX::BuildPxwmCollisionTree` ein
   PhysX-Triangle-Mesh aus den C-API-Kollisionsshapes (Zellursprung inklusive).
-  Der PrimeXT-OpenGL-Client-Renderer und lokale Listen-Server stehen noch
-  aus; nicht-dedizierte Laeufe lehnen PXWM weiterhin mit klarer Meldung ab.
+  Der PrimeXT-OpenGL-Client-Renderer und der lokale Listen-Server sind
+  inzwischen verdrahtet: `client/render/gl_pxwm.cpp` lädt `GEOM`/`MATL`/`LMAP`/
+  `CUBE`/`ENTS` aus dem PXWM-Modell, rendert Zellen mit optionaler `VISI`-
+  Filterung, WAD-Materialtexturen, LDR-Lightmaps (32×32-Seiten), translucentes
+  Wasser und Cubemap-Reflexionen (`u_EnvMap`), und der Server baut die
+  PhysX-Kollision aus `COLL` (inkl. Wasser-Contents über `SV_WaterLinks`/
+  `PM_PointContents`). Seit AP-4 werden im PXWM-Fall alle Entities
+  vollsichtbar an den Client gesendet (`pfnSetFatPVS`/`pfnSetFatPAS` liefern
+  `NULL`), weil die BSP-Leaf-/Cluster-PVS für PXWM noch nicht existiert;
+  `env_static`-Modelle, `env_dynlight` und andere dynamische Entities werden
+  dadurch korrekt übertragen. Zusätzlich lädt der Server die PXWM-Zell-/VISI-
+  Metadaten einmal pro Map über den dependency-freien C-Reader
+  (`PXWM_MetaLoadCells`, `common/worldformat/pxwm_meta.h`) und filtert Entities
+  in `AddToFullPack` über `PXWM_MetaPointCell`/`PXWM_MetaCellVisible` anhand der
+  optionalen `VISI`-Zellliste (inkl. vertikaler Zellspalten); `GEOM`/`COLL`/
+  `ENTS`/`STRS` werden für diesen Visibility-Pfad nicht dekodiert. Fehlt `VISI`
+  oder liegt eine Entity außerhalb der Zellen, bleibt der konservative
+  Alles-sichtbar-Fallback aktiv.
+  Dynamische Lichter werden im PXWM-Shader über
+  `u_LightOrigin`/`u_LightDiffuse` (nächstes aktives Punkt-/Spot-DLight)
+  addiert. Die V1-Übergangsbrücke für das Netzwerkprotokoll ist umgesetzt:
+  `ValidateWorld`/`PXWM_MetaLoad` lehnen initiale Entities außerhalb von
+  ±32767 (16-Bit-`MSG_WriteCoord` bei `ENGINE_WRITE_LARGE_COORD`) mit
+  Diagnose ab. Zur Laufzeit prüft der Server auf PXWM-Karten jede Entity
+  über `PXWM_ValidateNetworkOrigin`/`pxwm::IsWithinNetworkRangeV1` und
+  verweigert Spawn (`DispatchSpawn`) bzw. Netzwerk-Transfer (`AddToFullPack`)
+  mit Diagnose statt still zu clampen; BSP30 bleibt unberührt. Die
+  vollständige zell-lokale Protokoll-Capability und Portal-/Fein-PVS bleiben
+  offene AP-4-Punkte. Für Streaming stellt
+  `PXWM_MetaLoadStream` (`pxwm_meta.h/.c`) einen Random-Access-Reader bereit,
+  der Header, Directory und nur die benötigten Metadaten-Chunks liest;
+  `SV_ReadEntityScript` nutzt ihn für die PXWM-Map-Validierung,
+  `Mod_LoadPxwmModelStream` in `engine/common/model.c` für den Model/Loader-
+  Pfad und `PXWM_MetaLoadCells`/`PXWM_MetaLoadCellsStream` für reine Zell-/
+  VISI-Metadaten (Server-Entity-Culling), sodass diese Pfade keine vollständige
+  RuntimeWorld aufbauen. `tests/pxwm_meta_test.c` prüft den Streaming- und
+  Zellmetadaten-Pfad; ein Smoke-Test mit der PXWM-Fixture lud Modell und
+  Client-Renderer erfolgreich. Die Adapter (Renderer/PhysX) laden die Datei
+  weiterhin vollständig über ihre Datei-Callbacks; selektives asynchrones
+  Zell-Streaming von `GEOM`/`COLL` bleibt offen.
   Der Engine-Loader versucht bei fehlender `maps/<name>.bsp` automatisch
   `maps/<name>.pxwm`; der Server-PhysX-Adapter nutzt denselben Fallback beim
   Nachladen der Kollisionsdatei. BSP30 bleibt unveraendert.
@@ -754,8 +801,8 @@ Konkrete Umsetzungsvorschläge: `open_point_proposals.md`.
   `.map`, `WLGT`, `ASET`) und überschreibt keine `.bsp`; `pxbsp -format pxwm`
   bleibt der BSP-basierte Pfad für partitionierte Faces. `pxvis` unterstützt
   `.pxwm` als Prototyp (siehe oben), `pxrad` führt für `.pxwm` einen
-  WLGT/SH9-`LPRB`-Metadatenpass aus (kein `LMAP`-Baking); getrennte
-  Kollisionsoptimierung fehlt noch (Collision wird aus denselben Faces
+  WLGT/SH9-`LPRB`-Metadatenpass inklusive LDR-`LMAP`-Seiten aus; HDR-Lightmaps
+  und getrennte Kollisionsoptimierung fehlen noch (Collision wird aus denselben Faces
   abgeleitet). Fehlende WAD-Texturen fallen auf Material `default` zurück; der
   BSP30-Pfad bleibt Default und unverändert.
 - Lizenzstufe 1 ist umgesetzt; die rechtliche Freigabe der Legacy-Dateien

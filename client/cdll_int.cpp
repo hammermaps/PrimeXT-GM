@@ -33,6 +33,8 @@
 #include "weapon_predicting_context.h"
 #include "pm_shared.h"
 #include "filesystem_utils.h"
+
+extern bool g_bExternalRenderer;
 #include "build_info.h"
 #include "visualizer/debug_visualizer.h"
 #include "render_api/renderer_callbacks.h"
@@ -175,7 +177,8 @@ so the HUD can reinitialize itself.
 extern "C" int DLLEXPORT HUD_VidInit( void )
 {
 	gHUD.VidInit();
-	RendererAPI().VidInit();
+	if (!g_bExternalRenderer)
+		RendererAPI().VidInit();
 	g_ImGuiManager.VidInitialize();
 	return 1;
 }
@@ -194,12 +197,16 @@ void DLLEXPORT HUD_Init( void )
 	InitInput();
 	gHUD.Init();
 
+	if (!g_pWeaponPredicting)
+		g_pWeaponPredicting = std::make_unique<CWeaponPredictingContext>();
+
 	if (RendererAPI().IsInitialized())
 		RendererAPI().Init();
 }
 
 void DLLEXPORT HUD_Shutdown( void )
 {
+	CMeshDescFactory::Instance().ClearCache();
 	ShutdownInput();
 
 	if (RendererAPI().IsInitialized())
@@ -345,7 +352,7 @@ extern "C" int DLLEXPORT HUD_Key_Event( int down, int keynum, const char *pszCur
 
 extern "C" void DLLEXPORT HUD_PostRunCmd(local_state_t *from, local_state_t *to, usercmd_t *cmd, int runfuncs, double time, unsigned int random_seed)
 {
-	if (CVAR_GET_FLOAT("cl_lw") > 0.0f) {
+	if (CVAR_GET_FLOAT("cl_lw") > 0.0f && g_pWeaponPredicting) {
 		g_pWeaponPredicting->PostThink(from, to, cmd, runfuncs != 0, time, random_seed);
 	}
 }

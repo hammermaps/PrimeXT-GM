@@ -22,6 +22,9 @@ cmake_args=(
 if [ -d "$QT5_PREFIX" ]; then
 	cmake_args+=("-DCMAKE_PREFIX_PATH=$QT5_PREFIX")
 fi
+if [ "${ENABLE_TRACY_PROFILER:-0}" = "1" ] || [ "${ENABLE_TRACY_PROFILER:-0}" = "ON" ]; then
+	cmake_args+=("-DENABLE_TRACY_PROFILER=ON")
+fi
 
 cmake -E make_directory build
 cd build

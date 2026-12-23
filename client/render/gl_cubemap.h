@@ -3,6 +3,7 @@
 #include "mathlib.h"
 #include "gl_framebuffer.h"
 #include "texture_handle.h"
+#include "worldformat/pxwm.h"
 
 // rebuilding cubemap states
 enum CubemapBuildState
@@ -25,3 +26,5 @@ typedef struct mcubemap_s
 	int	size;
 	int	numMips;
 } mcubemap_t;
+
+void Mod_SetupPxwmCubemaps( const std::vector<pxwm::Cubemap> &cubemaps, bool has_sky );

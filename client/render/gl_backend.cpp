@@ -332,6 +332,9 @@ bool GL_BackendStartFrame( ref_viewpass_t *rvp, RefParams params )
 	tr.sky_ambient.y = tr.movevars->skycolor_g;
 	tr.sky_ambient.z = tr.movevars->skycolor_b;
 
+	if( FBitSet( world->features, WORLD_VANILLA_BSP ))
+		allow_dynamic_sun = false;
+
 	// NOTE: sunlight must be added first in list
 	if( FBitSet( world->features, WORLD_HAS_SKYBOX ) && allow_dynamic_sun )
 	{

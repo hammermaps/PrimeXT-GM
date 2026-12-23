@@ -1042,7 +1042,11 @@ PxTriangleMesh *CPhysicPhysX :: TriangleMeshFromEntity( CBaseEntity *pObject )
 
 PxActor *CPhysicPhysX :: ActorFromEntity( CBaseEntity *pObject )
 {
-	if( FNullEnt( pObject ) || !pObject->m_pUserData )
+	// The world entity is index 0, so FNullEnt() treats it as null even
+	// though it owns the static scene actor in the PXWM/Solid_CUSTOM path.
+	if( !pObject || !pObject->m_pUserData )
+		return NULL;
+	if( pObject->edict() != INDEXENT(0) && FNullEnt( pObject ))
 		return NULL;
 #if defined (HAS_PHYSIC_VEHICLE)
 	if( pObject->m_iActorType == ACTOR_VEHICLE )
@@ -2464,6 +2468,19 @@ void CPhysicPhysX::SetupWorld(void)
 	m_worldBounds = pActor->getWorldBounds();
 	m_eventHandler->onWorldInit();
 	m_fLoaded = true;
+
+	// Bind the static world actor to the world edict so pmove traces can use
+	// the existing SOLID_CUSTOM sweep path for PXWM triangle collisions.
+	if( g_pWorld )
+	{
+		g_pWorld->m_iActorType = ACTOR_STATIC;
+		g_pWorld->m_pUserData = pActor;
+		for( int i = 0; i < 3; ++i )
+		{
+			g_pWorld->pev->absmin[i] = g_pWorld->pev->mins[i] = m_pWorldModel->mins[i];
+			g_pWorld->pev->absmax[i] = g_pWorld->pev->maxs[i] = m_pWorldModel->maxs[i];
+		}
+	}
 }
 	
 void CPhysicPhysX :: DebugDraw( void )

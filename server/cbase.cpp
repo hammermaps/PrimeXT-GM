@@ -826,6 +826,7 @@ void CBaseEntity :: SetModel( const char *model )
 	switch( mod_type )
 	{
 	case mod_brush:
+	case mod_pxwm:
 		UTIL_GetModelBounds( modelIndex, mins, maxs );
 		break;
 	case mod_studio:
@@ -1613,7 +1614,8 @@ int CBaseEntity :: IsWater( void )
 {
 	if( pev->solid == SOLID_NOT && pev->skin <= CONTENTS_WATER && pev->skin > CONTENTS_TRANSLUCENT )
 	{
-		if( UTIL_GetModelType( pev->modelindex ) == mod_brush )
+		modtype_t type = UTIL_GetModelType( pev->modelindex );
+		if( type == mod_brush || type == mod_pxwm )
 			return true;
 	}
 	return false;
