@@ -32,7 +32,7 @@ void CFuncLight::Spawn(void)
 	SET_MODEL(edict(), GetModel());
 
 	// probably map compiler haven't func_light support
-	if (m_iStyle <= 0 || m_iStyle >= 256)
+	if (m_iStyle <= 0 || m_iStyle >= 4096)
 	{
 		if (GetTargetname()[0])
 			ALERT(at_error, "%s with name %s has bad lightstyle %i. Disabled\n", GetClassname(), GetTargetname(), m_iStyle);

@@ -252,8 +252,8 @@ void CElectrifiedWire :: DoLightning( void )
 		else
 		{
 			WRITE_BYTE( TE_BEAMENTS );
-			WRITE_SHORT( pSegment1->entindex() );
-			WRITE_SHORT( pSegment2->entindex() );
+			WRITE_LONG( pSegment1->entindex() );
+			WRITE_LONG( pSegment2->entindex() );
 		}
 		WRITE_SHORT( m_iLightningSprite );
 		WRITE_BYTE( 0 );

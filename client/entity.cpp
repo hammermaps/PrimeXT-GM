@@ -10,6 +10,7 @@
 #include <memory.h>
 
 #include "hud.h"
+#include "entity_debug.h"
 #include "utils.h"
 #include "const.h"
 #include "entity_types.h"
@@ -276,6 +277,7 @@ void DLLEXPORT HUD_CreateEntities( void )
 
 	//GetClientVoiceMgr()->CreateEntities();
 	CEgonFireEvent::UpdateBeams();
+	EntityDebug_AddEntities();
 
 	// used to draw legs
 	HUD_AddEntity( ET_PLAYER, GET_LOCAL_PLAYER(), GET_LOCAL_PLAYER()->model->name );

@@ -108,6 +108,8 @@ private:
 	physx::PxConvexMesh	*ConvexMeshFromEntity( CBaseEntity *pObject );
 	physx::PxTriangleMesh *TriangleMeshFromBmodel( entvars_t *pev, int modelindex );
 	physx::PxTriangleMesh *TriangleMeshFromStudio( entvars_t *pev, int modelindex, int32_t body, int32_t skin );
+	bool IsPxwmSubmodel( const model_t *model ) const;
+	physx::PxConvexMesh *ConvexMeshFromPxwmEntity( CBaseEntity *pObject );
 	physx::PxTriangleMesh *TriangleMeshFromPxwmEntity( CBaseEntity *pObject );
 	physx::PxTriangleMesh *TriangleMeshFromEntity( CBaseEntity *pObject );
 	void ClearPxwmOwnerMeshes( void );

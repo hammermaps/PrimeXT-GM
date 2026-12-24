@@ -83,7 +83,7 @@ void CGaussFireEvent::Execute()
 			fFirstBeam = 0;
 
 			gEngfuncs.pEfxAPI->R_BeamEntPoint(
-				GetEntityIndex() | 0x1000,
+				GetEntityIndex() | 0x10000,
 				tr.endpos,
 				m_iBeam,
 				0.1,

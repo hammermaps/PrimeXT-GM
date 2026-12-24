@@ -72,7 +72,7 @@ void CControllerHeadBall :: HuntThink( void  )
 
 	MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
 		WRITE_BYTE( TE_ELIGHT );
-		WRITE_SHORT( entindex( ) );		// entity, attachment
+		WRITE_LONG( entindex( ) );		// entity, attachment
 		WRITE_COORD( vecOrigin.x );		// origin
 		WRITE_COORD( vecOrigin.y );
 		WRITE_COORD( vecOrigin.z );
@@ -110,7 +110,7 @@ void CControllerHeadBall :: HuntThink( void  )
 
 		MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
 			WRITE_BYTE( TE_BEAMENTPOINT );
-			WRITE_SHORT( entindex() );
+			WRITE_LONG( entindex() );
 			WRITE_COORD( tr.vecEndPos.x );
 			WRITE_COORD( tr.vecEndPos.y );
 			WRITE_COORD( tr.vecEndPos.z );
@@ -173,7 +173,7 @@ void CControllerHeadBall :: Crawl( void  )
 
 	MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
 		WRITE_BYTE( TE_BEAMENTPOINT );
-		WRITE_SHORT( entindex() );
+		WRITE_LONG( entindex() );
 		WRITE_COORD( vecPnt.x);
 		WRITE_COORD( vecPnt.y);
 		WRITE_COORD( vecPnt.z);

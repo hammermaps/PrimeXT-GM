@@ -36,7 +36,12 @@ bool g_primextMap = false;
 
 bool SV_IsPrimeXTMap()
 {
-	return g_primextMap;
+	if( g_primextMap )
+		return true;
+	// Listen servers do not call SV_ProcessWorldData() for native PXWM maps;
+	// fall back to the engine's world-model handle.
+	model_t *world = (model_t *)WORLD_HANDLE();
+	return world && world->type == mod_pxwm;
 }
 
 /*
@@ -410,25 +415,13 @@ static bool SV_ReadMapFormatMarker(model_t *mod)
 
 /*
 =================
-Mod_LoadWorld
+SV_LinkMaterials
 
-
+apply materials to right get them on dedicated server
 =================
 */
-void Mod_LoadWorld( model_t *mod, const byte *buf )
+static void SV_LinkMaterials( model_t *mod )
 {
-	char barename[64];
-	dheader_t	*header = (dheader_t *)buf;
-	dextrahdr_t *extrahdr = (dextrahdr_t *)((byte *)buf + sizeof(dheader_t));
-	
-	COM_FileBase(mod->name, barename);
-	g_primextMap = SV_ReadMapFormatMarker(mod);
-	ALERT(at_console, "BSP v30 map format: %s\n", g_primextMap ? "PrimeXT" : "vanilla/GoldSrc");
-
-	// process landscapes first
-	SV_LoadLandscapes(barename);
-
-	// apply materials to right get them on dedicated server
 	sv_materials = (material_t *)Mem_Alloc(sizeof(material_t) * mod->numtextures); 
 
 	for (int i = 0; i < mod->numtextures; i++)
@@ -448,6 +441,29 @@ void Mod_LoadWorld( model_t *mod, const byte *buf )
 		tx->material = mat;
 		mat->pSource = tx;
 	}
+}
+
+/*
+=================
+Mod_LoadWorld
+
+
+=================
+*/
+void Mod_LoadWorld( model_t *mod, const byte *buf )
+{
+	char barename[64];
+	dheader_t	*header = (dheader_t *)buf;
+	dextrahdr_t *extrahdr = (dextrahdr_t *)((byte *)buf + sizeof(dheader_t));
+	
+	COM_FileBase(mod->name, barename);
+	g_primextMap = SV_ReadMapFormatMarker(mod);
+	ALERT(at_console, "BSP v30 map format: %s\n", g_primextMap ? "PrimeXT" : "vanilla/GoldSrc");
+
+	// process landscapes first
+	SV_LoadLandscapes(barename);
+
+	SV_LinkMaterials(mod);
 
 	// mark surfaces for world features
 	for (int i = 0; i < mod->numsurfaces; i++)
@@ -501,6 +517,13 @@ void SV_ProcessWorldData( model_t *mod, qboolean create, const byte *buffer )
 	if (mod && mod->type == mod_pxwm)
 	{
 		g_primextMap = ( create != 0 );
+		if (create)
+			SV_LinkMaterials(mod);
+		else
+		{
+			Mem_Free(sv_materials);
+			sv_materials = nullptr;
+		}
 		if (create)
 			ALERT(at_console, "PXWM world model %s loaded by server adapter\n", mod->name);
 		return;

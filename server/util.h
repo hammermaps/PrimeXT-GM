@@ -299,6 +299,7 @@ BOOL FClassnameIs( CBaseEntity *pEnt, const char *szClassname );
 
 extern void DumpEntityNames_f( void );
 extern void DumpEntitySizes_f( void );
+extern void DumpEntities_f( void );
 extern void DumpStrings_f( void );
 
 extern const char* GetStringForUseType( USE_TYPE useType );
@@ -686,6 +687,7 @@ struct areaclip_t
 };
 
 int UTIL_HullPointContents( hull_t *hull, int num, const Vector &p );
+bool UTIL_HasBspHulls( int modelindex );
 hull_t *UTIL_HullForBsp( CBaseEntity *pEntity, const Vector &mins, const Vector &maxs, Vector &offset );
 void UTIL_AreaNode(	Vector vecAbsMin, Vector vecAbsMax, int type, AREACHECK pfnCallback );
 trace_t UTIL_CombineTraces( trace_t *cliptrace, trace_t *trace, CBaseEntity *pTouch );

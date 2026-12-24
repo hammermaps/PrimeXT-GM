@@ -66,6 +66,35 @@ void V_FirstPerson( void )
 	gHUD.m_iCameraMode = 0;
 }
 
+/*
+Stores the preferred GPU for the launcher (GAMEDIR/gpu.txt). A GL context
+cannot move between GPUs, so the choice applies on the next start.
+*/
+static void V_SelectGPU_f( void )
+{
+	const char *mode = gEngfuncs.Cmd_Argv( 1 );
+
+	if( gEngfuncs.Cmd_Argc() != 2 || ( strcmp( mode, "auto" ) && strcmp( mode, "discrete" ) && strcmp( mode, "integrated" )))
+	{
+		gEngfuncs.Con_Printf( "usage: r_gpu <auto|discrete|integrated>\n" );
+		return;
+	}
+
+	char path[256];
+	snprintf( path, sizeof( path ), "%s/gpu.txt", gEngfuncs.pfnGetGameDirectory( ));
+	FILE *file = fopen( path, "w" );
+
+	if( !file )
+	{
+		gEngfuncs.Con_Printf( "r_gpu: cannot write %s\n", path );
+		return;
+	}
+
+	fprintf( file, "%s\n", mode );
+	fclose( file );
+	gEngfuncs.Con_Printf( "r_gpu: %s, restart the game to apply\n", mode );
+}
+
 //==========================
 // V_Init
 //==========================
@@ -84,6 +113,7 @@ void V_Init( void )
 	cl_viewsize = CVAR_GET_POINTER("viewsize");
 	
 	RendererAPI().InitializeConVars();
+	ADD_COMMAND( "r_gpu", V_SelectGPU_f );
 	ADD_COMMAND( "thirdperson", V_ThirdPerson );
 	ADD_COMMAND( "firstperson", V_FirstPerson );
 	ADD_COMMAND( "centerview", V_StartPitchDrift );

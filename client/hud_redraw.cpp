@@ -14,6 +14,7 @@
 ****/
 
 #include "hud.h"
+#include "entity_debug.h"
 #include "utils.h"
 
 #define MAX_LOGO_FRAMES 56
@@ -57,6 +58,7 @@ int CHud :: Redraw( float flTime, int intermission )
 	if( m_flTimeDelta < 0 ) m_flTimeDelta = 0;
 
 	m_iIntermission = intermission;
+	EntityDebug_DrawNames();	// independent of hud_draw
 
 	if( m_pCvarDraw->value )
 	{

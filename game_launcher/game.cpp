@@ -19,6 +19,9 @@ GNU General Public License for more details.
 #include <string.h>
 #include <stdlib.h>
 #include <stdarg.h>
+#if XASH_WIN32 != 1
+#include <unistd.h>
+#endif
 
 #if XASH_WIN32 == 1
 #include <shellapi.h> // CommandLineToArgvW
@@ -127,6 +130,57 @@ static void Sys_ChangeGame(const char *progname)
 	pfnMain(szArgc, szArgv, szGameDir, 1, Sys_ChangeGame);
 }
 
+#if XASH_WIN32 != 1
+// Hybrid graphics selection. The GL driver is picked when the engine creates its
+// context, so the environment has to be prepared before the engine is loaded.
+// Priority: "-gpu <mode>", then GAMEDIR/gpu.txt (written by the r_gpu command).
+static void Sys_SelectGPU(int argc, char **argv)
+{
+	char mode[32] = "auto";
+
+	FILE *file = fopen(GAMEDIR "/gpu.txt", "r");
+	if (file) {
+		if (fscanf(file, "%31s", mode) != 1)
+			strcpy(mode, "auto");
+		fclose(file);
+	}
+
+	for (int i = 1; i + 1 < argc; i++) {
+		if (!strcmp(argv[i], "-gpu"))
+			snprintf(mode, sizeof(mode), "%s", argv[i + 1]);
+	}
+
+	const bool nvidiaDriver = access("/proc/driver/nvidia/version", F_OK) == 0;
+
+	// Without a choice, prefer the NVIDIA GPU like the Windows exports above do,
+	// unless the user already selected one through the driver variables.
+	if (!strcmp(mode, "auto") && nvidiaDriver && !getenv("__NV_PRIME_RENDER_OFFLOAD")
+		&& !getenv("__GLX_VENDOR_LIBRARY_NAME") && !getenv("DRI_PRIME"))
+		strcpy(mode, "discrete");
+
+	if (!strcmp(mode, "discrete")) {
+		if (nvidiaDriver) {
+			setenv("__NV_PRIME_RENDER_OFFLOAD", "1", 1);
+			setenv("__GLX_VENDOR_LIBRARY_NAME", "nvidia", 1);
+			setenv("__VK_LAYER_NV_optimus", "NVIDIA_only", 1);
+		}
+		else setenv("DRI_PRIME", "1", 1);
+	}
+	else if (!strcmp(mode, "integrated")) {
+		unsetenv("__NV_PRIME_RENDER_OFFLOAD");
+		unsetenv("__VK_LAYER_NV_optimus");
+		setenv("__GLX_VENDOR_LIBRARY_NAME", "mesa", 1);
+		setenv("DRI_PRIME", "0", 1);
+	}
+	else if (strcmp(mode, "auto")) {
+		fprintf(stderr, "Launcher: unknown GPU mode \"%s\" (auto, discrete, integrated)\n", mode);
+		return;
+	}
+
+	printf("Launcher: GPU mode %s\n", mode);
+}
+#endif
+
 int Sys_Start(void)
 {
 	pfnChangeGame_t pfnChangeGame = NULL;
@@ -175,6 +229,7 @@ int main(int argc, char **argv)
 {
 	szArgc = argc;
 	szArgv = argv;
+	Sys_SelectGPU(argc, argv);
 
 	return Sys_Start();
 }

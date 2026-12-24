@@ -229,7 +229,7 @@ old colors
 	// trail
 	MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
 		WRITE_BYTE(  TE_BEAMFOLLOW );
-		WRITE_SHORT( entindex() );	// entity
+		WRITE_LONG( entindex() );	// entity
 		WRITE_SHORT( iHornetTrail );	// model
 		WRITE_BYTE( 10 ); // life
 		WRITE_BYTE( 2 );  // width

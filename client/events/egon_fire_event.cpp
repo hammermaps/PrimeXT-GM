@@ -69,12 +69,12 @@ void CEgonFireEvent::Execute()
 				const float g = 0.5f;
 				const float b = 125.0f;
 
-				pBeam = gEngfuncs.pEfxAPI->R_BeamEntPoint(GetEntityIndex() | 0x1000, tr.endpos, beamModelIndex, 99999, 3.5, 0.2, 0.7, 55, 0, 0, r, g, b);
+				pBeam = gEngfuncs.pEfxAPI->R_BeamEntPoint(GetEntityIndex() | 0x10000, tr.endpos, beamModelIndex, 99999, 3.5, 0.2, 0.7, 55, 0, 0, r, g, b);
 
 				if (pBeam)
 					pBeam->flags |= (FBEAM_SINENOISE);
 
-				pBeam2 = gEngfuncs.pEfxAPI->R_BeamEntPoint(GetEntityIndex() | 0x1000, tr.endpos, beamModelIndex, 99999, 5.0, 0.08, 0.7, 25, 0, 0, r, g, b);
+				pBeam2 = gEngfuncs.pEfxAPI->R_BeamEntPoint(GetEntityIndex() | 0x10000, tr.endpos, beamModelIndex, 99999, 5.0, 0.08, 0.7, 25, 0, 0, r, g, b);
 			}
 		}
 	}

@@ -11,6 +11,7 @@ int gmsgSelAmmo = 0;
 int gmsgFlashlight = 0;
 int gmsgFlashBattery = 0;
 int gmsgResetHUD = 0;
+int gmsgEntDebug = 0;
 int gmsgInitHUD = 0;
 int gmsgShowGameTitle = 0;
 int gmsgCurWeapon = 0;
@@ -111,4 +112,5 @@ void LinkUserMessages()
 	gmsgStatusIcon = REG_USER_MSG("StatusIcon", -1);
 	gmsgSetupBones = REG_USER_MSG("SetupBones", -1);
 	gmsgPostFxSettings = REG_USER_MSG("PostFxSettings", -1);
+	gmsgEntDebug = REG_USER_MSG("EntDebug", -1);
 }

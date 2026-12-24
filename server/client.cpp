@@ -48,8 +48,12 @@
 #include "profiler.h"
 #include "worldformat/pxwm_c_api.h"
 #include "worldformat/pxwm_meta.h"
+#include <unordered_set>
+#include <set>
 #include "sv_materials.h"
+#include "entity_debug.h"
 #include <algorithm>
+#include <vector>
 #include <locale>
 
 extern DLL_GLOBAL ULONG		g_ulModelIndexPlayer;
@@ -623,6 +627,7 @@ void ServerDeactivate( void )
 	}
 
 	g_serveractive = 0;
+	EntityDebug_Reset();
 
 	// Peform any shutdown operations here...
 	WorldPhysic->FreeWorld();
@@ -739,6 +744,7 @@ void StartFrame( void )
 
 	gpGlobals->teamplay = teamplay.value;
 	g_ulFrameCount++;
+	EntityDebug_Frame();
 }
 
 void EndFrame( void )
@@ -1018,6 +1024,149 @@ void SpectatorThink( edict_t *pEntity )
 // PAS and PVS routines for client messaging
 //
 
+// PXWM cell visibility for network entities. The engine BSP PVS is empty for
+// PXWM maps (no leafs), so SetupVisibility returns full visibility and this
+// helper applies the optional VISI cell list from the PXWM metadata. Only
+// INFO/CELL/VISI are decoded; geometry, collision and entity chunks are not
+// parsed here.
+static pxwm_meta_cells_t g_pxwmCellVis;
+static bool g_pxwmCellVisLoaded = false;
+static char g_pxwmCellVisMap[64] = {};
+static std::vector<uint64_t> g_pxwmViewCells;	// empty = everything is visible
+// cells which none of the current view cells can see
+static std::unordered_set<uint64_t> g_pxwmHiddenCells;
+static std::vector<uint64_t> g_pxwmHiddenFor;	// view cells the set was built for
+static edict_t *g_pxwmViewClient = nullptr;
+static float g_pxwmViewTime = -1.0f;
+
+static void PxwmCellVis_Ensure( void )
+{
+	const char *map = ( gpGlobals && gpGlobals->mapname ) ? STRING( gpGlobals->mapname ) : NULL;
+	if( !map || !*map )
+		return;
+	if( !Q_stricmp( g_pxwmCellVisMap, map ))
+		return;
+
+	if( g_pxwmCellVisLoaded )
+	{
+		PXWM_MetaCellsFree( &g_pxwmCellVis );
+		g_pxwmCellVisLoaded = false;
+	}
+	g_pxwmHiddenCells.clear();
+	g_pxwmHiddenFor.clear();
+	Q_strncpy( g_pxwmCellVisMap, map, sizeof( g_pxwmCellVisMap ));
+
+	char path[MAX_QPATH];
+	Q_snprintf( path, sizeof( path ), "maps/%s.pxwm", map );
+	int length = 0;
+	unsigned char *buffer = (unsigned char *)LOAD_FILE( path, &length );
+	if( !buffer || length <= 0 )
+	{
+		if( buffer ) FREE_FILE( buffer );
+		return;
+	}
+	char error[256] = {};
+	g_pxwmCellVisLoaded = PXWM_MetaLoadCells( buffer, (size_t)length, &g_pxwmCellVis, error, sizeof( error )) != 0;
+	FREE_FILE( buffer );
+	if( !g_pxwmCellVisLoaded )
+		ALERT( at_warning, "PXWM visibility metadata load failed for %s: %s\n", path, error );
+}
+
+// Same rule as PXWM_MetaCellVisible, evaluated once for all cells: that function
+// searches the cell list linearly, which is too slow to call for every entity.
+static void PxwmCellVis_BuildHidden( void )
+{
+	if( g_pxwmViewCells == g_pxwmHiddenFor )
+		return;
+
+	g_pxwmHiddenFor = g_pxwmViewCells;
+	g_pxwmHiddenCells.clear();
+
+	std::unordered_set<uint64_t> seen;
+	for( uint64_t view_cell : g_pxwmViewCells )
+	{
+		const pxwm_meta_vis_t *vis = NULL;
+		for( uint32_t i = 0; i < g_pxwmCellVis.visibility_count; ++i )
+		{
+			if( g_pxwmCellVis.visibility[i].cell_id == view_cell )
+			{
+				vis = &g_pxwmCellVis.visibility[i];
+				break;
+			}
+		}
+		if( !vis )
+			return;	// no visibility data, everything can be seen
+
+		seen.insert( view_cell );
+		seen.insert( vis->visible_cells, vis->visible_cells + vis->visible_count );
+	}
+
+	// visibility is horizontal, keep the vertical layers of visible columns
+	std::set<std::pair<int64_t, int64_t>> columns;
+	for( uint32_t i = 0; i < g_pxwmCellVis.cell_count; ++i )
+	{
+		const pxwm_meta_cell_t &cell = g_pxwmCellVis.cells[i];
+		if( seen.count( cell.id ))
+			columns.insert( std::make_pair( cell.origin[0], cell.origin[1] ));
+	}
+
+	for( uint32_t i = 0; i < g_pxwmCellVis.cell_count; ++i )
+	{
+		const pxwm_meta_cell_t &cell = g_pxwmCellVis.cells[i];
+		if( !seen.count( cell.id ) && !columns.count( std::make_pair( cell.origin[0], cell.origin[1] )))
+			g_pxwmHiddenCells.insert( cell.id );
+	}
+}
+
+// Collects the cells the client looks from: its view entity and the cameras of
+// all portals and monitors, which the engine merges into the same packet.
+static void PxwmCellVis_SetupViews( edict_t *pView, edict_t *pClient )
+{
+	const bool merge = FBitSet( pView->v.effects, EF_MERGE_VISIBILITY );
+
+	// recursive call of the engine for a merged entity, already collected
+	if( merge && g_pxwmViewClient == pClient && g_pxwmViewTime == gpGlobals->time )
+		return;
+
+	g_pxwmViewClient = pClient;
+	g_pxwmViewTime = gpGlobals->time;
+	g_pxwmViewCells.clear();
+
+	PxwmCellVis_Ensure();
+	if( !g_pxwmCellVisLoaded )
+		return;
+
+	double eye[3];
+	for( int a = 0; a < 3; ++a )
+	{
+		eye[a] = pView->v.origin[a];
+		if( !merge )
+		{
+			eye[a] += pView->v.view_ofs[a];
+			if( FBitSet( pView->v.flags, FL_DUCKING ))
+				eye[a] += VEC_HULL_MIN[a] - VEC_DUCK_HULL_MIN[a];
+		}
+	}
+
+	uint64_t cell = 0;
+	if( !PXWM_MetaPointCell( &g_pxwmCellVis, eye, &cell ) || !cell )
+		return;
+	g_pxwmViewCells.push_back( cell );
+
+	for( int i = 1; i < gpGlobals->maxEntities; i++ )
+	{
+		edict_t *ent = INDEXENT( i );
+		if( !ent || ent->free || !FBitSet( ent->v.effects, EF_MERGE_VISIBILITY ))
+			continue;
+		const double origin[3] = { ent->v.origin.x, ent->v.origin.y, ent->v.origin.z };
+		if( PXWM_MetaPointCell( &g_pxwmCellVis, origin, &cell ) && cell
+			&& std::find( g_pxwmViewCells.begin(), g_pxwmViewCells.end(), cell ) == g_pxwmViewCells.end( ))
+			g_pxwmViewCells.push_back( cell );
+	}
+
+	PxwmCellVis_BuildHidden();
+}
+
 /*
 ================
 SetupVisibility
@@ -1050,6 +1199,8 @@ void SetupVisibility( edict_t *pViewEntity, edict_t *pClient, unsigned char **pv
 		return;
 	}
 
+	PxwmCellVis_SetupViews( pView, pClient );
+
 	if( pView->v.effects & EF_MERGE_VISIBILITY )
 	{
 		org = pView->v.origin;
@@ -1069,68 +1220,42 @@ void SetupVisibility( edict_t *pViewEntity, edict_t *pClient, unsigned char **pv
 
 #include "entity_state.h"
 
-// PXWM cell visibility for network entities. The engine BSP PVS is empty for
-// PXWM maps (no leafs), so SetupVisibility returns full visibility and this
-// helper applies the optional VISI cell list from the PXWM metadata. Only
-// INFO/CELL/VISI are decoded; geometry, collision and entity chunks are not
-// parsed here.
-static pxwm_meta_cells_t g_pxwmCellVis;
-static bool g_pxwmCellVisLoaded = false;
-static char g_pxwmCellVisMap[64] = {};
-
-static void PxwmCellVis_Ensure( void )
-{
-	const char *map = ( gpGlobals && gpGlobals->mapname ) ? STRING( gpGlobals->mapname ) : NULL;
-	if( !map || !*map )
-		return;
-	if( !Q_stricmp( g_pxwmCellVisMap, map ))
-		return;
-
-	if( g_pxwmCellVisLoaded )
-	{
-		PXWM_MetaCellsFree( &g_pxwmCellVis );
-		g_pxwmCellVisLoaded = false;
-	}
-	Q_strncpy( g_pxwmCellVisMap, map, sizeof( g_pxwmCellVisMap ));
-
-	char path[MAX_QPATH];
-	Q_snprintf( path, sizeof( path ), "maps/%s.pxwm", map );
-	int length = 0;
-	unsigned char *buffer = (unsigned char *)LOAD_FILE( path, &length );
-	if( !buffer || length <= 0 )
-	{
-		if( buffer ) FREE_FILE( buffer );
-		return;
-	}
-	char error[256] = {};
-	g_pxwmCellVisLoaded = PXWM_MetaLoadCells( buffer, (size_t)length, &g_pxwmCellVis, error, sizeof( error )) != 0;
-	FREE_FILE( buffer );
-	if( !g_pxwmCellVisLoaded )
-		ALERT( at_warning, "PXWM visibility metadata load failed for %s: %s\n", path, error );
-}
-
 static bool PxwmCellVisibleForEntity( edict_t *ent, edict_t *host )
 {
-	PxwmCellVis_Ensure();
-	if( !g_pxwmCellVisLoaded || ent == host )
+	if( !g_pxwmCellVisLoaded || g_pxwmViewCells.empty() || ent == host )
 		return true;
 	if( FBitSet( ent->v.effects, EF_MERGE_VISIBILITY ))
 		return true;
 
-	double eye[3];
-	for( int a = 0; a < 3; ++a )
-		eye[a] = host->v.origin[a] + host->v.view_ofs[a];
-	if( host->v.flags & FL_DUCKING )
-		for( int a = 0; a < 3; ++a )
-			eye[a] += VEC_HULL_MIN[a] - VEC_DUCK_HULL_MIN[a];
+	uint64_t ent_cell = 0;
 
-	uint64_t host_cell = 0, ent_cell = 0;
-	if( !PXWM_MetaPointCell( &g_pxwmCellVis, eye, &host_cell ) || !host_cell )
+	// test every cell touched by the linked box: brush entities usually have
+	// their origin at zero, and big ones span several cells
+	const double cell_size = Q_max( 1.0, double( g_pxwmCellVis.cell_size ));
+	int steps[3];
+	double total = 1.0;
+	for( int a = 0; a < 3; ++a )
+	{
+		steps[a] = int( Q_max( 0.0f, ent->v.absmax[a] - ent->v.absmin[a] ) / cell_size ) + 1;
+		total *= steps[a] + 1;
+	}
+	if( total > 512.0 )
 		return true;
-	double origin[3] = { ent->v.origin[0], ent->v.origin[1], ent->v.origin[2] };
-	if( !PXWM_MetaPointCell( &g_pxwmCellVis, origin, &ent_cell ) || !ent_cell )
-		return true;
-	return PXWM_MetaCellVisible( &g_pxwmCellVis, host_cell, ent_cell ) != 0;
+
+	for( int x = 0; x <= steps[0]; ++x )
+	for( int y = 0; y <= steps[1]; ++y )
+	for( int z = 0; z <= steps[2]; ++z )
+	{
+		const int step[3] = { x, y, z };
+		double point[3];
+		for( int a = 0; a < 3; ++a )
+			point[a] = ent->v.absmin[a] + ( ent->v.absmax[a] - ent->v.absmin[a] ) * step[a] / steps[a];
+		if( !PXWM_MetaPointCell( &g_pxwmCellVis, point, &ent_cell ) || !ent_cell )
+			return true;
+		if( !g_pxwmHiddenCells.count( ent_cell ))
+			return true;
+	}
+	return false;
 }
 
 /*

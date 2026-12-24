@@ -279,7 +279,7 @@ void CLightning::StrikeThink( void )
 				if ( !IsPointEntity( pStart ) )	// One sided
 				{
 					WRITE_BYTE( TE_BEAMENTPOINT );
-					WRITE_SHORT( pStart->entindex() );
+					WRITE_LONG( pStart->entindex() );
 					WRITE_COORD( pEnd->GetAbsOrigin().x);
 					WRITE_COORD( pEnd->GetAbsOrigin().y);
 					WRITE_COORD( pEnd->GetAbsOrigin().z);
@@ -303,8 +303,8 @@ void CLightning::StrikeThink( void )
 					WRITE_BYTE( TE_BEAMRING );
 				else
 					WRITE_BYTE( TE_BEAMENTS );
-				WRITE_SHORT( pStart->entindex() );
-				WRITE_SHORT( pEnd->entindex() );
+				WRITE_LONG( pStart->entindex() );
+				WRITE_LONG( pEnd->entindex() );
 			}
 
 			WRITE_SHORT( m_spriteTexture );

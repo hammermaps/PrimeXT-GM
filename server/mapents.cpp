@@ -9,6 +9,7 @@
 #include	"saverestore.h"
 #include	"client.h"
 #include	"utlarray.h"
+#include <vector>
 
 struct CSpawnEntry
 {
@@ -238,7 +239,7 @@ int DispatchSpawnEntities( const char *mapname, char *entities )
 
 	char token[2048];
 	int inhibited = 0;
-	CSpawnEntry pSpawnList[4096];	// max XashXT edicts
+	std::vector<CSpawnEntry> pSpawnList; // one per map entity
 	int nEntity, nEntities = 0;
 	BOOL create_world = TRUE;
 
@@ -275,18 +276,19 @@ int DispatchSpawnEntities( const char *mapname, char *entities )
 		else
 		{
 			// queue up this entity for spawning
+			pSpawnList.push_back( CSpawnEntry( ));
 			pSpawnList[nEntities].m_pEntity = pEntity;
 			pSpawnList[nEntities].m_nDepth = 0;
 			nEntities++;
 		}
 	}
 
-	ED_ComputeSpawnHierarchyDepth( pSpawnList, nEntities );
+	ED_ComputeSpawnHierarchyDepth( pSpawnList.data(), nEntities );
 
 	// Sort the entities (other than the world) by hierarchy depth, in order to spawn them in
 	// that order. This insures that each entity's parent spawns before it does so that
 	// it can properly set up anything that relies on hierarchy.
-	qsort( &pSpawnList[0], nEntities, sizeof( pSpawnList[0] ), (int (__cdecl *)(const void *, const void *))ED_CompareByHierarchyDepth );
+	qsort( pSpawnList.data(), nEntities, sizeof( pSpawnList[0] ), (int (__cdecl *)(const void *, const void *))ED_CompareByHierarchyDepth );
 
 	// Set up entity movement hierarchy in reverse hierarchy depth order. This allows each entity
 	// to use its parent's world spawn origin to calculate its local origin.

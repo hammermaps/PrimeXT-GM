@@ -990,8 +990,11 @@ PxConvexMesh *CPhysicPhysX :: ConvexMeshFromEntity( CBaseEntity *pObject )
 	PxConvexMesh *pCollision = NULL;
 
 	// call the apropriate loader
-	switch( model->type )
+	switch( IsPxwmSubmodel( model ) ? mod_pxwm : model->type )
 	{
+	case mod_pxwm:
+		pCollision = ConvexMeshFromPxwmEntity( pObject );
+		break;
 	case mod_brush:
 		pCollision = ConvexMeshFromBmodel( pObject->pev, pObject->pev->modelindex );	
 		break;
@@ -1007,13 +1010,42 @@ PxConvexMesh *CPhysicPhysX :: ConvexMeshFromEntity( CBaseEntity *pObject )
 	return pCollision;
 }
 
+// inline submodel of a PXWM map: its collision geometry is owned by this adapter
+bool CPhysicPhysX :: IsPxwmSubmodel( const model_t *model ) const
+{
+	return model && model->name[0] == '*' && m_pWorldModel && m_pWorldModel->type == mod_pxwm;
+}
+
+PxConvexMesh *CPhysicPhysX :: ConvexMeshFromPxwmEntity( CBaseEntity *pObject )
+{
+	const PxTriangleMesh *pSource = TriangleMeshFromPxwmEntity( pObject );
+	if( !pSource || !m_pCooking )
+		return NULL;
+
+	PxConvexMeshDesc meshDesc;
+	meshDesc.points.data = pSource->getVertices();
+	meshDesc.points.stride = sizeof( PxVec3 );
+	meshDesc.points.count = pSource->getNbVertices();
+	meshDesc.flags = PxConvexFlag::eCOMPUTE_CONVEX;
+
+	MemoryWriteBuffer outputBuffer;
+	if( !m_pCooking->cookConvexMesh( meshDesc, outputBuffer ))
+	{
+		ALERT( at_error, "failed to create convex mesh from %s\n", pObject->GetModel( ));
+		return NULL;
+	}
+
+	MemoryReadBuffer inputBuffer( outputBuffer.getData(), outputBuffer.getSize() );
+	return m_pPhysics->createConvexMesh( inputBuffer );
+}
+
 PxTriangleMesh *CPhysicPhysX :: TriangleMeshFromPxwmEntity( CBaseEntity *pObject )
 {
 	if( !pObject )
 		return NULL;
 
 	model_t *model = (model_t *)MODEL_HANDLE( pObject->pev->modelindex );
-	if( !model || model->type != mod_pxwm || model->name[0] != '*' )
+	if( !IsPxwmSubmodel( model ))
 		return NULL;
 
 	int modelnum = atoi( model->name + 1 );
@@ -1057,7 +1089,7 @@ PxTriangleMesh *CPhysicPhysX :: TriangleMeshFromEntity( CBaseEntity *pObject )
 	PxTriangleMesh *pCollision = NULL;
 
 	// call the apropriate loader
-	switch( model->type )
+	switch( IsPxwmSubmodel( model ) ? mod_pxwm : model->type )
 	{
 	case mod_brush:
 		pCollision = TriangleMeshFromBmodel( pObject->pev, pObject->pev->modelindex );	

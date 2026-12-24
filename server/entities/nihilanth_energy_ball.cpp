@@ -130,8 +130,8 @@ void CNihilanthHVR :: HoverThink( void  )
 		{
 			MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
 				WRITE_BYTE( TE_BEAMENTS );
-				WRITE_SHORT( this->entindex() );
-				WRITE_SHORT( pOther->entindex() );
+				WRITE_LONG( this->entindex() );
+				WRITE_LONG( pOther->entindex() );
 				WRITE_SHORT( g_sModelIndexLaser );
 				WRITE_BYTE( 0 ); // framestart
 				WRITE_BYTE( 0 ); // framerate
@@ -149,8 +149,8 @@ void CNihilanthHVR :: HoverThink( void  )
 /*
 		MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
 			WRITE_BYTE( TE_BEAMENTS );
-			WRITE_SHORT( this->entindex() );
-			WRITE_SHORT( m_hTargetEnt->entindex() + 0x1000 );
+			WRITE_LONG( this->entindex() );
+			WRITE_LONG( m_hTargetEnt->entindex() + 0x10000 );
 			WRITE_SHORT( g_sModelIndexLaser );
 			WRITE_BYTE( 0 ); // framestart
 			WRITE_BYTE( 0 ); // framerate
@@ -230,7 +230,7 @@ void CNihilanthHVR :: ZapThink( void  )
 
 		MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
 			WRITE_BYTE( TE_BEAMENTPOINT );
-			WRITE_SHORT( entindex() );
+			WRITE_LONG( entindex() );
 			WRITE_COORD( tr.vecEndPos.x );
 			WRITE_COORD( tr.vecEndPos.y );
 			WRITE_COORD( tr.vecEndPos.z );
@@ -260,7 +260,7 @@ void CNihilanthHVR :: ZapThink( void  )
 
 	MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
 		WRITE_BYTE( TE_ELIGHT );
-		WRITE_SHORT( entindex( ) );		// entity, attachment
+		WRITE_LONG( entindex( ) );		// entity, attachment
 		WRITE_COORD( vecOrigin.x );		// origin
 		WRITE_COORD( vecOrigin.y );
 		WRITE_COORD( vecOrigin.z );
@@ -364,7 +364,7 @@ void CNihilanthHVR :: TeleportThink( void  )
 
 	MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
 		WRITE_BYTE( TE_ELIGHT );
-		WRITE_SHORT( entindex( ) );		// entity, attachment
+		WRITE_LONG( entindex( ) );		// entity, attachment
 		WRITE_COORD( vecOrigin.x );		// origin
 		WRITE_COORD( vecOrigin.y );
 		WRITE_COORD( vecOrigin.z );
@@ -387,8 +387,8 @@ void CNihilanthHVR :: AbsorbInit( void  )
 
 	MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
 		WRITE_BYTE( TE_BEAMENTS );
-		WRITE_SHORT( this->entindex() );
-		WRITE_SHORT( m_hTargetEnt->entindex() + 0x1000 );
+		WRITE_LONG( this->entindex() );
+		WRITE_LONG( m_hTargetEnt->entindex() + 0x10000 );
 		WRITE_SHORT( g_sModelIndexLaser );
 		WRITE_BYTE( 0 ); // framestart
 		WRITE_BYTE( 0 ); // framerate
@@ -449,7 +449,7 @@ void CNihilanthHVR :: DissipateThink( void  )
 
 	MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
 		WRITE_BYTE( TE_ELIGHT );
-		WRITE_SHORT( entindex( ) );		// entity, attachment
+		WRITE_LONG( entindex( ) );		// entity, attachment
 		WRITE_COORD( vecOrigin.x );		// origin
 		WRITE_COORD( vecOrigin.y );
 		WRITE_COORD( vecOrigin.z );
@@ -543,7 +543,7 @@ void CNihilanthHVR :: Crawl( void  )
 
 	MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
 		WRITE_BYTE( TE_BEAMENTPOINT );
-		WRITE_SHORT( entindex() );
+		WRITE_LONG( entindex() );
 		WRITE_COORD( vecPnt.x);
 		WRITE_COORD( vecPnt.y);
 		WRITE_COORD( vecPnt.z);

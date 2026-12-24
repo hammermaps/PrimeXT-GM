@@ -166,6 +166,63 @@ void DumpEntitySizes_f( void )
 	((CEntityFactoryDictionary*)EntityFactoryDictionary())->ReportEntitySizes();
 }
 
+// writes the state of every live entity to <gamedir>/entities_<map>.txt, so the
+// same map in two formats (BSP30/PXWM) can be compared line by line
+void DumpEntities_f( void )
+{
+	char gamedir[MAX_PATH], path[MAX_PATH];
+
+	GET_GAME_DIR( gamedir );
+	Q_snprintf( path, sizeof( path ), "%s/entities_%s.txt", gamedir, STRING( gpGlobals->mapname ));
+
+	FILE *file = fopen( path, "w" );
+	if( !file )
+	{
+		ALERT( at_error, "dump_entities: unable to write %s\n", path );
+		return;
+	}
+
+	int count = 0;
+	for( int i = 0; i < gpGlobals->maxEntities; i++ )
+	{
+		edict_t *ent = INDEXENT( i );
+		if( !ent || ent->free || !ent->pvPrivateData )
+			continue;
+
+		const entvars_t *pev = &ent->v;
+
+		// texture and material below the entity, as seen by footsteps and impacts
+		TraceResult tr;
+		const char *texture = "-", *material = "-";
+		const Vector start = ( pev->absmin + pev->absmax ) * 0.5f;
+		const Vector end = start - Vector( 0.0f, 0.0f, 8192.0f );
+		UTIL_TraceLine( start, end, ignore_monsters, ent, &tr );
+		if( !FNullEnt( tr.pHit ) || tr.pHit == INDEXENT( 0 ))
+		{
+			const msurface_t *surf = TRACE_SURFACE( tr.pHit, start, end );
+			if( surf && surf->texinfo && surf->texinfo->texture )
+			{
+				texture = surf->texinfo->texture->name;
+				if( surf->texinfo->texture->material && surf->texinfo->texture->material->effects )
+					material = surf->texinfo->texture->material->effects->name;
+			}
+		}
+
+		fprintf( file, "%i|class=%s|name=%s|model=%s|origin=%.2f %.2f %.2f|angles=%.2f %.2f %.2f"
+			"|mins=%.1f %.1f %.1f|maxs=%.1f %.1f %.1f|absmin=%.1f %.1f %.1f|absmax=%.1f %.1f %.1f"
+			"|solid=%i|movetype=%i|skin=%i|effects=%i|rendermode=%i|renderamt=%.0f|flags=%i|health=%.0f|floor=%s %s\n",
+			i, STRING( pev->classname ), STRING( pev->targetname ), STRING( pev->model ),
+			pev->origin.x, pev->origin.y, pev->origin.z, pev->angles.x, pev->angles.y, pev->angles.z,
+			pev->mins.x, pev->mins.y, pev->mins.z, pev->maxs.x, pev->maxs.y, pev->maxs.z,
+			pev->absmin.x, pev->absmin.y, pev->absmin.z, pev->absmax.x, pev->absmax.y, pev->absmax.z,
+			pev->solid, pev->movetype, pev->skin, pev->effects, pev->rendermode, pev->renderamt,
+			pev->flags, pev->health, texture, material );
+		count++;
+	}
+	fclose( file );
+	ALERT( at_console, "dump_entities: %i entities written to %s\n", count, path );
+}
+
 void DumpStrings_f( void )
 {
 	g_GameStringPool.Dump();
@@ -2576,7 +2633,7 @@ modtype_t UTIL_GetModelType( int modelindex )
 
 	model_t *mod = (model_t *)MODEL_HANDLE( modelindex );
 	if( mod )
-		return (modtype_t)mod->type;
+		return ( mod->type == mod_pxwm ) ? mod_brush : (modtype_t)mod->type; // the PXWM world follows the BSP rules
 
 	return mod_bad;
 }
@@ -2808,6 +2865,20 @@ int UTIL_DropToFloor( CBaseEntity *pEntity )
 
 /*
 ==================
+UTIL_HasBspHulls
+
+PXWM files without clip hulls only have the bounding box of a submodel
+==================
+*/
+bool UTIL_HasBspHulls( int modelindex )
+{
+	const model_t *model = (const model_t *)MODEL_HANDLE( modelindex );
+
+	return model && model->type == mod_brush;
+}
+
+/*
+==================
 UTIL_HullForBsp
 
 forcing to select BSP hull
@@ -2862,6 +2933,20 @@ int UTIL_HullPointContents( hull_t *hull, int num, const Vector &p )
 
 	if( !hull || !hull->planes )	// in case we restore saved game while map is changed
 		return CONTENTS_NONE;
+
+	// PXWM worlds use 32-bit clipnodes for every hull
+	const model_t *world = (const model_t *)WORLD_HANDLE();
+	if( world && world->type == mod_pxwm )
+	{
+		const dclipnode32_t *clipnodes = reinterpret_cast<const dclipnode32_t *>( hull->clipnodes );
+
+		while( num >= 0 )
+		{
+			plane = &hull->planes[clipnodes[num].planenum];
+			num = clipnodes[num].children[PlaneDiff( p, plane ) < 0];
+		}
+		return num;
+	}
 
 	while( num >= 0 )
 	{

@@ -348,7 +348,7 @@ void CNihilanth :: DyingThink( void )
 	
 	MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
 		WRITE_BYTE( TE_BEAMENTPOINT );
-		WRITE_SHORT( entindex() + 0x1000 * iAttachment );
+		WRITE_LONG( entindex() + 0x10000 * iAttachment );
 		WRITE_COORD( tr.vecEndPos.x);
 		WRITE_COORD( tr.vecEndPos.y);
 		WRITE_COORD( tr.vecEndPos.z);
@@ -534,7 +534,7 @@ void CNihilanth :: NextActivity( )
 			Vector vecOrigin = GetAbsOrigin();
 			MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
 				WRITE_BYTE( TE_ELIGHT );
-				WRITE_SHORT( entindex( ) + 0x1000 );		// entity, attachment
+				WRITE_LONG( entindex( ) + 0x10000 );		// entity, attachment
 				WRITE_COORD( vecOrigin.x );		// origin
 				WRITE_COORD( vecOrigin.y );
 				WRITE_COORD( vecOrigin.z );
@@ -897,7 +897,7 @@ void CNihilanth :: HandleAnimEvent( MonsterEvent_t *pEvent )
 
 			MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
 				WRITE_BYTE( TE_ELIGHT );
-				WRITE_SHORT( entindex( ) + 0x3000 );		// entity, attachment
+				WRITE_LONG( entindex( ) + 0x30000 );		// entity, attachment
 				WRITE_COORD( vecOrigin.x );		// origin
 				WRITE_COORD( vecOrigin.y );
 				WRITE_COORD( vecOrigin.z );
@@ -911,7 +911,7 @@ void CNihilanth :: HandleAnimEvent( MonsterEvent_t *pEvent )
 
 			MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
 				WRITE_BYTE( TE_ELIGHT );
-				WRITE_SHORT( entindex( ) + 0x4000 );		// entity, attachment
+				WRITE_LONG( entindex( ) + 0x40000 );		// entity, attachment
 				WRITE_COORD( vecOrigin.x );		// origin
 				WRITE_COORD( vecOrigin.y );
 				WRITE_COORD( vecOrigin.z );
@@ -959,7 +959,7 @@ void CNihilanth :: HandleAnimEvent( MonsterEvent_t *pEvent )
 
 				MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
 					WRITE_BYTE( TE_ELIGHT );
-					WRITE_SHORT( entindex( ) + 0x3000 );		// entity, attachment
+					WRITE_LONG( entindex( ) + 0x30000 );		// entity, attachment
 					WRITE_COORD( vecOrigin.x );		// origin
 					WRITE_COORD( vecOrigin.y );
 					WRITE_COORD( vecOrigin.z );
@@ -973,7 +973,7 @@ void CNihilanth :: HandleAnimEvent( MonsterEvent_t *pEvent )
 
 				MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
 					WRITE_BYTE( TE_ELIGHT );
-					WRITE_SHORT( entindex( ) + 0x4000 );		// entity, attachment
+					WRITE_LONG( entindex( ) + 0x40000 );		// entity, attachment
 					WRITE_COORD( vecOrigin.x );		// origin
 					WRITE_COORD( vecOrigin.y );
 					WRITE_COORD( vecOrigin.z );

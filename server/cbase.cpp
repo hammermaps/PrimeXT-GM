@@ -570,7 +570,7 @@ void CBaseEntity::TouchLinks( edict_t *ent, const Vector &entmins, const Vector 
 			continue;
 
 		// check brush triggers accuracy
-		if( UTIL_GetModelType( pTouch->pev->modelindex ) == mod_brush )
+		if( UTIL_HasBspHulls( pTouch->pev->modelindex ))
 		{
 			if( pPrevOrigin && pTouch->IsPortal( ))
 			{
@@ -655,7 +655,7 @@ void CBaseEntity::ClipLinks( edict_t *ent, const Vector &entmins, const Vector &
 			continue;
 
 		// check brush triggers accuracy
-		if( UTIL_GetModelType( pClip->pev->modelindex ) == mod_brush )
+		if( UTIL_HasBspHulls( pClip->pev->modelindex ))
 		{
 			// force to select bsp-hull
 			hull_t *hull = UTIL_HullForBsp( pClip, pEnt->pev->mins, pEnt->pev->maxs, offset );
@@ -720,7 +720,7 @@ void CBaseEntity :: SleepPortals( edict_t *ent, const Vector &entmins, const Vec
 			continue;
 
 		// check brush triggers accuracy
-		if( UTIL_GetModelType( pTouch->pev->modelindex ) == mod_brush )
+		if( UTIL_HasBspHulls( pTouch->pev->modelindex ))
 		{
 			// force to select bsp-hull
 			hull_t *hull = UTIL_HullForBsp( pTouch, pEnt->pev->mins, pEnt->pev->maxs, offset );

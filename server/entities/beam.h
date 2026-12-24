@@ -17,6 +17,7 @@
 #include "extdll.h"
 #include "util.h"
 #include "cbase.h"
+#include "customentity.h"
 
 #define SF_BEAM_STARTON		BIT( 0 )
 #define SF_BEAM_TOGGLE		BIT( 1 )
@@ -61,8 +62,8 @@ public:
 	void SetStartEntity( int entityIndex );
 	void SetEndEntity( int entityIndex );
 
-	inline void SetStartAttachment( int attachment ) { pev->sequence = (pev->sequence & 0x0FFF) | ((attachment&0xF)<<12); }
-	inline void SetEndAttachment( int attachment ) { pev->skin = (pev->skin & 0x0FFF) | ((attachment&0xF)<<12); }
+	inline void SetStartAttachment( int attachment ) { pev->sequence = BEAMENT_INDEX( BEAMENT_ENTITY( pev->sequence ), attachment ); }
+	inline void SetEndAttachment( int attachment ) { pev->skin = BEAMENT_INDEX( BEAMENT_ENTITY( pev->skin ), attachment ); }
 
 	inline void SetTexture( int spriteIndex ) { pev->modelindex = spriteIndex; }
 	inline void SetWidth( int width ) { pev->scale = width; }
@@ -74,8 +75,8 @@ public:
 
 	inline int GetType( void ) const { return pev->rendermode & 0x0F; }
 	inline int GetFlags( void ) const { return pev->rendermode & 0xF0; }
-	inline int GetStartEntity( void ) const { return pev->sequence & 0xFFF; }
-	inline int GetEndEntity( void ) const { return pev->skin & 0xFFF; }
+	inline int GetStartEntity( void ) const { return BEAMENT_ENTITY( pev->sequence ); }
+	inline int GetEndEntity( void ) const { return BEAMENT_ENTITY( pev->skin ); }
 
 	const Vector &GetStartPos( void );
 	const Vector &GetEndPos( void );

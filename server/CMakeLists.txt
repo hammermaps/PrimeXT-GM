@@ -37,6 +37,7 @@ list(APPEND SVDLL_SOURCES
 	"scripted.cpp"
 	"saverestore.cpp"
 	"skill.cpp"
+	"entity_debug.cpp"
 	"sound.cpp"
 	"soundent.cpp"
 	"spectator.cpp"

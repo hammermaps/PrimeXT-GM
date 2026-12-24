@@ -7,6 +7,12 @@
 @SolidClass = worldspawn : "World entity"
 [
 	message(string) : "Map Description / Title"
+	_format(choices) : "Map format" : "" =
+	[
+		"" : "Default (BSP30)"
+		"bsp30" : "BSP30"
+		"pxwm" : "PXWM (large worlds, many switchable lights)"
+	]
 	skyname(string) : "Environment map (cl_skyname)"
 	sounds(integer) : "CD track to play" : 1
 	light(integer) : "Default light level"

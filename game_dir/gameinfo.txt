@@ -22,7 +22,7 @@ hull0		( 0 0 0 ) ( 0 0 0 )
 hull1		( -16 -16 -36 ) ( 16 16 36 )
 hull2		( -32 -32 -32 ) ( 32 32 32 )
 hull3		( -16 -16 -18 ) ( 16 16 18 )
-max_edicts		2048
+max_edicts		32768
 max_tempents	1024
 max_beams		128
 max_particles	65535
