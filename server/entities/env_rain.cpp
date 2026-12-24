@@ -24,6 +24,11 @@ void CEnvRain::KeyValue( KeyValueData *pkvd )
 		pev->frags = Q_atof( pkvd->szValue );
 		pkvd->fHandled = TRUE;
 	}
+	else if( FStrEq( pkvd->szKeyName, "m_flWetness" ) || FStrEq( pkvd->szKeyName, "m_flSnow" ) || FStrEq( pkvd->szKeyName, "m_flMist" ))
+	{
+		// the renderer reads them from the map
+		pkvd->fHandled = TRUE;
+	}
 	else if( FStrEq( pkvd->szKeyName, "m_iMode" ))
 	{
 		pev->impulse = Q_atoi( pkvd->szValue );

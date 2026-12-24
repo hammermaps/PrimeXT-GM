@@ -18,6 +18,7 @@ contract. Format checks stay in the loaders.
 #include "gl_pxwm.h"
 #include "gl_debug_scope.h"
 #include "world_scene.h"
+#include "gl_weather_surface.h"
 #include "worldformat/pxwm.h"
 
 #include <cmath>
@@ -35,6 +36,12 @@ cl_entity_t *World_SurfaceEntity( const world_surface_t &surface )
 	if( surface.entity )
 		return surface.entity;
 	return GET_ENTITY( 0 );
+}
+
+static bool UseWeatherSurface( const world_surface_t &surface )
+{
+	return R_HasWeatherSurfaces() && !RP_CUBEPASS() && !surface.subview
+		&& !FBitSet( surface.surfflags, SURF_SCREEN|SURF_PORTAL|SURF_MOVIE ) && !FBitSet( surface.material->flags, BRUSH_LIQUID );
 }
 
 /*
@@ -190,6 +197,13 @@ world_shader_result_t World_ResolveForwardShader( const world_surface_t &surface
 		}
 	}
 
+	if( !fullbright && UseWeatherSurface( surface ))
+	{
+		GL_AddShaderDirective( options, "APPLY_WEATHER" );
+		if( R_SkyCube().Initialized( ))
+			GL_AddShaderDirective( options, "WEATHER_SKY" );
+	}
+
 	// and finally select the render-mode
 	if( FBitSet( mat->flags, BRUSH_LIQUID ))
 	{
@@ -311,6 +325,8 @@ void World_BindSurfaceUniforms( word hProgram, const world_surface_t &surface, b
 		return;
 
 	glsl_program_t *shader = RI->currentshader;
+	if( !shader )
+		return; // it could not be compiled
 	// An active light pass (RI->currentlight) always wins over the optional
 	// forward-light fallback carried by the surface state.
 	CDynLight *pl = RI->currentlight ? RI->currentlight : surface.light; // may be NULL
@@ -501,6 +517,18 @@ void World_BindSurfaceUniforms( word hProgram, const world_surface_t &surface, b
 		case UT_FOGRANGE:
 			u->SetValue( tr.fogStart, tr.fogHeight );
 			break;
+		case UT_WEATHERMAP:
+			u->SetValue( R_WeatherMap().ToInt() );
+			break;
+		case UT_WEATHERSKY:
+			u->SetValue( R_SkyCube().Initialized() ? R_SkyCube().ToInt() : world->defaultCubemap.texture.ToInt() );
+			break;
+		case UT_WEATHERPARAMS:
+		{
+			const float *weather = R_WeatherSurfaceParams();
+			u->SetValue( weather[0], weather[1], weather[2], weather[3] );
+			break;
+		}
 		case UT_SHADOWPARMS:
 			if( pl != NULL )
 			{
@@ -894,6 +922,9 @@ word World_ResolveLightShader( CDynLight *dl, const world_surface_t &surface )
 		else if( r_lightmap->value == 2.0f && FBitSet( world->features, WORLD_HAS_DELUXEMAP ))
 			GL_AddShaderDirective( options, "LIGHTVEC_DEBUG" );
 	}
+
+	if( UseWeatherSurface( surface ))
+		GL_AddShaderDirective( options, "APPLY_WEATHER" );
 
 	// and finally select the render-mode
 	if( FBitSet( mat->flags, BRUSH_LIQUID ))

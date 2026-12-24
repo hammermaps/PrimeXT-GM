@@ -79,6 +79,11 @@ centroid varying mat3		var_MatrixTBN;
 varying vec3	var_Normal;
 #endif
 
+#if defined( APPLY_WEATHER )
+#include "weather_surface.h"
+centroid varying vec3	var_WorldNormal;
+#endif
+
 #if defined( PARALLAX_SIMPLE ) || defined( PARALLAX_OCCLUSION )
 centroid varying vec3	var_TangentViewDir;
 #endif
@@ -178,6 +183,9 @@ void main( void )
 	// TODO should be cutoff value hardcoded?
 	albedo.a = AlphaSharpening( albedo.a, 0.95 );
 #endif
+#if defined( APPLY_WEATHER )
+	vec2 weatherReflection = ApplyWeather( var_Position, normalize( var_WorldNormal ), u_ViewOrigin, vec3( 0.0, 0.0, 1.0 ), albedo.rgb, N, mat );
+#endif
 	result = albedo;
 
 #if defined( HAS_DETAIL )
@@ -229,6 +237,16 @@ void main( void )
 	// apply diffuse & specular lighting
 	result.rgb = (result.rgb / M_PI) * lighting.diffuse;
 	result.rgb += lighting.specular;
+#if defined( APPLY_WEATHER ) && !defined( REFLECTION_CUBEMAP )
+	// the light of the surroundings in the film of water
+	vec3 weatherLight = lighting.diffuse / M_PI;
+	vec3 puddleLight = weatherLight;
+#if defined( WEATHER_SKY )
+	if( weatherReflection.y > 0.0 )
+		puddleLight = PuddleReflection( var_Position, normalize( var_WorldNormal ), u_ViewOrigin );
+#endif
+	result.rgb += ( weatherLight * weatherReflection.x + puddleLight * weatherReflection.y ) * GetFresnel( V, N, WET_F0_VALUE, FRESNEL_FACTOR );
+#endif
 #endif
 
 #endif // !LIGHTING_FULLBRIGHT

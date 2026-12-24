@@ -57,6 +57,10 @@ centroid varying mat3	var_MatrixTBN;
 varying vec3	var_Normal;
 #endif
 
+#if defined( APPLY_WEATHER )
+centroid varying vec3	var_WorldNormal;
+#endif
+
 #if defined( PARALLAX_SIMPLE ) || defined( PARALLAX_OCCLUSION )
 centroid varying vec3	var_TangentViewDir;
 #endif
@@ -78,6 +82,9 @@ void main( void )
 	var_TexDetail = var_TexDiffuse * u_DetailScale;
 	var_TexGlobal = attr_TexCoord0.zw;
 	var_Position = worldpos.xyz;
+#if defined( APPLY_WEATHER )
+	var_WorldNormal = N;
+#endif
 
 	// setup lightstyles
 #if defined( APPLY_STYLE0 )

@@ -17,6 +17,7 @@ GNU General Public License for more details.
 #include "gl_common.h"
 #include "entity_types.h"
 #include "gl_local.h"
+#include "gl_weather_surface.h"
 #include <mathlib.h>
 #include "gl_aurora.h"
 #include "gl_rpart.h"
@@ -1067,6 +1068,7 @@ void R_RenderScene( const ref_viewpass_t *rvp, RefParams params )
 	{
 		CGpuTimerScope gpuTimer( "transparent" );
 		R_RenderTransList();
+		RenderGroundMist();
 		R_DrawParticles( true );
 		R_DrawWeather();
 		Renderer_GetClientAPI().DrawTransparentTriangles();
@@ -1161,6 +1163,7 @@ int HUD_RenderFrame( const struct ref_viewpass_s *rvp )
 			GL_BindDrawbuffer(tr.screen_hdr_fbo);
 		}
 	}
+	R_WeatherSurfacesFrame();
 	R_RenderScene( &defVP, refParams );
 
 	defVP = R_ScaleViewport( *rvp );

@@ -12,6 +12,7 @@
 #include "gl_world.h"
 #include "gl_cvars.h"
 #include "gl_debug.h"
+#include "gl_weather_surface.h"
 #include "render_api/renderer_callbacks.h"
 
 static CBasePostEffects	post;
@@ -80,6 +81,11 @@ void CBasePostEffects::InitializeShaders()
 	// bloom effect
 	blurMipShader = GL_FindShader("postfx/gaussblurmip", "postfx/generic", "postfx/gaussblurmip");
 	bloomShader = GL_FindShader("postfx/bloom", "postfx/generic", "postfx/bloom");
+
+	// mist in the rain
+	mistShader[0] = GL_FindShader("postfx/groundmist", "postfx/groundmist", "postfx/groundmist");
+	GL_SetShaderDirective(options, "WEATHER_SKY");
+	mistShader[1] = GL_FindShader("postfx/groundmist", "postfx/groundmist", "postfx/groundmist", options);
 }
 
 void CBasePostEffects :: InitScreencopyFramebuffer()
@@ -690,6 +696,27 @@ void V_RenderPostEffect( word hProgram, TextureHandle screenMap )
 		case UT_FOGRANGE:
 			u->SetValue( tr.fogStart, tr.fogHeight );
 			break;
+		case UT_VIEWORIGIN:
+			u->SetValue( GetVieworg().x, GetVieworg().y, GetVieworg().z );
+			break;
+		case UT_WEATHERMAP:
+			u->SetValue( R_WeatherMap().ToInt() );
+			break;
+		case UT_WEATHERSKY:
+			u->SetValue( R_SkyCube().ToInt() );
+			break;
+		case UT_WEATHERPARAMS:
+		{
+			const float *weather = R_WeatherSurfaceParams();
+			u->SetValue( weather[0], weather[1], weather[2], weather[3] );
+			break;
+		}
+		case UT_MISTPARAMS:
+		{
+			const float *mist = R_GroundMistParams();
+			u->SetValue( mist[0], mist[1], mist[2], mist[3] );
+			break;
+		}
 		default:
 			ALERT( at_error, "%s: unhandled uniform %s\n", RI->currentshader->name, u->name );
 			break;
@@ -809,6 +836,32 @@ void RenderDOF( void )
 	post.RequestScreenColor();
 	post.RequestScreenDepth();
 	V_RenderPostEffect( post.dofShader );
+	post.End();
+}
+
+// drawn on the opaque scene and on water, before the drops
+void RenderGroundMist( void )
+{
+	if( R_GroundMistParams()[0] <= 0.0f || tr.waterlevel >= 3 || !RP_NORMALPASS( ))
+		return;
+
+	CGpuTimerScope gpuTimer( "mist" );
+	GL_DEBUG_SCOPE();
+	post.RequestScreenDepth();
+	GL_Setup2D();
+
+	// corners in the order of RenderFSQ
+	const Vector right = GetVRight() * tan( DEG2RAD( RI->view.fov_x * 0.5f ));
+	const Vector up = GetVUp() * tan( DEG2RAD( RI->view.fov_y * 0.5f ));
+	tr.screen_normals[0] = GetVForward() - right + up;
+	tr.screen_normals[1] = GetVForward() + right + up;
+	tr.screen_normals[2] = GetVForward() + right - up;
+	tr.screen_normals[3] = GetVForward() - right - up;
+
+	GL_Blend( GL_TRUE );
+	pglBlendFunc( GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA );
+	V_RenderPostEffect( post.mistShader[R_SkyCube().Initialized() ? 1 : 0] );
+	GL_Blend( GL_FALSE );
 	post.End();
 }
 

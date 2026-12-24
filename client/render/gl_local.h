@@ -989,6 +989,7 @@ void R_AddSkyBoxSurface( msurface_t *fa );
 void R_DrawSkyBox( void );
 void R_UpdateSkyCube( void );
 void R_FreeSkyCube( void );
+TextureHandle R_SkyCube( void ); // null without a seamless sky
 void R_CheckSkyPortal(cl_entity_t *skyPortal);
 
 //
@@ -1002,6 +1003,7 @@ void RenderUnderwaterBlur();
 void RenderNerveGasBlur();
 void RenderPostprocessing();
 void RenderSunShafts();
+void RenderGroundMist();
 bool RenderBloom();
 void RenderTonemap(bool addBloom);
 void RenderFSQ(int wide, int tall);

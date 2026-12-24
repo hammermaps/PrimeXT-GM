@@ -15,6 +15,7 @@ GNU General Public License for more details.
 
 #include "gl_common.h"
 #include "gl_local.h"
+#include "gl_weather_surface.h"
 #include "gl_studio.h"
 #include "gl_aurora.h"
 #include "gl_rpart.h"
@@ -961,6 +962,7 @@ void R_NewMap( void )
 		world->loading_cubemaps = true;
 
 	R_ReadWorldFog();
+	R_WeatherSurfacesNewMap();
 
 	// reset light settings
 	// by default map compilers uses gamma 0.5

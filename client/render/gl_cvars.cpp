@@ -161,6 +161,8 @@ static const quality_setting_t g_qualitySettings[] =
 	{ "r_foliage_lod",		{ 0.5f,	0.75f,	1.0f,	2.0f } },
 	{ "r_foliage_density",	{ 0.3f,	0.6f,	1.0f,	1.0f } },
 	{ "r_foliage_dist",		{ 8192.0f,	0.0f,	0.0f,	0.0f } },
+	{ "r_weather_surfaces",	{ 0.0f,	1.0f,	1.0f,	1.0f } },
+	{ "r_weather_mist",		{ 0.0f,	1.0f,	1.0f,	1.0f } },
 	{ "r_foliage_shadows",	{ 0.0f,	1024.0f,	2048.0f,	4096.0f } },
 };
 

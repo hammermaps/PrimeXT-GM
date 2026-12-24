@@ -22,6 +22,7 @@ public:
 	word	luminanceDownscaleShader;
 	word	blurMipShader;
 	word	bloomShader;
+	word	mistShader[2];	// without and with the sky
 	gl_drawbuffer_t *bloom_fbo;
 	TextureHandle bloom_texture;
 

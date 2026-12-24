@@ -101,6 +101,13 @@ varying vec4		var_ShadowCoord;
 varying vec3		var_TangentViewDir;
 #endif
 
+#if defined( APPLY_WEATHER )
+#if !defined( LIGHT_COUNT )
+uniform vec3		u_ViewOrigin;
+#endif
+#include "weather_surface.h"
+#endif
+
 void main()
 {
 	vec2 vec_TexDiffuse = var_TexDiffuse.xy; 
@@ -228,6 +235,15 @@ void main()
 #else
 	albedo.rgb *= detailmap2D( u_DetailMap, var_TexDetail ).rgb * DETAIL_SCALE;
 #endif
+#endif
+
+#if defined( APPLY_WEATHER )
+#if defined( HAS_NORMALMAP )
+	vec3 faceNormal = tbnBasis[2];
+#else
+	vec3 faceNormal = normalize( var_Normal );
+#endif
+	ApplyWeather( u_ViewOrigin - var_ViewDir, faceNormal, u_ViewOrigin, faceNormal, albedo.rgb, N, mat );
 #endif
 
 #if !defined( LIGHT_COUNT )

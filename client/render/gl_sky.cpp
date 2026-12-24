@@ -310,6 +310,11 @@ void R_FreeSkyCube( void )
 	g_skyCube.dirty = true;
 }
 
+TextureHandle R_SkyCube( void )
+{
+	return g_skyCube.texture;
+}
+
 /*
 =================
 R_UpdateSkyCube

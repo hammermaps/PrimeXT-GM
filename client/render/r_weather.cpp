@@ -20,6 +20,7 @@ GNU General Public License for more details.
 #include "custom_alloc.h"
 #include "enginefeatures.h"
 #include "r_weather.h"
+#include "gl_weather_surface.h"
 #include "gl_local.h"
 #include "gl_debug.h"
 #include "matrix.h"
@@ -508,6 +509,7 @@ void R_SetupRain( const rain_params_t &params )
 	Rain.randY = params.randY;
 	Rain.weatherMode = params.weatherMode;
 	Rain.globalHeight = params.globalHeight;
+	R_WeatherSurfacesSetup( params );
 }
 
 //-----------------------------------------------------

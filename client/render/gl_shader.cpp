@@ -245,6 +245,8 @@ static uniformTable_t glsl_uniformTable[] =
 { "u_HeightMap",		UT_HEIGHTMAP,		UFL_TEXTURE_UNIT },
 { "u_LayerMap",		UT_LAYERMAP,		UFL_TEXTURE_UNIT },
 { "u_FitNormalMap",		UT_FITNORMALMAP,		UFL_TEXTURE_UNIT },
+{ "u_WeatherMap",		UT_WEATHERMAP,		UFL_TEXTURE_UNIT },
+{ "u_WeatherSky",		UT_WEATHERSKY,		UFL_TEXTURE_UNIT },
 { "u_ModelMatrix",		UT_MODELMATRIX,		0 },
 { "u_ReflectMatrix",	UT_REFLECTMATRIX,		0 },
 { "u_BonesArray",		UT_BONESARRAY,		0 },	
@@ -259,6 +261,8 @@ static uniformTable_t glsl_uniformTable[] =
 { "u_DetailScale",		UT_DETAILSCALE,		0 },
 { "u_FogParams",		UT_FOGPARAMS,		UFL_GLOBAL_PARM },
 { "u_FogRange",		UT_FOGRANGE,		UFL_GLOBAL_PARM },
+{ "u_WeatherParams",	UT_WEATHERPARAMS,		UFL_GLOBAL_PARM },
+{ "u_MistParams",		UT_MISTPARAMS,		UFL_GLOBAL_PARM },
 { "u_ShadowParams",		UT_SHADOWPARMS,		0 },
 { "u_TexOffset",		UT_TEXOFFSET,		0 },
 { "u_ViewOrigin",		UT_VIEWORIGIN,		0 },	// not in a global because it's transformed into modelspace

@@ -1655,6 +1655,9 @@
 		0: "Rain"
 		1: "Snow"
 	]
+	m_flWetness(string) : "Wet surfaces at the start (0-1)" : "0"
+	m_flSnow(string) : "Snow on surfaces at the start (0-1)" : "0"
+	m_flMist(string) : "Mist on the ground while it rains (0 = off)" : "1"
 ]
 @PointClass base(Targetname) iconsprite("sprites/env.spr") size(16 16 16) iconsprite("sprites/fgd/rainmodify.spr") = env_rainmodify : "Modify rain settings" 
 [
