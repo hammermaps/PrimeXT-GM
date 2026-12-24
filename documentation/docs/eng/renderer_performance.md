@@ -37,6 +37,8 @@ The console command `r_quality <low|medium|high|ultra>` does the same as the sli
 | `r_foliage_density` | 0.3 | 0.6 | 1 | 1 |
 | `r_foliage_dist` | 8192 | 0 | 0 | 0 |
 | `r_foliage_shadows` | 0 | 1024 | 2048 | 4096 |
+| `r_weather_surfaces` | 0 | 1 | 1 | 1 |
+| `r_weather_mist` | 0 | 1 | 1 | 1 |
 
 The command only sets these values, the level isn't stored itself. Single settings can be changed afterwards and are saved as usual.
 
@@ -57,6 +59,8 @@ The command only sets these values, the level isn't stored itself. Single settin
 - `gl_light_batch` (default 1): draws up to four point lights in one pass. 0 draws each light separately and exists for comparison.
 - `r_grass_far_density` (default 0.5): share of the bushes that is left in the distance, 1 draws all of them. The grass gets thinner from 512 units on and reaches this share `r_grass_fade_start` units later; single bushes shrink, so nothing pops up. Works for PXWM maps. On a dense meadow (ten times the usual density, 1280x720) 1 / 0.5 / 0.2 took 2.6 / 1.7 / 1.0 ms on an RTX 5060 and 16.7 / 11.6 / 7.2 ms on an Iris Xe.
 - `r_grass`: 0 is off, 1 uses the plain light map, 2 also uses the light direction of maps compiled with directional light.
+- `r_weather_surfaces` (default 1): wet and snowy surfaces on maps with [env_rain](./entities/env_rain.md). 0 is off.
+- `r_weather_mist` (default 1): factor for the mist on the ground while it rains. 0 is off, which saves the most on integrated graphics.
 - `r_foliage` (default 1): trees, bushes and flowers, see [Vegetation](./vegetation.md). 0 is off.
 - `r_foliage_lod` (default 1): factor for the distances at which plants change to simpler versions and small ones disappear.
 - `r_foliage_density` (default 1): share of the scattered small plants (flowers, grass, bushes) that is drawn. Trees and plants placed by hand always stay.

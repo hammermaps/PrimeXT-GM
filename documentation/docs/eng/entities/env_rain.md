@@ -6,7 +6,31 @@ Creates rain or snow. Always use it together with [env_rainmodify](./env_rainmod
 
 - **`Rain Distance`** - Radius around the player in which rain or snow falls
 - **`Weather Type`** - Precipitation type
+- **`Wet surfaces at the start`** (`m_flWetness`) - 0 is dry, 1 is wet with puddles
+- **`Snow on surfaces at the start`** (`m_flSnow`) - 0 is none, 1 is a closed cover
+- **`Mist on the ground while it rains`** (`m_flMist`) - Factor for the density, 0 is off, default 1
 
 :::info Note
 The entity's height determines the global height from which the rain falls.
 :::
+
+## Wet and snowy surfaces
+
+Rain makes the surfaces of the map darker and smoother, and puddles that reflect the sky appear on level ground. Snow covers everything that isn't too steep. No settings of the materials are needed.
+
+- What is below a roof stays dry. The renderer measures from the height of the entity where drops land, so place it below the sky and above all roofs.
+- The strength depends on `Drips per second` of [env_rainmodify](./env_rainmodify), 1000 is the full effect. Surfaces get wet within 30 seconds and dry within 120 seconds. Weather that is already active when the map starts has its full effect at once.
+- Snow stays when it stops snowing.
+- `m_flWetness` and `m_flSnow` are for a map that is wet or snowy without rain. When rain or snow falls, the values follow the weather.
+- Models, grass and plants are not changed.
+- Puddles reflect only the sky, not buildings.
+
+## Mist
+
+While it rains, light mist lies on the low ground around the player, not on roofs and not inside of buildings. It has the brightness of the sky, comes up within 20 seconds and disappears within a minute after the rain. Snow has no mist.
+
+## Settings
+
+Settings to try it out (not saved): `r_weather_wet` and `r_weather_snow` from 0 to 1 replace the value of the map, -1 ends it. `r_weather_wet_time` and `r_weather_dry_time` are the seconds until everything is wet or dry. `r_weather_surfaces 0` switches the wet and snowy surfaces off, `r_weather_mist 0` the mist.
+
+The map `weather_test.map` in the example maps shows it.
