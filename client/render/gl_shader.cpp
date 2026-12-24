@@ -1622,6 +1622,10 @@ void GL_InitGPUShaders()
 	GL_SetShaderDirective( options, "SKYBOX_DAYTIME" );
 	tr.skyboxEnv[0] = GL_FindShader( "forward/skybox", "forward/generic", "forward/skybox" );
 	tr.skyboxEnv[1] = GL_FindShader( "forward/skybox", "forward/generic", "forward/skybox", options );
+	GL_AddShaderDirective( options, "SKYBOX_CUBEMAP" );
+	tr.skyboxCube[1] = GL_FindShader( "forward/skybox", "forward/generic", "forward/skybox", options );
+	GL_SetShaderDirective( options, "SKYBOX_CUBEMAP" );
+	tr.skyboxCube[0] = GL_FindShader( "forward/skybox", "forward/generic", "forward/skybox", options );
 }
 
 void GL_FreeUberShaders( void )

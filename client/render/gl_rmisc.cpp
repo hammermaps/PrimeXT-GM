@@ -616,6 +616,7 @@ void R_InitCommonTextures( void )
 	// setup the skybox sides
 	for( i = 0; i < 6; i++ )
 		tr.skyboxTextures[i] = TextureHandle::GetSkyboxTextures(i);
+	R_FreeSkyCube();
 
 	tr.num_framebuffers = 0;
 	tr.num_subview_used = 0;

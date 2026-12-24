@@ -111,6 +111,7 @@ extern cvar_t *r_foliage_dist;
 extern cvar_t *r_foliage_shadows;
 extern cvar_t *r_foliage_density;
 extern cvar_t *r_foliage_profile;
+extern cvar_t *r_sky_seamless;
 extern cvar_t *r_scissor_glass_debug;
 extern cvar_t *r_scissor_light_debug;
 extern cvar_t *r_showlightmaps;

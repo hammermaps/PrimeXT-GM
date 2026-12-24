@@ -391,6 +391,7 @@ bool GL_BackendStartFrame( ref_viewpass_t *rvp, RefParams params )
 	if( RP_NORMALPASS( ))
 	{
 		R_FoliageSetupFrame( rvp->fov_x );
+		R_UpdateSkyCube();
 	}
 	// R_UpdateFogParameters();
 

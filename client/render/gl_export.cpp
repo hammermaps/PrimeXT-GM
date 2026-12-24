@@ -1107,6 +1107,7 @@ void GL_Shutdown( void )
 	DecalsShutdown();
 	R_GrassShutdown();
 	R_FoliageShutdown();
+	R_FreeSkyCube();
 	GL_FreeGPUShaders();
 	GL_FreeDrawbuffers();
 	Renderer_GetClientAPI().ImGuiManagerTerminate();

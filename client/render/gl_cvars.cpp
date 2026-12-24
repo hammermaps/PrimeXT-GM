@@ -108,6 +108,7 @@ cvar_t *r_foliage_dist;
 cvar_t *r_foliage_shadows;
 cvar_t *r_foliage_density;
 cvar_t *r_foliage_profile;
+cvar_t *r_sky_seamless;
 cvar_t *r_scissor_glass_debug;
 cvar_t *r_scissor_light_debug;
 cvar_t *r_showlightmaps;
@@ -303,6 +304,7 @@ void R_InitializeConVars()
 	r_foliage_lod = CVAR_REGISTER("r_foliage_lod", "1", FCVAR_ARCHIVE);
 	r_foliage_dist = CVAR_REGISTER("r_foliage_dist", "0", FCVAR_ARCHIVE);
 	r_foliage_density = CVAR_REGISTER("r_foliage_density", "1", FCVAR_ARCHIVE);
+	r_sky_seamless = CVAR_REGISTER("r_sky_seamless", "1", FCVAR_ARCHIVE);
 	r_foliage_profile = CVAR_REGISTER("r_foliage_profile", "", 0);
 	r_foliage_shadows = CVAR_REGISTER("r_foliage_shadows", "2048", FCVAR_ARCHIVE);
 }

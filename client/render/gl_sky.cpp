@@ -8,8 +8,17 @@
 #include "gl_shader.h"
 #include "gl_cvars.h"
 #include "gl_debug.h"
+#include <string>
 
 #define MAX_CLIP_VERTS	128	// skybox clip vertices
+
+// all sides of the sky in one cubemap, it can be filtered across the edges
+static struct
+{
+	TextureHandle	texture;
+	std::string	name;	// of the first side it was made from
+	bool		dirty = true;
+} g_skyCube;
 
 static const int		r_skyTexOrder[6] = { 0, 2, 1, 3, 4, 5 };
 
@@ -205,18 +214,9 @@ static void MakeSkyVec( float s, float t, int axis )
 		v[j] += GetVieworg()[j];
 	}
 
-	// avoid bilerp seam
-	s = (s + 1.0f) * 0.5f;
-	t = (t + 1.0f) * 0.5f;
-
-	if( s < ( 1.0f / 512.0f ))
-		s = (1.0f / 512.0f);
-	else if( s > ( 511.0f / 512.0f ))
-		s = (511.0f / 512.0f);
-	if( t < ( 1.0f / 512.0f ))
-		t = (1.0f / 512.0f);
-	else if( t > ( 511.0f / 512.0f ))
-		t = (511.0f / 512.0f);
+	// the textures are clamped to their edge
+	s = bound( 0.0f, ( s + 1.0f ) * 0.5f, 1.0f );
+	t = bound( 0.0f, ( t + 1.0f ) * 0.5f, 1.0f );
 
 	t = 1.0f - t;
 
@@ -248,6 +248,156 @@ void R_AddSkyBoxSurface( msurface_t *fa )
 
 		ClipSkyPolygon( p->numverts, verts, 0 );
 	}
+}
+
+static void R_DrawSkyCubeFaces( TextureHandle target, int size, bool edges )
+{
+	// direction of the corner -1 -1 of each side, then the steps to the right and upwards (OpenGL specification)
+	static const Vector faces[6][3] =
+	{
+	{ Vector(  1,  1,  1 ), Vector(  0,  0, -2 ), Vector(  0, -2,  0 ) },
+	{ Vector( -1,  1, -1 ), Vector(  0,  0,  2 ), Vector(  0, -2,  0 ) },
+	{ Vector( -1,  1, -1 ), Vector(  2,  0,  0 ), Vector(  0,  0,  2 ) },
+	{ Vector( -1, -1,  1 ), Vector(  2,  0,  0 ), Vector(  0,  0, -2 ) },
+	{ Vector( -1,  1,  1 ), Vector(  2,  0,  0 ), Vector(  0, -2,  0 ) },
+	{ Vector(  1,  1, -1 ), Vector( -2,  0,  0 ), Vector(  0, -2,  0 ) }
+	};
+	static const int skySides[6] = { 0, 1, 2, 3, 4, 5 };	// the same order of axes: +x -x +y -y +z -z
+
+	for( int face = 0; face < 6; face++ )
+	{
+		pglFramebufferTexture2D( GL_FRAMEBUFFER_EXT, GL_COLOR_ATTACHMENT0_EXT, GL_TEXTURE_CUBE_MAP_POSITIVE_X_ARB + face, target.GetGlHandle(), 0 );
+		pglViewport( 0, 0, size, size );
+
+		for( int i = 0; i < RI->currentshader->numUniforms; i++ )
+		{
+			uniform_t *u = &RI->currentshader->uniforms[i];
+			if( u->type == UT_COLORMAP )
+				u->SetValue( edges ? g_skyCube.texture.ToInt() : tr.skyboxTextures[r_skyTexOrder[skySides[face]]].ToInt( ));
+			else if( u->type == UT_SCREENSIZEINV )
+				u->SetValue( 1.0f / size, 1.0f / size );
+		}
+
+		pglBegin( GL_QUADS );
+		for( int corner = 0; corner < 4; corner++ )
+		{
+			const float x = ( corner == 1 || corner == 2 ) ? 1.0f : 0.0f;
+			const float y = ( corner >= 2 ) ? 1.0f : 0.0f;
+			const Vector dir = faces[face][0] + faces[face][1] * x + faces[face][2] * y;
+			if( !edges )
+			{
+				float st[2];
+				for( int j = 0; j < 2; j++ )
+				{
+					const int axis = vec_to_st[skySides[face]][j];
+					st[j] = (( axis < 0 ? -dir[-axis - 1] : dir[axis - 1] ) + 1.0f ) * 0.5f;
+				}
+				pglTexCoord3f( st[0], 1.0f - st[1], 0.0f );
+			}
+			else pglTexCoord3f( dir.x, dir.y, dir.z );
+			pglVertex3f( x * 2.0f - 1.0f, y * 2.0f - 1.0f, 0.0f );
+		}
+		pglEnd();
+	}
+}
+
+void R_FreeSkyCube( void )
+{
+	if( g_skyCube.texture.Initialized( ))
+		FREE_TEXTURE( g_skyCube.texture );
+	g_skyCube.texture = TextureHandle::Null();
+	g_skyCube.name.clear();
+	g_skyCube.dirty = true;
+}
+
+/*
+=================
+R_UpdateSkyCube
+
+converts a new sky, the sides have hard edges between
+them because each one is filtered on its own
+=================
+*/
+void R_UpdateSkyCube( void )
+{
+	const char *name = tr.skyboxTextures[0].Initialized() ? gRenderfuncs.GL_TextureName( tr.skyboxTextures[0].ToInt( )) : "";
+	if( !CVAR_TO_BOOL( r_sky_seamless ) || !name[0] )
+	{
+		if( g_skyCube.texture.Initialized( ))
+			R_FreeSkyCube();
+		g_skyCube.dirty = true;
+		return;
+	}
+	if( !g_skyCube.dirty && g_skyCube.name == name )
+		return;
+
+	R_FreeSkyCube();
+	g_skyCube.dirty = false;	// don't try it again in each frame
+	g_skyCube.name = name;
+
+	int size = 1;
+	for( int i = 0; i < 6; i++ )
+		size = Q_max( size, (int)Q_max( tr.skyboxTextures[i].GetWidth(), tr.skyboxTextures[i].GetHeight( )));
+	size = Q_min( size, glConfig.max_cubemap_size );
+
+	char options[MAX_OPTIONS_LENGTH] = "";
+	const word copyShader = GL_FindShader( "forward/sky_cube", "forward/sky_cube", "forward/sky_cube" );
+	GL_AddShaderDirective( options, "SKY_CUBE_EDGES" );
+	const word edgeShader = GL_FindShader( "forward/sky_cube", "forward/sky_cube", "forward/sky_cube", options );
+	if( !copyShader || !edgeShader || !tr.skyboxCube[0] || !tr.skyboxCube[1] )
+		return;
+
+	const int flags = TF_CUBEMAP|TF_CLAMP|TF_NOMIPMAP;
+	TextureHandle result = CREATE_TEXTURE( "*skycube", size, size, NULL, flags );
+	g_skyCube.texture = CREATE_TEXTURE( "*skycube_sides", size, size, NULL, flags );
+
+	const GLuint previous = glState.frameBuffer;
+	GLuint buffer = 0;
+	pglGenFramebuffers( 1, &buffer );
+	GL_BindFBO( buffer );
+	pglDrawBuffer( GL_COLOR_ATTACHMENT0_EXT );
+	pglReadBuffer( GL_COLOR_ATTACHMENT0_EXT );
+	pglDisable( GL_SCISSOR_TEST );
+	GL_ClipPlane( false );
+	GL_AlphaTest( GL_FALSE );
+	GL_Blend( GL_FALSE );
+	GL_DepthTest( GL_FALSE );
+	GL_DepthMask( GL_FALSE );
+	GL_Cull( GL_NONE );
+
+	bool success = result.Initialized() && g_skyCube.texture.Initialized();
+	if( success )
+	{
+		GL_BindShader( &glsl_programs[copyShader] );
+		R_DrawSkyCubeFaces( g_skyCube.texture, size, false );
+		success = pglCheckFramebufferStatus( GL_FRAMEBUFFER_EXT ) == GL_FRAMEBUFFER_COMPLETE_EXT;
+	}
+	if( success )
+	{
+		GL_BindShader( &glsl_programs[edgeShader] );
+		R_DrawSkyCubeFaces( result, size, true );
+	}
+
+	GL_BindFBO( previous );
+	pglDeleteFramebuffers( 1, &buffer );
+	GL_CleanupDrawState();
+	GL_DepthTest( GL_TRUE );
+	GL_DepthMask( GL_TRUE );
+	GL_Cull( GL_FRONT );
+
+	if( g_skyCube.texture.Initialized( ))
+		FREE_TEXTURE( g_skyCube.texture );
+	g_skyCube.texture = result;
+	if( success )
+	{
+		ALERT( at_aiconsole, "sky: %s, cubemap with %i pixels\n", name, size );
+		return;
+	}
+
+	ALERT( at_warning, "sky: can't create the cubemap, drawing single sides\n" );
+	if( result.Initialized( ))
+		FREE_TEXTURE( result );
+	g_skyCube.texture = TextureHandle::Null();
 }
 
 static void GL_DrawSkySide( int skyside )
@@ -293,7 +443,7 @@ static void GL_DrawSkySide( word hProgram, int skyside )
 		switch( u->type )
 		{
 		case UT_COLORMAP:
-			u->SetValue( tr.skyboxTextures[r_skyTexOrder[skyside]].ToInt() );
+			u->SetValue( g_skyCube.texture.Initialized() ? g_skyCube.texture.ToInt() : tr.skyboxTextures[r_skyTexOrder[skyside]].ToInt() );
 			break;
 		case UT_LIGHTDIR:
 			u->SetValue( sky_vec.x, sky_vec.y, sky_vec.z );
@@ -354,8 +504,12 @@ void R_DrawSkyBox()
 	if (drawSun)
 	{
 		int type = tr.sun_light_enabled ? 1 : 0;
-		hSkyShader = tr.skyboxEnv[type];
+		hSkyShader = g_skyCube.texture.Initialized() ? tr.skyboxCube[type] : tr.skyboxEnv[type];
 	}
+
+	const bool seamless = hSkyShader && g_skyCube.texture.Initialized() && GL_Support( R_SEAMLESS_CUBEMAP );
+	if( seamless )
+		pglEnable( GL_TEXTURE_CUBE_MAP_SEAMLESS );
 
 	for (int i = 0; i < 6; i++)
 	{
@@ -365,6 +519,8 @@ void R_DrawSkyBox()
 		GL_DrawSkySide( hSkyShader, i );
 	}
 
+	if( seamless )
+		pglDisable( GL_TEXTURE_CUBE_MAP_SEAMLESS );
 	GL_ClipPlane( true );
 	GL_DepthMask( GL_TRUE );
 }

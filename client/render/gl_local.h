@@ -567,6 +567,7 @@ typedef struct
 
 	// skybox shaders
 	word		skyboxEnv[2];	// skybox & sun
+	word		skyboxCube[2];	// the same with a cubemap
 
 	// framebuffers
 	gl_fbo_t		frame_buffers[MAX_FRAMEBUFFERS];
@@ -986,6 +987,8 @@ bool R_FullBright();
 //
 void R_AddSkyBoxSurface( msurface_t *fa );
 void R_DrawSkyBox( void );
+void R_UpdateSkyCube( void );
+void R_FreeSkyCube( void );
 void R_CheckSkyPortal(cl_entity_t *skyPortal);
 
 //

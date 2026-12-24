@@ -18,7 +18,11 @@ GNU General Public License for more details.
 #include "texfetch.h"
 #include "fog.h"
 
+#if defined( SKYBOX_CUBEMAP )
+uniform samplerCube		u_ColorMap;	// all sides, filtered across the edges
+#else
 uniform sampler2D		u_ColorMap;
+#endif
 
 uniform vec3		u_LightDir;
 uniform vec3		u_LightDiffuse;
@@ -30,7 +34,11 @@ varying vec2		var_TexCoord;
 
 void main()
 {
+#if defined( SKYBOX_CUBEMAP )
+	vec3 sky_color = ConvertSRGBToLinear( textureCube( u_ColorMap, var_Vertex.xyz - u_ViewOrigin ).rgb );
+#else
 	vec3 sky_color = colormap2D( u_ColorMap, var_TexCoord ).rgb;
+#endif
 	vec3 eye = normalize( u_ViewOrigin - var_Vertex.xyz );
 	vec3 sun = normalize( -u_LightDir );
 		
