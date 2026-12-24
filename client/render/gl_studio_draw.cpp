@@ -3560,7 +3560,11 @@ void CStudioModelRenderer :: DrawSingleMesh( CSolidEntry *entry, bool force, boo
 			else u->SetValue( light->normal.x, light->normal.y, light->normal.z );
 			break;
 		case UT_LIGHTDIFFUSE:
-			if( pl ) u->SetValue( pl->color.x, pl->color.y, pl->color.z );
+			if( pl )
+			{
+				const Vector color = pl->RenderColor();
+				u->SetValue( color.x, color.y, color.z );
+			}
 			else u->SetValue( light->diffuse.x, light->diffuse.y, light->diffuse.z );
 			break;
 		case UT_LIGHTSHADE:

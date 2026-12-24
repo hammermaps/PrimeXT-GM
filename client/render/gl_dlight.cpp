@@ -340,7 +340,7 @@ Vector R_LightsForPoint( const Vector &point, float radius )
 			if( spotDot < spotCos ) continue;
 		}
 
-		lightColor += (dl->color * 0.5f * atten);
+		lightColor += (dl->RenderColor() * 0.5f * atten);
 	}
 
 	return lightColor;
@@ -823,6 +823,92 @@ get_next_light:
 /*
 =============================================================================
 
+LIGHT BUDGET
+
+=============================================================================
+*/
+// false for lights that are switched off by their style or by the budget
+bool R_LightIsBright( const CDynLight *pl )
+{
+	return pl->RenderColor().MaxCoord() > ( 1.0f / 512.0f );
+}
+
+/*
+=================
+R_UpdateLightBudget
+
+Chooses the r_light_budget lights that matter most for the player's view, the others
+fade out. Called once per frame before the first pass, subviews use the same choice.
+=================
+*/
+void R_UpdateLightBudget( void )
+{
+	const float FADE_TIME = 0.25f;
+	const float KEEP_BONUS = 1.25f;	// lights of similar weight should not take turns
+	struct ranked_light_t { CDynLight *light; float score; bool visible; };
+
+	const int budget = (int)r_light_budget->value;
+	const cl_entity_t *localPlayer = gEngfuncs.GetLocalPlayer();
+	const int ownFlashlight = localPlayer ? FLASHLIGHT_KEY - localPlayer->index : 0;
+	ranked_light_t ranked[MAX_DLIGHTS];
+	int count = 0;
+
+	for( int i = 0; i < MAX_DLIGHTS; i++ )
+	{
+		CDynLight *pl = &tr.dlights[i];
+		if( pl->Expired( ))
+			continue;
+		if( budget <= 0 || pl->type == LIGHT_DIRECTIONAL )
+		{
+			pl->dimmed = 0.0f;
+			pl->inBudget = true;
+			continue;
+		}
+
+		const float brightness = pl->color.MaxCoord();
+		if( brightness <= ( 1.0f / 512.0f ))
+			continue; // switched off, needs no place
+
+		const float dist = ( pl->origin - RI->view.origin ).Length();
+		const float coverage = pl->radius / Q_max( dist, pl->radius );
+		ranked_light_t &entry = ranked[count++];
+		entry.light = pl;
+		entry.visible = pl->Active() && Mod_CheckBoxVisible( pl->absmin, pl->absmax ) && !R_CullFrustum( &pl->frustum );
+		entry.score = brightness * coverage * coverage;
+		if( pl->inBudget )
+			entry.score *= KEEP_BONUS;
+		if( ownFlashlight && pl->key == ownFlashlight )
+			entry.score = 1e6f;
+	}
+
+	std::sort( ranked, ranked + count, []( const ranked_light_t &a, const ranked_light_t &b )
+	{
+		if( a.visible != b.visible )
+			return a.visible;
+		return a.score > b.score;
+	});
+
+	const float step = tr.frametime / FADE_TIME;
+	for( int i = 0; i < count; i++ )
+	{
+		CDynLight *pl = ranked[i].light;
+		pl->inBudget = i < budget;
+
+		// nobody saw it before, so there is nothing to fade
+		if( !ranked[i].visible || pl->visibleFrame != tr.realframecount - 1 )
+			pl->dimmed = pl->inBudget ? 0.0f : 1.0f;
+		else if( pl->inBudget )
+			pl->dimmed = Q_max( 0.0f, pl->dimmed - step );
+		else pl->dimmed = Q_min( 1.0f, pl->dimmed + step );
+
+		if( ranked[i].visible )
+			pl->visibleFrame = tr.realframecount;
+	}
+}
+
+/*
+=============================================================================
+
 LIGHT GROUPS
 
 =============================================================================
@@ -839,7 +925,7 @@ void R_CollectLightGroups( bool skipCulling, std::vector<light_group_t> &groups 
 
 		if( pl->type == LIGHT_SPOT || pl->type == LIGHT_OMNI )
 		{
-			if( !pl->Active( ))
+			if( !pl->Active( ) || !R_LightIsBright( pl ))
 				continue;
 
 			if( !skipCulling && ( !Mod_CheckBoxVisible( pl->absmin, pl->absmax ) || R_CullFrustum( &pl->frustum )))
@@ -983,9 +1069,10 @@ bool R_SetLightGroupUniform( uniform_t *u )
 		for( int i = 0; i < count; i++ )
 		{
 			const CDynLight *pl = RI->lightgroup[i];
-			colors[i][0] = pl->color.x;
-			colors[i][1] = pl->color.y;
-			colors[i][2] = pl->color.z;
+			const Vector color = pl->RenderColor();
+			colors[i][0] = color.x;
+			colors[i][1] = color.y;
+			colors[i][2] = color.z;
 		}
 		u->SetValue( &colors[0][0], Q_min( count, u->size ));
 		return true;

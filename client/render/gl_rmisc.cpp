@@ -563,6 +563,7 @@ void R_InitShadowTextures( void )
 		FREE_TEXTURE( tr.shadowCubemaps[i] );
 	}
 
+	R_ClearShadowCache();
 	memset( tr.shadowTextures, 0, sizeof( tr.shadowTextures ));
 	memset( tr.shadowCubemaps, 0, sizeof( tr.shadowCubemaps ));
 

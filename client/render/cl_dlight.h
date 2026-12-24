@@ -74,6 +74,13 @@ public:
 	int		flags;
 	float	fov;
 
+	// light budget
+	float	dimmed;			// 0 - full brightness, 1 - switched off
+	int		visibleFrame;	// last frame in which the player could see it
+	bool	inBudget;
+
+	Vector RenderColor( void ) const { return color * ( 1.0f - dimmed ); }
+
 	// TODO move it to cl_dlight.cpp
 	bool Expired( void )
 	{

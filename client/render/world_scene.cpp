@@ -576,7 +576,11 @@ void World_BindSurfaceUniforms( word hProgram, const world_surface_t &surface, b
 			}
 			break;
 		case UT_LIGHTDIFFUSE:
-			if( pl ) u->SetValue( pl->color.x, pl->color.y, pl->color.z );
+			if( pl )
+			{
+				const Vector color = pl->RenderColor();
+				u->SetValue( color.x, color.y, color.z );
+			}
 			break;
 		case UT_LIGHTORIGIN:
 			if( pl ) u->SetValue( pl->origin.x, pl->origin.y, pl->origin.z, ( 1.0f / pl->radius ));

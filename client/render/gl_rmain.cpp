@@ -1025,6 +1025,9 @@ void R_RenderScene( const ref_viewpass_t *rvp, RefParams params )
 	R_BuildViewPassHierarchy();
 	R_SetupViewCache( rvp );
 
+	if( RP_NORMALPASS( ))
+		R_UpdateLightBudget();
+
 	R_CheckSkyPortal(tr.sky_camera);
 	{
 		CGpuTimerScope gpuTimer( "subviews" );
