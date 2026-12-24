@@ -132,6 +132,11 @@ if(NOT MSVC)
 	add_compile_options(-Wreturn-type) # GCC/Clang flag
 	add_compile_options(-Wno-invalid-offsetof)
 	add_compile_options(-Wno-conversion-null)
+	# CBaseEntity::operator new and the allocator of the tools zero the memory before
+	# the constructor runs. GCC removes that as a dead store when optimizing.
+	if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+		add_compile_options($<$<COMPILE_LANGUAGE:CXX>:-fno-lifetime-dse>)
+	endif()
 else()
 	add_definitions(-D_CRT_SILENCE_NONCONFORMING_TGMATH_H)
 endif()
