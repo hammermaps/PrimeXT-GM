@@ -505,6 +505,7 @@ static bool R_HandleLightEntity(cl_entity_t *ent)
 	R_SetupLightTexture(dlight, tex);
 
 	dlight->lightstyleIndex = entity.GetLightstyleIndex();
+	tr.numlightstyles = Q_max(tr.numlightstyles, dlight->lightstyleIndex + 1); // no surface may use this style
 	float lightstyleMult = tr.lightstyle[dlight->lightstyleIndex] / 550.f;
 	dlight->color = entity.GetColor() * entity.GetBrightness() * lightstyleMult;
 	dlight->die = tr.time + 0.05f;

@@ -789,7 +789,7 @@ void CDynamicLight::UpdateState()
 {
 	UpdateStyle();
 	pev->framerate = m_flBrightness;
-	pev->skin = m_iStyle & 0x3F; // store lightstyle index in first 6 bits
+	pev->skin = m_iStyle; // read by the client as light style index
 }
 
 void CDynamicLight::CineThink(void)

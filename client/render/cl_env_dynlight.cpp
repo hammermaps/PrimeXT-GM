@@ -61,7 +61,7 @@ int CEntityEnvDynlight::GetVideoFileIndex() const
 
 int CEntityEnvDynlight::GetLightstyleIndex() const
 {
-    return m_pEntity->curstate.skin & 0x3F;
+    return bound(0, m_pEntity->curstate.skin, MAX_WORLD_LIGHTSTYLES - 1);
 }
 
 float CEntityEnvDynlight::GetFOVAngle() const
