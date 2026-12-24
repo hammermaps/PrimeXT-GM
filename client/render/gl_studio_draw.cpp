@@ -261,9 +261,6 @@ int CStudioModelRenderer :: StudioComputeBBox( void )
 	// rotate and scale bbox for env_static
 	TransformAABB( transform, mins, maxs, mins, maxs );
 
-	if( m_pModelInstance->origin != origin )
-		SetBits( m_pModelInstance->info_flags, MF_POSITION_CHANGED );
-
 	// compute abs box
 	m_pModelInstance->absmin = mins + origin;
 	m_pModelInstance->absmax = maxs + origin;
@@ -1735,17 +1732,12 @@ StudioStaticLight
 void CStudioModelRenderer :: StudioStaticLight( cl_entity_t *ent, mstudiolight_t *light )
 {
 	bool	ambient_light = false;
-	bool	skipZCheck = true;
 	bool	staticEntity = FBitSet(ent->curstate.iuser1, CF_STATIC_ENTITY);
 	bool	badVertexLightCache = FBitSet(m_pModelInstance->info_flags, MF_VL_BAD_CACHE);
 	bool lightprobesAvailable = world->numleaflights > 0 || WorldScene_HasLightProbes() || Pxwm_IsWorldLoaded();
 
 	if( FBitSet( ent->model->flags, STUDIO_AMBIENT_LIGHT ))
 		ambient_light = true;
-#if 0
-	if( ent->curstate.movetype == MOVETYPE_STEP )
-		skipZCheck = false;
-#endif
 
 	if( FBitSet( ent->curstate.iuser1, CF_STATIC_LIGHTMAPPED ))
 		CacheSurfaceLight( ent );
@@ -1808,17 +1800,6 @@ void CStudioModelRenderer :: StudioStaticLight( cl_entity_t *ent, mstudiolight_t
 	{
 		const Vector point = (m_pModelInstance->absmin + m_pModelInstance->absmax) * 0.5f;
 		light->hasHdrProbes = R_SampleHdrProbes(point, light->hdrProbeSH, &m_pModelInstance->hdrProbeQuery);
-	}
-
-	// find worldlights for dynamic lighting
-	if( FBitSet( m_pModelInstance->info_flags, MF_POSITION_CHANGED ) && !staticEntity)
-	{
-		Vector origin = (m_pModelInstance->absmin + m_pModelInstance->absmax) * 0.5f;
-		Vector mins = m_pModelInstance->absmin - origin;
-		Vector maxs = m_pModelInstance->absmax - origin;
-		// search for worldlights that affected to model bbox
-		R_FindWorldLights( origin, mins, maxs, m_pModelInstance->lights, skipZCheck );
-		ClearBits( m_pModelInstance->info_flags, MF_POSITION_CHANGED );
 	}
 }
 

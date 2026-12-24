@@ -16,6 +16,7 @@ calls. Real format checks stay here (loader) and never leak into passes.
 #include "gl_cvars.h"
 #include "gl_pxwm.h"
 #include "gl_pxwm_light.h"
+#include "box_tree.h"
 #include "gl_cubemap.h"
 #include "gl_world.h"
 #include "gl_shader.h"
@@ -84,6 +85,9 @@ namespace
 		bool loaded = false;
 		bool has_sky = false;
 		world_scene_t scene;
+		CBoxTree static_tree;				// surfaces of the world itself
+		std::vector<uint32_t> grass_surfaces;		// not in the tree, grass is taller than its ground
+		std::vector<std::vector<uint32_t>> submodel_surfaces;	// by number of the brush model
 		std::vector<pxwm::Cell> cells;
 		std::vector<pxwm::LightProbe> probes;
 		std::unordered_map<uint64_t, std::vector<uint64_t>> visibility;
@@ -1120,6 +1124,63 @@ namespace
 		}
 		return entities;
 	}
+
+	static void BuildSurfaceLists( const world_scene_t &scene )
+	{
+		std::vector<CBoxTree::box_t> boxes;
+		g_pxwm.grass_surfaces.clear();
+		g_pxwm.submodel_surfaces.clear();
+		for( size_t i = 0; i < scene.surfaces.size(); ++i )
+		{
+			const world_scene_surface_t &surface = scene.surfaces[i];
+			if( surface.submodel > 0 )
+			{
+				if( size_t( surface.submodel ) >= g_pxwm.submodel_surfaces.size( ))
+					g_pxwm.submodel_surfaces.resize( size_t( surface.submodel ) + 1 );
+				g_pxwm.submodel_surfaces[surface.submodel].push_back( uint32_t( i ));
+			}
+			else if( surface.num_grass )
+				g_pxwm.grass_surfaces.push_back( uint32_t( i ));
+			else
+			{
+				CBoxTree::box_t box;
+				for( int a = 0; a < 3; ++a )
+				{
+					box.mins[a] = surface.bounds_min[a];
+					box.maxs[a] = surface.bounds_max[a];
+				}
+				box.item = uint32_t( i );
+				boxes.push_back( box );
+			}
+		}
+		g_pxwm.static_tree.Build( std::move( boxes ));
+	}
+
+	// Surfaces that may be visible, in the order of the scene. The callers test each
+	// one again, this only avoids to touch all surfaces of a large map in each view.
+	static const std::vector<uint32_t> &CollectSurfaces( const std::vector<cl_entity_t *> &submodels, const CDynLight *light )
+	{
+		static std::vector<uint32_t> items;
+		items = g_pxwm.grass_surfaces;
+
+		const bool local_light = light && light->type != LIGHT_DIRECTIONAL;
+		g_pxwm.static_tree.Collect( [&]( const float *mins, const float *maxs )
+		{
+			const Vector bmins( mins[0], mins[1], mins[2] ), bmaxs( maxs[0], maxs[1], maxs[2] );
+			if( local_light && !BoundsIntersect( bmins, bmaxs, light->absmin, light->absmax ))
+				return true;
+			return RI->view.frustum.CullBoxFast( bmins, bmaxs );
+		}, items );
+
+		const size_t count = Q_min( submodels.size(), g_pxwm.submodel_surfaces.size( ));
+		for( size_t i = 1; i < count; ++i )
+		{
+			if( submodels[i] )
+				items.insert( items.end(), g_pxwm.submodel_surfaces[i].begin(), g_pxwm.submodel_surfaces[i].end( ));
+		}
+		std::sort( items.begin(), items.end( ));
+		return items;
+	}
 }
 
 /*
@@ -1164,6 +1225,9 @@ void Pxwm_FreeWorld( void )
 	}
 	Pxwm_FreeLighting();
 	g_pxwm.embedded_wad.clear();
+	g_pxwm.static_tree.Clear();
+	g_pxwm.grass_surfaces.clear();
+	g_pxwm.submodel_surfaces.clear();
 	g_pxwm.cells.clear();
 	g_pxwm.visibility.clear();
 	g_pxwm.owners.clear();
@@ -1213,13 +1277,11 @@ void Pxwm_LoadWorld( model_t *mod )
 	g_pxwm.probes = world.light_probes;
 
 	// Publish WLGT lights as renderer worldlights so shared consumers
-	// (R_FindWorldLights, decals, grass, studio light indices) see the same
-	// static light set as on BSP30 worlds. PXWM has no BSP leaf PVS; Mod_BoxVisible
-	// returns true for mod_pxwm and LightIntensityAtPoint is called with skipZ.
+	// (ambient sky light, decals) see the same static light set as on BSP30 worlds.
 	if( ::world && !world.light_sources.empty( ))
 	{
 		// sources of the light compiler, same data as the BSP30 worldlights
-		const size_t count = world.light_sources.size();
+		const size_t count = Q_min( world.light_sources.size(), size_t( MAX_MAP_WORLDLIGHTS ));
 		mworldlight_t *wl = (mworldlight_t *)Mem_Alloc( count * sizeof( *wl ));
 		memset( wl, 0, count * sizeof( *wl ));
 		for( size_t i = 0; i < count; ++i )
@@ -1254,7 +1316,7 @@ void Pxwm_LoadWorld( model_t *mod )
 	}
 	else if( ::world && !world.lights.empty())
 	{
-		const size_t count = world.lights.size();
+		const size_t count = Q_min( world.lights.size(), size_t( MAX_MAP_WORLDLIGHTS ));
 		mworldlight_t *wl = (mworldlight_t *)Mem_Alloc( count * sizeof( *wl ));
 		memset( wl, 0, count * sizeof( *wl ));
 		for( size_t i = 0; i < count; ++i )
@@ -1657,6 +1719,7 @@ void Pxwm_LoadWorld( model_t *mod )
 	scene.indices = std::move( indices );
 	scene.surfaces = std::move( surfaces );
 	R_GrassInitForWorldScene( scene );
+	BuildSurfaceLists( scene );
 
 	// Resolve cubemap availability before selecting per-surface probes so PXWM
 	// uses the same v30 liquid/reflection render paths as the BSP30 renderer.
@@ -2171,8 +2234,9 @@ void Pxwm_AddWorldDrawLists( void )
 	CDynLight *dynlight = FindNearestDynamicLight();
 	const bool block_liquid = RP_CUBEPASS(); // probes capture opaque environment only
 
-	for( world_scene_surface_t &surface : scene.surfaces )
+	for( uint32_t index : CollectSurfaces( submodels, nullptr ))
 	{
+		world_scene_surface_t &surface = scene.surfaces[index];
 		// cheaper than the lookup of the cells, and the world itself doesn't move
 		// (grass can stand in the view although its ground doesn't)
 		if( surface.submodel <= 0 && !surface.num_grass && RI->view.frustum.CullBoxFast( surface.bounds_min, surface.bounds_max ))
@@ -2261,8 +2325,9 @@ void Pxwm_AddShadowDrawList( void )
 		no_shadow_parent = light->parentEntity;
 	g_pxwm_bind_cache.valid = false;
 
-	for( world_scene_surface_t &surface : scene.surfaces )
+	for( uint32_t index : CollectSurfaces( submodels, light ))
 	{
+		world_scene_surface_t &surface = scene.surfaces[index];
 		if( surface.is_liquid )
 			continue;
 

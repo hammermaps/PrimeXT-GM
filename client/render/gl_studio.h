@@ -52,7 +52,6 @@ GNU General Public License for more details.
 #define MF_VL_BAD_CACHE		BIT( 4 )	// for some reasons this model can't be instanced with a vertex lighting (bad crc, mismatch vertexcount etc)
 #define MF_INIT_SMOOTHSTAIRS	BIT( 5 )
 #define MF_ATTACHMENTS_DONE	BIT( 6 )
-#define MF_POSITION_CHANGED	BIT( 7 )
 
 // attachment flags
 #define AF_FORCE_RECALC	BIT( 0 )

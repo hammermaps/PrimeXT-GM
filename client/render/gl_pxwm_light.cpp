@@ -14,6 +14,7 @@ looked up by the box of the convex space they belong to.
 #include "gl_local.h"
 #include "gl_pxwm.h"
 #include "gl_pxwm_light.h"
+#include "box_tree.h"
 
 #include <algorithm>
 #include <cmath>
@@ -54,6 +55,7 @@ namespace
 	std::vector<LightMesh> g_meshes;
 	std::map<int, LightBvh> g_models;	// by submodel number, 0 is the world
 	std::vector<pxwm::AmbientGroup> g_groups;
+	CBoxTree g_groupTree;
 	std::vector<pxwm::AmbientProbe> g_probes;
 
 	void TriangleBounds( const LightTriangle &tri, Vector &mins, Vector &maxs )
@@ -188,6 +190,7 @@ void Pxwm_FreeLighting( void )
 	g_meshes.clear();
 	g_models.clear();
 	g_groups.clear();
+	g_groupTree.Clear();
 	g_probes.clear();
 }
 
@@ -231,6 +234,14 @@ void Pxwm_AddLightMesh( int submodel, int page, int deluxe, const uint16_t style
 void Pxwm_FinishLighting( const pxwm::World &world )
 {
 	g_groups = world.ambient_groups;
+	std::vector<CBoxTree::box_t> boxes( g_groups.size( ));
+	for( size_t i = 0; i < g_groups.size(); ++i )
+	{
+		memcpy( boxes[i].mins, g_groups[i].mins, sizeof( boxes[i].mins ));
+		memcpy( boxes[i].maxs, g_groups[i].maxs, sizeof( boxes[i].maxs ));
+		boxes[i].item = uint32_t( i );
+	}
+	g_groupTree.Build( std::move( boxes ));
 	g_probes = world.ambient_probes;
 	for( auto &kv : g_models )
 	{
@@ -343,23 +354,22 @@ bool Pxwm_SampleAmbient( const Vector &point, Vector ambient[6] )
 	const pxwm::AmbientGroup *best = nullptr;
 	float best_volume = 0.0f, best_dist = 0.0f;
 
-	for( const pxwm::AmbientGroup &group : g_groups )
+	const float origin[3] = { point[0], point[1], point[2] };
+	g_groupTree.Nearest( origin, [&]( uint32_t item, float dist )
 	{
-		float dist = 0.0f, volume = 1.0f;
+		const pxwm::AmbientGroup &group = g_groups[item];
+		float volume = 1.0f;
 		for( int a = 0; a < 3; ++a )
-		{
-			const float d = Q_max( 0.0f, Q_max( group.mins[a] - point[a], point[a] - group.maxs[a] ));
-			dist += d * d;
 			volume *= Q_max( 1.0f, group.maxs[a] - group.mins[a] );
-		}
 		// boxes of neighbored leafs may overlap, the smaller one fits tighter
-		if( !best || dist < best_dist || ( dist == best_dist && volume < best_volume ))
+		if( !best || dist < best_dist || ( dist == best_dist && ( volume < best_volume || ( volume == best_volume && &group < best ))))
 		{
 			best = &group;
 			best_dist = dist;
 			best_volume = volume;
 		}
-	}
+		return best_dist;
+	} );
 	if( !best || !best->probe_count )
 		return false;
 

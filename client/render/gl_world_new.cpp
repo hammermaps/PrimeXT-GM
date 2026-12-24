@@ -2180,16 +2180,6 @@ void R_MarkSubmodelVisibleFaces( void )
 		// and can be update some data (lightmaps, mirror matrix, etc)
 		if( RP_NORMALPASS( )) R_UpdateSurfaceParams( surf );
 	}
-
-	if( e->origin != e->baseline.vuser4 )
-	{
-		R_FindWorldLights( e->origin, e->model->mins, e->model->maxs, e->lights, true );
-#if 0
-		Msg( "%s gather lights: %d %d %d %d %d %d %d %d\n", e->model->name,
-		e->lights[0], e->lights[1], e->lights[2], e->lights[3], e->lights[4], e->lights[4], e->lights[6], e->lights[7] );
-#endif
-		e->baseline.vuser4 = e->origin;
-	}
 }
 
 /*

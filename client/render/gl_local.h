@@ -856,7 +856,6 @@ void R_LightmapCoords( struct mstudiosurface_t *surf, const Vector &vec, const V
 //
 CDynLight *CL_AllocDlight( int key );
 void R_SetupLightParams( CDynLight *pl, const Vector &origin, const Vector &angles, float radius, float fov, int type, int flags = 0 );
-void R_FindWorldLights( const Vector &origin, const Vector &mins, const Vector &maxs, byte lights[MAXDYNLIGHTS], bool skipZ = false );
 void R_LightForStudio( const Vector &point, mstudiolight_t *light, bool ambient );
 bool Pxwm_IsWorldLoaded( void );
 void Pxwm_AddShadowDrawList( void );
