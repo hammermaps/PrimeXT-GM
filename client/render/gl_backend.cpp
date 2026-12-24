@@ -190,13 +190,18 @@ void GL_ComputeSunParams( const Vector &skyVector )
 	tr.sky_normal = skyVector;
 }
 
-static void R_RenderScreenQuad()
+// copy depth from HDR framebuffer to screen framebuffer
+void GL_ResolveHdrDepth()
 {
-	GL_DEBUG_SCOPE();
-	// copy depth from HDR framebuffer to screen framebuffer
 	pglBindFramebuffer(GL_DRAW_FRAMEBUFFER, FBO_MAIN);
 	pglBindFramebuffer(GL_READ_FRAMEBUFFER, tr.screen_hdr_fbo->id);
 	pglBlitFramebuffer(0, 0, glState.width, glState.height, 0, 0, glState.width, glState.height, GL_DEPTH_BUFFER_BIT, GL_NEAREST);
+}
+
+static void R_RenderScreenQuad()
+{
+	GL_DEBUG_SCOPE();
+	GL_ResolveHdrDepth();
 	GL_BindFBO(FBO_MAIN);
 	GL_Setup2D();
 	GL_Bind(GL_TEXTURE0, tr.screen_hdr_fbo->colortarget[0]);
@@ -494,8 +499,8 @@ void GL_BackendEndFrame( ref_viewpass_t *rvp, RefParams params )
 	RenderUnderwaterBlur();		// 2D
 	if (hdr_rendering)
 	{
-		RenderBloom();
-		RenderTonemap();		// should be last step in HDR pipeline!!!
+		const bool addBloom = RenderBloom();
+		RenderTonemap(addBloom);		// should be last step in HDR pipeline!!!
 	}
 
 	R_RenderDebugStudioList( true ); // 3D
@@ -503,7 +508,7 @@ void GL_BackendEndFrame( ref_viewpass_t *rvp, RefParams params )
 	RenderPostprocessing();		// 2D
 	R_ShowLightMaps();			// 2D
 	
-	if (hdr_rendering) {
+	if (hdr_rendering && !RP_NORMALPASS()) { // otherwise the postprocessing has drawn to the screen
 		R_RenderScreenQuad();
 	}
 

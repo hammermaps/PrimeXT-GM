@@ -781,6 +781,7 @@ void GL_DepthMask(GLint enable);
 void GL_FrontFace(GLenum front);
 void GL_ClipPlane(bool enable);
 void GL_BindFBO(GLuint buffer);
+void GL_ResolveHdrDepth();
 void GL_AlphaTest(GLint enable);
 void GL_AlphaToCoverage(bool enable);
 bool GL_UsingAlphaToCoverage();
@@ -986,8 +987,8 @@ void RenderUnderwaterBlur();
 void RenderNerveGasBlur();
 void RenderPostprocessing();
 void RenderSunShafts();
-void RenderBloom();
-void RenderTonemap();
+bool RenderBloom();
+void RenderTonemap(bool addBloom);
 void RenderFSQ(int wide, int tall);
 void RenderAverageLuminance();
 

@@ -28,6 +28,7 @@ public:
 	TextureHandle	target_rgb[2];
 	float	blurFactor[2];
 	bool	m_bUseTarget;
+	bool	m_bSceneInCopy;		// the current image is in tr.screen_color, not in the framebuffer
 	CPostFxParameters fxParameters;
 
 	// DOF parameters

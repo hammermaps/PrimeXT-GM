@@ -283,6 +283,11 @@ int CSpriteModelRenderer :: SpriteOccluded( int &alpha, float &pscale )
 		// original glow occlusion code by BUzer from Paranoia
 		if( m_pCurrentEntity->curstate.renderfx == kRenderFxNoDissipation && CVAR_TO_BOOL( v_glows ))
 		{
+			// the traces below are expensive, don't do them for what can't be seen
+			SpriteComputeBBox( m_pCurrentEntity, NULL );
+			if( R_CullBox( sprite_absmin, sprite_absmax ) || !Mod_CheckBoxVisible( sprite_absmin, sprite_absmax ))
+				return true;
+
 			mspriteframe_t *frame = GetSpriteFrame( m_pCurrentEntity->curstate.frame, m_pCurrentEntity->angles[YAW] );
 			Vector left = Vector( 0.0f, ( frame->left * pscale ) / 5.0f, 0.0f ); 
 			Vector right = Vector( 0.0f, ( frame->right * pscale ) / 5.0f, 0.0f ); 

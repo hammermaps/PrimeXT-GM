@@ -30,15 +30,16 @@ float GetLogLuminance(vec3 source)
 
 void main()
 {
+	// Level 0 only: the smaller mips of the scene still hold the last bloom.
 	float samples[4];
 	vec2 pixelOffset = u_ScreenSizeInv;
-	vec3 sourceColor = texture(u_ScreenMap, var_TexCoord).xyz;
+	vec3 sourceColor = textureLod(u_ScreenMap, var_TexCoord, 0.0).xyz;
 	float weight = 1.05 - 0.2 * length(var_TexCoord - vec2(0.5, 0.5));
 
 	samples[0] = GetLogLuminance(weight * sourceColor);
-	samples[1] = GetLogLuminance(weight * texture(u_ScreenMap, var_TexCoord + vec2(pixelOffset.x, 0)).xyz);
-	samples[2] = GetLogLuminance(weight * texture(u_ScreenMap, var_TexCoord + vec2(0, pixelOffset.y)).xyz);
-	samples[3] = GetLogLuminance(weight * texture(u_ScreenMap, var_TexCoord + pixelOffset).xyz);
+	samples[1] = GetLogLuminance(weight * textureLod(u_ScreenMap, var_TexCoord + vec2(pixelOffset.x, 0), 0.0).xyz);
+	samples[2] = GetLogLuminance(weight * textureLod(u_ScreenMap, var_TexCoord + vec2(0, pixelOffset.y), 0.0).xyz);
+	samples[3] = GetLogLuminance(weight * textureLod(u_ScreenMap, var_TexCoord + pixelOffset, 0.0).xyz);
 
 	float luminance = (samples[0] + samples[1] + samples[2] + samples[3]) / 4.0;
 	gl_FragColor = vec4(luminance, min(GetLuminance(sourceColor), 65504.0), 0.0, 0.0);

@@ -14,7 +14,7 @@
 #include "render_api/renderer_callbacks.h"
 
 static CBasePostEffects	post;
-void V_RenderPostEffect(word hProgram);
+void V_RenderPostEffect(word hProgram, TextureHandle screenMap = TextureHandle::Null());
 
 void CBasePostEffects::InitializeTextures()
 {
@@ -131,6 +131,13 @@ void CBasePostEffects :: RequestScreenColor( void )
 {
 	bool hdr_rendering = CVAR_TO_BOOL(gl_hdr);
 	GL_Bind(GL_TEXTURE0, tr.screen_color);
+	if (m_bSceneInCopy)
+	{
+		// already there, the caller draws the next image into the framebuffer
+		m_bSceneInCopy = false;
+		return;
+	}
+
 	if (hdr_rendering)
 	{
 		pglBindFramebuffer(GL_DRAW_FRAMEBUFFER, tr.screencopy_fbo->id);
@@ -190,7 +197,7 @@ void CBasePostEffects::RenderAverageLuminance()
 	gl_drawbuffer_t *baseLevel = avg_luminance_fbo[0];
 	pglViewport(0, 0, baseLevel->width, baseLevel->height);
 	pglBindFramebuffer(GL_DRAW_FRAMEBUFFER, baseLevel->id);
-	V_RenderPostEffect(luminanceGenShader);
+	V_RenderPostEffect(luminanceGenShader, tr.screen_hdr_fbo->colortarget[0]);
 
 	// downscale luminance to other mips
 	GL_BindShader(&glsl_programs[luminanceDownscaleShader]);
@@ -297,8 +304,10 @@ void CBasePostEffects :: InitDepthOfField( void )
  
 void CBasePostEffects::InitAutoExposure()
 {
-	const int texWidth = Q_min(1280, glState.width);
-	const int texHeight = Q_min(720, glState.height);
+	// Half of the scene is enough: the generator averages four log luminance
+	// samples per pixel, so no scene pixel is lost up to twice this size.
+	const int texWidth = Q_max(1, Q_min(1280, glState.width) / 2);
+	const int texHeight = Q_max(1, Q_min(720, glState.height) / 2);
 	const int mipCount = GL_TextureMipCount(texWidth, texHeight);
 	// Exposure zero is an unset-history sentinel; the first metered frame
 	// initializes it from scene luminance in generate_exposure_fp.glsl.
@@ -497,6 +506,7 @@ void InitPostEffects()
 void InitPostTextures()
 {
 	post.InitializeTextures();
+	GL_BindDrawbuffer(NULL); // the status checks leave their target bound, without HDR nobody else rebinds it
 }
 
 void InitPostprocessShaders()
@@ -561,7 +571,7 @@ void GL_DrawScreenSpaceQuad( void )
 	pglEnd();
 }
 
-void V_RenderPostEffect( word hProgram )
+void V_RenderPostEffect( word hProgram, TextureHandle screenMap )
 {
 	if( hProgram <= 0 )
 	{
@@ -585,7 +595,9 @@ void V_RenderPostEffect( word hProgram )
 		switch( u->type )
 		{
 		case UT_SCREENMAP:
-			if( post.m_bUseTarget ) // HACKHACK
+			if( screenMap.Initialized() )
+				u->SetValue( screenMap.ToInt() );
+			else if( post.m_bUseTarget ) // HACKHACK
 				u->SetValue( post.target_rgb[0].ToInt() );
 			else u->SetValue( tr.screen_color.ToInt() );
 			break;
@@ -717,6 +729,12 @@ void RenderPostprocessing()
 
 	GL_Setup2D();
 	post.RequestScreenColor();
+	if (CVAR_TO_BOOL(gl_hdr))
+	{
+		// last effect of the frame, its output has the format of the screen
+		GL_ResolveHdrDepth();
+		GL_BindFBO(FBO_MAIN);
+	}
 	V_RenderPostEffect( post.postprocessingShader );
 	post.End();
 }
@@ -807,24 +825,25 @@ void RenderSunShafts( void )
 	post.End();
 }
 
-void RenderBloom()
+// Returns true if post.bloom_texture has to be added by the tonemapping.
+bool RenderBloom()
 {
 	if (!CVAR_TO_BOOL(r_bloom) || CVAR_TO_BOOL(r_show_luminance)) 
-		return;
+		return false;
 
 	if (FBitSet(RI->params, RP_ENVVIEW)) // no bloom in cubemaps
-		return;
+		return false;
 
 	if (post.blurMipShader <= 0)
 	{
 		GL_BindShader(NULL);
-		return; // bad shader?
+		return false; // bad shader?
 	}
 
 	if (post.bloomShader <= 0)
 	{
 		GL_BindShader(NULL);
-		return; // bad shader?
+		return false; // bad shader?
 	}
 
 	GL_DEBUG_SCOPE();
@@ -835,11 +854,13 @@ void RenderBloom()
 	int w = glState.width;
 	int h = glState.height;
 	glsl_program_t *shader = RI->currentshader;
-	const int mipCount = tr.screen_hdr_fbo_mip_count + 1;
+	// bloom_fp.glsl reads the levels up to 6
+	const int allMips = tr.screen_hdr_fbo_mip_count + 1;
+	const int mipCount = Q_min(allMips, 7);
 	if (mipCount < 2)
 	{
 		post.End();
-		return;
+		return false;
 	}
 
 	// render and blur mips
@@ -899,9 +920,17 @@ void RenderBloom()
 	}
 	RenderFSQ(glState.width, glState.height);
 
-	// Add the independent composite to the scene base level.
+	GL_Bind(GL_TEXTURE0, tr.screen_hdr_fbo->colortarget[0]);
+	pglTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, allMips - 1);
 	pglViewport(0, 0, glState.width, glState.height);
 	pglBindFramebuffer(GL_FRAMEBUFFER_EXT, glState.frameBuffer);
+	if (CVAR_TO_BOOL(r_tonemap) && post.tonemapShader > 0)
+	{
+		post.End();
+		return true;
+	}
+
+	// Add the independent composite to the scene base level.
 	GL_BindShader(NULL);
 	GL_Bind(GL_TEXTURE0, post.bloom_texture);
 	GL_Blend(GL_TRUE);
@@ -909,16 +938,16 @@ void RenderBloom()
 	RenderFSQ(glState.width, glState.height);
 	GL_Blend(GL_FALSE);
 	post.End();
+	return false;
 }
 
-void RenderTonemap()
+void RenderTonemap(bool addBloom)
 {
-	if (!CVAR_TO_BOOL(r_tonemap))
+	if (!CVAR_TO_BOOL(r_tonemap) || post.tonemapShader <= 0)
 		return;
 
 	GL_DEBUG_SCOPE();
 	GL_Setup2D();
-	post.RequestScreenColor();
 	TextureHandle exposureTexture = post.RenderExposureStorage();
 
 	GL_BindShader(&glsl_programs[post.tonemapShader]);
@@ -929,17 +958,32 @@ void RenderTonemap()
 		switch (u->type)
 		{
 			case UT_SCREENMAP:
-				if (post.m_bUseTarget) // HACKHACK
-					u->SetValue(post.target_rgb[0].ToInt());
-				else 
-					u->SetValue(tr.screen_color.ToInt());
+				u->SetValue(tr.screen_hdr_fbo->colortarget[0].ToInt());
 				break;
 			case UT_COLORMAP:
 				u->SetValue(exposureTexture.ToInt());
 				break;
+			case UT_NORMALMAP:
+				u->SetValue(addBloom ? post.bloom_texture.ToInt() : tr.blackTexture.ToInt());
+				break;
 		}
 	}
+
+	// the scene can't be read and written at once, so the result goes into the copy
+	pglBindFramebuffer(GL_FRAMEBUFFER_EXT, tr.screencopy_fbo->id);
 	RenderFSQ(glState.width, glState.height);
+	if (RP_NORMALPASS() && post.postprocessingShader > 0 && r_drawentities->value <= 1.0f) // debug models are drawn into the framebuffer next
+	{
+		// no copy back: the next effect reads the image from there
+		pglBindFramebuffer(GL_FRAMEBUFFER_EXT, glState.frameBuffer);
+		post.m_bSceneInCopy = true;
+	}
+	else
+	{
+		pglBindFramebuffer(GL_DRAW_FRAMEBUFFER, glState.frameBuffer);
+		pglBlitFramebuffer(0, 0, glState.width, glState.height, 0, 0, glState.width, glState.height, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+		pglBindFramebuffer(GL_FRAMEBUFFER_EXT, glState.frameBuffer);
+	}
 	post.PrintLuminanceValue();
 	post.End();
 }
@@ -947,9 +991,11 @@ void RenderTonemap()
 void RenderAverageLuminance()
 {
 	ZoneScoped;
+	if (!CVAR_TO_BOOL(r_tonemap)) // the only user of the measured luminance
+		return;
+
 	GL_DEBUG_SCOPE();
 	GL_Setup2D();
-	post.RequestScreenColor();
 	post.RenderAverageLuminance();
 	post.End();
 }

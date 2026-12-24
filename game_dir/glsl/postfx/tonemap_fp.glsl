@@ -17,7 +17,8 @@ GNU General Public License for more details.
 #include "mathlib.h"
 
 uniform sampler2D	u_ScreenMap;
-uniform sampler2D   u_ColorMap;
+uniform sampler2D   u_ColorMap;	// exposure
+uniform sampler2D   u_NormalMap;	// bloom, black if there is none
 varying vec2	    var_TexCoord;
 
 vec3 ColorGradient(float t)
@@ -67,7 +68,7 @@ vec3 TonemapMGS5(vec3 source)
 void main()
 {
     vec3 outputColor;
-    vec3 source = min(texture(u_ScreenMap, var_TexCoord).rgb, vec3(65504.0));
+    vec3 source = min(textureLod(u_ScreenMap, var_TexCoord, 0.0).rgb + texture(u_NormalMap, var_TexCoord).rgb, vec3(65504.0));
 
 #if defined( DEBUG_LUMINANCE )
     const float slope = 0.9;
