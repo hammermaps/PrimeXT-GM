@@ -252,6 +252,7 @@ public:
 	void	KeyValue( KeyValueData *pkvd );
 	void	StaticDecal( void );
 	void	TriggerDecal( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value );
+	void	PasteDecal( int persistent );
 
 	DECLARE_DATADESC();
 };
@@ -286,27 +287,43 @@ void CDecal :: Spawn( void )
 	}
 }
 
+// put the decal on the nearest surface around the entity
+void CDecal :: PasteDecal( int persistent )
+{
+	const float back = 4.0f, reach = 12.0f;
+	const Vector vecOrigin = GetAbsOrigin();
+	TraceResult best;
+	float bestDist = reach;
+
+	for( int i = 0; i < 6; i++ )
+	{
+		TraceResult trace;
+		Vector dir = g_vecZero;
+		dir[i / 2] = ( i & 1 ) ? 1.0f : -1.0f;
+
+		// the entity may be placed inside of the wall
+		UTIL_TraceLine( vecOrigin - dir * back, vecOrigin + dir * ( reach - back ), ignore_monsters, edict(), &trace );
+		if( trace.fStartSolid || trace.flFraction == 1.0f )
+			continue;
+
+		float dist = fabs( trace.flFraction * reach - back );
+		if( dist < bestDist )
+		{
+			bestDist = dist;
+			best = trace;
+		}
+	}
+
+	if( bestDist < reach )
+		UTIL_TraceCustomDecal( &best, STRING( pev->netname ), 0.0f, persistent );
+	else ALERT( at_aiconsole, "infodecal %s at %g %g %g has no surface\n", STRING( pev->netname ), vecOrigin.x, vecOrigin.y, vecOrigin.z );
+}
+
 void CDecal :: TriggerDecal ( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
 {
 	// this is set up as a USE function for infodecals that have targetnames, so that the
 	// decal doesn't get applied until it is fired. (usually by a scripted sequence)
-	TraceResult trace;
-	int entityIndex;
-	Vector vecOrigin = GetAbsOrigin();
-
-	UTIL_TraceLine( vecOrigin - Vector( 5, 5, 5 ), vecOrigin + Vector( 5, 5, 5 ), ignore_monsters, edict(), &trace );
-
-	MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
-		WRITE_BYTE( TE_BSPDECAL );
-		WRITE_COORD( vecOrigin.x );
-		WRITE_COORD( vecOrigin.y );
-		WRITE_COORD( vecOrigin.z );
-		WRITE_SHORT( (int)pev->skin );
-		entityIndex = (short)ENTINDEX( trace.pHit );
-		WRITE_SHORT( entityIndex );
-		if( entityIndex )
-			WRITE_SHORT( (int)VARS( trace.pHit )->modelindex );
-	MESSAGE_END();
+	PasteDecal( FALSE );
 
 	SetThink( &CBaseEntity::SUB_Remove );
 	SetNextThink( 0.1 );
@@ -315,20 +332,7 @@ void CDecal :: TriggerDecal ( CBaseEntity *pActivator, CBaseEntity *pCaller, USE
 
 void CDecal :: StaticDecal( void )
 {
-	TraceResult trace;
-	int entityIndex, modelIndex;
-	Vector vecOrigin = GetAbsOrigin();
-
-	UTIL_TraceLine( vecOrigin - Vector( 5, 5, 5 ), vecOrigin + Vector( 5, 5, 5 ), ignore_monsters, edict(), &trace );
-
-	entityIndex = (short)ENTINDEX( trace.pHit );
-
-	if( entityIndex )
-		modelIndex = (int)VARS( trace.pHit )->modelindex;
-	else
-		modelIndex = 0;
-
-	g_engfuncs.pfnStaticDecal( vecOrigin, (int)pev->skin, entityIndex, modelIndex );
+	PasteDecal( TRUE );
 
 	SUB_Remove();
 }
@@ -339,6 +343,7 @@ void CDecal :: KeyValue( KeyValueData *pkvd )
 	if (FStrEq(pkvd->szKeyName, "texture"))
 	{
 		pev->skin = DECAL_INDEX( pkvd->szValue );
+		pev->netname = ALLOC_STRING( pkvd->szValue );
 		
 		// Found
 		if ( pev->skin >= 0 )
@@ -641,6 +646,7 @@ float g_flWeaponCheat;
 
 void CWorld :: Spawn( void )
 {
+	SV_DetectMapFormat();
 	LIGHT_STYLE(LS_SKY, "m"); // important! without it all studiomodel don't became darker in dynamic sun mode
 	g_fGameOver = FALSE;
 	Precache();

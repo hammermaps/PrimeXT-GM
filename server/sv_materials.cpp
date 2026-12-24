@@ -415,6 +415,21 @@ static bool SV_ReadMapFormatMarker(model_t *mod)
 
 /*
 =================
+SV_DetectMapFormat
+
+Listen servers share the world model with the client, the engine doesn't pass it to
+SV_ProcessWorldData() there. Called when the world spawns, before all other entities.
+=================
+*/
+void SV_DetectMapFormat()
+{
+	model_t *world = (model_t *)WORLD_HANDLE();
+	if (world && world->type == mod_brush)
+		g_primextMap = SV_ReadMapFormatMarker(world);
+}
+
+/*
+=================
 SV_LinkMaterials
 
 apply materials to right get them on dedicated server

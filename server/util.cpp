@@ -1928,59 +1928,10 @@ bool UTIL_TraceCustomDecal(TraceResult *pTrace, const char *name, float angle, i
 	return TRUE;
 }
 
+// decalName is a texture of decals.wad, the renderer does not draw the decals of the engine
 void UTIL_DecalTrace(TraceResult *pTrace, const char *decalName)
 {
-	short entityIndex;
-	int index;
-	int message;
-
-	index = DECAL_INDEX(decalName);
-
-	if (index < 0)
-		return;
-
-	if (pTrace->flFraction == 1.0)
-		return;
-
-	// Only decal BSP models
-	if ( pTrace->pHit )
-	{
-		CBaseEntity *pEntity = CBaseEntity::Instance( pTrace->pHit );
-		if ( pEntity && !pEntity->IsBSPModel() )
-			return;
-		entityIndex = ENTINDEX( pTrace->pHit );
-	}
-	else 
-		entityIndex = 0;
-
-	message = TE_DECAL;
-	if ( entityIndex != 0 )
-	{
-		if ( index > 255 )
-		{
-			message = TE_DECALHIGH;
-			index -= 256;
-		}
-	}
-	else
-	{
-		message = TE_WORLDDECAL;
-		if ( index > 255 )
-		{
-			message = TE_WORLDDECALHIGH;
-			index -= 256;
-		}
-	}
-	
-	MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
-		WRITE_BYTE( message );
-		WRITE_COORD( pTrace->vecEndPos.x );
-		WRITE_COORD( pTrace->vecEndPos.y );
-		WRITE_COORD( pTrace->vecEndPos.z );
-		WRITE_BYTE( index );
-		if ( entityIndex )
-			WRITE_SHORT( entityIndex );
-	MESSAGE_END();
+	UTIL_TraceCustomDecal(pTrace, decalName);
 }
 
 void UTIL_RestoreCustomDecal(const Vector &vecPos, const Vector &vecNormal, int entityIndex, int modelIndex, const char *name, int flags, float angle)
@@ -2135,6 +2086,11 @@ void UTIL_PlayerDecalTrace( TraceResult *pTrace, int playernum, int decalNumber 
 		WRITE_SHORT( (short)ENTINDEX(pTrace->pHit) );
 		WRITE_BYTE( index );
 	MESSAGE_END();
+
+	// the message above makes the engine load the logo, this one draws it
+	char name[16];
+	Q_snprintf( name, sizeof( name ), "#logo%d", playernum - 1 );
+	UTIL_TraceCustomDecal( pTrace, name );
 }
 
 void UTIL_GunshotDecalTrace( TraceResult *pTrace, const char *decalName )

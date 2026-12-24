@@ -158,6 +158,90 @@ DecalGroupEntry *DecalGroup :: GetEntry( int num )
 	return &pEntryArray[num];
 }
 
+// Classic decals have no entry in decalinfo.txt. '{name' is a texture of decals.wad and
+// '#logo<n>' the spray of player n, which the engine has loaded for TE_PLAYERDECAL.
+static DecalGroup *R_CreateClassicDecal( const char *name )
+{
+	DecalGroupEntry entry;
+	TextureHandle texture = TextureHandle::Null();
+	char path[64];
+	int width = 0, height = 0;
+
+	if( name[0] == '{' )
+	{
+		int length = 0;
+		Q_snprintf( path, sizeof( path ), "decals.wad/%s", name );
+		byte *file = gEngfuncs.COM_LoadFile( path, 5, &length );
+		if( !file ) return NULL;
+
+		uint32_t head[3];	// width, height, offset of the first mip level
+		if( length >= 40 )
+		{
+			memcpy( head, file + 16, sizeof( head ));
+			const size_t pixels = (size_t)head[0] * head[1];
+			const size_t palette = (size_t)head[2] + pixels / 64 * 85 + 2;	// 1 + 1/4 + 1/16 + 1/64
+
+			if( head[0] > 0 && head[0] <= 1024 && head[1] > 0 && head[1] <= 1024 && palette + 768 <= (size_t)length )
+			{
+				const byte *in = file + head[2];
+				const byte *pal = file + palette;
+				// blue as last colour is a cutout, any other one is the colour of a decal
+				// whose pixels are the opacity
+				const byte *last = pal + 765;
+				const bool cutout = last[0] == 0 && last[1] == 0 && last[2] == 255;
+				byte *rgba = new byte[pixels * 4];
+
+				for( size_t i = 0; i < pixels; i++ )
+				{
+					const byte *color = cutout ? pal + in[i] * 3 : last;
+					memcpy( rgba + i * 4, color, 3 );
+					rgba[i * 4 + 3] = cutout ? ( in[i] == 255 ? 0 : 255 ) : in[i];
+					if( cutout && in[i] == 255 )
+						memset( rgba + i * 4, 0, 3 );
+				}
+				width = head[0];
+				height = head[1];
+				texture = CREATE_TEXTURE( path, width, height, rgba, TF_CLAMP|TF_HAS_ALPHA );
+				delete[] rgba;
+			}
+		}
+		gEngfuncs.COM_FreeFile( file );
+	}
+	else if( !Q_strncmp( name, "#logo", 5 ))
+	{
+		Q_snprintf( path, sizeof( path ), "player%dlogo0", Q_atoi( name + 5 ));
+		texture = FIND_TEXTURE( path );
+		if( texture.Initialized( ))
+		{
+			width = texture.GetWidth();
+			height = texture.GetHeight();
+			const int largest = Q_max( width, height );
+			const int limit = Q_max( 1, (int)CVAR_GET_FLOAT( "cl_logomaxdim" ));
+			if( largest > limit )
+			{
+				width = width * limit / largest;
+				height = height * limit / largest;
+			}
+		}
+	}
+
+	if( !texture.Initialized( )) return NULL;
+
+	Q_strncpy( entry.m_DecalName, name, sizeof( entry.m_DecalName ));
+	entry.gl_diffuse_id = texture;
+	entry.gl_normalmap_id = tr.normalmapTexture;
+	entry.gl_specular_id = tr.blackTexture;
+	entry.gl_heightmap_id = tr.whiteTexture;
+	entry.xsize = Q_max( 1, height / 2 );	// x is the up axis of a decal
+	entry.ysize = Q_max( 1, width / 2 );
+	entry.matdesc = CL_FindMaterial( va( "decals/%s", name ));
+	entry.overlay = 0.0f;
+	entry.has_alpha = true;
+	entry.m_init = true;
+
+	return new DecalGroup( name, 1, &entry );
+}
+
 DecalGroupEntry *DecalGroup :: GetEntry( const char *name, int flags )
 {
 	if( FBitSet( flags, FDECAL_NORANDOM ) && Q_strchr( name, '@' ))
@@ -169,6 +253,7 @@ DecalGroupEntry *DecalGroup :: GetEntry( const char *name, int flags )
 		char *decalname = sep + 1;
 
 		DecalGroup *groupDesc = FindGroup( name );
+		if( !groupDesc ) groupDesc = R_CreateClassicDecal( name );
 		if( !groupDesc )
 		{
 			ALERT( at_warning, "RestoreDecal: group %s is not exist\n", name );
@@ -180,6 +265,7 @@ DecalGroupEntry *DecalGroup :: GetEntry( const char *name, int flags )
 	else
 	{
 		DecalGroup *groupDesc = DecalGroup::FindGroup( name );
+		if( !groupDesc ) groupDesc = R_CreateClassicDecal( name );
 		if( !groupDesc )
 		{
 			ALERT( at_warning, "CreateDecal: group %s is not exist\n", name );
@@ -1319,7 +1405,10 @@ void CreateDecal(const Vector &vecEndPos, const Vector &vecPlaneNormal, float an
 	Vector up, right;
 
 	// Compute orientation
-	SinCos( DEG2RAD( anglemod( angle )), &s, &c );
+	const bool classic = decalClip.decalDesc->m_DecalName[0] == '{' || decalClip.decalDesc->m_DecalName[0] == '#';
+	const bool horizontal = decalClip.axis[2].x == 0.0f && decalClip.axis[2].y == 0.0f;
+	// Half-Life turns decals on floors and ceilings like the textures there
+	SinCos( DEG2RAD( anglemod( classic && horizontal ? angle + 180.0f : angle )), &s, &c );
 	VectorMatrix( decalClip.axis[2], right, up );
 	right = -right;
 

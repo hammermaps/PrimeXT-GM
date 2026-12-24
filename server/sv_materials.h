@@ -45,6 +45,7 @@ typedef struct sv_terrain_s
 extern bool g_pxwmWorld;
 bool PXWM_ValidateNetworkOrigin(const double origin[3], const char *classname, int entindex, const char *action, float now);
 bool SV_IsPrimeXTMap();
+void SV_DetectMapFormat();
 
 void SV_InitMaterials();
 void COM_InitMatdef();
