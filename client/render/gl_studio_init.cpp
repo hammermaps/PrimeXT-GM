@@ -266,6 +266,7 @@ bool CStudioModelRenderer :: StudioSetEntity( cl_entity_t *pEnt )
 				return false;
 
 			RI->currentmodel = IEngineStudio.SetupPlayerModel( iPlayerIndex );
+			RI->currententity = pEnt; // loading the model has changed it
 
 			// show highest resolution multiplayer model
 			if( CVAR_TO_BOOL( m_pCvarHiModels ) && RI->currentmodel != RI->currententity->model )

@@ -173,6 +173,7 @@ typedef enum
 	UT_LIGHTSCALE,
 	UT_LIGHTTHRESHOLD,
 	UT_NUMVISIBLEMODELS,
+	UT_CUSTOM,	// set by the code that uses the shader
 	UT_UNDEFINED,
 } uniformType_t;
 

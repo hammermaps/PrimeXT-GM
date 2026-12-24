@@ -314,6 +314,10 @@ static uniformTable_t glsl_uniformTable[] =
 { "u_LightScale",		UT_LIGHTSCALE,		UFL_GLOBAL_PARM },
 { "u_LightThreshold",	UT_LIGHTTHRESHOLD,		UFL_GLOBAL_PARM },
 { "u_NumVisibleModels",	UT_NUMVISIBLEMODELS,	UFL_GLOBAL_PARM },
+{ "u_ProjectionMatrix",	UT_CUSTOM,		0 },
+{ "u_ScreenSize",		UT_CUSTOM,		0 },
+{ "u_Color",		UT_CUSTOM,		0 },
+{ "u_UseTexture",		UT_CUSTOM,		0 },
 { "u_Undefined",		UT_UNDEFINED,		0 },
 };
 
@@ -1107,6 +1111,9 @@ static void GL_ParseProgramUniforms( glsl_program_t *shader )
 			if( !Q_strcmp( desc->name, cleanName ))
 				break;
 		}
+
+		if( desc->type == UT_CUSTOM )
+			continue;
 
 		if( desc->type == UT_UNDEFINED )
 		{
