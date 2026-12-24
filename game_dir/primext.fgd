@@ -2322,6 +2322,12 @@
 	]
 	friction(integer) : "Friction (0-400)" : 50
 	buoyancy(integer) : "Buoyancy" : 20
+	physics(choices) : "Movement" : 0 =
+	[
+		0: "Classic"
+		1: "Physics (tilts, stacks, falls)"
+	]
+	density(string) : "Physics: density (kg/m^3)" : "500"
 	_minlight(string) : "Minimum light level"
 ]
 
