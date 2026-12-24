@@ -131,12 +131,12 @@ typedef struct dlight_s
 	int			numsunnormals;
 	vec3_t		*sunnormals;
 
-// this part is shared with dworldlight_t
+// this part is shared with dworldlight32_t
 	emittype_t	type;
 	int			style;
 	vec_t		fade;		// falloff scaling 1.0 = normal, 0.5 = farther, 2.0 = shorter etc
 	byte		falloff;		// falloff style 0,2 = inverse square, 1 = inverse falloff
-	word		lightnum;		// worldlight number
+	int		lightnum;		// worldlight number
 
 	vec3_t		origin;
 	vec3_t		intensity;
@@ -147,7 +147,7 @@ typedef struct dlight_s
 	float		lf_scale;		// 1.0 for half-life, 128.0 for quake
 	bool		topatch;
 	int			facenum;
-	word		modelnum;
+	int		modelnum;
 	float		radius;
 } directlight_t;
 
@@ -175,7 +175,7 @@ typedef struct
 	};
 	union
 	{
-	dface_t			*face;
+	dface32_t			*face;
 	struct tmesh_t	*mesh;
 	};
 
@@ -218,7 +218,7 @@ typedef struct
 
 typedef struct
 {
-	dface_t		*faces[2];
+	dface32_t		*faces[2];
 	vec3_t		interface_normal;
 	vec3_t		vertex_normal[2];
 	bool		coplanar, smooth;
@@ -234,7 +234,7 @@ struct trace_t
 
 	//gi from studiomodels
 	vec3_t	light[MAXLIGHTMAPS];
-	byte	styles[MAXLIGHTMAPS];
+	lstyle_t	styles[MAXLIGHTMAPS];
 	// Conversion from the legacy studio GI payload to outgoing radiance.
 	// Two-sided tracing already includes its historical 1/pi factor.
 	float studioRadianceScale;
@@ -269,7 +269,7 @@ typedef unsigned short	transfer_data_t;
 #define PATCH_SOURCE	BIT( 2 )		// non subdivided patch
 #define PATCH_CHILD		BIT( 3 )		// subdivised from parent patch
 
-#define MAX_PATCHES		(65536 * 4)	// probably enough
+#define MAX_PATCHES		BIT( 20 )	// transfer_index_t.index has 20 bits
 
 typedef struct patch_s
 {
@@ -284,13 +284,13 @@ typedef struct patch_s
 	vec_t		chop;			// smallest acceptable width of patch face
 	int			leafnum;
 	int			faceNumber;
-	word		modelnum;
-	word		lightnum;
+	int		modelnum;
+	int		lightnum;
 	vec_t		emitter_range;		// Range from patch origin (cached info calculated from winding)
 	byte		emitter_skylevel;		// The "skylevel" used for sampling of normals, when the receiver patch is
 						// within the range of ACCURATEBOUNCE_THRESHOLD * this->radius.
 	// input
-	byte		emitstyle;		// for switchable texlights
+	lstyle_t	emitstyle;		// for switchable texlights
 	vec3_t		baselight;		// emissivity only, uses emitstyle
 	vec3_t		reflectivity;		// Average RGB of texture, modified by material type.
 
@@ -305,7 +305,7 @@ typedef struct patch_s
 	vec3_t		trace_origins[PATCH_MAX_TRACE_ORIGINS];
 
 	// output
-	byte		totalstyle[MAXLIGHTMAPS];	// gives the styles for use by the new switchable totallight values
+	lstyle_t	totalstyle[MAXLIGHTMAPS];	// gives the styles for use by the new switchable totallight values
 	vec3_t		totallight[MAXLIGHTMAPS];	// accumulated by radiosity does NOT include light accounted for by direct lighting
 	vec3_t		directlight[MAXLIGHTMAPS];	// direct light only
 	vec3_t		samplelight[MAXLIGHTMAPS];
@@ -372,7 +372,7 @@ typedef struct
 	vec3_t		average[MAXLIGHTMAPS];
 	int			styles[MAXLIGHTMAPS];
 	float		fraction;
-	dface_t		*surf;
+	dface32_t		*surf;
 	bool		hitsky;
 } lightpoint_t;
 
@@ -448,6 +448,8 @@ extern int		g_studiogipasscounter;
 extern vec3_t	g_skynormals_random[SKYNORMALS_RANDOM];
 extern bool		g_noemissive;
 extern int		g_skystyle;
+int LightStyleForKey( entity_t *ent );
+int CountLightStyles( void );
 extern bool		g_usingpatches;
 extern bool		g_perpixelsky;
 extern bool		g_patchaa;
@@ -463,7 +465,7 @@ extern float g_hdrprobe_error;
 extern int g_hdrprobe_rays, g_hdrprobe_budget;
 extern directlight_t *g_directlights;
 vec_t GetLightDenominator(const directlight_t *light, vec_t distance);
-bool R_GetDirectLightFromSurface( dface_t *surf, const vec3_t point, lightpoint_t *info, bool no_texlight = false );
+bool R_GetDirectLightFromSurface( dface32_t *surf, const vec3_t point, lightpoint_t *info, bool no_texlight = false );
 
 
 //
@@ -484,18 +486,18 @@ float GatherSampleDirt( int threadnum, int fn, const vec3_t pos, const vec3_t no
 //
 // qrad.c
 //
-const dplane_t *GetPlaneFromFace( const dface_t *face );
+const dplane_t *GetPlaneFromFace( const dface32_t *face );
 const dplane_t *GetPlaneFromFace( const uint facenum );
-dleaf_t *HuntForWorld( vec3_t point, const vec3_t plane_offset, const dplane_t *plane, int hunt_size, vec_t hunt_scale, vec_t hunt_offset );
+dleaf32_t *HuntForWorld( vec3_t point, const vec3_t plane_offset, const dplane_t *plane, int hunt_size, vec_t hunt_scale, vec_t hunt_offset );
 vec_t CalcSightArea( const vec3_t receiver_origin, const vec3_t receiver_normal, const winding_t *emitter_winding, int skylevel, vec3_t* avg_direction = NULL );
 void GetAlternateOrigin( const vec3_t pos, const vec3_t normal, const patch_t *patch, vec3_t origin );
-vec_t BaseLightForFace( dface_t *f, vec3_t light, vec3_t reflectivity );
-void InitWorldLightFromPatch( dworldlight_t *wl, patch_t *p );
+vec_t BaseLightForFace( dface32_t *f, vec3_t light, vec3_t reflectivity );
+void InitWorldLightFromPatch( dworldlight32_t *wl, patch_t *p );
 void InitWorldLightFromDlight( directlight_t *dl, int leafnum );
 int GetVisCache( int lastoffset, int offset, byte *pvs );
 void SetDLightVis( directlight_t *dl, int leafnum );
 void MergeDLightVis( directlight_t *dl, int leafnum );
-winding_t	*WindingFromFace( const dface_t *f );
+winding_t	*WindingFromFace( const dface32_t *f );
 void CalcTransferSize( void );
 void PairEdges( void );
 void FreeSharedEdges( void );
@@ -520,7 +522,7 @@ void FreeEnvSkyTextures( void );
 void GetEnvSkyColor( const vec3_t dir, vec3_t color );
 void GetSkyColor( const vec3_t dir, vec3_t color );
 void ApplyLightPostprocess( vec3_t lb, const float minlight = 1.0f );
-vec_t CalcFaceSolidAngle( dface_t *f, const vec3_t origin );
+vec_t CalcFaceSolidAngle( dface32_t *f, const vec3_t origin );
 
 //
 // lerp.c
@@ -534,7 +536,7 @@ extern void FreeTriangulations( void );
 // lightmap.c
 //
 void GatherSampleLight( int threadnum, int fn, vec3_t *pos, int leafnum, const vec3_t normal,
-vec3_t *s_light, vec3_t *s_dir, vec_t *s_occ, byte *styles, byte *vislight, bool topatch, entity_t *ignoreent = NULL );
+vec3_t *s_light, vec3_t *s_dir, vec_t *s_occ, lstyle_t *styles, byte *vislight, bool topatch, entity_t *ignoreent = NULL );
 void TexelSpaceToWorld( const lightinfo_t *l, vec3_t world, const vec_t s, const vec_t t );
 void WorldToTexelSpace( const lightinfo_t *l, const vec3_t world, vec_t &s, vec_t &t );
 int ParseLightIntensity( const char *pLight, vec3_t intensity );
@@ -597,6 +599,6 @@ int TestLine( int threadnum, const vec3_t start, const vec3_t end, bool nomodels
 void TestLine( int threadnum, const vec3_t start, const vec3_t stop, trace_t *trace, bool nomodels = true, entity_t *ignoreent = NULL );
 void FreeWorldTrace( void );
 
-dleaf_t *PointInLeaf( const vec3_t point );
-dleaf_t *PointInLeaf2( const vec3_t point );
+dleaf32_t *PointInLeaf( const vec3_t point );
+dleaf32_t *PointInLeaf2( const vec3_t point );
 dvertex_t	*GetVertexByNumber( int vertexnum );

@@ -9,6 +9,8 @@
 ****/
 
 #include "csg.h"
+#include <algorithm>
+#include <vector>
 
 int	c_outfaces;
 int	g_firstbrush;
@@ -239,6 +241,107 @@ static void SaveOutside( brush_t *b, int hull, bface_t *outside )
 }
 
 //==========================================================================
+// Brushes of the current entity by position, so a brush of a large world is
+// only tested against its neighbours. Columns over x and y are enough for maps.
+struct brushgrid_t
+{
+	static constexpr int	Columns = 128;
+	static constexpr int	MinBrushes = 256;	// smaller entities test all brushes
+
+	bool			active;
+	vec3_t			mins;
+	vec_t			scale[2];
+	std::vector<int>	cells[Columns * Columns];	// brush numbers in ascending order
+
+	int Column( vec_t value, int axis ) const
+	{
+		return (int)bound( 0.0, floor(( value - mins[axis] ) * scale[axis] ), Columns - 1.0 );
+	}
+};
+
+static brushgrid_t	g_brushgrid;
+
+static void BuildBrushGrid( const mapent_t *e )
+{
+	vec3_t	maxs;
+
+	for( auto &cell : g_brushgrid.cells )
+		cell.clear();
+
+	g_brushgrid.active = e->numbrushes >= g_brushgrid.MinBrushes;
+	if( !g_brushgrid.active ) return;
+
+	ClearBounds( g_brushgrid.mins, maxs );
+
+	for( int pass = 0; pass < 2; pass++ )
+	{
+		for( int bn = 0; bn < e->numbrushes; bn++ )
+		{
+			const brush_t	*b = &g_mapbrushes[e->firstbrush + bn];
+			vec3_t		bmins, bmaxs;
+
+			ClearBounds( bmins, bmaxs );
+			for( int hull = 0; hull < MAX_MAP_HULLS; hull++ )
+			{
+				if( !b->hull[hull].faces ) continue;
+				AddPointToBounds( b->hull[hull].mins, bmins, bmaxs );
+				AddPointToBounds( b->hull[hull].maxs, bmins, bmaxs );
+			}
+			if( bmins[0] > bmaxs[0] ) continue;	// never clips anything
+
+			if( pass == 0 )
+			{
+				AddPointToBounds( bmins, g_brushgrid.mins, maxs );
+				AddPointToBounds( bmaxs, g_brushgrid.mins, maxs );
+				continue;
+			}
+
+			// one unit of margin covers the epsilon of BoundsIntersect
+			const int	x1 = g_brushgrid.Column( bmaxs[0] + 1.0, 0 );
+			const int	y1 = g_brushgrid.Column( bmaxs[1] + 1.0, 1 );
+
+			for( int x = g_brushgrid.Column( bmins[0] - 1.0, 0 ); x <= x1; x++ )
+			{
+				for( int y = g_brushgrid.Column( bmins[1] - 1.0, 1 ); y <= y1; y++ )
+					g_brushgrid.cells[x * g_brushgrid.Columns + y].push_back( bn );
+			}
+		}
+
+		for( int i = 0; i < 2 && pass == 0; i++ )
+			g_brushgrid.scale[i] = g_brushgrid.Columns / Q_max( maxs[i] - g_brushgrid.mins[i], 1.0 );
+	}
+}
+
+// brushes of the entity that may touch the hull, in ascending order
+static void BrushesNearHull( const mapent_t *e, const brushhull_t *bh, std::vector<int> &list )
+{
+	list.clear();
+
+	if( !g_brushgrid.active )
+	{
+		for( int bn = 0; bn < e->numbrushes; bn++ )
+			list.push_back( bn );
+		return;
+	}
+
+	if( !bh->faces ) return;	// there is nothing to clip
+
+	const int	x1 = g_brushgrid.Column( bh->maxs[0] + 1.0, 0 );
+	const int	y1 = g_brushgrid.Column( bh->maxs[1] + 1.0, 1 );
+
+	for( int x = g_brushgrid.Column( bh->mins[0] - 1.0, 0 ); x <= x1; x++ )
+	{
+		for( int y = g_brushgrid.Column( bh->mins[1] - 1.0, 1 ); y <= y1; y++ )
+		{
+			const std::vector<int> &cell = g_brushgrid.cells[x * g_brushgrid.Columns + y];
+			list.insert( list.end(), cell.begin(), cell.end( ));
+		}
+	}
+
+	std::sort( list.begin(), list.end( ));
+	list.erase( std::unique( list.begin(), list.end( )), list.end( ));
+}
+
 /*
 ===========
 CSGBrush
@@ -253,6 +356,7 @@ static void CSGBrush( int brushnum, int threadnum = -1 )
 	bface_t		*outside;
 	vec_t		area;
 	mapent_t		*e;
+	std::vector<int>	nearby;
 
 	brushnum = g_firstbrush + brushnum;
 	b1 = &g_mapbrushes[brushnum];
@@ -293,7 +397,9 @@ static void CSGBrush( int brushnum, int threadnum = -1 )
 		}
 
 		// for each brush in entity e
-		for( int bn = 0; bn < e->numbrushes; bn++ )
+		BrushesNearHull( e, bh1, nearby );
+
+		for( int bn : nearby )
 		{
 			// see if b2 needs to clip a chunk out of b1
 			if( e->firstbrush + bn == brushnum )
@@ -572,6 +678,7 @@ void ChopEntityBrushes( mapent_t *mapent )
 
 	// sort the contents down so stone bites water, etc
 	g_firstbrush = mapent->firstbrush;
+	BuildBrushGrid( mapent );
 
 	// csg them in order
 	if( mapent == &g_mapentities[0] )

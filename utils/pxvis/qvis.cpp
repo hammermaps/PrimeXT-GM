@@ -11,11 +11,19 @@
 // qvis.c
 
 #include "qvis.h"
+#include "pxwm_export.h"
 #include "threads.h"
 #include "crashhandler.h"
+#include <atomic>
+#include <limits.h>
+#include <functional>
+#include <string_view>
+#include <unordered_map>
+#include <vector>
 #include "app_info.h"
 #include "build_info.h"
 
+extern std::atomic<int>	c_leafrecursion;
 extern int PXWM_VisFile( const char *source );
 
 int	g_numportals;
@@ -27,11 +35,12 @@ int	*g_leafcounts;
 int	g_leafcount_all;
 
 int	c_portaltest, c_portalpass, c_portalcheck;
-int	c_totalvis, c_saw_into_leaf, c_optimized;
-portal_t	*g_sorted_portals[MAX_MAP_PORTALS*2];
+int64_t	c_totalvis, c_optimized;
+int	c_saw_into_leaf;
+portal_t	**g_sorted_portals;			// [numportals*2]
 
 byte	*vismap, *vismap_p, *vismap_end;	// past visfile
-int	originalvismapsize;
+size_t	originalvismapsize;
 byte	*g_uncompressed;			// [bitbytes*portalleafs]
 int	c_reused;
 
@@ -78,7 +87,7 @@ portal_t *GetNextPortal( void )
 
 	ThreadLock();
 
-	min = 99999;
+	min = INT_MAX;
 	p = NULL;
 	
 	for( j = 0, tp = g_portals; j < g_numportals * 2; j++, tp++ )
@@ -147,6 +156,41 @@ static void SortPortals( void )
 //=============================================================================
 /*
 ===============
+ForEachVisibleLeaf
+
+calls func for every set bit in ascending order
+===============
+*/
+template<typename Func>
+static void ForEachVisibleLeaf( const byte *bits, Func func )
+{
+	for( int i = 0; i < g_portalleafs; i += 8 )
+	{
+		const byte	value = bits[i >> 3];
+
+		if( !value )
+			continue;
+
+		const int	last = Q_min( i + 8, g_portalleafs );
+
+		for( int j = i; j < last; j++ )
+		{
+			if( value & ( 1 << ( j & 7 )))
+				func( j );
+		}
+	}
+}
+
+// finished visibility rows by hash, to find equal rows
+static std::unordered_map<size_t, std::vector<int>>	g_rowhash;
+
+static size_t HashVisRow( const byte *row )
+{
+	return std::hash<std::string_view>()( std::string_view( (const char *)row, g_bitbytes ));
+}
+
+/*
+===============
 LeafMerge
 
 Merges the portal visibility for a leaf
@@ -160,7 +204,7 @@ void LeafMerge( int leafnum )
 	portal_t	*p;
 	
 	// flow through all portals, collecting visible bits
-	outbuffer = g_uncompressed + leafnum * g_bitbytes;
+	outbuffer = g_uncompressed + (size_t)leafnum * g_bitbytes;
 	leaf = &g_leafs[leafnum];
 
 	for( i = 0; i < leaf->numportals; i++ )
@@ -180,11 +224,7 @@ void LeafMerge( int leafnum )
 	SETVISBIT( outbuffer, leafnum );
 	numvis++;	// count the leaf itself
 
-	for( i = 0; i < g_portalleafs; i++ )
-	{
-		if( CHECKVISBIT( outbuffer, i ))
-			numvis++;
-	}
+	ForEachVisibleLeaf( outbuffer, [&]( int ) { numvis++; } );
 
 	// compress the bit string
 	MsgDev( D_REPORT, "leaf %4i : %4i visible\n", leafnum, numvis );
@@ -200,74 +240,72 @@ Builds the entire visibility list for a leaf
 */
 void LeafFlow( int leafnum )
 {
-	byte	compressed[MAX_MAP_LEAFS/8];
-	byte	outbuffer2[MAX_MAP_LEAFS/8];
 	int	diskbytes = (g_leafcount_all + 7) >> 3;
-	byte	*dest, *data = NULL;
+	std::vector<byte>	compressed( diskbytes * 2 + 2 ); // worst case of the zero run encoding
+	std::vector<byte>	outbuffer2( Q_max( diskbytes, g_bitbytes ));
+	byte	*dest;
 	byte	*outbuffer;
 	int	i, j;
 	
-	memset( compressed, 0, sizeof( compressed ));
-	outbuffer = g_uncompressed + leafnum * g_bitbytes;
+	outbuffer = g_uncompressed + (size_t)leafnum * g_bitbytes;
 
 	// crosscheck the leafs
-	for( i = 0; i < g_portalleafs; i++ )
+	ForEachVisibleLeaf( outbuffer, [&]( int leaf )
 	{
-		if( i == leafnum ) continue;
-
 		// sometimes leaf A is visible from leaf B
 		// but leaf B is not visible from leaf A
 		// fixup this issue - make leaf A invisible from B
-		if( CHECKVISBIT( outbuffer, i ))
+		if( leaf != leafnum && !CHECKVISBIT( g_uncompressed + (size_t)leaf * g_bitbytes, leafnum ))
 		{
-			byte	*other = g_uncompressed + i * g_bitbytes;
+			CLEARVISBIT( outbuffer, leaf );
+			c_optimized++;
+		}
+	} );
 
-			if( !CHECKVISBIT( other, leafnum ))
+	ForEachVisibleLeaf( outbuffer, [&]( int leaf )
+	{
+		for( int k = 0; k < g_leafcounts[leaf]; k++ )
+			SETVISBIT( outbuffer2.data(), g_leafstarts[leaf] + k );
+	} );
+
+	const auto	equal = g_rowhash.find( HashVisRow( outbuffer2.data( )));
+	int		reuse = -1;
+
+	if( equal != g_rowhash.end( ))
+	{
+		for( int row : equal->second )
+		{
+			if( !memcmp( g_uncompressed + (size_t)row * g_bitbytes, outbuffer2.data(), g_bitbytes ))
 			{
-				CLEARVISBIT( outbuffer, i );
-				c_optimized++;
+				reuse = row;
+				break;
 			}
 		}
 	}
 
-	memset( outbuffer2, 0, diskbytes );
+	g_rowhash[HashVisRow( outbuffer )].push_back( leafnum );
 
-	for( i = 0; i < g_portalleafs; i++ )
+	if( reuse != -1 )
 	{
-		for( j = 0; j < g_leafcounts[i]; j++ )
-		{
-			int	visbit = (g_leafstarts[i] + j);
-
-			if( CHECKVISBIT( outbuffer, i ))
-				SETVISBIT( outbuffer2, visbit );
-		}
-	}
-
-	for( i = 0, data = g_uncompressed; i < leafnum; i++, data += g_bitbytes )
-	{
-		if( !memcmp( data, outbuffer2, g_bitbytes ))
-		{
-			g_dleafs[g_leafstarts[leafnum]+1].visofs = g_dleafs[i+1].visofs;
-			c_reused++;
-			return;
-		}
+		g_dleafs[g_leafstarts[leafnum]+1].visofs = g_dleafs[reuse+1].visofs;
+		c_reused++;
+		return;
 	}
 
 	// compress the buffer now
-	i = CompressVis( outbuffer2, diskbytes, compressed, sizeof( compressed ));
+	i = CompressVis( outbuffer2.data(), diskbytes, compressed.data(), compressed.size( ));
 
 	dest = vismap_p;
+	if( i > vismap_end - vismap_p )
+		COM_FatalError( "Vismap expansion overflow (MAX_MAP_VISIBILITY %d bytes)\n", MAX_MAP_VISIBILITY );
 	vismap_p += i;
-	
-	if( vismap_p > vismap_end )
-		COM_FatalError( "Vismap expansion overflow\n" );
 
 	for( j = 0; j < g_leafcounts[leafnum]; j++ )
 	{
 		g_dleafs[g_leafstarts[leafnum]+j+1].visofs = dest - vismap;
 	}
 
-	memcpy( dest, compressed, i );	
+	memcpy( dest, compressed.data(), i );	
 }
 
 /*
@@ -300,6 +338,8 @@ static void CalcPortalVis( void )
 #else
 	RunThreadsOn( g_numportals * 2, true, LeafThread );
 #endif
+	if( c_leafrecursion )
+		MsgDev( D_WARN, "%i times a portal led back into a leaf (imprecise geometry), skipped\n", c_leafrecursion.load( ));
 	MsgDev( D_REPORT, "portalcheck: %i  portaltest: %i  portalpass: %i\n", c_portalcheck, c_portaltest, c_portalpass );
 	MsgDev( D_REPORT, "c_vistest: %i  c_mighttest: %i, c_merged %i\n", c_vistest, c_mighttest, c_mightseeupdate );
 }
@@ -337,9 +377,9 @@ static void CalcVis( void )
 	for( i = 0; i < g_portalleafs; i++ )
 		LeafFlow( i );
 
-	MsgDev( D_INFO, "optimized: %d visible leafs %d (%.2f%%)\n", c_optimized, c_totalvis, c_optimized * 100 / (float)c_totalvis );
-	MsgDev( D_INFO, "average leafs visible: %i\n", c_totalvis / g_portalleafs );
-	MsgDev( D_REPORT, "total leafs visible: %i, reused vis data %i\n", c_totalvis, c_reused );
+	MsgDev( D_INFO, "optimized: %lld visible leafs %lld (%.2f%%)\n", (long long)c_optimized, (long long)c_totalvis, c_optimized * 100 / (float)c_totalvis );
+	MsgDev( D_INFO, "average leafs visible: %i\n", (int)( c_totalvis / g_portalleafs ) );
+	MsgDev( D_REPORT, "total leafs visible: %lld, reused vis data %i\n", (long long)c_totalvis, c_reused );
 }
 
 /*
@@ -395,20 +435,21 @@ static void LoadPortals( const char *name )
 	Msg( "%4i portalleafs\n", g_portalleafs );
 	Msg( "%4i numportals\n", g_numportals );
 
-	if( g_numportals > MAX_MAP_PORTALS )
-		COM_FatalError( "MAX_MAP_PORTALS limit exceeded\n" );
+	if( g_portalleafs <= 0 || g_numportals < 0 || g_numportals > INT_MAX / 2 )
+		COM_FatalError( "LoadPortals: bad header\n" );
 
 	// these counts should take advantage of 64 bit systems automatically
 	g_bitbytes = ((g_portalleafs + 63) & ~63) >> 3;
 	g_bitlongs = g_bitbytes / sizeof(int);
 	
 	// each file portal is split into two memory portals
-	g_portals = (portal_t *)Mem_Alloc( 2 * g_numportals * sizeof( portal_t ));
+	g_portals = (portal_t *)Mem_Alloc( (size_t)2 * g_numportals * sizeof( portal_t ));
+	g_sorted_portals = (portal_t **)Mem_Alloc( (size_t)2 * g_numportals * sizeof( portal_t* ));
 	g_leafs = (leaf_t *)Mem_Alloc( g_portalleafs * sizeof( leaf_t ));
 	g_leafcounts = (int *)Mem_Alloc( g_portalleafs * sizeof( int ));
 	g_leafstarts = (int *)Mem_Alloc( g_portalleafs * sizeof( int ));
 
-	originalvismapsize = g_portalleafs * ((g_portalleafs + 7) / 8 );
+	originalvismapsize = (size_t)g_portalleafs * ((g_portalleafs + 7) / 8 );
 	vismap = vismap_p = g_dvisdata;
 	vismap_end = vismap + MAX_MAP_VISIBILITY;
 
@@ -569,6 +610,7 @@ static void PrintVisUsage( void )
 	Msg( "    -maxdistance   : limit visible distance (e.g. for fogged levels)\n" );
 	Msg( "    -compat <type> : enable compatibility mode (goldsrc/xashxt)\n" );
 	Msg( "    bspfile        : The bspfile to compile\n" );
+	Msg( "    -format <fmt>    : bsp30 or pxwm. default is the format that pxbsp has written\n" );
 	Msg( "    map.pxwm       : PXWM world file; writes optional VISI cell visibility\n\n" );
 }
 
@@ -599,7 +641,6 @@ int main( int argc, char **argv )
 	int		i;
 	double	start, end;
 	char	str[64];
-	bool	pxwm_mode = false;
 
 	atexit( Sys_CloseLog );
 	CrashHandler::Setup();
@@ -647,6 +688,9 @@ int main( int argc, char **argv )
 				break;
 			}
 		}
+		else if( CheckFormatOption( argc, argv, i ))
+		{
+		}
 		else if( argv[i][0] == '-' )
 		{
 			MsgDev( D_ERROR, "\nUnknown option \"%s\"\n", argv[i] );
@@ -654,12 +698,7 @@ int main( int argc, char **argv )
 		}
 		else if( !source[0] )
 		{
-			const char *expanded = COM_ExpandArg( argv[i] );
-			const size_t len = Q_strlen( expanded );
-			if( len > 5 && !Q_stricmp( expanded + len - 5, ".pxwm" ))
-				pxwm_mode = true;
-			Q_strncpy( source, expanded, sizeof( source ));
-			COM_StripExtension( source );
+			SetMapSource( argv[i], source, sizeof( source ));
 		}
 		else
 		{
@@ -689,7 +728,11 @@ int main( int argc, char **argv )
 		BuildInfo::GetPlatform()
 	);
 
-	if( pxwm_mode )
+	// maps built by pxbsp have an intermediate with the portal leafs
+	const bool pxwm_mode = IsPXWMSource( source );
+	const bool pxwm_bake = pxwm_mode && HasPXWMBakeFile( source );
+	Msg( "map format: %s\n", pxwm_mode ? "pxwm" : "bsp30" );
+	if( pxwm_mode && !pxwm_bake )
 	{
 		const int rc = PXWM_VisFile( source );
 		CrashHandler::Restore();
@@ -702,12 +745,12 @@ int main( int argc, char **argv )
 
 	Q_strncpy( portalfile, source, sizeof( portalfile ));
 	COM_DefaultExtension( portalfile, ".prt" );
-	COM_DefaultExtension( source, ".bsp" );
+	COM_DefaultExtension( source, pxwm_bake ? ".pxb" : ".bsp" );
 
 	LoadBSPFile( source );
 	LoadPortals( portalfile );
 	
-	g_uncompressed = (byte *)Mem_Alloc( g_bitbytes * g_portalleafs );
+	g_uncompressed = (byte *)Mem_Alloc( (size_t)g_bitbytes * g_portalleafs );
 
 	CalcVis ();
 
@@ -720,6 +763,12 @@ int main( int argc, char **argv )
 	
 	CalcAmbientSounds ();
 
+	if( pxwm_bake )
+	{
+		std::string error;
+		if( !WritePXWMFile( source, error ))
+			COM_FatalError( "PXWM output failed: %s\n", error.c_str());
+	}
 	WriteBSPFile( source );	
 	
 	if( !g_fastvis )

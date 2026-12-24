@@ -8,6 +8,8 @@
 *
 ****/
 
+#include <filesystem>
+#include <string>
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -29,6 +31,8 @@ extern size_t g_compatibility_mode;
 
 //=============================================================================
 bool		g_found_extradata = false;
+bool		g_bsp32 = false;
+int			g_mapformat = MAPFORMAT_AUTO;
 
 int		g_nummodels;
 dmodel_t		g_dmodels[MAX_MAP_MODELS];
@@ -79,7 +83,7 @@ char		g_dentdata[MAX_MAP_ENTSTRING];
 
 int		g_numleafs;
 int		g_numvisleafs;
-dleaf_t		g_dleafs[MAX_MAP_LEAFS];
+dleaf32_t		g_dleafs[MAX_MAP_LEAFS];
 
 int		g_numplanes;
 dplane_t		g_dplanes[MAX_INTERNAL_MAP_PLANES];
@@ -88,23 +92,22 @@ int		g_numvertexes;
 dvertex_t		g_dvertexes[MAX_MAP_VERTS];
 
 int		g_numnodes;
-dnode_t		g_dnodes[MAX_MAP_NODES];
+dnode32_t		g_dnodes[MAX_MAP_NODES];
 
 int		g_numtexinfo;
 dtexinfo_t	g_texinfo[MAX_INTERNAL_MAP_TEXINFO];
 
 int		g_numfaces;
-dface_t		g_dfaces[MAX_MAP_FACES];
+dface32_t		g_dfaces[MAX_MAP_FACES];
 
 int		g_numclipnodes;
-dclipnode_t	g_dclipnodes[MAX_MAP_CLIPNODES];
 dclipnode32_t	g_dclipnodes32[MAX_MAP_CLIPNODES32];
 
 int		g_numedges;
-dedge_t		g_dedges[MAX_MAP_EDGES];
+dedge32_t		g_dedges[MAX_MAP_EDGES];
 
 int		g_nummarksurfaces;
-dmarkface_t	g_dmarksurfaces[MAX_MAP_MARKSURFACES];
+dmarkface32_t	g_dmarksurfaces[MAX_MAP_MARKSURFACES];
 
 int		g_numsurfedges;
 dsurfedge_t	g_dsurfedges[MAX_MAP_SURFEDGES];
@@ -116,10 +119,10 @@ int		g_numcubemaps;
 dcubemap_t	g_dcubemaps[MAX_MAP_CUBEMAPS];
 
 int		g_numleaflights;
-dleafsample_t	g_dleaflights[MAX_MAP_LEAFLIGHTS];
+dleafsample32_t	g_dleaflights[MAX_MAP_LEAFLIGHTS];
 
 int		g_numworldlights;
-dworldlight_t	g_dworldlights[MAX_MAP_WORLDLIGHTS];
+dworldlight32_t	g_dworldlights[MAX_MAP_WORLDLIGHTS];
 
 int		g_vlightdatasize;
 byte		*g_dvlightdata; // (dvlightlump_t)
@@ -342,38 +345,134 @@ static int CopyExtraLump( int lump, void *dest, int size, const dheader_t *heade
 	return length / size;
 }
 
-static int CopyLumpClipnodes( int lump )
+// copy a lump of fixed size records into one of the static arrays
+template<typename T>
+static int CopyArray( const dlump_t &l, T *dest, int maxitems, const char *name )
 {
-	int length = header->lumps[lump].filelen;
-	int ofs = header->lumps[lump].fileofs;
-	bool clipnodes_compatible = true;
-	int size;
+	const int count = l.filelen / int( sizeof( T ));
 
-	if(( length % sizeof( dclipnode_t )) || ( length / sizeof( dclipnode_t )) >= MAX_MAP_CLIPNODES )
-		clipnodes_compatible = false;
+	if( l.filelen < 0 || l.filelen % sizeof( T ))
+		COM_FatalError( "LoadBSPFile: odd %s lump size\n", name );
+	if( count > maxitems )
+		COM_FatalError( "LoadBSPFile: too many %s (%d, limit %d)\n", name, count, maxitems );
+	memcpy( dest, (byte *)header + l.fileofs, l.filelen );
 
-	if( clipnodes_compatible )
+	return count;
+}
+
+// same for records that BSP30 stores with 16-bit fields
+template<typename Disk, typename T, typename Convert>
+static int CopyArray16( const dlump_t &l, T *dest, int maxitems, const char *name, Convert convert )
+{
+	if( g_bsp32 )
+		return CopyArray( l, dest, maxitems, name );
+
+	std::vector<Disk> disk( l.filelen > 0 ? l.filelen / sizeof( Disk ) : 0 );
+	const int count = CopyArray( l, disk.data(), int( disk.size( )), name );
+
+	if( count > maxitems )
+		COM_FatalError( "LoadBSPFile: too many %s (%d, limit %d)\n", name, count, maxitems );
+	for( int i = 0; i < count; i++ )
+		convert( disk[i], dest[i] );
+
+	return count;
+}
+
+static void NodeFromDisk( const dnode_t &in, dnode32_t &out )
+{
+	out.planenum = in.planenum;
+	for( int i = 0; i < 2; i++ )
+		out.children[i] = in.children[i];
+	for( int i = 0; i < 3; i++ )
 	{
-		// compatible 16-bit clipnodes
-		size = sizeof( dclipnode_t );
-		memcpy( g_dclipnodes, (byte *)header + ofs, length );
-
-		// share clipnodes with 32-bit array
-		for( int i = 0; i < (length / size); i++ )
-		{
-			g_dclipnodes32[i].children[0] = g_dclipnodes[i].children[0];
-			g_dclipnodes32[i].children[1] = g_dclipnodes[i].children[1];
-			g_dclipnodes32[i].planenum = g_dclipnodes[i].planenum;
-		}
+		out.mins[i] = in.mins[i];
+		out.maxs[i] = in.maxs[i];
 	}
-	else
+	out.firstface = in.firstface;
+	out.numfaces = in.numfaces;
+}
+
+static void LeafFromDisk( const dleaf_t &in, dleaf32_t &out )
+{
+	out.contents = in.contents;
+	out.visofs = in.visofs;
+	for( int i = 0; i < 3; i++ )
 	{
-		// extended 32-bit clipnodes
-		size = sizeof( dclipnode32_t );
-		memcpy( g_dclipnodes32, (byte *)header + ofs, length );
+		out.mins[i] = in.mins[i];
+		out.maxs[i] = in.maxs[i];
 	}
+	out.firstmarksurface = in.firstmarksurface;
+	out.nummarksurfaces = in.nummarksurfaces;
+	memcpy( out.ambient_level, in.ambient_level, sizeof( out.ambient_level ));
+}
 
-	return length / size;
+static void FaceFromDisk( const dface_t &in, dface32_t &out )
+{
+	out.planenum = in.planenum;
+	out.side = in.side;
+	out.firstedge = in.firstedge;
+	out.numedges = in.numedges;
+	out.texinfo = in.texinfo;
+	for( int i = 0; i < MAXLIGHTMAPS; i++ )
+		out.styles[i] = in.styles[i];
+	out.lightofs = in.lightofs;
+}
+
+static void EdgeFromDisk( const dedge_t &in, dedge32_t &out )
+{
+	out.v[0] = in.v[0];
+	out.v[1] = in.v[1];
+}
+
+static void MarkFaceFromDisk( const dmarkface_t &in, dmarkface32_t &out )
+{
+	out = in;
+}
+
+static void ClipNodeFromDisk( const dclipnode_t &in, dclipnode32_t &out )
+{
+	out.planenum = in.planenum;
+	out.children[0] = in.children[0];
+	out.children[1] = in.children[1];
+}
+
+static void WorldLightFromDisk( const dworldlight_t &in, dworldlight32_t &out )
+{
+	out.emittype = in.emittype;
+	out.style = in.style;
+	out.flags = in.flags;
+	out.falloff = in.falloff;
+	for( int i = 0; i < 3; i++ )
+	{
+		out.origin[i] = in.origin[i];
+		out.intensity[i] = in.intensity[i];
+		out.normal[i] = in.normal[i];
+	}
+	out.stopdot = in.stopdot;
+	out.stopdot2 = in.stopdot2;
+	out.fade = in.fade;
+	out.radius = in.radius;
+	out.leafnum = in.leafnum;
+	out.facenum = in.facenum;
+	out.modelnumber = in.modelnumber;
+}
+
+static void LeafSampleFromDisk( const dleafsample_t &in, dleafsample32_t &out )
+{
+	out.ambient = in.ambient;
+	for( int i = 0; i < 3; i++ )
+		out.origin[i] = in.origin[i];
+	out.leafnum = in.leafnum;
+}
+
+static int CopyLumpClipnodes( const dlump_t &l )
+{
+	// BSP30 files with too many clipnodes for 16-bit store them as 32-bit
+	const bool wide = g_bsp32 || ( l.filelen % sizeof( dclipnode_t )) || ( l.filelen / sizeof( dclipnode_t )) >= BSP30_MAX_CLIPNODES;
+
+	if( wide )
+		return CopyArray( l, g_dclipnodes32, MAX_MAP_CLIPNODES32, "clipnodes" );
+	return CopyArray16<dclipnode_t>( l, g_dclipnodes32, MAX_MAP_CLIPNODES32, "clipnodes", ClipNodeFromDisk );
 }
 
 /*
@@ -392,27 +491,31 @@ void LoadBSPFile( const char *filename )
 		COM_FatalError("Truncated BSP header: %s\n", filename);
 	g_primextdata.clear();
 
-	if( header->version != BSPVERSION )
+	g_bsp32 = ( header->version == PXB_VERSION );
+	if( header->version == (('1'<<24)+('B'<<16)+('X'<<8)+'P'))
+		COM_FatalError( "%s was written by an older pxbsp, build the map again\n", filename );
+	if( header->version != BSPVERSION && !g_bsp32 )
 		COM_FatalError( "%s is version %i, not %i\n", filename, header->version, BSPVERSION );
 	MsgDev( D_REPORT, "loading %s\n", filename );
 
-	g_nummodels = CopyLump( LUMP_MODELS, g_dmodels, sizeof( dmodel_t ));
-	g_numvertexes = CopyLump( LUMP_VERTEXES, g_dvertexes, sizeof( dvertex_t ));
-	g_numplanes = CopyLump( LUMP_PLANES, g_dplanes, sizeof( dplane_t ));
-	g_numleafs = CopyLump( LUMP_LEAFS, g_dleafs, sizeof( dleaf_t ));
-	g_numnodes = CopyLump( LUMP_NODES, g_dnodes, sizeof( dnode_t ));
-	g_numtexinfo = CopyLump( LUMP_TEXINFO, g_texinfo, sizeof( dtexinfo_t ));
-	g_numfaces = CopyLump( LUMP_FACES, g_dfaces, sizeof( dface_t ));
-	g_nummarksurfaces = CopyLump( LUMP_MARKSURFACES, g_dmarksurfaces, sizeof( dmarkface_t ));
-	g_numsurfedges = CopyLump( LUMP_SURFEDGES, g_dsurfedges, sizeof( dsurfedge_t ));
-	g_numedges = CopyLump( LUMP_EDGES, g_dedges, sizeof( dedge_t ));
-	g_numclipnodes = CopyLumpClipnodes( LUMP_CLIPNODES );
+	const dlump_t *lumps = header->lumps;
+	g_nummodels = CopyArray( lumps[LUMP_MODELS], g_dmodels, MAX_MAP_MODELS, "models" );
+	g_numvertexes = CopyArray( lumps[LUMP_VERTEXES], g_dvertexes, MAX_MAP_VERTS, "vertexes" );
+	g_numplanes = CopyArray( lumps[LUMP_PLANES], g_dplanes, MAX_INTERNAL_MAP_PLANES, "planes" );
+	g_numtexinfo = CopyArray( lumps[LUMP_TEXINFO], g_texinfo, MAX_INTERNAL_MAP_TEXINFO, "texinfo" );
+	g_numsurfedges = CopyArray( lumps[LUMP_SURFEDGES], g_dsurfedges, MAX_MAP_SURFEDGES, "surfedges" );
+	g_numleafs = CopyArray16<dleaf_t>( lumps[LUMP_LEAFS], g_dleafs, MAX_MAP_LEAFS, "leafs", LeafFromDisk );
+	g_numnodes = CopyArray16<dnode_t>( lumps[LUMP_NODES], g_dnodes, MAX_MAP_NODES, "nodes", NodeFromDisk );
+	g_numfaces = CopyArray16<dface_t>( lumps[LUMP_FACES], g_dfaces, MAX_MAP_FACES, "faces", FaceFromDisk );
+	g_nummarksurfaces = CopyArray16<dmarkface_t>( lumps[LUMP_MARKSURFACES], g_dmarksurfaces, MAX_MAP_MARKSURFACES, "marksurfaces", MarkFaceFromDisk );
+	g_numedges = CopyArray16<dedge_t>( lumps[LUMP_EDGES], g_dedges, MAX_MAP_EDGES, "edges", EdgeFromDisk );
+	g_numclipnodes = CopyLumpClipnodes( lumps[LUMP_CLIPNODES] );
 	g_numvisleafs = g_dmodels[0].visleafs;
 
 	g_texdatasize = CopyLump( LUMP_TEXTURES, g_dtexdata, 1 );
-	g_visdatasize = CopyLump( LUMP_VISIBILITY, g_dvisdata, 1 );
+	g_visdatasize = CopyArray( lumps[LUMP_VISIBILITY], g_dvisdata, MAX_MAP_VISIBILITY, "visibility" );
 	g_lightdatasize = CopyLump( LUMP_LIGHTING, g_dlightdata, 1 );
-	g_entdatasize = CopyLump( LUMP_ENTITIES, g_dentdata, 1 );
+	g_entdatasize = CopyArray( lumps[LUMP_ENTITIES], g_dentdata, MAX_MAP_ENTSTRING, "entity" );
 
 	dextrahdr_t *extrahdr = (dextrahdr_t *)((byte *)header + sizeof( dheader_t ));
 
@@ -436,10 +539,10 @@ void LoadBSPFile( const char *filename )
 		// g-cont. copy the extra lumps
 		g_normaldatasize = CopyExtraLump( LUMP_VERTNORMALS, g_dnormaldata, 1, header );
 		g_deluxdatasize = CopyExtraLump( LUMP_LIGHTVECS, g_ddeluxdata, 1, header );
-		g_numcubemaps = CopyExtraLump( LUMP_CUBEMAPS, g_dcubemaps, sizeof( dcubemap_t ), header );
-		g_numfaceinfo = CopyExtraLump( LUMP_FACEINFO, g_dfaceinfo, sizeof( dfaceinfo_t ), header );
-		g_numworldlights = CopyExtraLump( LUMP_WORLDLIGHTS, g_dworldlights, sizeof( dworldlight_t ), header );
-		g_numleaflights = CopyExtraLump( LUMP_LEAF_LIGHTING, g_dleaflights, sizeof( dleafsample_t ), header );
+		g_numcubemaps = CopyArray( extrahdr->lumps[LUMP_CUBEMAPS], g_dcubemaps, MAX_MAP_CUBEMAPS, "cubemaps" );
+		g_numfaceinfo = CopyArray( extrahdr->lumps[LUMP_FACEINFO], g_dfaceinfo, MAX_MAP_FACEINFO, "faceinfo" );
+		g_numworldlights = CopyArray16<dworldlight_t>( extrahdr->lumps[LUMP_WORLDLIGHTS], g_dworldlights, MAX_MAP_WORLDLIGHTS, "world lights", WorldLightFromDisk );
+		g_numleaflights = CopyArray16<dleafsample_t>( extrahdr->lumps[LUMP_LEAF_LIGHTING], g_dleaflights, MAX_MAP_LEAFLIGHTS, "ambient samples", LeafSampleFromDisk );
 		g_shadowdatasize = CopyExtraLump( LUMP_SHADOWMAP, g_dshadowdata, 1, header );
 		g_vlightdatasize = CopyExtraLump( LUMP_VERTEX_LIGHT, g_dvlightdata, 1, header );
 		g_flightdatasize = CopyExtraLump( LUMP_SURFACE_LIGHT, g_dflightdata, 1, header );
@@ -474,30 +577,249 @@ static void AddExtraLump( int lumpnum, void *data, int len, dextrahdr_t *header 
 	WriteBspLump(header->lumps[lumpnum], data, len);
 }
 
-void AddLumpClipnodes( int lumpnum )
+static void CheckBSP30Limit( const char *name, int count, int limit )
 {
-	dlump_t *lump = &header->lumps[lumpnum];
-	lump->fileofs = lseek( wadfile, 0, SEEK_CUR );
+	if( count > limit )
+		COM_FatalError( "%d %s exceed the BSP30 limit of %d. Build the map with pxbsp -format pxwm\n", count, name, limit );
+}
 
-	if( g_numclipnodes < MAX_MAP_CLIPNODES )
-	{
-		// copy clipnodes into 16-bit array
-		for( int i = 0; i < g_numclipnodes; i++ )
-		{
-			g_dclipnodes[i].children[0] = (short)g_dclipnodes32[i].children[0];
-			g_dclipnodes[i].children[1] = (short)g_dclipnodes32[i].children[1];
-			g_dclipnodes[i].planenum = g_dclipnodes32[i].planenum;
-		}
+// Model lighting lumps store the styles as bytes. PXWM worlds do not use these
+// lumps, a style that does not fit only has to keep its slot there.
+void NarrowStyles( uint8_t *out, const lstyle_t *in )
+{
+	for( int i = 0; i < MAXLIGHTMAPS; i++ )
+		out[i] = (uint8_t)Q_min( in[i], in[i] == LS_NONE ? LS_NONE : LS_UNUSED );
+}
 
-		lump->filelen = g_numclipnodes * sizeof( dclipnode_t );
-		SafeWrite( wadfile, g_dclipnodes, (lump->filelen + 3) & ~3 );
-	}
-	else
+// write records that BSP30 stores with 16-bit fields
+template<typename Disk, typename T, typename Convert>
+static void AddArray16( dlump_t &lump, T *data, int count, const char *name, int limit, Convert convert )
+{
+	if( g_bsp32 )
 	{
-		// copy clipnodes into 32-bit array
-		lump->filelen = g_numclipnodes * sizeof( dclipnode32_t );
-		SafeWrite( wadfile, g_dclipnodes32, (lump->filelen + 3) & ~3 );
+		WriteBspLump( lump, data, count * sizeof( T ));
+		return;
 	}
+
+	CheckBSP30Limit( name, count, limit );
+	std::vector<Disk> disk( count );
+	if( count ) memset( disk.data(), 0, count * sizeof( Disk ));
+	for( int i = 0; i < count; i++ )
+		convert( data[i], disk[i] );
+	WriteBspLump( lump, disk.data(), count * sizeof( Disk ));
+}
+
+static void NodeToDisk( const dnode32_t &in, dnode_t &out )
+{
+	CheckBSP30Limit( "planes", in.planenum + 1, BSP30_MAX_PLANES );
+
+	out.planenum = in.planenum;
+	for( int i = 0; i < 2; i++ )
+		out.children[i] = (int16_t)in.children[i];
+	for( int i = 0; i < 3; i++ )
+	{
+		out.mins[i] = (int16_t)in.mins[i];
+		out.maxs[i] = (int16_t)in.maxs[i];
+	}
+	out.firstface = (uint16_t)in.firstface;
+	out.numfaces = (uint16_t)in.numfaces;
+}
+
+static void LeafToDisk( const dleaf32_t &in, dleaf_t &out )
+{
+	out.contents = in.contents;
+	out.visofs = in.visofs;
+	for( int i = 0; i < 3; i++ )
+	{
+		out.mins[i] = (int16_t)in.mins[i];
+		out.maxs[i] = (int16_t)in.maxs[i];
+	}
+	out.firstmarksurface = (uint16_t)in.firstmarksurface;
+	out.nummarksurfaces = (uint16_t)in.nummarksurfaces;
+	memcpy( out.ambient_level, in.ambient_level, sizeof( out.ambient_level ));
+}
+
+static void FaceToDisk( const dface32_t &in, dface_t &out )
+{
+	CheckBSP30Limit( "planes", in.planenum + 1, BSP30_MAX_PLANES );
+	CheckBSP30Limit( "texinfo", in.texinfo + 1, BSP30_MAX_TEXINFO );
+
+	out.planenum = (uint16_t)in.planenum;
+	out.side = (int16_t)in.side;
+	out.firstedge = in.firstedge;
+	out.numedges = (int16_t)in.numedges;
+	out.texinfo = (int16_t)in.texinfo;
+	for( int i = 0; i < MAXLIGHTMAPS; i++ )
+	{
+		CheckBSP30Limit( "light styles", in.styles[i], BSP30_MAX_LIGHTSTYLES );
+		out.styles[i] = (uint8_t)in.styles[i];
+	}
+	out.lightofs = in.lightofs;
+}
+
+static void EdgeToDisk( const dedge32_t &in, dedge_t &out )
+{
+	out.v[0] = (uint16_t)in.v[0];
+	out.v[1] = (uint16_t)in.v[1];
+}
+
+static void MarkFaceToDisk( const dmarkface32_t &in, dmarkface_t &out )
+{
+	out = (dmarkface_t)in;
+}
+
+static void ClipNodeToDisk( const dclipnode32_t &in, dclipnode_t &out )
+{
+	out.planenum = in.planenum;
+	out.children[0] = (int16_t)in.children[0];
+	out.children[1] = (int16_t)in.children[1];
+}
+
+static void WorldLightToDisk( const dworldlight32_t &in, dworldlight_t &out )
+{
+	CheckBSP30Limit( "light styles", in.style, BSP30_MAX_LIGHTSTYLES );
+	out.emittype = in.emittype;
+	out.style = (uint8_t)in.style;
+	out.flags = in.flags;
+	out.falloff = in.falloff;
+	for( int i = 0; i < 3; i++ )
+	{
+		out.origin[i] = (int16_t)in.origin[i];
+		out.intensity[i] = in.intensity[i];
+		out.normal[i] = in.normal[i];
+	}
+	out.stopdot = in.stopdot;
+	out.stopdot2 = in.stopdot2;
+	out.fade = in.fade;
+	out.radius = in.radius;
+	out.leafnum = (int16_t)in.leafnum;
+	out.facenum = (uint16_t)in.facenum;
+	out.modelnumber = (int16_t)in.modelnumber;
+}
+
+static void LeafSampleToDisk( const dleafsample32_t &in, dleafsample_t &out )
+{
+	out.ambient = in.ambient;
+	for( int i = 0; i < 3; i++ )
+		out.origin[i] = (int16_t)in.origin[i];
+	out.leafnum = (int16_t)in.leafnum;
+}
+
+static void AddLumpClipnodes( int lumpnum )
+{
+	if( g_numclipnodes < BSP30_MAX_CLIPNODES )
+		AddArray16<dclipnode_t>( header->lumps[lumpnum], g_dclipnodes32, g_numclipnodes, "clipnodes", BSP30_MAX_CLIPNODES, ClipNodeToDisk );
+	else AddLump( lumpnum, g_dclipnodes32, g_numclipnodes * sizeof( dclipnode32_t ));
+}
+
+/*
+=============
+ParseMapFormat
+=============
+*/
+bool ParseMapFormat( const char *name )
+{
+	if( !Q_stricmp( name, "pxwm" ))
+		g_mapformat = MAPFORMAT_PXWM;
+	else if( !Q_stricmp( name, "bsp30" ))
+		g_mapformat = MAPFORMAT_BSP30;
+	else return false;
+
+	return true;
+}
+
+/*
+=============
+CheckFormatOption
+
+handles "-format <fmt>" and "-format=<fmt>"
+=============
+*/
+bool CheckFormatOption( int argc, char **argv, int &i )
+{
+	const char	*name;
+
+	if( !Q_strncmp( argv[i], "-format=", 8 ))
+		name = argv[i] + 8;
+	else if( !Q_strcmp( argv[i], "-format" ))
+		name = ( i + 1 < argc ) ? argv[++i] : "";
+	else return false;
+
+	if( !ParseMapFormat( name ))
+		COM_FatalError( "unknown output format \"%s\", use bsp30 or pxwm\n", name );
+
+	return true;
+}
+
+/*
+=============
+SetMapSource
+
+map name of the command line without extension, .pxwm and .bsp select the format
+=============
+*/
+void SetMapSource( const char *arg, char *source, size_t size )
+{
+	const char	*ext;
+
+	Q_strncpy( source, COM_ExpandArg( arg ), size );
+	ext = COM_FileExtension( source );
+
+	if( g_mapformat == MAPFORMAT_AUTO )
+	{
+		if( !Q_stricmp( ext, "pxwm" ) || !Q_stricmp( ext, "pxb" ))
+			g_mapformat = MAPFORMAT_PXWM;
+		else if( !Q_stricmp( ext, "bsp" ))
+			g_mapformat = MAPFORMAT_BSP30;
+	}
+
+	COM_StripExtension( source );
+}
+
+/*
+=============
+IsPXWMSource
+
+true when the previous compile step was made for a PXWM map
+=============
+*/
+bool IsPXWMSource( const char *source )
+{
+	std::error_code	ec, ec_bsp;
+
+	if( g_mapformat != MAPFORMAT_AUTO )
+		return ( g_mapformat == MAPFORMAT_PXWM );
+
+	const std::string	name = source;
+	const auto	bsp = std::filesystem::last_write_time( name + ".bsp", ec_bsp );
+	const auto	pxb = std::filesystem::last_write_time( name + ".pxb", ec );
+
+	if( ec ) // finished map without its bake file
+		return ec_bsp && COM_FileExists( va( "%s.pxwm", source ));
+
+	return ec_bsp || pxb >= bsp;
+}
+
+/*
+=============
+HasPXWMBakeFile
+
+pxcsg already writes a .pxb, but only pxbsp adds the leafs and faces
+=============
+*/
+bool HasPXWMBakeFile( const char *source )
+{
+	dheader_t	hdr;
+	bool	result = false;
+	FILE	*f = fopen( va( "%s.pxb", source ), "rb" );
+
+	if( !f ) return false;
+
+	if( fread( &hdr, sizeof( hdr ), 1, f ) == 1 )
+		result = ( hdr.lumps[LUMP_LEAFS].filelen > 0 );
+	fclose( f );
+
+	return result;
 }
 
 /*
@@ -517,7 +839,7 @@ void WriteBSPFile( const char *filename )
 	extrahdr = &outextrahdr;
 	memset( extrahdr, 0, sizeof( dextrahdr_t ));
 	
-	header->version = BSPVERSION;
+	header->version = g_bsp32 ? PXB_VERSION : BSPVERSION;
 	extrahdr->id = IDEXTRAHEADER;
 	extrahdr->version = EXTRA_VERSION;
 
@@ -536,19 +858,27 @@ void WriteBSPFile( const char *filename )
 		SetPrimeXTChunk(BspExtData::MapFormatChunk, BspExtData::MapFormatVersion, nullptr, 0);
 	}
 	
+	// pxcsg does not know the output format yet and writes a BSP without faces
+	if( !g_bsp32 && g_numfaces )
+	{
+		CheckBSP30Limit( "vertexes", g_numvertexes, BSP30_MAX_VERTS );
+		CheckBSP30Limit( "models", g_nummodels, BSP30_MAX_MODELS );
+		CheckBSP30Limit( "bytes of entity text", g_entdatasize, BSP30_MAX_ENTSTRING );
+	}
+
 	wadfile = SafeOpenWrite( filename );
 	SafeWrite( wadfile, header, sizeof( dheader_t ));		// overwritten later
 	SafeWrite( wadfile, extrahdr, sizeof( dextrahdr_t ));	// overwritten later
 
 	AddLump( LUMP_PLANES, g_dplanes, g_numplanes * sizeof( dplane_t ));
-	AddLump( LUMP_LEAFS, g_dleafs, g_numleafs * sizeof( dleaf_t ));
+	AddArray16<dleaf_t>( header->lumps[LUMP_LEAFS], g_dleafs, g_numleafs, "leafs", BSP30_MAX_LEAFS, LeafToDisk );
 	AddLump( LUMP_VERTEXES, g_dvertexes, g_numvertexes * sizeof( dvertex_t ));
-	AddLump( LUMP_NODES, g_dnodes, g_numnodes * sizeof( dnode_t ));
+	AddArray16<dnode_t>( header->lumps[LUMP_NODES], g_dnodes, g_numnodes, "nodes", BSP30_MAX_NODES, NodeToDisk );
 	AddLump( LUMP_TEXINFO, g_texinfo, g_numtexinfo * sizeof( dtexinfo_t ));
-	AddLump( LUMP_FACES, g_dfaces, g_numfaces * sizeof( dface_t ));
-	AddLump( LUMP_MARKSURFACES, g_dmarksurfaces, g_nummarksurfaces * sizeof( dmarkface_t ));
+	AddArray16<dface_t>( header->lumps[LUMP_FACES], g_dfaces, g_numfaces, "faces", BSP30_MAX_FACES, FaceToDisk );
+	AddArray16<dmarkface_t>( header->lumps[LUMP_MARKSURFACES], g_dmarksurfaces, g_nummarksurfaces, "marksurfaces", BSP30_MAX_MARKSURFACES, MarkFaceToDisk );
 	AddLump( LUMP_SURFEDGES, g_dsurfedges, g_numsurfedges * sizeof( dsurfedge_t ));
-	AddLump( LUMP_EDGES, g_dedges, g_numedges * sizeof( dedge_t ));
+	AddArray16<dedge_t>( header->lumps[LUMP_EDGES], g_dedges, g_numedges, "edges", MAX_MAP_EDGES, EdgeToDisk );
 	AddLump( LUMP_MODELS, g_dmodels, g_nummodels * sizeof( dmodel_t ));
 	AddLumpClipnodes( LUMP_CLIPNODES );
 
@@ -561,12 +891,13 @@ void WriteBSPFile( const char *filename )
 	AddExtraLump( LUMP_LIGHTVECS,    g_ddeluxdata,    g_deluxdatasize,                            extrahdr );
 	AddExtraLump( LUMP_CUBEMAPS,     g_dcubemaps,     g_numcubemaps * sizeof( dcubemap_t ),       extrahdr );
 	AddExtraLump( LUMP_FACEINFO,     g_dfaceinfo,     g_numfaceinfo * sizeof( dfaceinfo_t ),      extrahdr );
-	AddExtraLump( LUMP_WORLDLIGHTS,  g_dworldlights,  g_numworldlights * sizeof( dworldlight_t ), extrahdr );
+	AddArray16<dworldlight_t>( extrahdr->lumps[LUMP_WORLDLIGHTS], g_dworldlights, g_numworldlights, "world lights", BSP30_MAX_WORLDLIGHTS, WorldLightToDisk );
 	AddExtraLump( LUMP_SHADOWMAP,    g_dshadowdata,   g_shadowdatasize,                           extrahdr );
-	AddExtraLump( LUMP_LEAF_LIGHTING,g_dleaflights,   g_numleaflights * sizeof( dleafsample_t ),  extrahdr );
+	AddArray16<dleafsample_t>( extrahdr->lumps[LUMP_LEAF_LIGHTING], g_dleaflights, g_numleaflights, "ambient samples", MAX_MAP_LEAFLIGHTS, LeafSampleToDisk );
 	AddExtraLump( LUMP_VERTEX_LIGHT, g_dvlightdata,   g_vlightdatasize,                           extrahdr );
 	AddExtraLump( LUMP_SURFACE_LIGHT,g_dflightdata,   g_flightdatasize,                           extrahdr );
-	AddExtraLump( LUMP_VISLIGHTDATA, g_dvislightdata, g_vislightdatasize,                         extrahdr );
+	if( !g_bsp32 ) // only used by the BSP30 renderer
+		AddExtraLump( LUMP_VISLIGHTDATA, g_dvislightdata, g_vislightdatasize, extrahdr );
 	AddExtraLump( LUMP_EXTDATA_PRIMEXT, g_primextdata.data(), int(g_primextdata.size()), extrahdr );
 
 	lseek( wadfile, 0, SEEK_SET );
@@ -612,7 +943,7 @@ struct lightmapblock_t
 
 static void GetFaceExtentsSpecial(int facenum, int mins_out[2], int maxs_out[2])
 {
-	dface_t *f;
+	dface32_t *f;
 	dtexinfo_t *tex;
 	float mins[2], maxs[2];
 	int bmins[2], bmaxs[2];
@@ -733,7 +1064,7 @@ static int CountBlocks()
 		vec3_t point;
 		int extents[2];
 		int bmins[2], bmaxs[2];
-		dface_t *f = &g_dfaces[k];
+		dface32_t *f = &g_dfaces[k];
 		const char *texname = GetTextureByTexinfo(f->texinfo);
 
 		if (!Q_strncmp(texname, "sky", 3) // sky, no lightmap allocation
@@ -821,14 +1152,14 @@ void PrintBSPFileSizes(bool goldsrcCompatibility)
 	Msg("------------  ---------------  ---------------  --------\n");
 
 	totalmemory += ArrayUsage("models", g_nummodels, goldsrcCompatibility ? 400 : ENTRIES(g_dmodels), ENTRYSIZE(g_dmodels));
-	totalmemory += ArrayUsage("planes", g_numplanes, goldsrcCompatibility ? 32767 : ENTRIES(g_dplanes), ENTRYSIZE(g_dplanes));
-	totalmemory += ArrayUsage("vertexes", g_numvertexes, ENTRIES(g_dvertexes), ENTRYSIZE(g_dvertexes));
-	totalmemory += ArrayUsage("nodes", g_numnodes, ENTRIES(g_dnodes), ENTRYSIZE(g_dnodes));
-	totalmemory += ArrayUsage("texinfos", g_numtexinfo, goldsrcCompatibility ? 8192 : ENTRIES(g_texinfo), ENTRYSIZE(g_texinfo));
-	totalmemory += ArrayUsage("faces", g_numfaces, ENTRIES(g_dfaces), ENTRYSIZE(g_dfaces));
-	totalmemory += ArrayUsage("clipnodes", g_numclipnodes, ENTRIES(g_dclipnodes), ENTRYSIZE(g_dclipnodes));
-	totalmemory += ArrayUsage("leaves", g_numleafs, goldsrcCompatibility ? 8192 : ENTRIES(g_dleafs), ENTRYSIZE(g_dleafs));
-	totalmemory += ArrayUsage("marksurfaces", g_nummarksurfaces, ENTRIES(g_dmarksurfaces), ENTRYSIZE(g_dmarksurfaces));
+	totalmemory += ArrayUsage("planes", g_numplanes, goldsrcCompatibility ? 32767 : (g_bsp32 ? ENTRIES(g_dplanes) : BSP30_MAX_PLANES), ENTRYSIZE(g_dplanes));
+	totalmemory += ArrayUsage("vertexes", g_numvertexes, (g_bsp32 ? ENTRIES(g_dvertexes) : BSP30_MAX_VERTS), ENTRYSIZE(g_dvertexes));
+	totalmemory += ArrayUsage("nodes", g_numnodes, (g_bsp32 ? ENTRIES(g_dnodes) : BSP30_MAX_NODES), ENTRYSIZE(g_dnodes));
+	totalmemory += ArrayUsage("texinfos", g_numtexinfo, goldsrcCompatibility ? 8192 : (g_bsp32 ? ENTRIES(g_texinfo) : BSP30_MAX_TEXINFO), ENTRYSIZE(g_texinfo));
+	totalmemory += ArrayUsage("faces", g_numfaces, (g_bsp32 ? ENTRIES(g_dfaces) : BSP30_MAX_FACES), ENTRYSIZE(g_dfaces));
+	totalmemory += ArrayUsage("clipnodes", g_numclipnodes, (g_bsp32 ? ENTRIES(g_dclipnodes32) : BSP30_MAX_CLIPNODES), ENTRYSIZE(g_dclipnodes32));
+	totalmemory += ArrayUsage("leaves", g_numleafs, goldsrcCompatibility ? 8192 : (g_bsp32 ? ENTRIES(g_dleafs) : BSP30_MAX_LEAFS), ENTRYSIZE(g_dleafs));
+	totalmemory += ArrayUsage("marksurfaces", g_nummarksurfaces, (g_bsp32 ? ENTRIES(g_dmarksurfaces) : BSP30_MAX_MARKSURFACES), ENTRYSIZE(g_dmarksurfaces));
 	totalmemory += ArrayUsage("surfedges", g_numsurfedges, goldsrcCompatibility ? 512000 : ENTRIES(g_dsurfedges), ENTRYSIZE(g_dsurfedges));
 	totalmemory += ArrayUsage("edges", g_numedges, goldsrcCompatibility ? 256000 : ENTRIES(g_dedges), ENTRYSIZE(g_dedges));
 
@@ -848,7 +1179,7 @@ void PrintBSPFileSizes(bool goldsrcCompatibility)
 		totalmemory += GlobUsage("deluxdata", g_deluxdatasize, MAX_MAP_LIGHTING);
 		totalmemory += ArrayUsage("cubemaps", g_numcubemaps, ENTRIES(g_dcubemaps), ENTRYSIZE(g_dcubemaps));
 		totalmemory += ArrayUsage("faceinfo", g_numfaceinfo, ENTRIES(g_dfaceinfo), ENTRYSIZE(g_dfaceinfo));
-		totalmemory += ArrayUsage("direct lights", g_numworldlights, ENTRIES(g_dworldlights), ENTRYSIZE(g_dworldlights));
+		totalmemory += ArrayUsage("direct lights", g_numworldlights, (g_bsp32 ? ENTRIES(g_dworldlights) : BSP30_MAX_WORLDLIGHTS), ENTRYSIZE(g_dworldlights));
 		totalmemory += ArrayUsage("ambient cubes", g_numleaflights, ENTRIES(g_dleaflights), ENTRYSIZE(g_dleaflights));
 		totalmemory += GlobUsage("occlusion", g_shadowdatasize, MAX_MAP_LIGHTING / 3);
 		totalmemory += GlobUsage("vertexlight", g_vlightdatasize, MAX_MAP_LIGHTING);
@@ -877,7 +1208,7 @@ int GetSurfaceExtent( const dtexinfo_t *tex )
 	return MAX_SURFACE_EXTENT;
 }
 
-int GetSurfaceExtent( const dface_t *f )
+int GetSurfaceExtent( const dface32_t *f )
 {
 	ASSERT( f != NULL );
 
@@ -906,7 +1237,7 @@ int GetTextureStep( const dtexinfo_t *tex, bool force )
 	return TEXTURE_STEP;
 }
 
-int GetTextureStep( const dface_t *f, bool force )
+int GetTextureStep( const dface32_t *f, bool force )
 {
 	ASSERT( f != NULL );
 
@@ -923,7 +1254,7 @@ word GetSurfaceGroupId( const dtexinfo_t *tex )
 	return (word)g_dfaceinfo[tex->faceinfo].groupid;
 }
 
-word GetSurfaceGroupId( const dface_t *f )
+word GetSurfaceGroupId( const dface32_t *f )
 {
 	ASSERT( f != NULL );
 

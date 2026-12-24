@@ -1593,8 +1593,8 @@ static void FindNeighbors( facetriangulation_t *facetrian )
 	const dplane_t	*dp1;
 	const dplane_t	*dp2;
 	const edgeshare_t	*es;
-	const dface_t	*f1;
-	const dface_t	*f2;
+	const dface32_t	*f1;
+	const dface32_t	*f2;
 
 	facenum1 = facetrian->facenum;
 	f1 = &g_dfaces[facenum1];
@@ -1634,8 +1634,8 @@ static void BuildWalls( facetriangulation_t *facetrian )
 	int		i, j, e;
 	int		facenum;
 	int		facenum2;
-	const dface_t	*f;
-	const dface_t	*f2;
+	const dface32_t	*f;
+	const dface32_t	*f2;
 	const dplane_t	*dp;
 	const dplane_t	*dp2;
 	const edgeshare_t	*es;

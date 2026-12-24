@@ -44,6 +44,60 @@ BRUSH MODELS
 #include <stdint.h>
 #include <vector>
 
+/*
+==============================================================================
+
+The compilers work on 32-bit indices and generous array sizes. Only writing a
+BSP30 file converts to its 16-bit structures and checks the BSP30_MAX_* limits.
+The .pxb file between pxbsp, pxvis and pxrad stores the 32-bit structures.
+
+==============================================================================
+*/
+#define PXB_VERSION			(('2'<<24)+('B'<<16)+('X'<<8)+'P') // little-endian "PXB2"
+
+#define BSP30_MAX_MODELS		8192
+#define BSP30_MAX_ENTSTRING		0x200000
+#define BSP30_MAX_PLANES		65536
+#define BSP30_MAX_NODES			32767
+#define BSP30_MAX_CLIPNODES		32767	// above that the lump uses dclipnode32_t
+#define BSP30_MAX_LEAFS			32768
+#define BSP30_MAX_VERTS			65535
+#define BSP30_MAX_FACES			65535
+#define BSP30_MAX_MARKSURFACES	65535
+#define BSP30_MAX_TEXINFO		32768
+#define BSP30_MAX_WORLDLIGHTS	65535
+#define BSP30_MAX_LIGHTSTYLES	255		// LS_NONE marks an unused slot
+
+#define MAX_MAP_LIGHTSTYLES		4096	// same as MAX_LIGHTSTYLES of the engine
+
+typedef uint16_t	lstyle_t;			// LS_NONE (255) stays the mark for an unused slot
+
+typedef struct
+{
+	lstyle_t	style;
+	uint8_t		emittype;
+	uint8_t		flags;
+	uint8_t		falloff;
+	uint8_t		unused[3];
+	int32_t		origin[3];		// whole units like dworldlight_t
+	float		intensity[3];
+	float		normal[3];
+	float		stopdot;
+	float		stopdot2;
+	float		fade;
+	float		radius;
+	int32_t		leafnum;
+	int32_t		facenum;
+	int32_t		modelnumber;
+} dworldlight32_t;
+
+typedef struct
+{
+	dlightcube_t	ambient;
+	int32_t			origin[3];
+	int32_t			leafnum;
+} dleafsample32_t;
+
 // header
 #define Q1BSP_VERSION		29	// quake1 regular version (beta is 28)
 #define HLBSP_VERSION		30	// half-life regular version
@@ -60,13 +114,46 @@ BRUSH MODELS
 					// because it can be split more later
 
 #define MAX_TEXFILES		128	// max connected wad-files
-#define MAX_MAP_BRUSHES		68000	// even ad_sepulcher never reach this value
-#define MAX_MAP_ENTSTRING		0x200000	// 2 mB should be enough
-#define MAX_INTERNAL_MAP_PLANES	524288	// internal compiler limit
-#define MAX_INTERNAL_MAP_TEXINFO	262144	// internal compiler limit
+#define MAX_MAP_BRUSHES		0x80000
+#define MAX_INTERNAL_MAP_PLANES	0x400000	// internal compiler limit
+#define MAX_INTERNAL_MAP_TEXINFO	MAX_MAP_TEXINFO	// internal compiler limit
 #define MAX_MAP_NORMS		32768	// sphere with step as two degrees (180*180=32400)
-#define MAX_MAP_VERTNORMS		0x200000	// can be increased but not needed
-#define MAX_MAP_PORTALS		65536
+
+// array sizes of the compilers, common/bspfile.h has the BSP30 values
+#undef MAX_MAP_ENTSTRING
+#define MAX_MAP_ENTSTRING		0x2000000
+#undef MAX_MAP_PLANES
+#define MAX_MAP_PLANES		0x200000
+#undef MAX_MAP_NODES
+#define MAX_MAP_NODES		0x100000
+#undef MAX_MAP_CLIPNODES32
+#define MAX_MAP_CLIPNODES32		0x400000
+#undef MAX_MAP_LEAFS
+#define MAX_MAP_LEAFS		0x100000
+#undef MAX_MAP_VERTS
+#define MAX_MAP_VERTS		0x400000
+#undef MAX_MAP_FACES
+#define MAX_MAP_FACES		0x100000
+#undef MAX_MAP_MARKSURFACES
+#define MAX_MAP_MARKSURFACES		0x800000
+#undef MAX_MAP_TEXINFO
+#define MAX_MAP_TEXINFO		0x100000
+#undef MAX_MAP_EDGES
+#define MAX_MAP_EDGES		0x400000
+#undef MAX_MAP_SURFEDGES
+#define MAX_MAP_SURFEDGES		0x800000
+#undef MAX_MAP_TEXTURES
+#define MAX_MAP_TEXTURES		0x8000
+#undef MAX_MAP_MIPTEX
+#define MAX_MAP_MIPTEX		0x20000000
+#undef MAX_MAP_VISIBILITY
+#define MAX_MAP_VISIBILITY		0x10000000
+#undef MAX_MAP_LEAFLIGHTS
+#define MAX_MAP_LEAFLIGHTS		0x200000
+#undef MAX_MAP_WORLDLIGHTS
+#define MAX_MAP_WORLDLIGHTS		0x100000
+#undef MAX_MAP_MODELS
+#define MAX_MAP_MODELS		0x8000
 
 // lightmap resolution
 #define TEXTURE_STEP		16		// if lightmap extent exceeds 16, the map will not be able to load in 'Software Mode'
@@ -92,6 +179,8 @@ BRUSH MODELS
 
 //============================================================================
 // the utilities get to be lazy and just use large static arrays
+
+extern bool		g_bsp32;	// the file on disk is a .pxb with 32-bit structures
 
 extern int		g_nummodels;
 extern dmodel_t		g_dmodels[MAX_MAP_MODELS];
@@ -123,7 +212,7 @@ extern char		g_dentdata[MAX_MAP_ENTSTRING];
 
 extern int		g_numleafs;
 extern int		g_numvisleafs;
-extern dleaf_t		g_dleafs[MAX_MAP_LEAFS];
+extern dleaf32_t		g_dleafs[MAX_MAP_LEAFS];
 
 extern int		g_numplanes;
 extern dplane_t		g_dplanes[MAX_INTERNAL_MAP_PLANES];
@@ -132,23 +221,22 @@ extern int		g_numvertexes;
 extern dvertex_t		g_dvertexes[MAX_MAP_VERTS];
 
 extern int		g_numnodes;
-extern dnode_t		g_dnodes[MAX_MAP_NODES];
+extern dnode32_t		g_dnodes[MAX_MAP_NODES];
 
 extern int		g_numtexinfo;
 extern dtexinfo_t		g_texinfo[MAX_INTERNAL_MAP_TEXINFO];
 
 extern int		g_numfaces;
-extern dface_t		g_dfaces[MAX_MAP_FACES];
+extern dface32_t		g_dfaces[MAX_MAP_FACES];
 
 extern int		g_numclipnodes;
-extern dclipnode_t		g_dclipnodes[MAX_MAP_CLIPNODES];
 extern dclipnode32_t	g_dclipnodes32[MAX_MAP_CLIPNODES32];
 
 extern int		g_numedges;
-extern dedge_t		g_dedges[MAX_MAP_EDGES];
+extern dedge32_t		g_dedges[MAX_MAP_EDGES];
 
 extern int		g_nummarksurfaces;
-extern dmarkface_t		g_dmarksurfaces[MAX_MAP_MARKSURFACES];
+extern dmarkface32_t		g_dmarksurfaces[MAX_MAP_MARKSURFACES];
 
 extern int		g_numsurfedges;
 extern dsurfedge_t		g_dsurfedges[MAX_MAP_SURFEDGES];
@@ -160,10 +248,10 @@ extern int		g_numcubemaps;
 extern dcubemap_t		g_dcubemaps[MAX_MAP_CUBEMAPS];
 
 extern int		g_numworldlights;
-extern dworldlight_t	g_dworldlights[MAX_MAP_WORLDLIGHTS];
+extern dworldlight32_t	g_dworldlights[MAX_MAP_WORLDLIGHTS];
 
 extern int		g_numleaflights;
-extern dleafsample_t	g_dleaflights[MAX_MAP_LEAFLIGHTS];
+extern dleafsample32_t	g_dleaflights[MAX_MAP_LEAFLIGHTS];
 
 extern int		g_vlightdatasize;
 extern byte		*g_dvlightdata; // (dvlightlump_t)
@@ -181,17 +269,35 @@ extern char		g_wadpath[1024];
 void DecompressVis( byte *in, byte *decompressed );
 int CompressVis( const byte *src, const uint src_length, byte *dest, uint dest_length );
 
+// Target format of the compile. The tools share it: pxcsg and pxbsp leave a .pxb
+// for PXWM maps and a .bsp for BSP30 maps, the newer one belongs to the current build.
+enum
+{
+	MAPFORMAT_AUTO = 0,
+	MAPFORMAT_BSP30,
+	MAPFORMAT_PXWM
+};
+
+extern int		g_mapformat;
+
+bool ParseMapFormat( const char *name );
+bool CheckFormatOption( int argc, char **argv, int &i );
+void SetMapSource( const char *arg, char *source, size_t size );
+bool IsPXWMSource( const char *source );
+bool HasPXWMBakeFile( const char *source );
+
 void LoadBSPFile( const char *filename );
 void WriteBSPFile( const char *filename );
+void NarrowStyles( uint8_t *out, const lstyle_t *in );
 void PrintBSPFileSizes( bool goldsrcCompatibility = false );
 
 const char *ContentsToString( int type );
-int GetSurfaceExtent( const dface_t *f );
-int GetTextureStep( const dface_t *f, bool force = false );
+int GetSurfaceExtent( const dface32_t *f );
+int GetTextureStep( const dface32_t *f, bool force = false );
 int GetSurfaceExtent( const dtexinfo_t *tex );
 int GetTextureStep( const dtexinfo_t *tex, bool force = false );
 word GetSurfaceGroupId( const dtexinfo_t *tex );
-word GetSurfaceGroupId( const dface_t *f );
+word GetSurfaceGroupId( const dface32_t *f );
 const char *GetTextureByTexinfo( int texinfo );
 void LightMatrixFromTexMatrix( const dtexinfo_t *tx, float lmvecs[2][4] );
 int MapPlaneTypeForNormal( const vec3_t normal );

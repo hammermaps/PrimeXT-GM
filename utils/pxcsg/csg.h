@@ -25,8 +25,9 @@
 #error you must add -dDOUBLEVEC_T to the project!
 #endif
 
-#define PLANE_HASHES		8192
-#define MAX_SWITCHED_LIGHTS		32 
+#define PLANE_HASHES		65536	// one per unit of plane distance
+#define MAX_SWITCHED_LIGHTS		(MAX_MAP_LIGHTSTYLES - 33)	// from style 32 on, without LS_NONE
+#define MAX_SWITCHED_LIGHTS_BSP30	32	// styles 32-63
 
 // supported map formats
 enum

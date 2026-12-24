@@ -18,8 +18,8 @@
 
 typedef struct
 {
-	int	modelnum : 10;
-	int	facenum : 22;
+	int	modelnum;
+	int	facenum;
 } faceremap_t;
 
 typedef struct
@@ -355,7 +355,7 @@ void CalcTrianglePoints( lightinfo_t *l, float sofs, float tofs )
 	int	w = l->texsize[0] + 1;
 	lface_t	*face = l->tface->light;
 	int	s, t, i, j;
-	dleaf_t	*leaf;
+	dleaf32_t	*leaf;
 
 	l->surfpt = (surfpt_t *)Mem_Alloc( w * h * sizeof( surfpt_t ));
 	l->numsurfpt = w * h;
@@ -754,15 +754,16 @@ void PrecompModelLightmapOffsets( void )
 	tmesh_t		*mesh;
 	facelight_t	*fl;
 	lface_t		*f;
+	const int		numstyles = CountLightStyles();
 
 	for( int l = 0; l < g_modellight_numindexes; l++ )
 	{
 		int	modelnum = g_modellight_indexes[l].modelnum;
 		int	facenum = g_modellight_indexes[l].facenum;
 		entity_t	*mapent = g_modellight[modelnum];
-		vec3_t	maxlights1[MAXSTYLES];
-		vec3_t	maxlights2[MAXSTYLES];
-		vec_t	maxlights[MAXSTYLES];
+		static vec3_t	maxlights1[MAX_MAP_LIGHTSTYLES];
+		static vec3_t	maxlights2[MAX_MAP_LIGHTSTYLES];
+		static vec_t	maxlights[MAX_MAP_LIGHTSTYLES];
 		int	i, j, k;
 
          		mesh = (tmesh_t *)mapent->cache;
@@ -770,7 +771,7 @@ void PrecompModelLightmapOffsets( void )
 		if( !f ) continue;
 		fl = &f->facelight;
 
-		for( j = 0; j < MAXSTYLES; j++ )
+		for( j = 0; j < numstyles; j++ )
 		{
 			VectorClear( maxlights1[j] );
 			VectorClear( maxlights2[j] );
@@ -799,7 +800,7 @@ void PrecompModelLightmapOffsets( void )
 			}
 		}
 #endif
-		for( j = 0; j < MAXSTYLES; j++ )
+		for( j = 0; j < numstyles; j++ )
 		{
 			vec3_t	v;
 
@@ -810,7 +811,7 @@ void PrecompModelLightmapOffsets( void )
 				maxlights[j] = 0;
 		}
 
-		byte	oldstyles[MAXLIGHTMAPS];
+		lstyle_t	oldstyles[MAXLIGHTMAPS];
 		sample_t	*oldsamples = (sample_t *)Mem_Alloc( sizeof( sample_t ) * fl->numsamples );
 
 		for( k = 0; k < MAXLIGHTMAPS; k++ )
@@ -836,7 +837,7 @@ void PrecompModelLightmapOffsets( void )
 
 		for( k = 0; k < MAXLIGHTMAPS; k++ )
 		{
-			byte	beststyle = 255;
+			int	beststyle = LS_NONE;
 
 			if( k == 0 )
 			{
@@ -846,7 +847,7 @@ void PrecompModelLightmapOffsets( void )
 			{
 				vec_t	bestmaxlight = 0;
 
-				for( j = 1; j < MAXSTYLES; j++ )
+				for( j = 1; j < numstyles; j++ )
 				{
 					if( maxlights[j] > bestmaxlight + NORMAL_EPSILON )
 					{
@@ -1164,7 +1165,7 @@ void ReduceModelLightmap( byte *oldlightdata, byte *olddeluxdata, byte *oldshado
 		if (f->lightofs == -1)
 			continue;
 
-		byte	oldstyles[MAXLIGHTMAPS];
+		lstyle_t	oldstyles[MAXLIGHTMAPS];
 		int	numstyles = 0;
 		int	i, k, oldofs;
 
@@ -1273,7 +1274,7 @@ static void GenerateLightCacheNumbers( void )
 		if( texture_step >= MIN_STUDIO_TEXTURE_STEP && texture_step <= MAX_STUDIO_TEXTURE_STEP )
 			mesh->texture_step = texture_step;
 
-		short lightid = g_modellight_modnum++;
+		int lightid = g_modellight_modnum++;
 		// at this point we have valid target for model lightmaps
 		Q_snprintf( string, sizeof( string ), "%i", lightid + 1 );
 		SetKeyValue( mapent, "flight_cache", string );
@@ -1344,7 +1345,7 @@ static int WriteModelLight( tmesh_t *mesh, byte *out )
 	dml->numfaces = mesh->numfaces;
 	dml->texture_step = mesh->texture_step;
 
-	memcpy( dml->styles, mesh->styles, sizeof( dml->styles ));
+	NarrowStyles( dml->styles, mesh->styles );
 	memcpy( dml->submodels, mesh->fsubmodels, sizeof( dml->submodels ));
 	memcpy( out, mesh->vislight, ((g_numworldlights + 7) / 8));
 	VectorCopy( mesh->origin, dml->origin );
@@ -1354,7 +1355,7 @@ static int WriteModelLight( tmesh_t *mesh, byte *out )
 	// faces could be store now
 	for( int i = 0; i < mesh->numfaces; i++ )
 	{
-		memcpy( dml->faces[i].styles, mesh->faces[i].light->styles, sizeof( dml->styles ));
+		NarrowStyles( dml->faces[i].styles, mesh->faces[i].light->styles );
 		dml->faces[i].lightofs = mesh->faces[i].light->lightofs;
 	}
 

@@ -24,7 +24,6 @@
 #define DEFAULT_FARPLANE	0
 #define DEFAULT_COMPAT_MODE	CompatibilityMode::PrimeXT
 
-#define MAX_PORTALS		MAX_MAP_PORTALS
 #define VIS_EPSILON		ON_EPSILON
 
 typedef struct
@@ -73,7 +72,7 @@ typedef struct leaf_s
 	
 typedef struct pstack_s
 {
-	byte		mightsee[MAX_MAP_LEAFS/8];	// bit string
+	byte		*mightsee;	// bit string, g_bitbytes on the stack of the owner
 	struct pstack_s	*head;
 	struct pstack_s	*next;
 	leaf_t		*leaf;
@@ -99,7 +98,7 @@ typedef struct
 extern int	g_numportals;
 extern int	g_portalleafs;
 
-extern portal_t	*g_sorted_portals[MAX_MAP_PORTALS*2];
+extern portal_t	**g_sorted_portals;
 extern portal_t	*g_portals;
 extern leaf_t	*g_leafs;
 

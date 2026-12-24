@@ -58,6 +58,26 @@ def inject_patch(map_text):
     return map_text[:end] + patch + map_text[end:]
 
 
+def inject_orientation_entities(map_text):
+    """Append entities that exercise canonical angle/angles export semantics."""
+    entities = [
+        ("func_door_rotating", "pxwm_angle_rotating", "315", "0 0 0"),
+        ("func_door", "pxwm_angle_up", "-1", None),
+        ("func_door", "pxwm_angle_down", "-2", None),
+    ]
+    out = map_text.rstrip() + "\n"
+    for classname, targetname, angle, angles in entities:
+        out += "{\n"
+        out += f'"classname" "{classname}"\n'
+        out += f'"targetname" "{targetname}"\n'
+        out += f'"angle" "{angle}"\n'
+        if angles is not None:
+            out += f'"angles" "{angles}"\n'
+        out += '"origin" "64 64 64"\n'
+        out += "}\n"
+    return out
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--tools", required=True, help="devkit directory with pxcsg/pxbsp/pxwmdump/pxwmrun")
@@ -124,13 +144,19 @@ def main():
             raise SystemExit("pxrad did not preserve/refresh WLGT chunks")
         if "visibility_cells=" not in rad_dump or "patches=" not in rad_dump:
             raise SystemExit("pxrad lost VISI or PATC chunks during PXWM rewrite")
-        probe_match = re.search(r"\blight_probes=(\d+)", rad_dump)
-        if not probe_match or int(probe_match.group(1)) == 0:
-            raise SystemExit("pxrad did not write LPRB SH probes")
-        lmap_pages = re.search(r"\blightmap_pages=(\d+)", rad_dump)
-        lmap_bindings = re.search(r"\blightmap_bindings=(\d+)", rad_dump)
-        if not lmap_pages or int(lmap_pages.group(1)) == 0 or not lmap_bindings or int(lmap_bindings.group(1)) == 0:
-            raise SystemExit("pxrad did not write LMAP lightmap pages/bindings")
+        # The full radiosity ran on the bake file written by pxbsp.
+        for chunk, reason in (("LMAP", "lightmap pages"), ("LMUV", "lightmap coordinates"), ("AMBP", "ambient cubes"),
+                              ("LSRC", "light sources"), ("HULL", "clipping hulls")):
+            if not re.search(rf"^\s+{chunk} cell=", rad_dump, re.M):
+                raise SystemExit(f"PXWM output has no {chunk} chunk ({reason})")
+
+        # Without the bake file finished lighting must stay as it is.
+        (tmp / "demo.pxb").unlink()
+        baked = sha256(pxwm)
+        if subprocess.run([str(tools / "pxrad"), "demo.pxwm"], cwd=tmp, capture_output=True).returncode == 0:
+            raise SystemExit("pxrad did not report the missing bake file")
+        if sha256(pxwm) != baked:
+            raise SystemExit("pxrad changed a lit map without its bake file")
 
         # Patch source preservation: a patchDef2 in the .map must reach PXWM as PATC.
         (tmp / "patch.map").write_text(inject_patch(map_path.read_text()))
@@ -141,7 +167,7 @@ def main():
             raise SystemExit("patchDef2 source was not preserved as a PATC chunk")
 
         # Direct pxcsg backend: writes PXWM without touching a legacy .bsp.
-        (tmp / "direct.map").write_text(inject_patch(map_path.read_text()))
+        (tmp / "direct.map").write_text(inject_orientation_entities(inject_patch(map_path.read_text())))
         run([tools / "pxcsg", "-format", "pxwm", "-nowadtextures", "direct"], tmp)
         direct_pxwm = tmp / "direct.pxwm"
         if not direct_pxwm.is_file():
@@ -151,6 +177,25 @@ def main():
         direct_dump = run([tools / "pxwmdump", direct_pxwm], tmp)
         if "patch" not in direct_dump or "patches=1" not in direct_dump or "cells=" not in direct_dump:
             raise SystemExit("direct pxcsg PXWM output is missing patches/cells")
+        # Maps without a bake file get the simple probe and lightmap bake.
+        run([tools / "pxrad", "direct.pxwm"], tmp)
+        probe_match = re.search(r"\blight_probes=(\d+)", run([tools / "pxwmdump", direct_pxwm], tmp))
+        if not probe_match or int(probe_match.group(1)) == 0:
+            raise SystemExit("pxrad did not write LPRB SH probes")
+        entity_lines = {line.split("targetname=")[1].split()[0]: line for line in direct_dump.splitlines() if line.startswith("  entity ") and "targetname=" in line}
+        orientation_lines = {line.split("targetname=")[1].split()[0]: line for line in direct_dump.splitlines() if line.startswith("  orientation ")}
+        expected_angles = {
+            "pxwm_angle_rotating": "(0,315,0)",
+            "pxwm_angle_up": "(-90,0,0)",
+            "pxwm_angle_down": "(90,0,0)",
+        }
+        for name, expected in expected_angles.items():
+            line = orientation_lines.get(name)
+            if line is None or f"angles={expected}" not in line:
+                raise SystemExit(f"PXWM entity orientation export mismatch for {name}: {line!r}")
+            entity_line = entity_lines.get(name, "")
+            if " angle=" in entity_line or " angles=" in entity_line:
+                raise SystemExit(f"PXWM raw angle/angles keyvalue leaked for {name}: {entity_line!r}")
 
         # The legacy default must still produce/refresh BSP30 when -format is omitted.
         shutil.copyfile(map_path, tmp / "legacy.map")
@@ -161,6 +206,59 @@ def main():
         run([tools / "pxbsp", "legacy"], tmp)
         if not legacy_bsp.is_file() or (tmp / "legacy.pxwm").exists():
             raise SystemExit("default pxbsp run did not stay on the BSP30 path")
+
+        # Only pxcsg is told the format, the other tools recognise it. The result
+        # is the same as with an explicit pxbsp -format pxwm (one thread, the brush
+        # order of pxcsg depends on the timing otherwise).
+        reference = tmp / "reference"
+        reference.mkdir()
+        shutil.copyfile(map_path, reference / "auto.map")
+        run([tools / "pxcsg", "-threads", "1", "-nowadtextures", "auto"], reference)
+        run([tools / "pxbsp", "-threads", "1", "-format", "pxwm", "auto"], reference)
+        for variant in ("option", "key", "extension"):
+            work = tmp / variant
+            work.mkdir()
+            source = map_path.read_text()
+            if variant == "key":
+                source = source.replace('"classname" "worldspawn"', '"classname" "worldspawn"\n"_format" "pxwm"', 1)
+            (work / "auto.map").write_text(source)
+            args_csg = {"option": ["-format", "pxwm", "auto"], "key": ["auto"], "extension": ["auto.pxwm"]}[variant]
+            run([tools / "pxcsg", "-threads", "1", "-nowadtextures", *args_csg], work)
+            run([tools / "pxbsp", "-threads", "1", "auto"], work)
+            if (work / "auto.bsp").exists():
+                raise SystemExit(f"format {variant}: a .bsp was written for a PXWM map")
+            if variant != "key" and sha256(work / "auto.pxwm") != sha256(reference / "auto.pxwm"):
+                raise SystemExit(f"format {variant}: output differs from pxbsp -format pxwm")
+        run([tools / "pxvis", "auto"], work)
+        run([tools / "pxrad", "auto"], work)
+        auto_dump = run([tools / "pxwmdump", work / "auto.pxwm"], work)
+        if not re.search(r"^\s+LMUV cell=", auto_dump, re.M):
+            raise SystemExit("pxvis/pxrad did not recognise the PXWM map")
+
+        # New entity data must not touch the finished lighting.
+        lines = [line for line in auto_dump.splitlines() if re.match(r"\s+(LMAP|LMUV|AMBP) cell=", line)]
+        (work / "auto.map").write_text(source + '{\n"classname" "info_target"\n"targetname" "added_later"\n"origin" "0 0 0"\n}\n')
+        run([tools / "pxcsg", "-onlyents", "auto"], work)
+        ents_dump = run([tools / "pxwmdump", work / "auto.pxwm"], work)
+        if "added_later" not in ents_dump:
+            raise SystemExit("pxcsg -onlyents did not update the PXWM entities")
+        sizes = lambda rows: [re.sub(r"offset=\d+ ", "", row) for row in rows]
+        after = [line for line in ents_dump.splitlines() if re.match(r"\s+(LMAP|LMUV|AMBP) cell=", line)]
+        if sizes(after) != sizes(lines):
+            raise SystemExit("pxcsg -onlyents changed the lighting")
+
+        # BSP30 keeps its 32 switchable lights, PXWM has room for more.
+        lights = "".join('{\n"classname" "light"\n"targetname" "lamp%d"\n"origin" "0 0 0"\n}\n' % i for i in range(300))
+        (work / "many.map").write_text(map_path.read_text() + lights)
+        many = [str(tools / "pxcsg"), "-nowadtextures", "many"]
+        result = subprocess.run(many, cwd=work, capture_output=True, text=True)
+        if result.returncode == 0 or "more than 32 switchable lights" not in result.stdout + result.stderr:
+            raise SystemExit("pxcsg accepted too many switchable lights for BSP30")
+        run([many[0], "-format", "pxwm", *many[1:]], work)
+        run([tools / "pxbsp", "many"], work)
+        styles = [int(v) for v in re.findall(r"\bstyle=(\d+)", run([tools / "pxwmdump", work / "many.pxwm"], work))]
+        if styles and (max(styles) < 300 or 255 in styles):
+            raise SystemExit(f"unexpected light styles in the PXWM map: max {max(styles)}")
 
         print("PXWM compile integration passed")
         print(f"map: {map_path}")

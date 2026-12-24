@@ -33,8 +33,8 @@ typedef struct tnode_s
 	vec3_t		normal;
 	float		dist;
 	int		children[2];
-	word		firstface;
-	word		numfaces;		// counting both sides
+	int		firstface;
+	int		numfaces;		// counting both sides
 } tnode_t;
 
 static tnode_t		*tnode_p;
@@ -49,7 +49,7 @@ SampleMiptex
 fence texture testing
 =============
 */
-int SampleMiptex( const dface_t *face, const vec3_t point )
+int SampleMiptex( const dface32_t *face, const vec3_t point )
 {
 	vec_t		ds, dt;
 	byte		*data;
@@ -123,7 +123,7 @@ Converts the disk node structure into the efficient tracing structure
 void MakeTnode( tnode_t *head, int nodenum )
 {
 	dplane_t	*plane;
-	dnode_t 	*node;
+	dnode32_t 	*node;
 	tnode_t	*t;
 	
 	t = tnode_p++;
@@ -734,7 +734,7 @@ void BuildWorldFaces( void )
 		dtexinfo_t	*tx;
 		miptex_t		*mt;
 		twface_t		*wf;
-		const dface_t	*f;
+		const dface32_t	*f;
 
 		f = &g_dfaces[facenum];
 		tx = &g_texinfo[f->texinfo];

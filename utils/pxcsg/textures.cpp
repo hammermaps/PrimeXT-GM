@@ -9,6 +9,8 @@
 ****/
 
 #include "csg.h"
+#include <string>
+#include <unordered_map>
 #include "compatibility_mode.h"
 #include "imagelib.h"
 #include <string>
@@ -480,7 +482,8 @@ void WriteMiptex( void )
 		if( !FBitSet( g_wadlist[i].flags, FWAD_USED ))
 			continue;
 
-		Q_snprintf( szTmpWad, sizeof( szTmpWad ), "%s%s.wad;", szTmpWad, g_wadlist[i].name );
+		// source and destination of snprintf must not overlap
+		Q_strncat( szTmpWad, va( "%s.wad;", g_wadlist[i].name ), sizeof( szTmpWad ));
 		MsgDev( D_INFO, "Using WAD File: %s.wad\n", g_wadlist[i].name );
 	}
 
@@ -622,11 +625,35 @@ void TextureAxisFromSide( const side_t *side, vec3_t xv, vec3_t yv, bool brush_p
 	TextureAxisFromNormal( normal, xv, yv, brush_primitive );
 }
 
+static std::unordered_map<std::string, int>	g_texinfohash;
+
+// the names are compared without case and the vectors by value, so -0 is 0
+static std::string TexinfoKey( const char *name, const dtexinfo_t &tx )
+{
+	std::string key( name );
+	for( char &ch : key )
+		ch = Q_tolower( ch );
+	key.push_back( 0 );
+
+	for( int i = 0; i < 2; i++ )
+	{
+		for( int j = 0; j < 4; j++ )
+		{
+			const float value = tx.vecs[i][j] + 0.0f;
+			key.append( (const char *)&value, sizeof( value ));
+		}
+	}
+	key.append( (const char *)&tx.flags, sizeof( tx.flags ));
+	key.append( (const char *)&tx.faceinfo, sizeof( tx.faceinfo ));
+
+	return key;
+}
+
 int TexinfoForSide( plane_t *plane, side_t *s, const vec3_t origin )
 {
 	vec_t		vecs[2][4];
-	dtexinfo_t	tx, *tc;
-	int		i, j, k;
+	dtexinfo_t	tx;
+	int		i, j;
 
 	if( FBitSet( s->flags, FSIDE_NODRAW|FSIDE_SKIP ))
 		return -1;
@@ -680,32 +707,14 @@ int TexinfoForSide( plane_t *plane, side_t *s, const vec3_t origin )
 	// find the texinfo
 	//
 	ThreadLock();
-	tc = g_texinfo;
+	const std::string key = TexinfoKey( s->name, tx );
+	const auto known = g_texinfohash.find( key );
 
-	for( i = 0; i < g_numtexinfo; i++, tc++ )
+	if( known != g_texinfohash.end( ))
 	{
-		// Sleazy hack 104, Pt 3 - Use strcmp on names to avoid dups
-		if (Q_stricmp(TEX_GetMiptexNameByHash(tc->miptex), s->name)) // if( Q_stricmp( (char *)tc->miptex, s->name ))
-			continue;
-
-		if( tc->flags != tx.flags )
-			continue;
-
-		if( tc->faceinfo != tx.faceinfo )
-			continue;
-
-		for( j = 0; j < 2; j++ )
-		{
-			for( k = 0; k < 4; k++ )
-			{
-				if( tc->vecs[j][k] != tx.vecs[j][k] )
-					goto skip;
-			}
-		}
-
+		i = known->second;
 		ThreadUnlock();
 		return i;
-skip:;
 	}
 
 	if( g_numtexinfo == MAX_MAP_TEXINFO )
@@ -716,8 +725,9 @@ skip:;
 	// g-cont. do it only for unique elements, but i can't use copysting here because it may call ThreadLock again
 	tx.miptex = TEX_AddMiptexNameToHashTable(s->name); //(int)strdup( s->name );
 
-	*tc = tx;
-	g_numtexinfo++;
+	i = g_numtexinfo++;
+	g_texinfo[i] = tx;
+	g_texinfohash[key] = i;
 	ThreadUnlock ();
 
 	return i;

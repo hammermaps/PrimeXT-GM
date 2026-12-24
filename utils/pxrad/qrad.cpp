@@ -11,12 +11,15 @@
 // qrad.c
 
 #include "qrad.h"
+#include "pxwm_export.h"
 #include "bsp_extdata.h"
 #include "hdr_probe_field.h"
 #include "hdr_vertexlight.h"
 #include "app_info.h"
 #include "crashhandler.h"
 #include "build_info.h"
+#include <limits.h>
+#include <vector>
 
 extern int PXWM_RadFile( const char *source );
 
@@ -34,7 +37,7 @@ vec3_t		*g_skynormals[SKYLEVELMAX+1];
 patch_t		*g_patches;
 uint		g_num_patches;
 static vec3_t	(*addlight)[MAXLIGHTMAPS];
-static byte	(*newstyles)[MAXLIGHTMAPS];
+static lstyle_t	(*newstyles)[MAXLIGHTMAPS];
 #ifdef HLRAD_DELUXEMAPPING
 static vec3_t	(*addlight_dir)[MAXLIGHTMAPS];
 #endif
@@ -128,7 +131,7 @@ MISC
 
 ===================================================================
 */
-const dplane_t *GetPlaneFromFace( const dface_t *face )
+const dplane_t *GetPlaneFromFace( const dface32_t *face )
 {
 	ASSERT( face != NULL );
 
@@ -141,20 +144,20 @@ const dplane_t *GetPlaneFromFace( const uint facenum )
 {
 	ASSERT( facenum < MAX_MAP_FACES );
 
-	dface_t	*face = &g_dfaces[facenum];
+	dface32_t	*face = &g_dfaces[facenum];
 
 	if( face->side )
 		return &g_backplanes[face->planenum];
 	return &g_dplanes[face->planenum];
 }
 
-dleaf_t *PointInLeaf( const vec3_t point )
+dleaf32_t *PointInLeaf( const vec3_t point )
 {
 	int	nodenum = 0;
 
 	while( nodenum >= 0 )
 	{
-		dnode_t	*node = &g_dnodes[nodenum];
+		dnode32_t	*node = &g_dnodes[nodenum];
 
 		if( PlaneDiff( point, &g_dplanes[node->planenum] ) > 0 )
 			nodenum = node->children[0];
@@ -164,10 +167,10 @@ dleaf_t *PointInLeaf( const vec3_t point )
 	return &g_dleafs[-nodenum - 1];
 }
 
-dleaf_t *PointInLeaf_r( int nodenum, const vec3_t point )
+dleaf32_t *PointInLeaf_r( int nodenum, const vec3_t point )
 {
 	dplane_t	*plane;
-	dnode_t	*node;
+	dnode32_t	*node;
 	vec_t	dist;
 
 	while( nodenum >= 0 )
@@ -186,7 +189,7 @@ dleaf_t *PointInLeaf_r( int nodenum, const vec3_t point )
 		}
 		else
 		{
-			dleaf_t	*result[2];
+			dleaf32_t	*result[2];
 
 			result[0] = PointInLeaf_r( node->children[0], point );
 			result[1] = PointInLeaf_r( node->children[1], point );
@@ -210,7 +213,7 @@ dleaf_t *PointInLeaf_r( int nodenum, const vec3_t point )
 	return &g_dleafs[-nodenum - 1];
 }
 
-dleaf_t *PointInLeaf2( const vec3_t point )
+dleaf32_t *PointInLeaf2( const vec3_t point )
 {
 	return PointInLeaf_r( 0, point );
 }
@@ -272,8 +275,9 @@ void MergeDLightVis( directlight_t *dl, int leafnum )
 	}
 	else
 	{
-		byte	pvs[(MAX_MAP_LEAFS + 7) / 8];
-	
+		std::vector<byte>	pvsrow( g_numvisleafs / 8 + 1 );
+		byte	*pvs = pvsrow.data();
+
 		GetVisCache( -2, g_dleafs[leafnum].visofs, pvs );
 
 		// merge both vis graphs
@@ -298,7 +302,7 @@ vec_t PatchPlaneDist( patch_t *patch )
 
 bool PvsForOrigin( const vec3_t org, byte *pvs )
 {
-	dleaf_t	*leaf;
+	dleaf32_t	*leaf;
 
 	if( !g_visdatasize )
 	{
@@ -324,17 +328,17 @@ HuntForWorld
 never return CONTENTS_SKY or CONTENTS_SOLID leafs
 =============
 */
-dleaf_t *HuntForWorld( vec3_t point, const vec3_t plane_offset, const dplane_t *plane, int hunt_size, vec_t hunt_scale, vec_t hunt_offset )
+dleaf32_t *HuntForWorld( vec3_t point, const vec3_t plane_offset, const dplane_t *plane, int hunt_size, vec_t hunt_scale, vec_t hunt_offset )
 {
 	vec3_t	current_point;
 	vec3_t	original_point;
-	dleaf_t	*best_leaf = NULL;
+	dleaf32_t	*best_leaf = NULL;
 	vec_t	best_dist = 99999999.0;
 	dplane_t	new_plane = *plane;
 	int	a, x, y, z;
 	vec3_t	best_point;
 	vec3_t	scales;
-	dleaf_t	*leaf;
+	dleaf32_t	*leaf;
 
 	scales[0] = 0.0;
 	scales[1] = -hunt_scale;
@@ -405,7 +409,49 @@ dleaf_t *HuntForWorld( vec3_t point, const vec3_t plane_offset, const dplane_t *
 	return best_leaf;
 }
 
-dworldlight_t *AllocWorldLight( word *lightnum )
+/*
+=============
+LightStyleForKey
+
+negative styles are switched on by default, the number is the same
+=============
+*/
+int LightStyleForKey( entity_t *ent )
+{
+	int	style = abs( IntForKey( ent, "style" ));
+
+	if( style == LS_NONE || style >= MAX_MAP_LIGHTSTYLES )
+	{
+		MsgDev( D_WARN, "%s has bad light style %i, using 0\n", ValueForKey( ent, "classname" ), style );
+		return LS_NORMAL;
+	}
+
+	return style;
+}
+
+/*
+=============
+CountLightStyles
+
+number of styles that the lights of the map can use
+=============
+*/
+int CountLightStyles( void )
+{
+	int	count = Q_max( 64, g_skystyle + 1 );
+
+	for( int i = 0; i < g_numentities; i++ )
+	{
+		const int	style = abs( IntForKey( &g_entities[i], "style" ));
+
+		if( style < MAX_MAP_LIGHTSTYLES )
+			count = Q_max( count, style + 1 );
+	}
+
+	return count;
+}
+
+dworldlight32_t *AllocWorldLight( int *lightnum )
 {
 	if( g_numworldlights == MAX_MAP_WORLDLIGHTS )
 		COM_FatalError( "MAX_MAP_WORLDLIGHTS limit exceeded\n" );
@@ -417,7 +463,7 @@ dworldlight_t *AllocWorldLight( word *lightnum )
 
 void InitWorldLightFromDlight( directlight_t *dl, int leafnum )
 {
-	dworldlight_t	*wl;
+	dworldlight32_t	*wl;
 
 	if( dl->type != emit_skylight && leafnum == 0 )
 		return; // light that be removed
@@ -439,9 +485,9 @@ void InitWorldLightFromDlight( directlight_t *dl, int leafnum )
 	wl->modelnumber = dl->modelnum;
 }
 
-void InitWorldLightFromPatch( dworldlight_t *wl, patch_t *p )
+void InitWorldLightFromPatch( dworldlight32_t *wl, patch_t *p )
 {
-	dleaf_t	*leaf;
+	dleaf32_t	*leaf;
 
 	leaf = PointInLeaf( p->origin );
 
@@ -546,7 +592,7 @@ vec_t CalcPatchLambert( const vec3_t receiver_origin, const vec3_t t,const vec3_
     return sum;
 }
 
-vec_t CalcFaceSolidAngle( dface_t *f, const vec3_t origin ) 
+vec_t CalcFaceSolidAngle( dface32_t *f, const vec3_t origin ) 
 {
 	int	i, se, v;
 	dvertex_t	*dv;
@@ -1096,7 +1142,7 @@ MAKE FACES
 WindingFromFace
 =============
 */
-winding_t	*WindingFromFace( const dface_t *f )
+winding_t	*WindingFromFace( const dface32_t *f )
 {
 	int	i, se, v;
 	dvertex_t	*dv;
@@ -1124,7 +1170,7 @@ winding_t	*WindingFromFace( const dface_t *f )
 BaseLightForFace
 =============
 */
-vec_t BaseLightForFace( dface_t *f, vec3_t light, vec3_t reflectivity )
+vec_t BaseLightForFace( dface32_t *f, vec3_t light, vec3_t reflectivity )
 {
 	int	miptex = g_texinfo[f->texinfo].miptex;
 	vec_t	fade;
@@ -1329,7 +1375,7 @@ static bool PlacePatchInside( patch_t *patch )
 
 			VectorMA( patch->trace_origins[counter], 0.5f, plane->normal, *trace_origin );
 		
-			dleaf_t	*leaf;
+			dleaf32_t	*leaf;
 			leaf = PointInLeaf2( *trace_origin );
 			if(( leaf->contents == CONTENTS_SKY ) || ( leaf->contents == CONTENTS_SOLID ))
 				VectorCopy( patch->origin, *trace_origin );
@@ -1541,7 +1587,7 @@ static void CutWindingWithGrid( patch_t *patch, const dplane_t *plA, const dplan
 // =====================================================================================
 static void GetGridPlanes( const patch_t *p, dplane_t *pl )
 {
-	const dface_t	*f = g_dfaces + p->faceNumber;
+	const dface32_t	*f = g_dfaces + p->faceNumber;
 	dtexinfo_t	*tx = &g_texinfo[f->texinfo];
 	const dplane_t	*faceplane = GetPlaneFromFace( p->faceNumber );
 	dplane_t		*plane = pl;
@@ -1614,7 +1660,7 @@ static void SubdividePatch( patch_t *patch )
 			new_patch++;
 
 			if( g_num_patches == MAX_PATCHES )
-				COM_FatalError( "MAX_PATCHES limit exceeded\n" );
+				COM_FatalError( "MAX_PATCHES limit exceeded. Raise -chop and -texchop or use -bounce 0\n" );
 		}
 	}
 	// ATTENTION: We let SortPatches relink all the ->next correctly! instead of doing it here too which is somewhat complicated
@@ -1629,7 +1675,7 @@ compute scale for patch
 */
 static vec_t getScale( const patch_t *patch )
 {
-	dface_t		*f = &g_dfaces[patch->faceNumber];
+	dface32_t		*f = &g_dfaces[patch->faceNumber];
 	dtexinfo_t	*tx = &g_texinfo[f->texinfo];
 	const dplane_t	*faceplane = GetPlaneFromFace( f );
 	vec3_t		outvecs[2];
@@ -1698,7 +1744,7 @@ static vec_t getChop( const patch_t *patch )
 IsSpecial
 =============
 */
-static bool IsSpecial( const dface_t *f )
+static bool IsSpecial( const dface32_t *f )
 {
 	return FBitSet( g_texinfo[f->texinfo].flags, TEX_SPECIAL );
 }
@@ -1710,12 +1756,12 @@ MakePatchForFace
 */
 bool MakePatchForFace( int modelnum, int fn, winding_t *w, int style )
 {
-	dface_t		*f = g_dfaces + fn;
+	dface32_t		*f = g_dfaces + fn;
 	vec3_t		centroid = { 0, 0, 0 };
 	vec3_t		mins, maxs, delta;
 	patch_t		*patch;
 	vec_t		fade;
-	dworldlight_t	*wl;
+	dworldlight32_t	*wl;
 	int		i;
 
 	// No patches at all for the sky!
@@ -1726,7 +1772,7 @@ bool MakePatchForFace( int modelnum, int fn, winding_t *w, int style )
 
 	patch = &g_patches[g_num_patches];
 	if( g_num_patches == MAX_PATCHES )
-		COM_FatalError( "MAX_PATCHES limit exceeded\n" );
+		COM_FatalError( "MAX_PATCHES limit exceeded. Raise -chop and -texchop or use -bounce 0\n" );
 	memset( patch, 0, sizeof( patch_t ));
 
 	patch->area = WindingAreaAndBalancePoint( w, patch->origin );
@@ -1820,7 +1866,7 @@ void MakePatches( void )
 	vec3_t		origin;
 	entity_t		*ent;
 	dmodel_t		*mod;
-	dface_t		*f;
+	dface32_t		*f;
 	winding_t		*w;
 	char		*s;
 
@@ -1878,7 +1924,7 @@ void MakePatches( void )
 		}
 #ifndef HLRAD_PARANOIA_BUMP
 		if( CheckKey( ent, "style" ))
-			style = abs( IntForKey( ent, "style" ));
+			style = LightStyleForKey( ent );
 		else style = 0;
 #endif
 		// allow models to be lit in an alternate location (pt3)
@@ -2130,7 +2176,8 @@ static void MakeTransfers( int threadnum )
 	transfer_data_t	*tData_All = (transfer_data_t *)Mem_Alloc( sizeof( transfer_data_t ) * ( g_num_patches + 1 ));
 	uint		*tIndex_All = (uint *)Mem_Alloc( sizeof( transfer_index_t ) * ( g_num_patches + 1 ));
 	patch_t		**vispatches = (patch_t **)Mem_Alloc(( g_num_patches + 1 ) * sizeof( patch_t* ));
-	byte		pvs[(MAX_MAP_LEAFS+7)/8];
+	std::vector<byte>	pvsrow( g_numvisleafs / 8 + 1 );
+	byte		*pvs = pvsrow.data();
 	const vec_t	*normal1, *normal2;
 	float		trans, total, dist;
 	bool		check_vis = true;
@@ -2161,7 +2208,7 @@ static void MakeTransfers( int threadnum )
 		}
 		else
 		{
-			dleaf_t	*leaf = &g_dleafs[patch1->leafnum];
+			dleaf32_t	*leaf = &g_dleafs[patch1->leafnum];
 			int	thisoffset = leaf->visofs;
 
 			if( check_vis || thisoffset != lastoffset )
@@ -2419,7 +2466,7 @@ void CollectLight( void )
 				VectorAdd( patch->totallight_dir[j], patch->samplelight_dir[j], patch->totallight_dir[j] );
 #endif
 			}
-			memcpy( g_patches[i].totalstyle, newstyles[i], sizeof( byte[MAXLIGHTMAPS] ));
+			memcpy( g_patches[i].totalstyle, newstyles[i], sizeof( lstyle_t[MAXLIGHTMAPS] ));
 		}	
 	}
 	else
@@ -2432,7 +2479,7 @@ void CollectLight( void )
 				VectorAdd( patch->totallight[j], patch->samplelight[j], patch->totallight[j] );
 				VectorMultiply( patch->totallight[j], patch->reflectivity, patch->totallight[j] );
 			}
-			memcpy( g_patches[i].totalstyle, newstyles[i], sizeof( byte[MAXLIGHTMAPS] ));
+			memcpy( g_patches[i].totalstyle, newstyles[i], sizeof( lstyle_t[MAXLIGHTMAPS] ));
 		}			
 	}
 }
@@ -2562,7 +2609,7 @@ void BounceLight( void )
 			VectorClear( addlight_dir[i][j] );
 #endif
 		}
-		memcpy( newstyles[i], g_patches[i].totalstyle, sizeof( byte[MAXLIGHTMAPS] ));
+		memcpy( newstyles[i], g_patches[i].totalstyle, sizeof( lstyle_t[MAXLIGHTMAPS] ));
 	}
 
 	for( i = 0; i < g_numbounce; i++ )
@@ -2652,7 +2699,7 @@ void RadWorld( void )
 		MakeTransfers();
 
 		addlight = (vec3_t (*)[MAXLIGHTMAPS])Mem_Alloc(( g_num_patches + 1 ) * sizeof( vec3_t[MAXLIGHTMAPS] ));
-		newstyles = (byte (*)[MAXLIGHTMAPS])Mem_Alloc(( g_num_patches + 1 ) * sizeof( byte[MAXLIGHTMAPS] ));
+		newstyles = (lstyle_t (*)[MAXLIGHTMAPS])Mem_Alloc(( g_num_patches + 1 ) * sizeof( lstyle_t[MAXLIGHTMAPS] ));
 #ifdef HLRAD_DELUXEMAPPING
 		addlight_dir = (vec3_t (*)[MAXLIGHTMAPS])Mem_Alloc(( g_num_patches + 1 ) * sizeof( vec3_t[MAXLIGHTMAPS] ));
 #endif
@@ -2890,6 +2937,7 @@ static void PrintRadUsage( void )
 	Msg( "    -gammamode #   : gamma correction mode (0, 1, 2)\n" );
 #endif
 	Msg( "    bspfile        : The bspfile to compile\n" );
+	Msg( "    -format <fmt>    : bsp30 or pxwm. default is the format that pxbsp has written\n" );
 	Msg( "    map.pxwm       : PXWM world; WLGT/LPRB/LMAP metadata bake (add -hdr for RGB16F LMAP pages)\n\n" );
 }
 
@@ -2905,7 +2953,6 @@ int main( int argc, char **argv )
 	double	start, end;
 	char	str[64];
 	int		i;
-	bool	pxwm_mode = false;
 
 	atexit( Sys_CloseLog );
 	source[0] = '\0';
@@ -3171,6 +3218,9 @@ int main( int argc, char **argv )
 			i++;
 		}
 #endif
+		else if( CheckFormatOption( argc, argv, i ))
+		{
+		}
 		else if( argv[i][0] == '-' )
 		{
 			MsgDev( D_ERROR, "\nUnknown option \"%s\"\n", argv[i] );
@@ -3178,12 +3228,7 @@ int main( int argc, char **argv )
 		}
 		else if( !source[0] )
 		{
-			const char *expanded = COM_ExpandArg( argv[i] );
-			const size_t len = Q_strlen( expanded );
-			if( len > 5 && !Q_stricmp( expanded + len - 5, ".pxwm" ))
-				pxwm_mode = true;
-			Q_strncpy( source, expanded, sizeof( source ));
-			COM_StripExtension( source );
+			SetMapSource( argv[i], source, sizeof( source ));
 		}
 		else
 		{
@@ -3229,7 +3274,12 @@ int main( int argc, char **argv )
 		BuildInfo::GetPlatform()
 	);
 
-	if( pxwm_mode )
+	// maps built by pxbsp have an intermediate with the BSP faces: bake it with
+	// the full light compiler, the metadata bake is only the fallback
+	const bool pxwm_mode = IsPXWMSource( source );
+	const bool pxwm_bake = pxwm_mode && HasPXWMBakeFile( source );
+	Msg( "map format: %s\n", pxwm_mode ? "pxwm" : "bsp30" );
+	if( pxwm_mode && !pxwm_bake )
 	{
 		const int rc = PXWM_RadFile( source );
 		CrashHandler::Restore();
@@ -3261,7 +3311,7 @@ int main( int argc, char **argv )
 		ReadLightFile(level_lights, false);	// Optional & implied
 	}
 
-	COM_DefaultExtension( source, ".bsp" );
+	COM_DefaultExtension( source, pxwm_bake ? ".pxb" : ".bsp" );
 
 	LoadBSPFile( source );
 
@@ -3298,6 +3348,12 @@ int main( int argc, char **argv )
 	RadWorld ();
 
 	PrintBSPFileSizes(g_compatibility_mode == CompatibilityMode::GoldSrc);
+	if( pxwm_bake )
+	{
+		std::string error;
+		if( !WritePXWMFile( source, error ))
+			COM_FatalError( "PXWM output failed: %s\n", error.c_str());
+	}
 	WriteBSPFile( source );
 	TEX_FreeTextures ();
 	FreeWorldTrace ();

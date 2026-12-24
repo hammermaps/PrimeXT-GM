@@ -119,20 +119,27 @@ namespace
 				page.format = hdr ? pxwm::kLightmapFormatHdrRgb16f : pxwm::kLightmapFormatLdrRgb8;
 				const size_t bytes_per_pixel = hdr ? 6u : 3u;
 				page.data.resize(size_t(kPageSize) * size_t(kPageSize) * bytes_per_pixel);
+				// The placeholder baker sums raw light contributions, while LMAP
+				// stores linear radiance consumed by the shared lightmap shader
+				// (which applies the default "m" lightstyle and LIGHTMAP_SHIFT).
+				// 0.38 keeps typical surfaces near the BSP30 LDR lightmap range
+				// instead of saturating under that lightstyle.
+				constexpr double kRadianceScale = 0.38; // calibrated against BSP30 LDR lightmap brightness
 				auto store_pixel = [&](size_t pixel_index, const double rgb[3])
 				{
 					const size_t offset = pixel_index * bytes_per_pixel;
 					for (int c = 0; c < 3; ++c)
 					{
+						const double radiance = rgb[c] * kRadianceScale;
 						if (hdr)
 						{
-							const uint16_t half = pxwm::EncodeLightmapHalf(float(rgb[c]));
+							const uint16_t half = pxwm::EncodeLightmapHalf(float(radiance));
 							page.data[offset + size_t(c) * 2 + 0] = uint8_t(half & 0xff);
 							page.data[offset + size_t(c) * 2 + 1] = uint8_t(half >> 8);
 						}
 						else
 						{
-							page.data[offset + size_t(c)] = uint8_t(std::min(1.0, std::max(0.0, rgb[c])) * 255.0 + 0.5);
+							page.data[offset + size_t(c)] = uint8_t(std::min(1.0, std::max(0.0, radiance)) * 255.0 + 0.5);
 						}
 					}
 				};
@@ -236,10 +243,23 @@ namespace
 				const double dy = light.origin[1] - center[1];
 				const double dz = light.origin[2] - center[2];
 				const double dist = std::sqrt(dx * dx + dy * dy + dz * dz);
-				if (dist <= 1e-6 || light.radius <= 0.0f) continue;
-				const double atten = (1.0 - dist / double(light.radius)) * double(light.intensity);
-				if (atten <= 0.0) continue;
-				const float dir[3] = { float(dx / dist), float(dy / dist), float(dz / dist) };
+				if (light.radius <= 0.0f) continue;
+				double atten;
+				float dir[3];
+				if (dist <= 1e-6)
+				{
+					// Light at the cell center: no direction is defined; keep the
+					// energy as an isotropic (upward) contribution instead of
+					// dropping the light and writing all-zero SH probes.
+					atten = double(light.intensity);
+					dir[0] = 0.0f; dir[1] = 0.0f; dir[2] = 1.0f;
+				}
+				else
+				{
+					atten = (1.0 - dist / double(light.radius)) * double(light.intensity);
+					if (atten <= 0.0) continue;
+					dir[0] = float(dx / dist); dir[1] = float(dy / dist); dir[2] = float(dz / dist);
+				}
 				const float radiance[3] = {
 					float(double(light.color[0]) * atten),
 					float(double(light.color[1]) * atten),
@@ -265,6 +285,16 @@ int PXWM_RadFile(const char *source)
 		Msg("PXWM rad: cannot load %s: %s\n", path.c_str(), error.c_str());
 		return 1;
 	}
+	for (const pxwm::Mesh &mesh : world.meshes)
+	{
+		if (mesh.baked.present)
+		{
+			Msg("PXWM rad: %s is already lit and %s.pxb is missing. Run pxbsp -format pxwm again to bake new lighting.\n",
+				path.c_str(), source);
+			return 1;
+		}
+	}
+
 	std::vector<pxwm::Light> lights;
 	CollectEntityLights(world, lights);
 	if (!lights.empty())

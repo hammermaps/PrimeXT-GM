@@ -42,6 +42,161 @@ namespace
 		return std::fabs(a - b) <= eps;
 	}
 
+	// optional chunks: HULL, FACE, LMAP + LMUV, AMBP, LSRC and MTEX
+	void AddBakedData(pxwm::World &world)
+	{
+		pxwm::ClipPlane plane;
+		plane.normal[2] = 1.0f;
+		world.clip_hulls.planes.push_back(plane);
+		pxwm::ClipNode node;
+		node.plane = 0;
+		node.children[0] = -1;
+		node.children[1] = 1;
+		world.clip_hulls.nodes.push_back(node);
+		node.children[1] = -2;
+		world.clip_hulls.nodes.push_back(node);
+		pxwm::ClipModel model;
+		model.headnode[0] = 0;
+		world.clip_hulls.models.push_back(model);
+
+		world.surface_faces.textures.push_back({ "CONCRETE", 64, 128 });
+		world.surface_faces.faces.push_back({ 1, 0, 0, 3 });
+		world.surface_faces.vertices = { 0, 0, 0, 16, 0, 0, 0, 16, 0 };
+
+		pxwm::Mesh &mesh = world.meshes[0];
+		uint32_t index = 0;
+		for (const pxwm::LightmapPage &p : world.lightmap_pages)
+			if (p.cell_id == mesh.cell_id) ++index;
+		pxwm::LightmapPage page;
+		page.cell_id = mesh.cell_id;
+		page.local_index = index;
+		page.width = page.height = 2;
+		page.format = pxwm::kLightmapFormatLdrRgb8;
+		page.data.assign(12, 200);
+		world.lightmap_pages.push_back(page);
+		mesh.baked.present = true;
+		mesh.baked.page = index;
+		mesh.baked.styles[0] = 0;
+		mesh.baked.styles[1] = 32;
+		mesh.baked.uvs.assign(mesh.vertices.size() * 8, 0.25f);
+
+		pxwm::AmbientProbe probe;
+		probe.origin[0] = 5.0f;
+		probe.color[2][1] = 77;
+		world.ambient_probes.push_back(probe);
+		pxwm::AmbientGroup group;
+		group.probe_count = 1;
+		world.ambient_groups.push_back(group);
+
+		pxwm::LightSource light;
+		light.emit_type = 1;
+		light.intensity[0] = 300.0f;
+		world.light_sources.push_back(light);
+
+		pxwm::EmbeddedTexture texture;
+		texture.name = "EMBEDDED";
+		texture.miptex.assign(48, 3);
+		world.textures.push_back(texture);
+	}
+
+	void TestBakedData()
+	{
+		pxwm::World original = pxwm_test_fixture::MakeWorld();
+		AddBakedData(original);
+		std::string error;
+		pxwm::WriteOptions options;
+		options.compress = true;
+		std::vector<uint8_t> bytes;
+		const bool written = pxwm::WriteBytes(original, bytes, error, &options);
+		if (!written) std::fprintf(stderr, "write: %s\n", error.c_str());
+		CHECK(written);
+		pxwm::World parsed;
+		const bool read = pxwm::ParseBytes(bytes.data(), bytes.size(), parsed, error);
+		if (!read) std::fprintf(stderr, "parse: %s\n", error.c_str());
+		CHECK(read);
+		if (!read) return;
+
+		CHECK(parsed.clip_hulls.nodes.size() == 2 && parsed.clip_hulls.nodes[0].children[1] == 1);
+		CHECK(parsed.surface_faces.faces.size() == 1 && parsed.surface_faces.faces[0].node == 1);
+		CHECK(parsed.surface_faces.textures.size() == 1 && parsed.surface_faces.textures[0].name == "CONCRETE"
+			&& parsed.surface_faces.textures[0].height == 128);
+		CHECK(parsed.surface_faces.vertices == original.surface_faces.vertices);
+		const pxwm::Mesh *lit = nullptr;
+		for (const pxwm::Mesh &mesh : parsed.meshes)
+			if (mesh.baked.present && !mesh.baked.uvs.empty()) lit = &mesh;
+		CHECK(lit != nullptr);
+		if (lit)
+		{
+			CHECK(lit->baked.page == original.meshes[0].baked.page && lit->baked.styles[1] == 32);
+			CHECK(lit->baked.uvs == original.meshes[0].baked.uvs);
+		}
+		CHECK(parsed.ambient_groups.size() == 1 && parsed.ambient_probes.size() == 1 && parsed.ambient_probes[0].color[2][1] == 77);
+		CHECK(parsed.light_sources.size() == 1 && Near(parsed.light_sources[0].intensity[0], 300.0));
+		CHECK(parsed.textures.size() == 1 && parsed.textures[0].miptex == original.textures[0].miptex);
+
+		pxwm_meta_t meta;
+		char message[256];
+		CHECK(PXWM_MetaLoad(bytes.data(), bytes.size(), &meta, message, sizeof(message)));
+		CHECK(meta.clip_node_count == 2 && meta.face_count == 1 && meta.face_vertex_count == 3);
+		CHECK(meta.face_textures && std::strcmp(meta.face_textures[0].name, "CONCRETE") == 0);
+		PXWM_MetaFree(&meta);
+
+		// malformed references must not get past the validation
+		auto rejected = [&](void (*damage)(pxwm::World &)) -> bool
+		{
+			pxwm::World bad = original;
+			damage(bad);
+			std::vector<uint8_t> out;
+			return !pxwm::WriteBytes(bad, out, error, &options);
+		};
+		CHECK(rejected([](pxwm::World &w) { w.clip_hulls.nodes[1].children[0] = 0; })); // cycle
+		CHECK(rejected([](pxwm::World &w) { w.clip_hulls.nodes[1].plane = 9; }));
+		CHECK(rejected([](pxwm::World &w) { w.surface_faces.faces[0].node = 2; }));
+		CHECK(rejected([](pxwm::World &w) { w.surface_faces.faces[0].texture = 1; }));
+		CHECK(rejected([](pxwm::World &w) { w.surface_faces.faces[0].vertex_count = 4; }));
+		CHECK(rejected([](pxwm::World &w) { w.surface_faces.vertices[0] = NAN; }));
+		CHECK(rejected([](pxwm::World &w) { w.meshes[0].baked.page = 99; }));
+		CHECK(rejected([](pxwm::World &w) { w.meshes[0].baked.uvs.pop_back(); }));
+		CHECK(rejected([](pxwm::World &w) { w.ambient_groups[0].probe_count = 2; }));
+		CHECK(rejected([](pxwm::World &w) { w.light_sources[0].style = pxwm::kMaxLightStyles; }));
+		CHECK(rejected([](pxwm::World &w) { w.meshes[0].baked.styles[0] = pxwm::kMaxLightStyles; }));
+		CHECK(rejected([](pxwm::World &w) { w.textures[0].miptex.resize(8); }));
+	}
+
+	// Only files that need 16-bit style numbers get the new LMUV version.
+	void TestLightStyles()
+	{
+		for (const uint16_t style : { uint16_t(254), uint16_t(256), uint16_t(pxwm::kMaxLightStyles - 1) })
+		{
+			pxwm::World world = pxwm_test_fixture::MakeWorld();
+			AddBakedData(world);
+			world.meshes[0].baked.styles[1] = style;
+			world.light_sources[0].style = style;
+			std::string error;
+			std::vector<uint8_t> bytes;
+			CHECK(pxwm::WriteBytes(world, bytes, error));
+			pxwm::World parsed;
+			CHECK(pxwm::ParseBytes(bytes.data(), bytes.size(), parsed, error));
+			CHECK(!parsed.light_sources.empty() && parsed.light_sources[0].style == style);
+			const uint16_t expected[4] = { 0, style, pxwm::kNoLightStyle, pxwm::kNoLightStyle };
+			bool found = false;
+			for (const pxwm::Mesh &mesh : parsed.meshes)
+				if (mesh.baked.present && !mesh.baked.uvs.empty())
+					found = std::memcmp(mesh.baked.styles, expected, sizeof(expected)) == 0;
+			CHECK(found);
+
+			// directory entry: type, flags, version
+			int version = 0;
+			for (size_t i = 0; i < world.meshes.size() * 8 + 32; ++i)
+			{
+				const size_t entry = pxwm::kHeaderSize + i * pxwm::kDirectoryEntrySize;
+				if (entry + 8 <= bytes.size() && std::memcmp(&bytes[entry], "LMUV", 4) == 0)
+					version = bytes[entry + 6];
+			}
+			CHECK(version == (style > pxwm::kNoLightStyle ? 2 : 1));
+		}
+	}
+
 	void TestRoundTrip()
 	{
 		pxwm::World original = pxwm_test_fixture::MakeWorld();
@@ -506,6 +661,8 @@ namespace
 int main(int argc, char **argv)
 {
 	TestRoundTrip();
+	TestBakedData();
+	TestLightStyles();
 	TestNetworkRangeValidation();
 	TestCellsAndCurves();
 	TestFormatProbeAndDump();

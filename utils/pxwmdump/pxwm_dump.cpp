@@ -30,5 +30,22 @@ int main(int argc, char **argv)
 		return 1;
 	}
 	std::fputs(summary.c_str(), stdout);
+	for (const pxwm::Entity &entity : world.entities)
+	{
+		const std::string *targetname = nullptr;
+		for (const auto &kv : entity.keyvalues)
+		{
+			if (kv.first == "targetname")
+			{
+				targetname = &kv.second;
+				break;
+			}
+		}
+		if (!targetname)
+			continue;
+		std::printf("  orientation id=%llu classname=%s targetname=%s angles=(%g,%g,%g)\n",
+			(unsigned long long)entity.id, entity.classname.c_str(), targetname->c_str(),
+			entity.angles[0], entity.angles[1], entity.angles[2]);
+	}
 	return 0;
 }

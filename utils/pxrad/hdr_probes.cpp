@@ -62,7 +62,7 @@ namespace
 		int index = 0;
 		while (index >= 0)
 		{
-			const dnode_t &node = g_dnodes[index];
+			const dnode32_t &node = g_dnodes[index];
 			const dplane_t &plane = g_dplanes[node.planenum];
 			const float distance = p.x * plane.normal[0] + p.y * plane.normal[1] + p.z * plane.normal[2] - plane.dist;
 			index = node.children[distance < 0 ? 1 : 0];
@@ -199,13 +199,15 @@ namespace
 		return true;
 	}
 
-	void Project(std::map<unsigned, SH> &styles, unsigned style, Point direction, Point color, float weight)
+	void Project(std::map<unsigned, SH> &styles, unsigned style, Point direction, Point color, float weight,
+				 unsigned flags = 0)
 	{
-		if ((style & 255) == 255 || Dot(color, color) == 0)
+		// HDR probes are only written to .bsp files, whose styles are bytes.
+		if (style >= 255 || Dot(color, color) == 0)
 			return;
 		const float d[] = { direction.x, direction.y, direction.z };
 		const float c[] = { color.x, color.y, color.z };
-		styles[style].Project(d, c, weight);
+		styles[style | flags].Project(d, c, weight);
 	}
 
 	void SampleSurface(const trace_t &trace, Point position, Point direction, float weight, BakedProbe &out)
@@ -220,7 +222,7 @@ namespace
 		}
 		if (trace.surface < 0)
 			return;
-		const dface_t &face = g_dfaces[trace.surface];
+		const dface32_t &face = g_dfaces[trace.surface];
 		const facelight_t &light = g_facelight[trace.surface];
 		if (!light.samples || light.width <= 0 || light.numsamples <= 0)
 			return;
@@ -274,8 +276,8 @@ namespace
 					Point direction = FromVector(light->sunnormals[i]);
 					if (Trace(position, direction, RayLength, thread).contents != CONTENTS_SKY)
 						continue;
-					Project(out.styles, unsigned(light->style) | DirectSun, direction, FromVector(light->intensity),
-							light->sunnormalweights[i] * DirectScale());
+					Project(out.styles, light->style, direction, FromVector(light->intensity),
+							light->sunnormalweights[i] * DirectScale(), DirectSun);
 				}
 				continue;
 			}
@@ -434,7 +436,7 @@ void ComputeHdrProbes()
 	}
 	for (int i = 0; i < g_numfaces; ++i)
 	{
-		const dface_t &face = g_dfaces[i];
+		const dface32_t &face = g_dfaces[i];
 		Bounds bounds;
 		for (int j = 0; j < face.numedges; ++j)
 		{

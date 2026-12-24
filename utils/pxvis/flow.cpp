@@ -9,6 +9,14 @@
 ****/
 
 #include "qvis.h"
+#include <algorithm>
+#include <atomic>
+#include <vector>
+#if XASH_WIN32
+#include <malloc.h>
+#else
+#include <alloca.h>
+#endif
 #include "threads.h"
 
 int	c_chains;
@@ -17,28 +25,17 @@ int	c_vistest, c_mighttest;
 int	c_mightseeupdate;
 int	active;
 
-static bool CheckStack(int leafnum, leaf_t *leaf, threaddata_t *thread)
-{
-	pstack_t *p, *p2;
-	bool recursionStatus = false;
-	for (p = thread->pstack_head.next; p != NULL; p = p->next)
-	{
-		if (p->leaf == leaf)
-		{
-			Msg("\n^3Warning:^7 CheckStack: recursion on leaf %d\n", leafnum);
-			recursionStatus = true;
-		}
+std::atomic<int>	c_leafrecursion;
 
-		for (p2 = thread->pstack_head.next; p2 != p; p2 = p2->next)
-		{
-			if (p2->leaf == p->leaf)
-			{
-				Msg("\n^3Warning:^7 CheckStack: late recursion on leaf %d\n", leafnum);
-				recursionStatus = true;
-			}
-		}
+// Imprecise portals can lead back into a leaf that is still on the stack.
+static bool CheckStack( const leaf_t *leaf, const threaddata_t *thread )
+{
+	for( const pstack_t *p = thread->pstack_head.next; p != NULL; p = p->next )
+	{
+		if( p->leaf == leaf )
+			return true;
 	}
-	return recursionStatus;
+	return false;
 }
 
 /*
@@ -199,9 +196,10 @@ inline static void RecursiveLeafFlow( int leafnum, threaddata_t *thread, pstack_
 	c_chains++;
 
 #ifdef HLVIS_ENABLE_CHECK_STACK
-	if (CheckStack(leafnum, leaf, thread)) 
+	if( CheckStack( leaf, thread ))
 	{
-		COM_FatalError("Stopping because of leaf recursion");
+		// already visible and its portals are being followed right now
+		c_leafrecursion++;
 		return;
 	}
 #endif	
@@ -212,6 +210,7 @@ inline static void RecursiveLeafFlow( int leafnum, threaddata_t *thread, pstack_
 		thread->base->numcansee++;
 	}
 	
+	stack.mightsee = (byte *)alloca( g_bitbytes );
 	prevstack->next = &stack;
 	stack.head = prevstack->head;
 	stack.numseperators[0] = 0;
@@ -480,6 +479,7 @@ void PortalFlow( int portalnum, int threadnum )
 	p->visbits = (byte *)Mem_Alloc( g_bitbytes );
 	memset( &data, 0, sizeof( data ));
 	data.leafvis = p->visbits;
+	data.pstack_head.mightsee = (byte *)alloca( g_bitbytes );
 	data.base = p;
 
 	data.pstack_head.head = &data.pstack_head;	
@@ -513,6 +513,7 @@ void PortalFlow( portal_t *p )
 	p->visbits = (byte *)Mem_Alloc( g_bitbytes );
 	memset( &data, 0, sizeof( data ));
 	data.leafvis = p->visbits;
+	data.pstack_head.mightsee = (byte *)alloca( g_bitbytes );
 	data.base = p;
 
 	data.pstack_head.head = &data.pstack_head;	
@@ -538,26 +539,64 @@ of the final calculations.
 
 ===============================================================================
 */
-static void SimpleFlood( portal_t *srcportal, int leafnum, byte *portalsee, int *c_leafsee )
+static bool PortalMightSee( const portal_t *p, const portal_t *tp )
 {
-	leaf_t	*leaf;
-	
-	if( CHECKVISBIT( srcportal->mightsee, leafnum ))
-		return;
+	vec3_t	backnormal, dist;
+	winding_t	*w;
+	int	k;
 
+	if( tp == p )
+		return false;
+
+	VectorNegate( p->plane.normal, backnormal );
+	if( VectorCompare( backnormal, tp->plane.normal ))
+		return false;
+
+	if( g_farplane > 0 )
+	{
+		VectorSubtract( tp->origin, p->origin, dist );
+		if( VectorLength( dist ) - tp->radius - p->radius > g_farplane )
+			return false;
+	}
+
+	w = tp->winding;
+
+	for( k = 0; k < w->numpoints; k++ )
+	{
+		if( DotProduct( w->p[k], p->plane.normal ) - p->plane.dist > VIS_EPSILON )
+			break;
+	}
+
+	if( k == w->numpoints )
+		return false;	// no points on front
+
+	w = p->winding;
+
+	for( k = 0; k < w->numpoints; k++ )
+	{
+		if( DotProduct( w->p[k], tp->plane.normal ) - tp->plane.dist < -VIS_EPSILON )
+			break;
+	}
+
+	return k != w->numpoints;	// no points on back
+}
+
+static void SimpleFlood( portal_t *srcportal, int leafnum, int *c_leafsee )
+{
 	SETVISBIT( srcportal->mightsee, leafnum );
 	(*c_leafsee)++;
-	
-	leaf = &g_leafs[leafnum];
-	
+
+	leaf_t	*leaf = &g_leafs[leafnum];
+
 	for( int i = 0; i < leaf->numportals; i++ )
 	{
 		portal_t	*p = leaf->portals[i];
 
-		if( !portalsee[p - g_portals] )
+		// only test portals which are reached, large worlds have too many to compare each pair
+		if( CHECKVISBIT( srcportal->mightsee, p->leaf ) || !PortalMightSee( srcportal, p ))
 			continue;
 
-		SimpleFlood( srcportal, p->leaf, portalsee, c_leafsee );
+		SimpleFlood( srcportal, p->leaf, c_leafsee );
 	}
 }
 
@@ -568,67 +607,19 @@ BasePortalVis
 */
 void BasePortalVis( int threadnum )
 {
-	byte portalsee[MAX_MAP_PORTALS*2];
-	int	i, j, k, c_leafsee;
-	vec3_t	backnormal, dist;
-	portal_t	*tp, *p;
-	winding_t	*w;
-	float	d;
-	
+	int	i, c_leafsee;
+	portal_t	*p;
+
 	while( 1 )
 	{
 		if(( i = GetThreadWork()) == -1 )
 			break;
 
 		p = &g_portals[i];
-
 		p->mightsee = (byte *)Mem_Alloc( g_bitbytes );
-		memset( portalsee, 0, g_numportals * 2 );
-		VectorNegate( p->plane.normal, backnormal );
-
-		for( j = 0, tp = g_portals; j < g_numportals * 2; j++, tp++ )
-		{
-			if( j == i ) continue;
-
-			if( VectorCompare( backnormal, tp->plane.normal ))
-				continue;
-
-			if( g_farplane > 0 )
-			{
-				VectorSubtract( tp->origin, p->origin, dist );
-				if( VectorLength( dist ) - tp->radius - p->radius > g_farplane )
-					continue;
-			}
-
-			w = tp->winding;
-
-			for( k = 0; k < w->numpoints; k++ )
-			{
-				d = DotProduct( w->p[k], p->plane.normal ) - p->plane.dist;
-				if( d > VIS_EPSILON )
-					break;
-			}
-
-			if( k == w->numpoints )
-				continue;	// no points on front
-
-			w = p->winding;
-
-			for( k = 0; k < w->numpoints; k++ )
-			{
-				d = DotProduct( w->p[k], tp->plane.normal ) - tp->plane.dist;
-				if( d < -VIS_EPSILON )
-					break;
-			}
-
-			if( k == w->numpoints )
-				continue;	// no points on back
-
-			portalsee[j] = 1;					
-		}
 
 		c_leafsee = 0;
-		SimpleFlood( p, p->leaf, portalsee, &c_leafsee );
+		SimpleFlood( p, p->leaf, &c_leafsee );
 		p->nummightsee = c_leafsee;
 	}
 }

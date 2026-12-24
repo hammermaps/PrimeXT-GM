@@ -9,6 +9,7 @@
 ****/
 
 #include "qvis.h"
+#include <vector>
 #include "threads.h"
 
 /*
@@ -21,7 +22,7 @@ Find an aproximate distance to the nearest emiter of each class for each leaf.
 SurfaceBBox
 ====================
 */
-void SurfaceBBox( dface_t *s, vec3_t mins, vec3_t maxs )
+void SurfaceBBox( dface32_t *s, vec3_t mins, vec3_t maxs )
 {
 	int	e, vi;
 	vec3_t	v;
@@ -50,12 +51,13 @@ static void CalcAmbientSounds( int leafnum, int threadnum = -1 )
 {
 	int	j, k, l;
 	int	ambient_type;
-	dleaf_t	*leaf, *hit;
-	byte	vis[(MAX_MAP_LEAFS + 7) / 8];
+	dleaf32_t	*leaf, *hit;
+	std::vector<byte>	visrow( g_numvisleafs / 8 + 1 );
+	byte	*vis = visrow.data();
 	vec_t	dists[NUM_AMBIENTS];
 	vec_t	d, maxd, vol;
 	vec3_t	mins, maxs;
-	dface_t	*surf;
+	dface32_t	*surf;
 
  	leaf = &g_dleafs[leafnum+1];
 

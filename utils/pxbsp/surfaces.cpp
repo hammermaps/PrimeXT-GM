@@ -11,6 +11,7 @@
 // divide.h
 
 #include "bsp5.h"
+#include <unordered_map>
 
 /*
 a surface has all of the faces that could be drawn on a given plane
@@ -144,6 +145,15 @@ typedef struct hashvert_s
 } hashvert_t;
 
 static face_t	*g_edgefaces[MAX_MAP_EDGES][2];
+static int	g_edgenext[MAX_MAP_EDGES];	// next edge with the same vertices, ascending
+
+struct edgechain_t
+{
+	int	first;
+	int	last;
+};
+
+static std::unordered_map<uint64_t, edgechain_t>	g_edgehash;	// edges of the current model
 static hashvert_t	hvertex[MAX_MAP_VERTS];
 static hashvert_t	*hashverts[MAX_HASH];
 int	firstmodeledge = 1;
@@ -305,6 +315,11 @@ static int GetVertex( const vec3_t in, const int planenum )
 
 //===========================================================================
 
+static uint64_t EdgeKey( int v1, int v2 )
+{
+	return ( (uint64_t)(uint)v1 << 32 ) | (uint)v2;
+}
+
 /*
 ==================
 GetEdge
@@ -315,7 +330,7 @@ Don't allow four way edges
 int GetEdge( vec3_t p1, vec3_t p2, face_t *f )
 {
 	int	v1, v2;
-	dedge_t	*edge;
+	dedge32_t	*edge;
 	int	i;
 
 	if( !f->contents )
@@ -324,11 +339,12 @@ int GetEdge( vec3_t p1, vec3_t p2, face_t *f )
 	v1 = GetVertex( p1, f->planenum );
 	v2 = GetVertex( p2, f->planenum );
 
-	for( i = firstmodeledge; i < g_numedges; i++ )
-	{
-		edge = &g_dedges[i];
+	// a neighbour uses the edge in the opposite direction
+	const auto reversed = g_edgehash.find( EdgeKey( v2, v1 ));
 
-		if( v1 == edge->v[1] && v2 == edge->v[0] && !g_edgefaces[i][1] && g_edgefaces[i][0]->contents == f->contents
+	for( i = reversed != g_edgehash.end() ? reversed->second.first : 0; i != 0; i = g_edgenext[i] )
+	{
+		if( !g_edgefaces[i][1] && g_edgefaces[i][0]->contents == f->contents
 		 && g_edgefaces[i][0]->planenum != ( f->planenum ^ 1 ))
 		{
 			g_edgefaces[i][1] = f;
@@ -339,8 +355,16 @@ int GetEdge( vec3_t p1, vec3_t p2, face_t *f )
 	// emit an edge
 	if( g_numedges >= MAX_MAP_EDGES )
 		COM_FatalError( "MAX_MAP_EDGES limit exceeded\n" );
-	edge = &g_dedges[g_numedges];
-	g_numedges++;
+	i = g_numedges++;
+	edge = &g_dedges[i];
+	g_edgenext[i] = 0;
+
+	const auto chain = g_edgehash.insert({ EdgeKey( v1, v2 ), { i, i }});
+	if( !chain.second )
+	{
+		g_edgenext[chain.first->second.last] = i;
+		chain.first->second.last = i;
+	}
 
 	g_edgefaces[i][0] = f;
 	edge->v[0] = v1;
@@ -357,5 +381,6 @@ MakeFaceEdges
 void MakeFaceEdges( void )
 {
 	firstmodeledge = g_numedges;	// !!!
+	g_edgehash.clear();
 //	InitHash();
 }

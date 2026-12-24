@@ -52,7 +52,7 @@ ambientlist_t	g_leaf_samples[MAX_MAP_LEAFS];
 
 static void MakeParents( const int nodenum, const int parent )
 {
-	dnode_t	*node;
+	dnode32_t	*node;
 	int	i, j;
 
 	nodeparents[nodenum] = parent;
@@ -66,7 +66,7 @@ static void MakeParents( const int nodenum, const int parent )
 	}
 }
 
-static vec_t LightAngle( const dworldlight_t *wl, const vec3_t lnormal, const vec3_t snormal, const vec3_t delta, float dist )
+static vec_t LightAngle( const dworldlight32_t *wl, const vec3_t lnormal, const vec3_t snormal, const vec3_t delta, float dist )
 {
 	vec_t	dot, dot2;
 
@@ -89,7 +89,7 @@ static vec_t LightAngle( const dworldlight_t *wl, const vec3_t lnormal, const ve
 	return dot * dot2 / denominator;
 }
 
-static vec_t LightDistanceFalloff( const dworldlight_t *wl, const vec3_t delta )
+static vec_t LightDistanceFalloff( const dworldlight32_t *wl, const vec3_t delta )
 {
 	vec_t radius = DotProduct( delta, delta );
 
@@ -114,7 +114,7 @@ static void AddEmitSurfaceLights( int threadnum, const vec3_t vStart, vec3_t lig
 
 	for( int iLight = 0; iLight < g_numworldlights; iLight++ )
 	{
-		dworldlight_t *wl = &g_dworldlights[iLight];
+		dworldlight32_t *wl = &g_dworldlights[iLight];
 
 		// Should this light even go in the ambient cubes?
 		if( !FBitSet( wl->flags, DWL_FLAGS_INAMBIENTCUBE ))
@@ -150,7 +150,7 @@ static void AddEmitSurfaceLights( int threadnum, const vec3_t vStart, vec3_t lig
 	}	
 }
 
-bool R_GetDirectLightFromSurface( dface_t *surf, const vec3_t point, lightpoint_t *info, bool no_texlight )
+bool R_GetDirectLightFromSurface( dface32_t *surf, const vec3_t point, lightpoint_t *info, bool no_texlight )
 {
 	faceneighbor_t	*fn = &g_faceneighbor[surf - g_dfaces];
 	int		texture_step = GetTextureStep( surf );
@@ -252,7 +252,7 @@ static void CalcRayAmbientLighting( int threadnum, const vec3_t vStart, const ve
 
 	vec3_t	hitpoint, temp_color;
 	vec_t	scaleAvg;
-	dface_t *face = g_dfaces + trace.surface;
+	dface32_t *face = g_dfaces + trace.surface;
 	VectorLerp( vStart, trace.fraction, vEnd, hitpoint );
 
 	if( !R_GetDirectLightFromSurface( face, hitpoint, &info, true ))
@@ -314,7 +314,7 @@ static void ComputeAmbientFromSphericalSamples( int threadnum, const vec3_t p1, 
 	AddEmitSurfaceLights( threadnum, p1, lightBoxColor );
 }
 
-bool IsLeafAmbientSurfaceLight( dworldlight_t *wl )
+bool IsLeafAmbientSurfaceLight( dworldlight32_t *wl )
 {
 	const float g_flWorldLightMinEmitSurfaceDistanceRatio = 0.000003f;
 	const float g_flWorldLightMinEmitSurface = 0.005f;
@@ -346,7 +346,7 @@ void GetLeafBoundaryPlanes( leafplanes_t *list, int leafIndex )
 
 	while( nodeIndex >= 0 )
 	{
-		dnode_t *pNode = g_dnodes + nodeIndex;
+		dnode32_t *pNode = g_dnodes + nodeIndex;
 		dplane_t *pNodePlane = g_dplanes + pNode->planenum;
 
 		if( pNode->children[0] == child )
@@ -602,7 +602,7 @@ void ComputeLeafAmbientLighting( void )
 
 	for( i = 0; i < g_numworldlights; i++ )
 	{
-		dworldlight_t *wl = &g_dworldlights[i];
+		dworldlight32_t *wl = &g_dworldlights[i];
 		
 		if( IsLeafAmbientSurfaceLight( wl ))
 			SetBits( wl->flags, DWL_FLAGS_INAMBIENTCUBE );
@@ -639,7 +639,7 @@ void ComputeLeafAmbientLighting( void )
 			if( g_numleaflights == MAX_MAP_LEAFLIGHTS )
 				COM_FatalError( "MAX_MAP_LEAFLIGHTS limit exceeded\n" );
 
-			dleafsample_t *sample = &g_dleaflights[g_numleaflights];
+			dleafsample32_t *sample = &g_dleaflights[g_numleaflights];
 
 			for( int j = 0; j < 3; j++ )
 				sample->origin[j] = (short)bound( -32767, (int)list->samples[i].pos[j], 32767 );

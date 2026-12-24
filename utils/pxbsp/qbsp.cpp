@@ -12,6 +12,9 @@
 
 #include "bsp5.h"
 #include "crashhandler.h"
+#include "file_system.h"
+#include "pxwm_export.h"
+#include <string>
 #include "app_info.h"
 #include "build_info.h"
 
@@ -23,6 +26,7 @@ bool	g_notjunc = DEFAULT_NOTJUNC;
 bool	g_noclip = DEFAULT_NOCLIP;
 bool	g_forcevis = DEFAULT_FORCEVIS;
 bool	g_format_pxwm = false;
+static bool	g_convert_pxwm = false;	// compiled .bsp -> .pxwm
 
 int	g_maxnode_size = DEFAULT_MAXNODE_SIZE;
 int	g_merge_level = DEFAULT_MERGE_LEVEL;
@@ -423,6 +427,32 @@ void CreateSingleHull( const char *source, int hullnum )
 }
 
 /*
+===============
+CheckLightStyles
+
+report too many switchable lights now and not after the light compiler has run
+===============
+*/
+static void CheckLightStyles( void )
+{
+	int	count = 0;
+
+	if( g_format_pxwm ) return;
+
+	for( int i = 0; i < g_numentities; i++ )
+	{
+		const char	*classname = ValueForKey( &g_entities[i], "classname" );
+
+		if( !Q_strncmp( classname, "light", 5 ) || !Q_strncmp( classname, "func_", 5 ))
+			count = Q_max( count, abs( IntForKey( &g_entities[i], "style" )));
+	}
+
+	// the first switchable light has style 32
+	if( count >= MAXSTYLES )
+		COM_FatalError( "%d switchable lights exceed the BSP30 limit of %d. Build the map with pxbsp -format pxwm\n", count - 31 - ( count > LS_NONE ), MAXSTYLES - 32 );
+}
+
+/*
 =================
 ProcessFile
 
@@ -451,10 +481,18 @@ void ProcessFile( const char *source )
 	ReadMapPlanes( source );
 
 	// load the output of qcsg
-	Q_snprintf( bspfilename, sizeof( bspfilename ), "%s.bsp", source );
+	// (a map can be built for PXWM without telling pxcsg, as long as it fits into BSP30)
+	const int	format = g_mapformat;
+	g_format_pxwm = IsPXWMSource( source );
+	g_mapformat = MAPFORMAT_AUTO;
+	const bool	pxb = g_format_pxwm && IsPXWMSource( source ) && COM_FileExists( va( "%s.pxb", source ));
+	g_mapformat = format;
+	Q_snprintf( bspfilename, sizeof( bspfilename ), "%s.%s", source, pxb ? "pxb" : "bsp" );
+	Msg( "target format: %s\n", g_format_pxwm ? "pxwm" : "bsp30" );
 	LoadBSPFile( bspfilename );
 
 	ParseEntities ();
+	CheckLightStyles ();
 
 	// init the tables to be shared by all models
 	BeginBSPFile ();
@@ -534,7 +572,8 @@ static void PrintBspUsage( void )
 	Msg( "    -maxnodesize val : sets the maximum portal node size\n" );
 	Msg( "    -compat <type>   : enable compatibility mode (goldsrc/xashxt)\n" );
 	Msg( "    -epsilon         : portal chop precision epsilon\n" );
-	Msg( "    -format <fmt>    : output format: bsp30 (default) or pxwm\n" );
+	Msg( "    -format <fmt>    : output format: bsp30 or pxwm. default is the target of pxcsg\n" );
+	Msg( "    -convert         : write a .pxwm from a finished .bsp, nothing is compiled\n" );
 	Msg( "    mapfile          : the mapfile to compile\n\n" );
 }
 
@@ -612,36 +651,12 @@ int main( int argc, char **argv )
 			g_prtepsilon = atof( argv[i+1] );
 			i++;
 		}
-		else if( !Q_strcmp( argv[i], "-format" ))
+		else if( CheckFormatOption( argc, argv, i ))
 		{
-			i++;
-			if( i >= argc )
-			{
-				MsgDev( D_ERROR, "\n-format requires bsp30 or pxwm\n" );
-				break;
-			}
-			if( !Q_strcmp( argv[i], "pxwm" ))
-				g_format_pxwm = true;
-			else if( !Q_strcmp( argv[i], "bsp30" ))
-				g_format_pxwm = false;
-			else
-			{
-				MsgDev( D_ERROR, "\nUnknown output format \"%s\"\n", argv[i] );
-				break;
-			}
 		}
-		else if( !Q_strncmp( argv[i], "-format=", 8 ))
+		else if( !Q_strcmp( argv[i], "-convert" ))
 		{
-			const char *fmt = argv[i] + 8;
-			if( !Q_strcmp( fmt, "pxwm" ))
-				g_format_pxwm = true;
-			else if( !Q_strcmp( fmt, "bsp30" ))
-				g_format_pxwm = false;
-			else
-			{
-				MsgDev( D_ERROR, "\nUnknown output format \"%s\"\n", fmt );
-				break;
-			}
+			g_convert_pxwm = true;
 		}
 		else if( argv[i][0] == '-' )
 		{
@@ -650,8 +665,7 @@ int main( int argc, char **argv )
 		}
 		else if( !source[0] )
 		{
-			Q_strncpy( source, COM_ExpandArg( argv[i] ), sizeof( source ));
-			COM_StripExtension( source );
+			SetMapSource( argv[i], source, sizeof( source ));
 		}
 		else
 		{
@@ -680,6 +694,17 @@ int main( int argc, char **argv )
 		BuildInfo::GetArchitecture(), 
 		BuildInfo::GetPlatform()
 	);
+
+	if( g_convert_pxwm )
+	{
+		std::string error;
+		COM_DefaultExtension( source, ".bsp" );
+		LoadBSPFile( source );
+		if( !WritePXWMFile( source, error ))
+			COM_FatalError( "PXWM output failed: %s\n", error.c_str());
+		CrashHandler::Restore();
+		return 0;
+	}
 
 	PrintBspSettings();
 	ThreadSetDefault ();

@@ -16,6 +16,7 @@ list(APPEND DIR_SOURCES
 	"../common/zone.cpp"
 	"../common/crashhandler.cpp"
 	"flow.cpp"
+	"../common/pxwm_export.cpp"
 	"pxwm_vis.cpp"
 	"qvis.cpp"
 	"soundpvs.cpp"

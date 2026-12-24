@@ -67,7 +67,7 @@ typedef struct lface_s
 #else
 	vec3_t		normal;
 #endif
-	byte		styles[MAXLIGHTMAPS];	// each face has individual styles
+	lstyle_t	styles[MAXLIGHTMAPS];	// each face has individual styles
 	short		texture_step;
 	short		extents[2];
 	facelight_t	facelight;		// will be alloced later
@@ -190,7 +190,7 @@ struct tmesh_t
 	int			flags;
 	float		backfrac;		// 0.0 by default
 	uint32_t	modelCRC;
-	uint8_t		styles[MAXLIGHTMAPS];
+	lstyle_t	styles[MAXLIGHTMAPS];
 	int			texture_step;	// lightmap resolution
 	dvlightofs_t	vsubmodels[32];	// MAXSTUDIOMODELS
 	dflightofs_t	fsubmodels[32];
@@ -212,7 +212,7 @@ typedef struct
 	int		numedges;
 	vec3_t		origin;		// face origin
 	vec_t		radius;		// for culling tests
-	const dface_t	*original;
+	const dface32_t	*original;
 	int		contents;		// sky or solid
 	int		flags;		// texinfo->flags
 } twface_t;

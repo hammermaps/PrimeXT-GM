@@ -48,7 +48,7 @@ struct pxwm_csg_face_t
 	std::vector<std::array<double, 3>> points;
 };
 static std::vector<pxwm_csg_face_t> g_pxwm_faces;
-static bool g_format_pxwm = false;
+static bool g_format_pxwm = false;	// set after the map was loaded
 static bool g_collect_pxwm_faces = false;
 static int g_pxwm_collect_model = 0;
 static FILE	*test_mapfile = NULL;
@@ -427,6 +427,13 @@ void SetModelNumbers( void )
 	}
 }
 
+// number of a switchable style, skips the mark for an unused slot
+static int SwitchedLightStyle( int index )
+{
+	const int	style = 32 + index;
+	return ( style >= LS_NONE ) ? style + 1 : style;
+}
+
 /*
 ============
 SetLightStyles
@@ -435,9 +442,13 @@ SetLightStyles
 void SetLightStyles( void )
 {
 	char	value[10];
-	char	lighttargets[MAX_SWITCHED_LIGHTS][64];
+	static char	lighttargets[MAX_SWITCHED_LIGHTS][64];
 	bool	newtexlight = false;
 	int		i, j, stylenum = 0;
+	const int	maxstyles = g_format_pxwm ? MAX_SWITCHED_LIGHTS : MAX_SWITCHED_LIGHTS_BSP30;
+	const char	*hint = g_format_pxwm ? "" : " Build the map with pxcsg -format pxwm";
+
+	memset( lighttargets, 0, sizeof( lighttargets ));
 
 	// any light that is controlled (has a targetname)
 	// must have a unique style number generated for it
@@ -470,15 +481,18 @@ void SetLightStyles( void )
 			if( style >= 0 && style <= 20 )
 				continue;
 
+			if(( style == -1 || style == -2 ) && stylenum == maxstyles )
+				COM_FatalError( "more than %i switchable lights.%s\n", maxstyles, hint );
+
 			switch( style )
 			{
 			case -1:	// normal switchable texlight
-				Q_snprintf( value, sizeof( value ), "%i",  (32 + stylenum));
+				Q_snprintf( value, sizeof( value ), "%i", SwitchedLightStyle( stylenum ));
 				SetKeyValue( (entity_t *)e, "style", value );
 				stylenum++;
 				continue;
 			case -2:	// backwards switchable texlight
-				Q_snprintf( value, sizeof( value ), "%i", -(32 + stylenum));
+				Q_snprintf( value, sizeof( value ), "%i", -SwitchedLightStyle( stylenum ));
 				SetKeyValue( (entity_t *)e, "style", value );
 				stylenum++;
 				continue;
@@ -521,13 +535,13 @@ void SetLightStyles( void )
 
 		if( j == stylenum )
 		{
-			if( stylenum == MAX_SWITCHED_LIGHTS )
-				COM_FatalError( "MAX_SWITCHED_LIGHTS limit exceeded\n" );
+			if( stylenum == maxstyles )
+				COM_FatalError( "more than %i switchable lights.%s\n", maxstyles, hint );
 			Q_strncpy( lighttargets[j], t, sizeof( lighttargets[0] ));
 			stylenum++;
 		}
 
-		Q_snprintf( value, sizeof( value ), "%i", 32 + j );
+		Q_snprintf( value, sizeof( value ), "%i", SwitchedLightStyle( j ));
 		SetKeyValue( (entity_t *)e, "style", value );
 	}
 }
@@ -636,7 +650,8 @@ void WriteBSP( const char *source )
 {
 	char	path[1024];
 
-	Q_snprintf( path, sizeof( path ), "%s.bsp", source );
+	Q_snprintf( path, sizeof( path ), "%s.%s", source, g_format_pxwm ? "pxb" : "bsp" );
+	g_bsp32 = g_format_pxwm;
 
 	SetModelNumbers ();
 	SetLightStyles ();
@@ -650,6 +665,16 @@ void WriteBSP( const char *source )
 	else WriteMiptex ();
 
 	UnparseMapEntities ();
+
+	// a finished map gets its new entities, WriteBSPFile releases the lighting
+	if( g_onlyents && g_format_pxwm )
+	{
+		std::string	error;
+
+		if( !WritePXWMFile( source, error ))
+			COM_FatalError( "PXWM output failed: %s\n", error.c_str());
+	}
+
 	WriteBSPFile( path );
 }
 
@@ -657,17 +682,12 @@ void WriteBSP( const char *source )
 ============
 WritePXWMDirect
 
-Build a provisional PXWM world directly from the CSG worldspawn faces.
-The BSP30 output file is intentionally not touched in this mode.
+Build a provisional PXWM world directly from the CSG worldspawn faces, pxbsp
+replaces it. Runs after WriteBSP, which has prepared the entities and textures.
 ============
 */
 static bool WritePXWMDirect( const char *source )
 {
-	SetModelNumbers();
-	SetLightStyles();
-	WriteMiptex();
-	UnparseMapEntities();
-
 	g_numvertexes = 0;
 	g_numedges = 0;
 	g_numsurfedges = 0;
@@ -713,22 +733,22 @@ static bool WritePXWMDirect( const char *source )
 	{
 		const int n = int(face.points.size());
 		if( n < 3 ) continue;
-		if( face.planenum < 0 || face.planenum > 65535 )
+		if( face.planenum < 0 || face.planenum >= g_numplanes )
 		{
-			Msg( "PXWM: face plane index out of range for prototype\n" );
+			Msg( "PXWM: face plane index out of range\n" );
 			return false;
 		}
 		if( face.texinfo < 0 )
 			continue; // discardable/nodraw face without a material
-		if( face.texinfo >= g_numtexinfo || face.texinfo > 32767 )
+		if( face.texinfo >= g_numtexinfo )
 		{
-			Msg( "PXWM: face texinfo index out of range for prototype\n" );
+			Msg( "PXWM: face texinfo index out of range\n" );
 			return false;
 		}
 		if( g_numfaces >= MAX_MAP_FACES || g_numvertexes + n > MAX_MAP_VERTS
 			|| g_numedges + n > MAX_MAP_EDGES || g_numsurfedges + n > MAX_MAP_SURFEDGES )
 		{
-			Msg( "PXWM: CSG world exceeds legacy intermediate face/vertex/edge arrays\n" );
+			Msg( "PXWM: CSG world exceeds the face/vertex/edge arrays of the compiler\n" );
 			return false;
 		}
 		const int model = ( face.model >= 0 && face.model < MAX_MAP_MODELS ) ? face.model : 0;
@@ -757,13 +777,13 @@ static bool WritePXWMDirect( const char *source )
 		}
 		g_dmodels[model].numfaces++;
 
-		dface_t &df = g_dfaces[g_numfaces];
+		dface32_t &df = g_dfaces[g_numfaces];
 		memset( &df, 0, sizeof( df ));
-		df.planenum = (word)face.planenum;
+		df.planenum = face.planenum;
 		df.side = 0;
-		df.texinfo = (int16_t)face.texinfo;
+		df.texinfo = face.texinfo;
 		df.firstedge = g_numsurfedges;
-		df.numedges = (int16_t)n;
+		df.numedges = n;
 		df.lightofs = -1;
 
 		const int first_vertex = g_numvertexes;
@@ -777,8 +797,8 @@ static bool WritePXWMDirect( const char *source )
 		for( int k = 0; k < n; k++ )
 		{
 			const int e = g_numedges++;
-			g_dedges[e].v[0] = (uint16_t)(first_vertex + k);
-			g_dedges[e].v[1] = (uint16_t)(first_vertex + ((k + 1) % n));
+			g_dedges[e].v[0] = first_vertex + k;
+			g_dedges[e].v[1] = first_vertex + ((k + 1) % n);
 			g_dsurfedges[g_numsurfedges++] = e;
 		}
 		g_numfaces++;
@@ -790,10 +810,29 @@ static bool WritePXWMDirect( const char *source )
 		Msg( "PXWM output failed: %s\n", error.c_str());
 		return false;
 	}
+
 	return true;
 }
 
 //=========================================
+/*
+============
+SetTargetFormat
+
+the command line overrides the "_format" key of the worldspawn
+============
+*/
+static void SetTargetFormat( void )
+{
+	const char	*key = ValueForKey( (entity_t *)&g_mapentities[0], "_format" );
+
+	if( g_mapformat == MAPFORMAT_AUTO && key[0] && !ParseMapFormat( key ))
+		COM_FatalError( "worldspawn has an unknown \"_format\" \"%s\", use bsp30 or pxwm\n", key );
+
+	g_format_pxwm = ( g_mapformat == MAPFORMAT_PXWM );
+	Msg( "target format: %s\n", g_format_pxwm ? "pxwm" : "bsp30" );
+}
+
 /*
 ============
 PrintCsgSettings
@@ -836,7 +875,7 @@ static void PrintCsgUsage( void )
 	Msg( "    -nonullifytrigger: remove 'aaatrigger' visible faces\n" );
 	Msg( "    -compat <type>   : enable compatibility mode (goldsrc/xashxt)\n" );
 	Msg( "    -epsilon         : CSG chop precision epsilon\n" );
-	Msg( "    -format <fmt>    : output format: bsp30 (default) or pxwm\n" );
+	Msg( "    -format <fmt>    : target format: bsp30 (default) or pxwm, overrides the worldspawn key _format\n" );
 	Msg( "    mapfile          : the mapfile to compile\n\n" );
 }
 
@@ -927,36 +966,8 @@ int main( int argc, char **argv )
 			g_csgepsilon = atof( argv[i+1] );
 			i++;
 		}
-		else if( !Q_strcmp( argv[i], "-format" ))
+		else if( CheckFormatOption( argc, argv, i ))
 		{
-			i++;
-			if( i >= argc )
-			{
-				MsgDev( D_ERROR, "\n-format requires bsp30 or pxwm\n" );
-				break;
-			}
-			if( !Q_strcmp( argv[i], "pxwm" ))
-				g_format_pxwm = true;
-			else if( !Q_strcmp( argv[i], "bsp30" ))
-				g_format_pxwm = false;
-			else
-			{
-				MsgDev( D_ERROR, "\nUnknown output format \"%s\"\n", argv[i] );
-				break;
-			}
-		}
-		else if( !Q_strncmp( argv[i], "-format=", 8 ))
-		{
-			const char *fmt = argv[i] + 8;
-			if( !Q_strcmp( fmt, "pxwm" ))
-				g_format_pxwm = true;
-			else if( !Q_strcmp( fmt, "bsp30" ))
-				g_format_pxwm = false;
-			else
-			{
-				MsgDev( D_ERROR, "\nUnknown output format \"%s\"\n", fmt );
-				break;
-			}
 		}
 		else if( argv[i][0] == '-' )
 		{
@@ -965,8 +976,7 @@ int main( int argc, char **argv )
 		}
 		else if( !source[0] )
 		{
-			Q_strncpy( source, COM_ExpandArg( argv[i] ), sizeof( source ));
-			COM_StripExtension( source );
+			SetMapSource( argv[i], source, sizeof( source ));
 		}
 		else
 		{
@@ -1019,7 +1029,10 @@ int main( int argc, char **argv )
 		char	bspname[1024];
 
 		// if onlyents, just grab the entites and resave
-		Q_snprintf( bspname, sizeof( bspname ), "%s.bsp", source );
+		g_format_pxwm = IsPXWMSource( source );
+		if( g_format_pxwm && !HasPXWMBakeFile( source ))
+			COM_FatalError( "%s.pxb is missing or unfinished, run pxbsp first\n", source );
+		Q_snprintf( bspname, sizeof( bspname ), "%s.%s", source, g_format_pxwm ? "pxb" : "bsp" );
 		LoadBSPFile( bspname );
 
 		// get the new entity data from the map file
@@ -1029,6 +1042,7 @@ int main( int argc, char **argv )
 	{
 		// start from scratch
 		LoadMapFile( mapname );
+		SetTargetFormat();
 
 		// create brushes from map planes
 		RunThreadsOnIndividual( g_nummapbrushes, true, CreateBrush );
@@ -1058,29 +1072,12 @@ int main( int argc, char **argv )
 	}
 
 	// write it all back out again.
-	if( g_format_pxwm )
+	WriteBSP( source );
+
+	if( g_format_pxwm && !g_onlyents && !WritePXWMDirect( source ))
 	{
-		if( !WritePXWMDirect( source ))
-		{
-			CrashHandler::Restore();
-			return 1;
-		}
-		char temp_path[1024];
-		for( int hull = 0; hull < MAX_MAP_HULLS; hull++ )
-		{
-			Q_snprintf( temp_path, sizeof( temp_path ), "%s.p%i", source, hull );
-			remove( temp_path );
-			Q_snprintf( temp_path, sizeof( temp_path ), "%s.b%i", source, hull );
-			remove( temp_path );
-		}
-		Q_snprintf( temp_path, sizeof( temp_path ), "%s.hsz", source );
-		remove( temp_path );
-		Q_snprintf( temp_path, sizeof( temp_path ), "%s.pln", source );
-		remove( temp_path );
-	}
-	else
-	{
-		WriteBSP( source );
+		CrashHandler::Restore();
+		return 1;
 	}
 
 	// release dynamically allocated data

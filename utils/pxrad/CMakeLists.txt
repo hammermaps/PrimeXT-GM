@@ -35,6 +35,7 @@ list(APPEND DIR_SOURCES
 	"textures.cpp"
 	"trace.cpp"
 	"vertexlight.cpp"
+	"../common/pxwm_export.cpp"
 	"pxwm_rad.cpp"
 )
 

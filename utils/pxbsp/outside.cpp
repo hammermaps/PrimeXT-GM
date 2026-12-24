@@ -409,9 +409,13 @@ bool FillOutside( tree_t *tree, int hullnum, bool leakfile )
 		}
 	}
 
-	// now go back and fill things in
-	valid++;
-	RecursiveFillOutside( g_outside_node.portals->nodes[s], true, false );
+	// now go back and fill things in. The leafs of a leaked map must stay as they are:
+	// the fill would run into the playable area and stop at the first entity it finds
+	if( !leaked )
+	{
+		valid++;
+		RecursiveFillOutside( g_outside_node.portals->nodes[s], true, false );
+	}
 
 	// remove faces and nodes from filled in leafs	
 	c_falsenodes = 0;

@@ -70,14 +70,14 @@ void NudgeVertexPosition( vec3_t position )
 	}
 }
 
-void GetStylesFromMesh( byte newstyles[4], const tmesh_t *mesh )
+void GetStylesFromMesh( lstyle_t newstyles[4], const tmesh_t *mesh )
 {
 	ThreadLock();
 	memcpy(newstyles, mesh->styles, sizeof(mesh->styles));
 	ThreadUnlock();
 }
 
-void AddStylesToMesh( tmesh_t *mesh, byte newstyles[4] )
+void AddStylesToMesh( tmesh_t *mesh, lstyle_t newstyles[4] )
 {
 	int	i, j;
 
@@ -181,7 +181,7 @@ void VertexDirectLighting( int indexnum, int thread = -1 )
 	vec3_t	delux[MAXLIGHTMAPS];
 	entity_t	*ignoreent = NULL;
 	byte	*vislight = NULL;
-	byte	styles[4];
+	lstyle_t	styles[4];
 	vec3_t	normal;
 	tmesh_t	*mesh;
 	int	j;
@@ -327,7 +327,7 @@ void VertexIndirectGather( int indexnum, int threadnum = -1 )
 	entity_t	*ignoreent = NULL;	
 	vec3_t	sampled_light[MAXLIGHTMAPS];
 	vec3_t	sampled_dir[MAXLIGHTMAPS];
-	byte	newstyles[4];
+	lstyle_t	newstyles[4];
 	int		total;
 	trace_t	trace;
 	tmesh_t	*mesh;
@@ -431,7 +431,7 @@ void VertexIndirectGather( int indexnum, int threadnum = -1 )
 			lightpoint_t info;
 			vec3_t	hitpoint;
 			vec_t	scaleAvg;
-			dface_t *face = g_dfaces + trace.surface;
+			dface32_t *face = g_dfaces + trace.surface;
 
 			VectorLerp( trace_pos, trace.fraction, delta, hitpoint );
 
@@ -825,7 +825,7 @@ static void GenerateLightCacheNumbers( void )
 		if( !FBitSet( mesh->flags, FMESH_VERTEX_LIGHTING ))
 			continue;
 
-		short lightid = g_vertexlight_modnum++;
+		int lightid = g_vertexlight_modnum++;
 		// at this point we have valid target for vertex lighting
 		Q_snprintf( string, sizeof( string ), "%i", lightid + 1 );
 		SetKeyValue( mapent, "vlight_cache", string );
@@ -894,7 +894,7 @@ static int WriteModelLight( tmesh_t *mesh, byte *out )
 	dml->modelCRC = mesh->modelCRC;
 	dml->numverts = mesh->numverts;
 
-	memcpy( dml->styles, mesh->styles, sizeof( dml->styles ));
+	NarrowStyles( dml->styles, mesh->styles );
 	memcpy( dml->submodels, mesh->vsubmodels, sizeof( dml->submodels ));
 	memcpy( out, mesh->vislight, ((g_numworldlights + 7) / 8));
 

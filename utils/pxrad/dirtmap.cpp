@@ -71,7 +71,7 @@ float GatherSampleDirt( int threadnum, int fn, const vec3_t pos, const vec3_t no
 
 	if( fn >= 0 )
 	{
-		dface_t		*f = &g_dfaces[fn];
+		dface32_t		*f = &g_dfaces[fn];
 		dtexinfo_t	*tx = &g_texinfo[f->texinfo];
 		float		lmvecs[2][4];
 

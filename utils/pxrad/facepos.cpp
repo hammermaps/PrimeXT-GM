@@ -217,7 +217,7 @@ void FindFacePositions( int facenum, int threadnum )
 	vec_t		density;
 	positionmap_t	*map;
 	dtexinfo_t	*ti;
-	dface_t		*f;
+	dface32_t		*f;
 	vec3_t		v;
 
 	f = &g_dfaces[facenum];

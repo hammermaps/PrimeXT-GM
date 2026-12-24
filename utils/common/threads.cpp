@@ -69,7 +69,8 @@ void EndPacifier( double total )
 
 #if XASH_WIN32
 
-#define THREAD_STACK_SIZE	(4096 * 1024)	// 4 Mb
+// the leaf recursion of pxvis keeps a bit string per level. Only used pages take memory
+#define THREAD_STACK_SIZE	(64 * 1024 * 1024)
 
 typedef struct thread_s
 {
@@ -229,7 +230,7 @@ void RunThreadsOn( int workcnt, bool showpacifier, pfnRunThreads func )
 			g_threads[i].number = i;
 			g_threads[i].func = func;
 
-			g_threadhandles[i] = CreateThread( NULL, THREAD_STACK_SIZE, InternalRunThreadsFn, &g_threads, 0, &dwDummy );
+			g_threadhandles[i] = CreateThread( NULL, THREAD_STACK_SIZE, InternalRunThreadsFn, &g_threads[i], STACK_SIZE_PARAM_IS_A_RESERVATION, &dwDummy );
 		}
 
 		WaitForMultipleObjects( g_numthreads, g_threadhandles, TRUE, INFINITE );
@@ -268,11 +269,19 @@ qboolean	threaded;
 
 #define	USED
 
-int		g_numthreads = 4;
+int		g_numthreads = -1;	// all cores
+
+#include <unistd.h>
 
 void ThreadSetDefault (void)
 {
-	g_numthreads = 4;
+	if( g_numthreads == -1 ) // not set manually
+		g_numthreads = (int)sysconf( _SC_NPROCESSORS_ONLN );
+
+	if( g_numthreads < 1 )
+		g_numthreads = 1;
+	if( g_numthreads > MAX_THREADS )
+		g_numthreads = MAX_THREADS;
 }
 
 #include <pthread.h>
@@ -390,13 +399,13 @@ void RunThreadsOn (int workcnt, bool showpacifier, pfnRunThreads func )
 
 	if (pthread_attr_init (&attrib) == -1)
 		Error ("pthread_attr_create failed");
-	if (pthread_attr_setstacksize (&attrib, 0x100000) == -1)
+	if (pthread_attr_setstacksize (&attrib, 64 * 1024 * 1024) != 0)
 		Error ("pthread_attr_setstacksize failed");
 
 	for (i=0 ; i<g_numthreads ; i++)
 	{
   		if (pthread_create(&work_threads[i], &attrib
-		, ThreadRunFunction, (void*)i) == -1)
+		, ThreadRunFunction, (void*)i) != 0)
 			Error ("pthread_create failed");
 	}
 

@@ -12,17 +12,19 @@
 #include "imagelib.h"
 #include "bsp_extdata.h"
 #include "photometry.h"
+#include <limits.h>
+#include <vector>
 
 typedef struct facelist_s
 {
-	word		facenum;
+	int		facenum;
 	facelist_s	*next;
 } facelist_t;
 
 static int			g_numnormals;
 static dnormal_t	g_dnormals[MAX_MAP_NORMS];
 static int			g_numvertnormals;
-static dvertnorm_t	g_vertnormals[MAX_MAP_VERTNORMS];
+static dvertnorm_t	g_vertnormals[MAX_MAP_SURFEDGES];
 faceneighbor_t		g_faceneighbor[MAX_MAP_FACES];
 vec3_t				g_face_centroids[MAX_MAP_FACES];
 static facelist_t	*g_dependentfacelights[MAX_MAP_FACES];
@@ -73,13 +75,13 @@ void WriteHdrLightmaps()
 	for (int i = 0; i < g_numfaces; ++i)
 	{
 		HdrFaceLighting &hdr = g_hdrfaces[i];
-		const dface_t &face = g_dfaces[i];
+		const dface32_t &face = g_dfaces[i];
 		uint8_t *entry = data.data() + HdrHeaderSize + size_t(i) * HdrFaceSize;
 		Write32(entry, hdr.components.empty() ? NoSamples : uint32_t(nextComponent / 3));
 		Write32(entry + 4, hdr.components.empty() ? 0 : hdr.width);
 		Write32(entry + 8, hdr.components.empty() ? 0 : hdr.height);
 		Write32(entry + 12, uint32_t(face.lightofs));
-		memcpy(entry + 16, face.styles, MAXLIGHTMAPS);
+		NarrowStyles(entry + 16, face.styles);
 		for (uint16_t component : hdr.components)
 			Write16(data.data() + sampleOffset + 2 * nextComponent++, component);
 		std::vector<uint16_t>().swap(hdr.components);
@@ -171,7 +173,7 @@ unsigned short StoreNormal( const vec3_t normal )
 //  |    \.
 //  e   enext
 //
-int AddFaceForVertexNormal( const int edgeabs, int &edgeabsnext, const int edgeend, int &edgeendnext, const dface_t *f, dface_t *&fnext, vec_t &angle )
+int AddFaceForVertexNormal( const int edgeabs, int &edgeabsnext, const int edgeend, int &edgeendnext, const dface32_t *f, dface32_t *&fnext, vec_t &angle )
 {
 	int	vnum = g_dedges[edgeabs].v[edgeend];
 	int	iedge, iedgenext, edge, edgenext;
@@ -254,7 +256,7 @@ void TranslateWorldToTex( int facenum, matrix3x4 out )
 	vec_t		lmvecs[2][4];
 	dtexinfo_t	*tex;
 	const dplane_t	*fp;
-	dface_t		*f;
+	dface32_t		*f;
 
 	f = &g_dfaces[facenum];
 	tex = &g_texinfo[f->texinfo];
@@ -295,7 +297,7 @@ static bool TranslateTexToTex( int facenum1, int edgenum, int facenum2, matrix3x
 	matrix3x4		worldtotex1, worldtotex2;
 	matrix3x4		inv1, inv2;
 	vec_t		len1, len2;
-	dedge_t		*e;
+	dedge32_t		*e;
 
 	TranslateWorldToTex( facenum1, worldtotex1 );
 	TranslateWorldToTex( facenum2, worldtotex2 );
@@ -370,8 +372,8 @@ void BuildFaceNeighbors( void )
 	const dplane_t	*dp1;
 	const dplane_t	*dp2;
 	const edgeshare_t	*es;
-	const dface_t	*f1;
-	const dface_t	*f2;
+	const dface32_t	*f1;
+	const dface32_t	*f2;
 	faceneighbor_t	*fn;
 	dvertex_t		*v;
 
@@ -511,7 +513,7 @@ void FreeFaceNeighbors( void )
 void GetPhongNormal( int facenum, const vec3_t spot, vec3_t phongnormal )
 {
 	int		j, s;
-	const dface_t	*f = g_dfaces + facenum;
+	const dface32_t	*f = g_dfaces + facenum;
 	const dplane_t	*p = GetPlaneFromFace( f );
 	vec3_t		facenormal;
 
@@ -534,7 +536,7 @@ void GetPhongNormal( int facenum, const vec3_t spot, vec3_t phongnormal )
 			edgeshare_t	*es0, *es1, *es2;
 			int		e0, e1, e2;
 			vec3_t		n1, n2;
-			dface_t		*f2;
+			dface32_t		*f2;
 
 			if( j != 0 ) prev_edge = f->firstedge + ((j + f->numedges - 1) % f->numedges);
 			else prev_edge = f->firstedge + f->numedges - 1;
@@ -643,7 +645,7 @@ void PairEdges( void )
 	int		edgeend, endnext;
 	vec3_t		normal, normals, edgenormal;
 	int		i, j, k, d, r, count;
-	dface_t		*f, *fcur, *fnext;
+	dface32_t		*f, *fcur, *fnext;
 	vec_t		angle, angles;
 	edgeshare_t	*e;
 
@@ -846,7 +848,7 @@ void CalcFaceExtents( lightinfo_t *l )
 	dtexinfo_t	*tex;
 	vec_t		val;
 	dvertex_t		*v;
-	dface_t		*s;
+	dface32_t		*s;
 	
 	s = l->face;
 
@@ -1111,7 +1113,7 @@ void ChopFrag( samplefrag_t *frag )
 	const vec3_t	v_up = { 0, 0, 1 };
 	winding_t		*facewinding;
 	matrix3x4		worldtotex;
-	dface_t		*f;
+	dface32_t		*f;
 	int		x;
 
 	f = &g_dfaces[frag->facenum];
@@ -1170,7 +1172,7 @@ void ChopFrag( samplefrag_t *frag )
 	{
 		samplefragedge_t	*e;
 		edgeshare_t	*es;
-		dedge_t		*de;
+		dedge32_t		*de;
 		dvertex_t		*dv1;
 		dvertex_t		*dv2;
 		matrix3x4		*m1;
@@ -1559,7 +1561,7 @@ static bool CalcSamplePoint( vec3_t point, vec3_t position, int *surface, const 
 	vec3_t		bestpos;
 	int			facenum;
 	bool		outside;
-	dface_t		*face;
+	dface32_t		*face;
 	samplefrag_t	*f;
 
 	facenum = l->surfnum;
@@ -2200,7 +2202,7 @@ int BuildVisForDLight( directlight_t *dl )
 
 			for( int markface = 0; markface < g_dleafs[leafnum + 1].nummarksurfaces; markface++ )
 			{
-				dface_t		*surf = &g_dfaces[g_dmarksurfaces[firstmarkface + markface]];
+				dface32_t		*surf = &g_dfaces[g_dmarksurfaces[firstmarkface + markface]];
 				dtexinfo_t	*tex = g_texinfo + surf->texinfo;
 
 				if( FBitSet( tex->flags, TEX_SPECIAL ))
@@ -2274,7 +2276,7 @@ bool ParseLightEntity( entity_t *e, directlight_t *dl )
 #ifdef HLRAD_PARANOIA_BUMP
 	dl->flags = IntForKey( e, "spawnflags" ); // buz
 #else
-	dl->style = abs( IntForKey( e, "style" ));
+	dl->style = LightStyleForKey( e );
 #endif
 	leafnum = BuildVisForDLight( dl );
 	dl->topatch = g_fastmode;
@@ -2382,8 +2384,17 @@ void CreateDirectLights( void )
 
 #ifdef HLRAD_COMPUTE_VISLIGHTMATRIX
 	// rows: facenum -> visible light bits like a normal vis info
-	g_vislightdatasize = g_numfaces * ((g_numworldlights + 7) / 8);
 	if( g_dvislightdata ) Mem_Free( g_dvislightdata );
+	g_dvislightdata = NULL;
+	g_vislightdatasize = 0;
+
+	// only the BSP30 renderer reads the matrix and it grows with faces * lights
+	if( g_bsp32 ) return;
+
+	const size_t vislightsize = (size_t)g_numfaces * ((g_numworldlights + 7) / 8);
+	if( vislightsize > INT_MAX )
+		COM_FatalError( "light visibility matrix exceeds the BSP30 lump size. Build the map with pxbsp -format pxwm\n" );
+	g_vislightdatasize = (int)vislightsize;
 	g_dvislightdata = (byte *)Mem_Alloc( g_vislightdatasize );
 #endif
 }
@@ -2589,7 +2600,7 @@ vec_t GetLightDenominator( const directlight_t *dl, vec_t dist )
 }
 
 //this was a part of GatherSampleLight
-_forceinline void AddSampleLight( int threadnum, bool topatch, vec3_t add, vec3_t add_direction, int lightstyle, vec3_t *s_light, vec3_t *s_dir, vec_t *s_occ, byte *styles )
+_forceinline void AddSampleLight( int threadnum, bool topatch, vec3_t add, vec3_t add_direction, int lightstyle, vec3_t *s_light, vec3_t *s_dir, vec_t *s_occ, lstyle_t *styles )
 {
 	int		style_index = 0;
 #ifdef HLRAD_PARANOIA_BUMP
@@ -2659,7 +2670,7 @@ GatherSampleLight
 =============
 */
 void GatherSampleLight( int threadnum, int fn, vec3_t *pos, int leafnum, const vec3_t n,
-vec3_t *s_light, vec3_t *s_dir, vec_t *s_occ, byte *styles, byte *vislight, bool topatch, entity_t *ignoreent )
+vec3_t *s_light, vec3_t *s_dir, vec_t *s_occ, lstyle_t *styles, byte *vislight, bool topatch, entity_t *ignoreent )
 {
 	vec3_t	add, delta, add_one;
 	vec3_t	testline_origin;
@@ -3014,7 +3025,7 @@ vec3_t *s_light, vec3_t *s_dir, vec_t *s_occ, byte *styles, byte *vislight, bool
 //  AddSampleToPatch
 //      Take the sample's collected light and add it back into the apropriate patch for the radiosity pass.
 // =====================================================================================
-static void AddSamplesToPatches( int threadnum, const sample_t *samples, const byte *styles, int facenum, const lightinfo_t *l )
+static void AddSamplesToPatches( int threadnum, const sample_t *samples, const lstyle_t *styles, int facenum, const lightinfo_t *l )
 {
 	int	numtexwindings = 0;
 	winding_t	**texwindings;
@@ -3124,7 +3135,7 @@ static void CalcLightmap( int thread, lightinfo_t *l, facelight_t *fl )
 	int	w = l->texsize[0] + 1;
 	int	h = l->texsize[1] + 1;
 	byte	*vislight = NULL;
-	dface_t	*f = l->face;
+	dface32_t	*f = l->face;
 	vec_t	square[2][2];
 	int	i, j;
 
@@ -3137,7 +3148,7 @@ static void CalcLightmap( int thread, lightinfo_t *l, facelight_t *fl )
 	g_direct_luxels[thread] += fl->numsamples;
 
 #ifdef HLRAD_COMPUTE_VISLIGHTMATRIX
-	vislight = g_dvislightdata + l->surfnum * ((g_numworldlights + 7) / 8);
+	vislight = g_dvislightdata ? g_dvislightdata + (size_t)l->surfnum * ((g_numworldlights + 7) / 8) : NULL;
 #endif
 	// copy surf points from lightinfo with offset 0,0
 	for( i = 0; i < fl->numsamples; i++ )
@@ -3319,7 +3330,7 @@ static void CalcLightmapAA( int thread, lightinfo_t *l, facelight_t *fl )
 	int	w = l->texsize[0] + 1;
 	int	h = l->texsize[1] + 1;
 	byte	*vislight = NULL;
-	dface_t	*f = l->face;
+	dface32_t	*f = l->face;
 	vec_t	square[2][2];
 	int	i, j;
 	const dplane_t	*plane;
@@ -3335,7 +3346,7 @@ static void CalcLightmapAA( int thread, lightinfo_t *l, facelight_t *fl )
 	g_direct_luxels[thread] += fl->numsamples;
 
 #ifdef HLRAD_COMPUTE_VISLIGHTMATRIX
-	vislight = g_dvislightdata + l->surfnum * ((g_numworldlights + 7) / 8);
+	vislight = g_dvislightdata ? g_dvislightdata + (size_t)l->surfnum * ((g_numworldlights + 7) / 8) : NULL;
 #endif
 	// copy surf points from lightinfo with offset 0,0
 	for( i = 0; i < fl->numsamples; i++ )
@@ -3599,7 +3610,7 @@ InitLightinfo
 */
 void InitLightinfo( lightinfo_t *l, int facenum )
 {
-	dface_t	*f;
+	dface32_t	*f;
 
 	f = &g_dfaces[facenum];
 
@@ -3623,7 +3634,7 @@ void BuildFaceLights( int facenum, int thread )
 	vec3_t		normal;
 	int		i, j;
 	patch_t		*p;
-	dface_t		*f;
+	dface32_t		*f;
 	sample_t		*s;
 	lightinfo_t	l;
 	vec3_t		v;
@@ -3765,7 +3776,7 @@ void PrecompLightmapOffsets( void )
 {
 	int		lightstyles;
 	facelight_t	*fl;
-	dface_t		*f;
+	dface32_t		*f;
 
 	g_shadowdatasize = 0; // unused
 	g_normaldatasize = 0; // unused
@@ -3797,7 +3808,8 @@ void PrecompLightmapOffsets( void )
 	patch_t		*patch;
 	dvertex_t		*vert;
 	facelight_t	*fl;
-	dface_t		*f;
+	dface32_t		*f;
+	const int		numstyles = CountLightStyles();
 
 	g_lightdatasize = g_normaldatasize = 0;
 	g_numvertnormals = g_numsurfedges; // indexes count is always matched surfedge count
@@ -3805,9 +3817,9 @@ void PrecompLightmapOffsets( void )
 
 	for( facenum = 0; facenum < g_numfaces; facenum++ )
 	{
-		vec3_t	maxlights1[MAXSTYLES];
-		vec3_t	maxlights2[MAXSTYLES];
-		vec_t	maxlights[MAXSTYLES];
+		static vec3_t	maxlights1[MAX_MAP_LIGHTSTYLES];
+		static vec3_t	maxlights2[MAX_MAP_LIGHTSTYLES];
+		static vec_t	maxlights[MAX_MAP_LIGHTSTYLES];
 		vec3_t	phongNormal;
 		int	j, k;
 
@@ -3835,7 +3847,7 @@ void PrecompLightmapOffsets( void )
 			g_vertnormals[f->firstedge+i] = StoreNormal( phongNormal );
 		}
 
-		for( j = 0; j < MAXSTYLES; j++ )
+		for( j = 0; j < numstyles; j++ )
 		{
 			VectorClear( maxlights1[j] );
 			VectorClear( maxlights2[j] );
@@ -3864,7 +3876,7 @@ void PrecompLightmapOffsets( void )
 			}
 		}
 
-		for( j = 0; j < MAXSTYLES; j++ )
+		for( j = 0; j < numstyles; j++ )
 		{
 			vec3_t	v;
 
@@ -3872,7 +3884,7 @@ void PrecompLightmapOffsets( void )
 			maxlights[j] = VectorMaximum( v );
 		}
 
-		byte	oldstyles[MAXLIGHTMAPS];
+		lstyle_t	oldstyles[MAXLIGHTMAPS];
 		sample_t	*oldsamples = (sample_t *)Mem_Alloc( sizeof( sample_t ) * fl->numsamples );
 		vec3_t		oldtexlight[MAXLIGHTMAPS];
 
@@ -3903,7 +3915,7 @@ void PrecompLightmapOffsets( void )
 
 		for( k = 0; k < MAXLIGHTMAPS; k++ )
 		{
-			byte	beststyle = 255;
+			int	beststyle = LS_NONE;
 
 			if( k == 0 )
 			{
@@ -3913,7 +3925,7 @@ void PrecompLightmapOffsets( void )
 			{
 				vec_t	bestmaxlight = 0;
 
-				for( j = 1; j < MAXSTYLES; j++ )
+				for( j = 1; j < numstyles; j++ )
 				{
 					if( maxlights[j] > bestmaxlight + NORMAL_EPSILON )
 					{
@@ -4058,9 +4070,9 @@ void CreateFacelightDependencyList( void )
 {
 	facelist_t	*item;
 	facelight_t	*fl;
-	dface_t		*f;
+	dface32_t		*f;
 
-	for( int i = 0; i < MAX_MAP_FACES; i++ )
+	for( int i = 0; i < g_numfaces; i++ )
 		g_dependentfacelights[i] = NULL;
 
 	// for each face
@@ -4106,7 +4118,7 @@ void FreeFacelightDependencyList( void )
 {
 	facelist_t	*item;
 
-	for( int i = 0; i < MAX_MAP_FACES; i++ )
+	for( int i = 0; i < g_numfaces; i++ )
 	{
 		while( g_dependentfacelights[i] )
 		{
@@ -4125,7 +4137,7 @@ CalcSampleSize
 void CalcSampleSize( void )
 {
 	facelight_t	*fl;
-	dface_t		*f;
+	dface32_t		*f;
 	size_t		samples_total_size = 0;
 
 	for( int facenum = 0; facenum < g_numfaces; facenum++ )
@@ -4171,7 +4183,7 @@ void ScaleDirectLights( void )
 #ifndef HLRAD_PARANOIA_BUMP
 	sample_t		*samp;
 	facelight_t	*fl;
-	dface_t		*f;
+	dface32_t		*f;
 
 	for( int facenum = 0; facenum < g_numfaces; facenum++ )
 	{
@@ -4209,12 +4221,12 @@ This function is run multithreaded
 */
 void FacePatchLights( int facenum, int threadnum )
 {
-	dface_t		*f_other;
+	dface32_t		*f_other;
 	facelight_t	*fl_other;
 	vec3_t		v, v_dir;
 	facelist_t	*item;
 	sample_t	*samp;
-	dface_t		*f;
+	dface32_t		*f;
 
 	f = &g_dfaces[facenum];
 
@@ -4371,7 +4383,7 @@ void ApplyLightGamma( vec3_t lb )
 
 void PackColor( vec3_t lb, int facenum, int style, int sample )
 {
-	dface_t		*f = &g_dfaces[facenum];
+	dface32_t		*f = &g_dfaces[facenum];
 	facelight_t	*fl = &g_facelight[facenum];
 
 	// check
@@ -4392,7 +4404,7 @@ void FinalLightFace( int facenum, int threadnum )
 	sample_t		*samp;
 	dtexinfo_t	*tx;
 	facelight_t	*fl;
-	dface_t		*f;
+	dface32_t		*f;
 
 	f = &g_dfaces[facenum];
 	fl = &g_facelight[facenum];
@@ -4481,7 +4493,7 @@ void FinalLightFace( int facenum, int threadnum )
 	sample_t	*samp;
 	dtexinfo_t	*tx;
 	facelight_t	*fl;
-	dface_t		*f;
+	dface32_t		*f;
 	vec3_t		lb;
 
 	f = &g_dfaces[facenum];
@@ -4698,7 +4710,7 @@ void ReduceLightmap( void )
 
 	for( int facenum = 0; facenum < g_numfaces; facenum++ )
 	{
-		dface_t		*f = &g_dfaces[facenum];
+		dface32_t		*f = &g_dfaces[facenum];
 		facelight_t	*fl = &g_facelight[facenum];
 
 		if( FBitSet( g_texinfo[f->texinfo].flags, TEX_SPECIAL ))
@@ -4707,7 +4719,7 @@ void ReduceLightmap( void )
 		if( f->lightofs == -1 )
 			continue;
 
-		byte	oldstyles[MAXLIGHTMAPS];
+		lstyle_t	oldstyles[MAXLIGHTMAPS];
 		int	numstyles = 0;
 		int	i, k, oldofs;
 

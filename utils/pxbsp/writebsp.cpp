@@ -205,7 +205,7 @@ static int EmitClipNodes_r( node_t *node, const node_t *portalleaf )
 	}
 
 	// emit a clipnode
-	if (g_numclipnodes == MAX_MAP_CLIPNODES) {
+	if (g_numclipnodes == MAX_MAP_CLIPNODES && !g_format_pxwm) {
 		MsgAnim(D_INFO, "^3=== MAX_MAP_CLIPNODES is exceeded. Map will not run under GoldSrc ===\n");
 	}
 
@@ -236,7 +236,7 @@ EmitLeaf
 static int EmitLeaf( node_t *node, const node_t *portalleaf )
 {
 	face_t	**fp, *f;
-	dleaf_t	*leaf_p;
+	dleaf32_t	*leaf_p;
 	int	leafnum = g_numleafs;
 	vec3_t	mins, maxs;
 
@@ -330,7 +330,7 @@ WriteFace
 */
 static void WriteFace( face_t *f )
 {
-	dface_t	*df;
+	dface32_t	*df;
 	winding_t	*w = f->w;
 	int	i, e;
 
@@ -374,7 +374,7 @@ EmitDrawNodes_r
 */
 static int EmitDrawNodes_r( node_t *node, const node_t *portalleaf )
 {
-	dnode_t	*n;
+	dnode32_t	*n;
 	face_t	*f;
 	int	nodenum = g_numnodes;
 	vec3_t	mins, maxs;
@@ -777,6 +777,24 @@ void FinishBSPFile(const char *source)
 		std::string error;
 		if (!WritePXWMFile(source, error))
 			COM_FatalError("PXWM output failed: %s\n", error.c_str());
+
+		// Intermediate for pxvis and pxrad: they need the portal leafs and the
+		// face layout that a PXWM file does not contain.
+		char bakefile[1024];
+		Q_strncpy(bakefile, source, sizeof(bakefile));
+		COM_StripExtension(bakefile);
+		COM_DefaultExtension(bakefile, ".pxb");
+		g_bsp32 = true;
+		WriteBSPFile(bakefile);
+
+		char bspfile[1024];
+		Q_strncpy(bspfile, source, sizeof(bspfile));
+		COM_StripExtension(bspfile);
+		COM_DefaultExtension(bspfile, ".bsp");
+
+		// the engine prefers a .bsp of the same name
+		if (COM_FileExists(bspfile))
+			Msg("PXWM: delete %s before running the map, it is only the unfinished output of pxcsg\n", bspfile);
 		return;
 	}
 
