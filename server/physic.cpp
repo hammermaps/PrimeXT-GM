@@ -431,6 +431,84 @@ static bool Physics_IsIdle( const edict_t *pEdict )
 	return !( s_parented[index >> 3] & ( 1 << ( index & 7 )));
 }
 
+extern cvar_t g_far_movers;
+bool PXWM_EntityFarFromPlayer( edict_t *ent );
+static void SV_MovePusher( CBaseEntity *pEntity );
+
+// time that an unseen pusher has not moved for yet
+struct deferred_move_t
+{
+	int	serial;
+	float	time;
+};
+static deferred_move_t s_deferredMoves[PHYS_MAX_EDICTS];
+
+/*
+=============
+Physics_DeferPusher
+
+Trains, doors and other brush movers far from the player move in larger steps.
+Nothing gets lost: the time is made up for, stop by stop, before the entity
+thinks or comes into view. Returns true if there is nothing to do in this frame.
+=============
+*/
+static bool Physics_DeferPusher( CBaseEntity *pEntity )
+{
+	const float MAX_STEP_UNITS = 32.0f;	// don't jump over other entities
+	edict_t *pEdict = pEntity->edict();
+	const int index = ENTINDEX( pEdict );
+
+	if( pEntity->pev->movetype != MOVETYPE_PUSH || index < 0 || index >= PHYS_MAX_EDICTS )
+		return false;
+
+	deferred_move_t &deferred = s_deferredMoves[index];
+	if( deferred.serial != pEdict->serialnumber )
+	{
+		deferred.serial = pEdict->serialnumber;
+		deferred.time = 0.0f;
+	}
+
+	const float nextthink = pEntity->pev->nextthink;
+	const bool think = nextthink > 0.0f && nextthink <= s_flPhysicsTime + gpGlobals->frametime;
+	const bool defer = g_far_movers.value > 0.0f && !think && GET_SERVER_STATE() == SERVER_ACTIVE
+		&& gpGlobals->force_retouch == 0.0f && !FBitSet( pEntity->pev->flags, FL_KILLME )
+		&& pEntity->m_hParent == NULL && pEntity->m_hChild == NULL && PXWM_EntityFarFromPlayer( pEdict );
+
+	if( defer )
+	{
+		if( pEntity->m_flMoveDoneTime <= 0.0f )
+		{
+			deferred.time = 0.0f;
+			return true;	// at rest
+		}
+
+		const float speed = pEntity->GetLocalVelocity().Length();
+		float interval = Q_min( g_far_movers.value, 0.5f );
+		if( speed * interval > MAX_STEP_UNITS )
+			interval = MAX_STEP_UNITS / speed;
+
+		if( deferred.time + gpGlobals->frametime < interval )
+		{
+			deferred.time += gpGlobals->frametime;
+			return true;
+		}
+	}
+
+	const float frametime = gpGlobals->frametime;
+	for( int i = 0; i < 8 && deferred.time > 0.0f && pEntity->GetMoveDoneTime() > 0.0f; i++ )
+	{
+		gpGlobals->time = s_flPhysicsTime;
+		gpGlobals->frametime = Q_min( deferred.time, pEntity->GetMoveDoneTime( ));
+		deferred.time -= gpGlobals->frametime;
+		SV_MovePusher( pEntity );
+		if( pEdict->free || FBitSet( pEntity->pev->flags, FL_KILLME ))
+			break;
+	}
+	gpGlobals->frametime = frametime;
+	deferred.time = 0.0f;
+	return pEdict->free != 0;
+}
+
 int DispatchPhysicsEntity( edict_t *pEdict )
 {
 	if( s_pEdictBase && s_bFrameStarted )
@@ -445,6 +523,9 @@ int DispatchPhysicsEntity( edict_t *pEdict )
 
 	if( !pEntity )
 		return 0;	// not initialized
+
+	if( s_pEdictBase && s_bFrameStarted && Physics_DeferPusher( pEntity ))
+		return 1;
 
 	if( RunPhysicsFrame( pEntity ))
 	{
@@ -2539,6 +2620,12 @@ void SV_Physics_Pusher( CBaseEntity *pEntity )
 			return;
 	}
 
+	SV_MovePusher( pEntity );
+}
+
+// moves a pusher for gpGlobals->frametime, but not beyond its next stop
+static void SV_MovePusher( CBaseEntity *pEntity )
+{
 	// enable interpolation on a bmodels (Xash3D extension)
 //	pEntity->pev->animtime = gpGlobals->time;
 

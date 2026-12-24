@@ -60,6 +60,7 @@ cvar_t	*g_physdebug = NULL;
 cvar_t	*p_speeds = NULL;
 cvar_t	*g_allow_physx = NULL;
 cvar_t	g_sync_physic = { "sv_sync_physic", "0", FCVAR_ARCHIVE };
+cvar_t	g_far_movers = { "sv_far_movers", "0.1", 0 };	// PXWM: seconds between two moves of unseen brush entities, 0 = each frame
 
 //CVARS FOR SKILL LEVEL SETTINGS
 // Agrunt
@@ -503,6 +504,7 @@ void GameDLLInit( void )
 	g_footsteps = CVAR_GET_POINTER( "mp_footsteps" );
 	g_psv_stepsize = CVAR_GET_POINTER( "sv_stepsize" );
 	CVAR_REGISTER( &g_sync_physic );
+	CVAR_REGISTER( &g_far_movers );
 
 	g_engfuncs.pfnAddServerCommand( "showtriggers_toggle", Cmd_ShowTriggers_f );
 

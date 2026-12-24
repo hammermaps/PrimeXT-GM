@@ -1329,6 +1329,27 @@ static bool PxwmCellVisibleForEntity( edict_t *ent, int index, edict_t *host )
 	return visible;
 }
 
+// True if the only player neither sees the cells of an entity nor stands close to it.
+bool PXWM_EntityFarFromPlayer( edict_t *ent )
+{
+	const float FAR_DISTANCE = 1024.0f;
+
+	if( gpGlobals->maxClients != 1 || !g_pxwmCellVisLoaded || g_pxwmViewCells.empty() || !g_pxwmViewClient )
+		return false;
+
+	const Vector &origin = g_pxwmViewClient->v.origin;
+	float dist = 0.0f;
+	for( int a = 0; a < 3; ++a )
+	{
+		const float d = Q_max( 0.0f, Q_max( ent->v.absmin[a] - origin[a], origin[a] - ent->v.absmax[a] ));
+		dist += d * d;
+	}
+	if( dist < FAR_DISTANCE * FAR_DISTANCE )
+		return false;
+
+	return !PxwmCellVisibleForEntity( ent, ENTINDEX( ent ), g_pxwmViewClient );
+}
+
 /*
 AddToFullPack
 
