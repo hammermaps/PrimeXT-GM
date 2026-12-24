@@ -16,6 +16,9 @@ GNU General Public License for more details.
 
 #include "const.h"
 #include "mathlib.h"
+#if defined( LENS_DROPS )
+#include "lens_drops.h"
+#endif
 
 uniform sampler2D	u_ScreenMap;
 uniform float		u_RealTime;
@@ -80,7 +83,11 @@ vec3 ApplyColorAccent(vec3 color)
 
 void main()
 {
+#if defined( LENS_DROPS )
+	vec3 color = SceneThroughDrops(u_ScreenMap, var_TexCoord);
+#else
 	vec3 color = texture(u_ScreenMap, var_TexCoord).rgb;
+#endif
 	color = AdjustColorLevels(color);
 	color = ApplyColorAccent(color);
 	color = AdjustBrightness(color);

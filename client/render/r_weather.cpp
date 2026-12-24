@@ -21,6 +21,7 @@ GNU General Public License for more details.
 #include "enginefeatures.h"
 #include "r_weather.h"
 #include "gl_weather_surface.h"
+#include "gl_precipitation.h"
 #include "gl_local.h"
 #include "gl_debug.h"
 #include "matrix.h"
@@ -510,6 +511,7 @@ void R_SetupRain( const rain_params_t &params )
 	Rain.weatherMode = params.weatherMode;
 	Rain.globalHeight = params.globalHeight;
 	R_WeatherSurfacesSetup( params );
+	R_PrecipitationSetup( params );
 }
 
 //-----------------------------------------------------
@@ -864,6 +866,9 @@ void R_DrawWeather( void )
 		return;
 
 	GL_DEBUG_SCOPE();
+	if( R_DrawPrecipitation( ))
+		return;
+
 	ProcessRain();
 	ProcessFXObjects();
 	DrawRain();

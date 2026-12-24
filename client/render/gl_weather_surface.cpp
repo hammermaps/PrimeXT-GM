@@ -17,6 +17,7 @@ around: moving only replaces the cells that leave it.
 #include "gl_local.h"
 #include "gl_cvars.h"
 #include "r_weather.h"
+#include "gl_precipitation.h"
 #include <stringlib.h>
 #include <algorithm>
 #include <chrono>
@@ -97,7 +98,15 @@ namespace
 
 		gEngfuncs.pEventAPI->EV_SetTraceHull( 2 );
 		gEngfuncs.pEventAPI->EV_PlayerTrace( start, end, PM_STUDIO_IGNORE, -1, &trace );
-		const float height = ( trace.startsolid || trace.allsolid ) ? SHELTERED : trace.endpos.z;
+		float height = ( trace.startsolid || trace.allsolid ) ? SHELTERED : trace.endpos.z;
+		if( height < SHELTERED && POINT_CONTENTS( trace.endpos ) == CONTENTS_WATER )
+		{
+			// it lands on the water, not on the ground below
+			const int number = WATER_ENTITY( trace.endpos );
+			const cl_entity_t *water = number > 0 ? GET_ENTITY( number ) : NULL;
+			if( water && water->model )
+				height = Q_max( height, water->curstate.origin.z + water->model->maxs.z );
+		}
 
 		const size_t index = CellIndex( x, y );
 		g_cells[index] = { x, y, true };
@@ -231,11 +240,13 @@ void R_InitWeatherSurfaces( void )
 	r_weather_mist = CVAR_REGISTER( "r_weather_mist", "1", FCVAR_ARCHIVE );
 	r_weather_wet_time = CVAR_REGISTER( "r_weather_wet_time", "30", 0 );
 	r_weather_dry_time = CVAR_REGISTER( "r_weather_dry_time", "120", 0 );
+	R_InitPrecipitation();
 }
 
 void R_WeatherSurfacesNewMap( void )
 {
 	g_weather = WeatherState();
+	R_PrecipitationNewMap();
 	g_pending.clear();
 	g_cells.assign( GRID_SIZE * GRID_SIZE, Cell{ 0, 0, false } );
 	g_heights.assign( GRID_SIZE * GRID_SIZE, SHELTERED );
@@ -342,7 +353,8 @@ void R_WeatherSurfacesFrame( void )
 	const float density = g_weather.mist * g_weather.mist_scale * Q_max( r_weather_mist->value, 0.0f ) * MIST_DENSITY;
 
 	const bool surfaces = CVAR_TO_BOOL( r_weather_surfaces ) && ( g_weather.params[0] > 0.0f || g_weather.params[1] > 0.0f );
-	if( surfaces || density > 0.0f )
+	R_PrecipitationFrame( g_weather.height );
+	if( surfaces || density > 0.0f || R_HasPrecipitation( ))
 		UpdateGrid();
 	if( density > 0.0f )
 	{
@@ -361,6 +373,18 @@ bool R_HasWeatherSurfaces( void )
 TextureHandle R_WeatherMap( void )
 {
 	return g_map.Initialized() ? g_map : tr.whiteTexture;
+}
+
+bool R_WeatherMapReady( void )
+{
+	return g_weather.present && g_weather.has_center;
+}
+
+float R_WeatherHeightAt( float x, float y )
+{
+	if( !g_weather.has_center )
+		return SHELTERED;
+	return g_heights[CellIndex( int( std::floor( x / CELL_SIZE )), int( std::floor( y / CELL_SIZE )))];
 }
 
 const float *R_WeatherSurfaceParams( void )

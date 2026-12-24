@@ -17,6 +17,10 @@ void R_WeatherSurfacesFrame( void );
 // the map has weather, its surfaces need the shaders for it
 bool R_HasWeatherSurfaces( void );
 TextureHandle R_WeatherMap( void );
+// the map exists and has been measured close to the player
+bool R_WeatherMapReady( void );
+// height where rain and snow land, very high if it is not known
+float R_WeatherHeightAt( float x, float y );
 // wetness, snow, 1 / size of the map, size of a cell
 const float *R_WeatherSurfaceParams( void );
 // density (0 is none), height, height of the low ground around the player

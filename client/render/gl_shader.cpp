@@ -263,6 +263,8 @@ static uniformTable_t glsl_uniformTable[] =
 { "u_FogRange",		UT_FOGRANGE,		UFL_GLOBAL_PARM },
 { "u_WeatherParams",	UT_WEATHERPARAMS,		UFL_GLOBAL_PARM },
 { "u_MistParams",		UT_MISTPARAMS,		UFL_GLOBAL_PARM },
+{ "u_PrecipParams",		UT_PRECIPPARAMS,		0 },
+{ "u_LensParams",		UT_LENSPARAMS,		UFL_GLOBAL_PARM },
 { "u_ShadowParams",		UT_SHADOWPARMS,		0 },
 { "u_TexOffset",		UT_TEXOFFSET,		0 },
 { "u_ViewOrigin",		UT_VIEWORIGIN,		0 },	// not in a global because it's transformed into modelspace

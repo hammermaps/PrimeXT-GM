@@ -13,6 +13,7 @@
 #include "gl_cvars.h"
 #include "gl_debug.h"
 #include "gl_weather_surface.h"
+#include "gl_precipitation.h"
 #include "render_api/renderer_callbacks.h"
 
 static CBasePostEffects	post;
@@ -81,6 +82,10 @@ void CBasePostEffects::InitializeShaders()
 	// bloom effect
 	blurMipShader = GL_FindShader("postfx/gaussblurmip", "postfx/generic", "postfx/gaussblurmip");
 	bloomShader = GL_FindShader("postfx/bloom", "postfx/generic", "postfx/bloom");
+
+	// rain on the camera
+	GL_SetShaderDirective(options, "LENS_DROPS");
+	lensShader = GL_FindShader("postfx/postprocessing", "postfx/generic", "postfx/postprocessing", options);
 
 	// mist in the rain
 	mistShader[0] = GL_FindShader("postfx/groundmist", "postfx/groundmist", "postfx/groundmist");
@@ -711,6 +716,12 @@ void V_RenderPostEffect( word hProgram, TextureHandle screenMap )
 			u->SetValue( weather[0], weather[1], weather[2], weather[3] );
 			break;
 		}
+		case UT_LENSPARAMS:
+		{
+			const float *lens = R_LensDropParams();
+			u->SetValue( lens[0], lens[1], lens[2], lens[3] );
+			break;
+		}
 		case UT_MISTPARAMS:
 		{
 			const float *mist = R_GroundMistParams();
@@ -775,7 +786,8 @@ void RenderPostprocessing()
 		GL_BindFBO(FBO_MAIN);
 		pglViewport(0, 0, glState.screenWidth, glState.screenHeight);
 	}
-	V_RenderPostEffect( post.postprocessingShader );
+	const bool drops = R_LensDropParams()[0] > 0.0f && post.lensShader > 0 && tr.waterlevel < 3;
+	V_RenderPostEffect( drops ? post.lensShader : post.postprocessingShader );
 	post.End();
 }
 
