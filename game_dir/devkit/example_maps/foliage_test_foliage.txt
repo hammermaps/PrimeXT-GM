@@ -1,0 +1,3 @@
+// vegetation of foliage_test.map, belongs next to the compiled map in maps/
+// try others with r_foliage_profile <name>
+texture DEVGRASS mixed_forest

@@ -20,6 +20,8 @@ SPDX-License-Identifier: GPL-3.0-or-later
 #endif
 #endif
 
+#include "fog.h"
+uniform vec4	u_FogParams;
 uniform sampler2D	u_ProjectMap;
 uniform vec4	u_LightDir;
 uniform vec3	u_LightDiffuse;
@@ -78,5 +80,9 @@ void main( void )
 	gl_FragColor = vec4( light, 1.0 );
 #else
 	gl_FragColor = vec4( albedo.rgb * light, 1.0 );
+#endif
+
+#if defined( APPLY_FOG_EXP )
+	gl_FragColor.rgb *= FogVisibility( u_FogParams, gl_FragCoord.z / gl_FragCoord.w );
 #endif
 }

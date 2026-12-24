@@ -825,6 +825,8 @@ bool R_SetSceneUniform( uniform_t *u )
 	case UT_FOGPARAMS:
 		u->SetValue( tr.fogColor[0], tr.fogColor[1], tr.fogColor[2], tr.fogDensity );
 		break;
+	case UT_FOGRANGE:
+		u->SetValue( tr.fogStart, tr.fogHeight );
 		break;
 	case UT_SHADOWPARMS:
 		if( pl != NULL )
@@ -1428,6 +1430,9 @@ static word R_GrassShaderLightForward( CDynLight *dl, grass_t *g )
 		else if( r_lightmap->value == 2.0f && FBitSet( world->features, WORLD_HAS_DELUXEMAP ))
 			GL_AddShaderDirective( options, "LIGHTVEC_DEBUG" );
 	}
+
+	if( tr.fogEnabled && !RP_CUBEPASS( ))
+		GL_AddShaderDirective( options, "APPLY_FOG_EXP" );
 
 	word shaderNum = GL_FindUberShader( glname, options );
 

@@ -16,6 +16,7 @@ GNU General Public License for more details.
 #include "const.h"
 #include "mathlib.h"
 #include "texfetch.h"
+#include "fog.h"
 #include "lightmodel.h"
 
 uniform sampler2D		u_ColorMap;
@@ -35,6 +36,7 @@ uniform vec4		u_LightDir;
 uniform vec3		u_LightDiffuse;
 uniform vec4		u_LightOrigin;
 uniform vec4		u_ShadowParams;
+uniform vec4		u_FogParams;
 uniform float		u_AmbientFactor;
 uniform float		u_SunRefract;
 
@@ -116,4 +118,8 @@ void main( void )
 	vec3 albedo = diffuse.rgb;
 	diffuse.rgb *= light.rgb * NdotL * atten * shadow;
 	gl_FragColor = diffuse;
+
+#if defined( APPLY_FOG_EXP )
+	gl_FragColor.rgb *= FogVisibility( u_FogParams, gl_FragCoord.z / gl_FragCoord.w );
+#endif
 }

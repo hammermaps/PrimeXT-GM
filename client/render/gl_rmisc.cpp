@@ -903,6 +903,28 @@ byte R_LightToTexGamma(byte input)
 	return static_cast<byte>(pow(a, 1.0f / tr.light_gamma) * 255.f);
 }
 
+// the server only sends color and density
+static void R_ReadWorldFog( void )
+{
+	char key[1024], value[1024];
+	char *data = worldmodel->entities;
+
+	tr.worldFogStart = tr.worldFogHeight = 0.0f;
+	if( !data || ( data = COM_ParseFile( data, key )) == NULL || key[0] != '{' )
+		return;
+
+	// worldspawn is the first entity
+	while(( data = COM_ParseFile( data, key )) != NULL && key[0] != '}' )
+	{
+		if(( data = COM_ParseFile( data, value )) == NULL )
+			return;
+		if( !Q_strcmp( key, "fog_start" ))
+			tr.worldFogStart = Q_max( 0.0f, Q_atof( value ));
+		else if( !Q_strcmp( key, "fog_height" ))
+			tr.worldFogHeight = Q_max( 0.0f, Q_atof( value ));
+	}
+}
+
 /*
 ==================
 R_NewMap
@@ -936,6 +958,8 @@ void R_NewMap( void )
 	// we need to reapply cubemaps to surfaces after restart level
 	if( world->num_cubemaps > 0 )
 		world->loading_cubemaps = true;
+
+	R_ReadWorldFog();
 
 	// reset light settings
 	// by default map compilers uses gamma 0.5
@@ -1044,19 +1068,24 @@ void R_UpdateFogParameters()
 			tr.fogColor[1] = state->rendercolor.g / 255.0f;
 			tr.fogColor[2] = state->rendercolor.b / 255.0f;
 			tr.fogDensity = state->renderamt * WATER_FOG_DENSITY_FACTOR;
+			tr.fogStart = tr.fogHeight = 0.0f;
 			tr.fogEnabled = true;
 		}
 	}
 	else if (tr.movevars->fog_settings != 0)
 	{
 		// enable global exponential color fog
-		// apply gamma-correction because user sets color in sRGB space
-		tr.fogColor[0] = pow((tr.movevars->fog_settings & 0xFF000000 >> 24) / 255.0f, 1.f / 2.2f);
-		tr.fogColor[1] = pow((tr.movevars->fog_settings & 0xFF0000 >> 16) / 255.0f, 1.f / 2.2f);
-		tr.fogColor[2] = pow((tr.movevars->fog_settings & 0xFF00 >> 8) / 255.0f, 1.f / 2.2f);
+		// the color is set in sRGB space, the scene is drawn in linear space
+		for( int i = 0; i < 3; i++ )
+		{
+			const float color = (( (uint32_t)tr.movevars->fog_settings >> ( 24 - i * 8 )) & 0xFF ) / 255.0f;
+			tr.fogColor[i] = color > 0.04045f ? powf(( color + 0.055f ) / 1.055f, 2.4f ) : color / 12.92f;
+		}
 
 		const float skyScaleMultiplier = FBitSet(RI->params, RP_SKYPORTALVIEW) ? tr.sky_camera->curstate.scale : 1.0f;
 		tr.fogDensity = (tr.movevars->fog_settings & 0xFF) * SKY_FOG_DENSITY_FACTOR * skyScaleMultiplier;
+		tr.fogStart = tr.worldFogStart / Q_max( skyScaleMultiplier, 0.001f );
+		tr.fogHeight = tr.worldFogHeight;
 		tr.fogEnabled = true;
 	}
 	else
@@ -1065,6 +1094,7 @@ void R_UpdateFogParameters()
 		tr.fogColor[1] = 0.0f;
 		tr.fogColor[2] = 0.0f;
 		tr.fogDensity = 0.0f;
+		tr.fogStart = tr.fogHeight = 0.0f;
 		tr.fogEnabled = false;
 	}
 }

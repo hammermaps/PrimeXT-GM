@@ -498,6 +498,9 @@ void World_BindSurfaceUniforms( word hProgram, const world_surface_t &surface, b
 		case UT_FOGPARAMS:
 			u->SetValue( tr.fogColor[0], tr.fogColor[1], tr.fogColor[2], tr.fogDensity );
 			break;
+		case UT_FOGRANGE:
+			u->SetValue( tr.fogStart, tr.fogHeight );
+			break;
 		case UT_SHADOWPARMS:
 			if( pl != NULL )
 			{
@@ -926,6 +929,9 @@ word World_ResolveLightShader( CDynLight *dl, const world_surface_t &surface )
 				GL_AddShaderDirective( options, "SHADOW_VOGEL_DISK" );
 		}
 	}
+
+	if( tr.fogEnabled && !RP_CUBEPASS( ))
+		GL_AddShaderDirective( options, "APPLY_FOG_EXP" );
 
 	return GL_FindUberShader( glname, options );
 }

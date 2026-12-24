@@ -16,6 +16,7 @@ GNU General Public License for more details.
 #include "const.h"
 #include "mathlib.h"
 #include "texfetch.h"
+#include "fog.h"
 #include "lightmodel.h"
 #include "terrain.h"
 #include "parallax.h"
@@ -54,6 +55,7 @@ uniform vec4		u_LightOrigin;
 uniform vec4		u_ShadowParams;
 #endif
 uniform float		u_RefractScale;
+uniform vec4		u_FogParams;
 uniform float		u_AmbientFactor;
 uniform float		u_SunRefract;
 
@@ -256,4 +258,8 @@ void main()
 
 	// compute final color
 	gl_FragColor = vec4(result, 1.0);
+
+#if defined( APPLY_FOG_EXP )
+	gl_FragColor.rgb *= FogVisibility( u_FogParams, gl_FragCoord.z / gl_FragCoord.w );
+#endif
 }

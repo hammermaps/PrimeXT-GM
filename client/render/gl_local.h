@@ -583,6 +583,10 @@ typedef struct
 	bool		fogEnabled;
 	Vector		fogColor;
 	float		fogDensity;
+	float		fogStart;		// distance without fog
+	float		fogHeight;	// the fog on the sky fades out above this height, 0 covers it evenly
+	float		worldFogStart;	// from worldspawn
+	float		worldFogHeight;
 
 	// sky params
 	bool		ignore_2d_skybox;	// we already draw 3d skybox, so don't overwrite it in current pass

@@ -1776,6 +1776,9 @@ void R_SetDecalUniforms( brushdecal_t *decal )
 		case UT_FOGPARAMS:
 			u->SetValue( tr.fogColor[0], tr.fogColor[1], tr.fogColor[2], tr.fogDensity );
 			break;
+		case UT_FOGRANGE:
+			u->SetValue( tr.fogStart, tr.fogHeight );
+			break;
 		case UT_TEXOFFSET:
 			u->SetValue( es->texofs[0], es->texofs[1] );
 			break;
@@ -2073,6 +2076,9 @@ static void R_SetPxwmDecalUniforms( brushdecal_t *decal )
 			break;
 		case UT_FOGPARAMS:
 			u->SetValue( tr.fogColor[0], tr.fogColor[1], tr.fogColor[2], tr.fogDensity );
+			break;
+		case UT_FOGRANGE:
+			u->SetValue( tr.fogStart, tr.fogHeight );
 			break;
 		case UT_TEXOFFSET:
 			u->SetValue( ws->texofs[0], ws->texofs[1] );

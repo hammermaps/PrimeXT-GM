@@ -16,6 +16,7 @@ GNU General Public License for more details.
 #include "const.h"
 #include "mathlib.h"
 #include "texfetch.h"
+#include "fog.h"
 
 uniform sampler2D		u_ColorMap;
 
@@ -50,7 +51,11 @@ void main()
 #endif
 	vec3 diffuse = sky_color + sun_color * sun_factor;
 
-	if( bool( u_FogParams.w != 0.0 ))
+	if( u_FogRange.y > 0.0 )
+	{
+		diffuse = CalculateSkyFog( diffuse, u_FogParams, -eye );
+	}
+	else if( bool( u_FogParams.w != 0.0 ))
 	{
 		float fogFactor = saturate( exp2(( -u_FogParams.w * 0.5 ) * ( gl_FragCoord.z / gl_FragCoord.w )));
 		diffuse.rgb = mix( u_FogParams.xyz, diffuse.rgb, fogFactor );

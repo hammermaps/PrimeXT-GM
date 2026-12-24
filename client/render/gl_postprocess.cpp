@@ -687,6 +687,9 @@ void V_RenderPostEffect( word hProgram, TextureHandle screenMap )
 		case UT_FOGPARAMS:
 			u->SetValue( tr.fogColor[0], tr.fogColor[1], tr.fogColor[2], tr.fogDensity );
 			break;
+		case UT_FOGRANGE:
+			u->SetValue( tr.fogStart, tr.fogHeight );
+			break;
 		default:
 			ALERT( at_error, "%s: unhandled uniform %s\n", RI->currentshader->name, u->name );
 			break;

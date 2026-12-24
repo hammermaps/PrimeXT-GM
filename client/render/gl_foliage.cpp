@@ -948,7 +948,7 @@ static word R_FoliageShader( foliage_mesh_t &mesh, bool impostor, bool fade, int
 	if( pass != PASS_DEPTH && r_lightmap->value == 1.0f )
 		GL_AddShaderDirective( options, "LIGHTMAP_DEBUG" );
 
-	if( pass == PASS_SCENE && tr.fogEnabled && !RP_CUBEPASS( ))
+	if( pass != PASS_DEPTH && tr.fogEnabled && !RP_CUBEPASS( ))
 		GL_AddShaderDirective( options, "APPLY_FOG_EXP" );
 	const word handle = GL_FindUberShader( name, options );
 	if( handle )

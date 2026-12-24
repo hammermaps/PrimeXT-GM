@@ -16,10 +16,23 @@ GNU General Public License for more details.
 #ifndef FOG_H
 #define FOG_H
 
+uniform vec2 u_FogRange; // distance without fog, height of the fog on the sky
+
+// part of the light that passes the fog
+float FogVisibility(vec4 fogParams, float dist)
+{
+	return saturate(exp2(-fogParams.w * max(dist - u_FogRange.x, 0.0)));
+}
+
 vec3 CalculateFog(vec3 inputColor, vec4 fogParams, float dist)
 {
-	float fogFactor = saturate(exp2(-fogParams.w * dist));
-	return mix(fogParams.rgb, inputColor, fogFactor);
+	return mix(fogParams.rgb, inputColor, FogVisibility(fogParams, dist));
+}
+
+// the sky is seen through a layer of fog, it gets clearer upwards
+vec3 CalculateSkyFog(vec3 inputColor, vec4 fogParams, vec3 viewDir)
+{
+	return CalculateFog(inputColor, fogParams, u_FogRange.y / max(viewDir.z, 0.0001));
 }
 
 #endif // FOG_H

@@ -889,6 +889,11 @@ void CWorld :: KeyValue( KeyValueData *pkvd )
 		pev->impulse = (fog_settings[0]<<24)|(fog_settings[1]<<16)|(fog_settings[2]<<8)|fog_settings[3];
 		pkvd->fHandled = TRUE;
 	}
+	else if ( FStrEq(pkvd->szKeyName, "fog_start") || FStrEq(pkvd->szKeyName, "fog_height") )
+	{
+		// read by the renderer
+		pkvd->fHandled = TRUE;
+	}
 	else if ( FStrEq(pkvd->szKeyName, "startdark") )
 	{
 		// UNDONE: This is a gross hack!!! The CVAR is NOT sent over the client/sever link
