@@ -840,6 +840,15 @@ void R_Clear( int bitMask, bool skyPortalRendered )
 
 	// force to clearing screen to avoid ugly blur
 	bool forceClear = CVAR_TO_BOOL(r_clear) && !skyPortalRendered;
+
+	// a subview has its own texture and its geometry is clipped at the mirror plane:
+	// pixels at the seam stay uncovered and would keep undefined float memory
+	if (FBitSet(RI->params, RP_MIRRORVIEW | RP_PORTALVIEW | RP_SCREENVIEW) && !skyPortalRendered)
+	{
+		pglClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+		forceClear = true;
+	}
+
 	if (tr.fClearScreen || forceClear) {
 		bits |= GL_COLOR_BUFFER_BIT;
 	}

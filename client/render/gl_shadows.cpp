@@ -476,6 +476,8 @@ static void R_ShadowPassSetupViewCache( CDynLight *pl, int split = 0 )
 			}
 		}
 	}
+
+	Pxwm_AddShadowDrawList();
 }
 
 /*

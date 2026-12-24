@@ -556,6 +556,10 @@ static void GL_FilterCubemapSpecularIBL(mcubemap_t *cubemap)
 	GL_BindShader(&glsl_programs[g_shaderFilterSpecularIBL]);
 	projectionMatrix.CreateProjection(90.0f, 90.0f, 0.1, 10.0);
 
+	// the depth buffer of this framebuffer is never cleared: testing against it
+	// drops the whole result, depending on what the driver left in the memory
+	GL_DepthTest(GL_FALSE);
+
 	for (int mipLevel = 0; mipLevel < mipLevelCount; ++mipLevel)
 	{
 		int width = resolution * pow(0.5, mipLevel);
@@ -705,7 +709,6 @@ void GL_LoadAndRebuildCubemaps(RefParams refParams)
 	}
 
 	// perform IBL specular-term filtering
-	GL_DepthTest(GL_FALSE);
 	for (int i = 0; i < world->num_cubemaps; i++)
 	{
 		mcubemap_t *cm = &world->cubemaps[i];

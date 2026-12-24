@@ -2092,6 +2092,9 @@ void Pxwm_AddWorldDrawLists( void )
 
 	for( world_scene_surface_t &surface : scene.surfaces )
 	{
+		// cheaper than the lookup of the cells, and the world itself doesn't move
+		if( surface.submodel <= 0 && RI->view.frustum.CullBoxFast( surface.bounds_min, surface.bounds_max ))
+			continue;
 		if( !visibility.IsVisible( surface ))
 			continue;
 		if( !Pxwm_SetupFrameState( surface, submodels ))
@@ -2173,7 +2176,20 @@ void Pxwm_AddShadowDrawList( void )
 
 	for( world_scene_surface_t &surface : scene.surfaces )
 	{
-		if( surface.is_liquid || !Pxwm_SetupFrameState( surface, submodels ))
+		if( surface.is_liquid )
+			continue;
+
+		// the world itself doesn't move: sort out what the light can't reach first,
+		// this runs for all surfaces of the map and six times for an omni light
+		if( surface.submodel <= 0 )
+		{
+			if( light && light->type != LIGHT_DIRECTIONAL && !BoundsIntersect( surface.bounds_min, surface.bounds_max, light->absmin, light->absmax ))
+				continue;
+			if( RI->view.frustum.CullBoxFast( surface.bounds_min, surface.bounds_max ))
+				continue;
+		}
+
+		if( !Pxwm_SetupFrameState( surface, submodels ))
 			continue;
 
 		const world_surface_t &state = surface.render;
