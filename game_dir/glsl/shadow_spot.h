@@ -56,9 +56,10 @@ float ShadowSpot( const in vec4 projection, const in vec2 texel )
 	float stepSize = 6.4 / 3200.0;	
 	float rotation = InterleavedGradientNoise(gl_FragCoord.xy) * 6.2832;
 	
-	for( int i = 0; i < 16; ++i )
+	for( int i = 15; i >= 0; --i )
 	{
 		shadow += texture(u_ShadowMap, coord + vec3(stepSize * VogelDiskSample(i, 16, rotation), 0.0));
+		VOGEL_DISK_EARLY_OUT( i, 16, shadow )
 	}
 	
     shadow *= 0.0625;	

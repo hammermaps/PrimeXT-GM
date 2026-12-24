@@ -124,6 +124,20 @@ void main()
 	L = normalize( u_LightDir.xyz );
 #endif
 
+// a shadowed pixel needs no parallax and no material
+	float shadow = 1.0;
+#if defined( APPLY_SHADOW )
+#if defined( LIGHT_SPOT )
+	shadow = ShadowSpot( var_ShadowCoord, u_ShadowParams.xy );
+#elif defined( LIGHT_OMNI )
+	shadow = ShadowOmni( -var_LightVec, u_ShadowParams );
+#elif defined( LIGHT_PROJ )
+	shadow = ShadowProj( var_ShadowCoord.xyz );
+#endif
+	if( shadow <= 0.0 )
+		discard; // fast reject
+#endif
+
 #if defined( APPLY_TERRAIN )
 	vec4 mask0, mask1, mask2, mask3;
 	TerrainReadMask( var_TexGlobal, mask0, mask1, mask2, mask3 );
@@ -203,7 +217,6 @@ void main()
 #endif
 
 	vec3 light = u_LightDiffuse * DLIGHT_SCALE;	// light color
-	float shadow = 1.0;
 	float NdotL = saturate( dot( N, L ));
 	if ( NdotL <= 0.0 ) 
 		discard; // fast reject
@@ -211,29 +224,12 @@ void main()
 #if defined( LIGHT_SPOT )
 	// texture or procedural spotlight
 	light *= textureProj( u_ProjectMap, var_ProjCoord ).rgb;
-#if defined( APPLY_SHADOW )
-	if( NdotL > 0.0 ) 
-		shadow = ShadowSpot( var_ShadowCoord, u_ShadowParams.xy );
-#endif
-#elif defined( LIGHT_OMNI )
-#if defined( APPLY_SHADOW )
-	if( NdotL > 0.0 ) 
-		shadow = ShadowOmni( -var_LightVec, u_ShadowParams );
-#endif
-#elif defined( LIGHT_PROJ )
-#if defined( APPLY_SHADOW )
-	if( NdotL > 0.0 ) {
-		shadow = ShadowProj( var_ShadowCoord.xyz );
-	}
-#endif
 #endif
 
 // parallax selfshadowing
 #if defined( PARALLAX_SIMPLE ) || defined( PARALLAX_OCCLUSION )
 	//shadow *= ParallaxSelfShadow(N, normalize(var_TangentLightDir), vec_TexDiffuse);
 #endif
-	if (shadow <= 0.0) 
-		discard; // fast reject
 
 	light *= atten * shadow; // apply attenuation and shadowing
 	LightingData lighting = ComputeLighting(N, V, L, albedo.rgb, light, mat);

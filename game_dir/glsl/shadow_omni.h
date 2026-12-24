@@ -65,10 +65,11 @@ float ShadowOmni( const in vec3 I, const in vec4 params )
 	float stepSize = 1.1;
 	float rotation = InterleavedGradientNoise(gl_FragCoord.xy) * 6.2832;
 
-	for( int i = 0; i < 16; ++i)
+	for( int i = 15; i >= 0; --i )
 	{
 		vec2 vogel = stepSize * VogelDiskSample(i, 16, rotation); 
 		shadow += depthCube(I + right * vogel.x + up * vogel.y, params.z, params.w );
+		VOGEL_DISK_EARLY_OUT( i, 16, shadow )
 	}
 	
 	shadow *= 0.0625;	

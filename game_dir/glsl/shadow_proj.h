@@ -56,84 +56,94 @@ float ShadowProj( const in vec3 world )
 	if( vertexDistanceToCamera < u_ShadowSplitDist.x )
 	{
 		shadowVert = WorldToTexel( world, 0 );
-        for( int i = 0; i < SAMPLE_COUNT; i += 1 )
+        for( int i = SAMPLE_COUNT - 1; i >= 0; i -= 1 )
 	    {
 	 	    shadow += texture( u_ShadowMap0, shadowVert + vec3(stepSize * VogelDiskSample( i, SAMPLE_COUNT, rotation ), 0.0));
+	 	    VOGEL_DISK_EARLY_OUT( i, SAMPLE_COUNT, shadow )
 	    }
 	}
 	else
 	{
 		shadowVert = WorldToTexel( world, 1 );
-        for( int i = 0; i < SAMPLE_COUNT; i += 1 )
+        for( int i = SAMPLE_COUNT - 1; i >= 0; i -= 1 )
 		{
 			shadow += texture( u_ShadowMap1, shadowVert + vec3(stepSize * 0.5 * VogelDiskSample( i, SAMPLE_COUNT, rotation ), 0.0));
+			VOGEL_DISK_EARLY_OUT( i, SAMPLE_COUNT, shadow )
 		}         
 	}
 #elif (NUM_SHADOW_SPLITS == 2)
 	if( vertexDistanceToCamera < u_ShadowSplitDist.x )
 	{
 		shadowVert = WorldToTexel( world, 0 );
-		for( int i = 0; i < SAMPLE_COUNT; i += 1 )
+		for( int i = SAMPLE_COUNT - 1; i >= 0; i -= 1 )
 		{
 			shadow += texture( u_ShadowMap0, shadowVert + vec3(stepSize * VogelDiskSample( i, SAMPLE_COUNT, rotation ), 0.0));
+			VOGEL_DISK_EARLY_OUT( i, SAMPLE_COUNT, shadow )
 		}
 	}
 	else if( vertexDistanceToCamera < u_ShadowSplitDist.y )
 	{
 		shadowVert = WorldToTexel( world, 1 );
-		for( int i = 0; i < SAMPLE_COUNT; i += 1 )
+		for( int i = SAMPLE_COUNT - 1; i >= 0; i -= 1 )
 		{
 			shadow += texture( u_ShadowMap1, shadowVert + vec3(stepSize * 0.5 * VogelDiskSample( i, SAMPLE_COUNT, rotation ), 0.0));
+			VOGEL_DISK_EARLY_OUT( i, SAMPLE_COUNT, shadow )
 		}
 		
 	}
 	else
 	{
 		shadowVert = WorldToTexel( world, 2 );
-		for( int i = 0; i < SAMPLE_COUNT; i += 1 )
+		for( int i = SAMPLE_COUNT - 1; i >= 0; i -= 1 )
 		{
 			shadow += texture( u_ShadowMap2, shadowVert + vec3(stepSize * 0.25 * VogelDiskSample( i, SAMPLE_COUNT, rotation ), 0.0));
+			VOGEL_DISK_EARLY_OUT( i, SAMPLE_COUNT, shadow )
 		}
 	}
 #elif (NUM_SHADOW_SPLITS == 3)
 	if( vertexDistanceToCamera < u_ShadowSplitDist.x )
 	{
 		shadowVert = WorldToTexel( world, 0 );
-		for( int i = 0; i < SAMPLE_COUNT; i += 1 )
+		for( int i = SAMPLE_COUNT - 1; i >= 0; i -= 1 )
 		{
 			shadow += texture( u_ShadowMap0, shadowVert + vec3(stepSize * VogelDiskSample( i, SAMPLE_COUNT, rotation ), 0.0));
+			VOGEL_DISK_EARLY_OUT( i, SAMPLE_COUNT, shadow )
 		}
 	}
 	else if( vertexDistanceToCamera < u_ShadowSplitDist.y )
 	{
 		shadowVert = WorldToTexel( world, 1 );
-		for( int i = 0; i < SAMPLE_COUNT; i += 1 )
+		for( int i = SAMPLE_COUNT - 1; i >= 0; i -= 1 )
 		{
 			shadow += texture( u_ShadowMap1, shadowVert + vec3(stepSize * 0.5 * VogelDiskSample( i, SAMPLE_COUNT, rotation ), 0.0));
+			VOGEL_DISK_EARLY_OUT( i, SAMPLE_COUNT, shadow )
 		}
 	}
 	else if( vertexDistanceToCamera < u_ShadowSplitDist.z )
 	{
 		shadowVert = WorldToTexel( world, 2 );
-		for( int i = 0; i < SAMPLE_COUNT; i += 1 )
+		for( int i = SAMPLE_COUNT - 1; i >= 0; i -= 1 )
 		{
 			shadow += texture( u_ShadowMap2, shadowVert + vec3(stepSize * 0.25 *  VogelDiskSample( i, SAMPLE_COUNT, rotation ), 0.0));
+			VOGEL_DISK_EARLY_OUT( i, SAMPLE_COUNT, shadow )
 		}
 	}
 	else
 	{
 		shadowVert = WorldToTexel( world, 3 );
-		for( int i = 0; i < SAMPLE_COUNT; i += 1 )
+		for( int i = SAMPLE_COUNT - 1; i >= 0; i -= 1 )
 		{
 			shadow += texture( u_ShadowMap3, shadowVert + vec3(stepSize * 0.125 * VogelDiskSample( i, SAMPLE_COUNT, rotation ), 0.0));
+			VOGEL_DISK_EARLY_OUT( i, SAMPLE_COUNT, shadow )
 		}
 	}
 #else // no shadow splits at all
 	{
 		shadowVert = WorldToTexel( world, 0 );
-		for( int i = 0; i < SAMPLE_COUNT; i += 1 )
+		for( int i = SAMPLE_COUNT - 1; i >= 0; i -= 1 )
 		{
 			shadow += texture( u_ShadowMap0, shadowVert + vec3(stepSize * VogelDiskSample( i, SAMPLE_COUNT, rotation ), 0.0));
+			VOGEL_DISK_EARLY_OUT( i, SAMPLE_COUNT, shadow )
 		}
 	}
 #endif			

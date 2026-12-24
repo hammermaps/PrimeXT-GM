@@ -160,6 +160,15 @@ vec2 VogelDiskSample(int sampleIndex, int samplesCount, float phi)
 	return r * vec2(cos(theta), sin(theta));
 }
 
+// The shadow filters walk the disk from the outside to the center. When the four
+// outer samples agree, the pixel is no part of a shadow border: skip the others.
+#define VOGEL_DISK_EARLY_OUT( i, count, sum ) \
+	if( i == count - 4 && ( sum <= 0.0 || sum >= 3.999 )) \
+	{ \
+		sum *= float( count ) * 0.25; \
+		break; \
+	}
+
 float InterleavedGradientNoise(vec2 position_screen)
 {
 	vec3 magic = vec3(0.06711056, 0.00583715, 52.9829189);

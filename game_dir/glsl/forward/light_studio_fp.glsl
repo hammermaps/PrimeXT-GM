@@ -85,16 +85,6 @@ void main( void )
 		discard; // fast reject
 #endif
 
-#if defined( PARALLAX_SIMPLE )
-	//vec_TexDiffuse = ParallaxMapSimple(var_TexDiffuse, normalize(var_TangentViewDir));
-	vec_TexDiffuse = ParallaxOffsetMap(u_NormalMap, var_TexDiffuse, normalize(var_TangentViewDir));
-	//vec_TexDiffuse = ParallaxReliefMap(var_TexDiffuse, normalize(var_TangentViewDir));
-#elif defined( PARALLAX_OCCLUSION )
-	vec_TexDiffuse = ParallaxOcclusionMap(var_TexDiffuse, normalize(var_TangentViewDir)).xy; 
-#else
-	vec_TexDiffuse = var_TexDiffuse;
-#endif
-
 #if defined( LIGHT_SPOT )
 	L = normalize( var_LightVec );
 	
@@ -110,6 +100,31 @@ void main( void )
 #elif defined( LIGHT_PROJ )
 	L = normalize( u_LightDir.xyz );
 #endif
+
+// a shadowed pixel needs no parallax and no material
+	float shadow = 1.0;
+#if defined( APPLY_SHADOW )
+#if defined( LIGHT_SPOT )
+	shadow = ShadowSpot( var_ShadowCoord, u_ShadowParams.xy );
+#elif defined( LIGHT_OMNI )
+	shadow = ShadowOmni( -var_LightVec, u_ShadowParams );
+#elif defined( LIGHT_PROJ )
+	shadow = ShadowProj( var_ShadowCoord.xyz );
+#endif
+	if( shadow <= 0.0 )
+		discard; // fast reject
+#endif
+
+#if defined( PARALLAX_SIMPLE )
+	//vec_TexDiffuse = ParallaxMapSimple(var_TexDiffuse, normalize(var_TangentViewDir));
+	vec_TexDiffuse = ParallaxOffsetMap(u_NormalMap, var_TexDiffuse, normalize(var_TangentViewDir));
+	//vec_TexDiffuse = ParallaxReliefMap(var_TexDiffuse, normalize(var_TangentViewDir));
+#elif defined( PARALLAX_OCCLUSION )
+	vec_TexDiffuse = ParallaxOcclusionMap(var_TexDiffuse, normalize(var_TangentViewDir)).xy; 
+#else
+	vec_TexDiffuse = var_TexDiffuse;
+#endif
+
 #if defined( HAS_NORMALMAP )
 	vec3 N = normalmap2D( u_NormalMap, vec_TexDiffuse );
 	N = normalize( var_WorldMat * N ); // rotate normal to worldspace
@@ -139,7 +154,6 @@ void main( void )
 #endif // HAS_GLOSSMAP
 
 	vec3 light = u_LightDiffuse * DLIGHT_SCALE;	// light color
-	float shadow = 1.0;
 	float NdotL = saturate( dot( N, L ));
 	if ( NdotL <= 0.0 ) 
 		discard; // fast reject
@@ -147,24 +161,7 @@ void main( void )
 #if defined( LIGHT_SPOT )
 	// texture or procedural spotlight
 	light *= textureProj( u_ProjectMap, var_ProjCoord ).rgb;
-#if defined( APPLY_SHADOW )
-	if( NdotL > 0.0 ) 
-		shadow = ShadowSpot( var_ShadowCoord, u_ShadowParams.xy );
 #endif
-#elif defined( LIGHT_OMNI )
-#if defined( APPLY_SHADOW )
-	if( NdotL > 0.0 ) 
-		shadow = ShadowOmni( -var_LightVec, u_ShadowParams );
-#endif
-#elif defined( LIGHT_PROJ )
-#if defined( APPLY_SHADOW )
-	if( NdotL > 0.0 ) {
-		shadow = ShadowProj( var_ShadowCoord.xyz );
-	}
-#endif
-#endif
-	if (shadow <= 0.0) 
-		discard; // fast reject
  
 #if defined( LIGHTMAP_DEBUG )
 	vec3 albedo = vec3(1.0);

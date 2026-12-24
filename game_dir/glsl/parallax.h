@@ -97,20 +97,28 @@ vec2 ParallaxReliefMap( const in vec2 texCoord, const in vec3 viewVec )
 
 vec3 ParallaxOcclusionMap( const in vec2 texCoord, const in vec3 viewVec )
 {
-	float step =  1.0 / PARALLAX_STEPS;
 	float bumpScale = 0.2 * u_ReliefParams.z;
 	float lod = ComputeLOD( texCoord );
 	if (!(viewVec.z > 0.0001) || bumpScale == 0.0)
 		return vec3(texCoord, 0.0);
 
-	vec2 delta = bumpScale * vec2(viewVec.x, -viewVec.y) / (viewVec.z * PARALLAX_STEPS);
+	// Length of the ray in texels of the sampled mip level. A shift below half a
+	// texel is invisible, more than one step per texel finds nothing new.
+	vec2 ray = bumpScale * vec2(viewVec.x, -viewVec.y) / viewVec.z;
+	float rayTexels = length(ray * u_ReliefParams.xy) * exp2(-lod);
+	if (rayTexels < 0.5)
+		return vec3(texCoord, 0.0);
+
+	float steps = clamp(ceil(rayTexels), 4.0, PARALLAX_STEPS);
+	float step = 1.0 / steps;
+	vec2 delta = ray * step;
 	float NB0 = GetDepthMapSampleLOD(u_HeightMap, texCoord, lod);
 	float height = 1.0 - step;
 	vec2 offset = texCoord + delta;
 	
 	float NB1 = GetDepthMapSampleLOD(u_HeightMap, offset, lod);
 
-	for( int i = 0; i < int( PARALLAX_STEPS ); i++ )
+	for( int i = 0; i < int( steps ); i++ )
 	{
 		if( NB1 >= height )
 			break;
@@ -128,7 +136,7 @@ vec3 ParallaxOcclusionMap( const in vec2 texCoord, const in vec3 viewVec )
 	float delta1 = t1 - NB1;
 	float delta0 = t0 - NB0;
 
-	vec4 intersect = vec4( delta * PARALLAX_STEPS, delta * PARALLAX_STEPS + texCoord );
+	vec4 intersect = vec4( ray, ray + texCoord );
 
 	float t = 0;
 
