@@ -3,7 +3,22 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CONFIG="${CONFIG:-Debug}"
-PRESET="${PRESET:-linux-x64-debug}"
+for arg in "$@"; do
+	case "$arg" in
+		--release) CONFIG=RelWithDebInfo ;;
+		--debug) CONFIG=Debug ;;
+		*)
+			echo "usage: $(basename "$0") [--release|--debug]" >&2
+			exit 2
+			;;
+	esac
+done
+# Debug and release share build/, so switching between them rebuilds everything.
+if [ "$CONFIG" = "RelWithDebInfo" ]; then
+	PRESET="${PRESET:-linux-x64-release}"
+else
+	PRESET="${PRESET:-linux-x64-debug}"
+fi
 QT5_PREFIX="${QT5_PREFIX:-$HOME/.local/opt/qt5/usr}"
 JOBS="${JOBS:-$(nproc)}"
 

@@ -80,6 +80,7 @@ cmake -E make_directory ./build
 cd build
 cmake .. --preset linux-x64-debug
 ```
+For an optimized build use `--preset linux-x64-release` instead (the debug build is compiled without optimization and runs much slower), or run `scripts/build_primext.sh --release` followed by `scripts/stage_mod.sh --release`.
 5) Build project:
 ```
 cmake --build .

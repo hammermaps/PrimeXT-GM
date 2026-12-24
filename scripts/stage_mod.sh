@@ -3,7 +3,23 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CONFIG="${CONFIG:-Debug}"
+for arg in "$@"; do
+	case "$arg" in
+		--release) CONFIG=RelWithDebInfo ;;
+		--debug) CONFIG=Debug ;;
+		*)
+			echo "usage: $(basename "$0") [--release|--debug]" >&2
+			exit 2
+			;;
+	esac
+done
 MOD="$ROOT/mod"
+
+# Check before mod/ is wiped.
+if [ ! -d "$ROOT/build/$CONFIG/primext/bin" ]; then
+	echo "error: no $CONFIG build in $ROOT/build/$CONFIG; run build_primext.sh first" >&2
+	exit 1
+fi
 
 # Keep a user-provided mod/valve directory (base game assets) across restaging.
 VALVE_STASH=""
@@ -104,6 +120,8 @@ fi
 
 # XashMS masterserver is a server tool, not a runtime mod/engine file.
 MS_BIN="$ROOT/xash3d/masterserver/build/bin/$CONFIG/xash-ms"
+# build_masterserver.sh only builds Debug.
+[ -f "$MS_BIN" ] || MS_BIN="$ROOT/xash3d/masterserver/build/bin/Debug/xash-ms"
 if [ -f "$MS_BIN" ]; then
 	cp -a "$MS_BIN" "$MOD/sdk/"
 fi
