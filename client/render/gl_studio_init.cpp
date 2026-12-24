@@ -468,7 +468,7 @@ void CStudioModelRenderer :: ClearInstanceData( bool create )
 {
 	if( create )
 	{
-		m_pModelInstance->m_DecalList.Purge();
+		m_pModelInstance->m_DecalList.clear();
 		m_pModelInstance->m_pJiggleBones = NULL;
 		m_pModelInstance->materials = NULL;
 		m_pModelInstance->hdrProbeQuery = nullptr;

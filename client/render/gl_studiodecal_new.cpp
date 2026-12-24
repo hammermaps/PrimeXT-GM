@@ -13,6 +13,7 @@ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 GNU General Public License for more details.       
 */
 
+#include <algorithm>
 #include "gl_common.h"
 #include "gl_local.h"
 #include "com_model.h"
@@ -116,13 +117,7 @@ void CStudioModelRenderer :: ModelStateToEntity( cl_entity_t *ent, const modelst
 */
 void CStudioModelRenderer :: PurgeDecals( ModelInstance_t *inst )
 {
-	for( int i = 0; i < inst->m_DecalList.Count(); i++ )
-	{
-		studiodecal_t *pDecal = &inst->m_DecalList[i];
-	}
-
-	// release himself
-	inst->m_DecalList.Purge();
+	inst->m_DecalList.clear();
 }
 
 void CStudioModelRenderer :: PurgeDecals( cl_entity_t *e )
@@ -182,15 +177,15 @@ int CStudioModelRenderer :: StudioDecalList( decallist_t *pBaseList, int count )
           {
 		ModelInstance_t *inst = &m_ModelInstances[i];
 
-		if( !inst->m_DecalList.Count( ))
+		if( inst->m_DecalList.empty( ))
 			continue;	// no decals?
 
 		// setup the decal entity
 		pEntity = inst->m_pEntity;
 
-		for( int i = 0; i < inst->m_DecalList.Count(); i++ )
+		for( int i = 0; i < (int)inst->m_DecalList.size(); i++ )
 		{
-			studiodecal_t *pdecal = &inst->m_DecalList[i];
+			studiodecal_t *pdecal = inst->m_DecalList[i].get();
 			const DecalGroupEntry *tex = pdecal->texinfo;
 
 			if( !tex || !tex->group || FBitSet( pdecal->flags, FDECAL_DONTSAVE ))
@@ -1041,8 +1036,8 @@ void CStudioModelRenderer :: AllocDecalForMesh( DecalBuildInfo_t& build )
 	if( build.m_Vertices.Count() <= 0 || build.m_Indices.Count() <= 0 )
 		return; // something went wrong
 
-	int index = m_pModelInstance->m_DecalList.AddToTail();
-	studiodecal_t *pDecal = &m_pModelInstance->m_DecalList[index];
+	m_pModelInstance->m_DecalList.push_back( std::make_unique<studiodecal_t>( ));
+	studiodecal_t *pDecal = m_pModelInstance->m_DecalList.back().get();
 
 	// copy settings
 	pDecal->normal = build.vecLocalNormal;
@@ -1464,24 +1459,17 @@ void CStudioModelRenderer :: StudioDecalShoot( const Vector &vecNormal, const Ve
 
 	if( !ComputePoseToDecal( vecNormal, vecEnd ))
 		return;
-check_decals:
 	// too many decals on model, remove
-	while( m_pModelInstance->m_DecalList.Count() > r_studio_decals->value )
+	auto &decals = m_pModelInstance->m_DecalList;
+	while( !decals.empty() && decals.size() > r_studio_decals->value )
 	{
 		// decals with this depth level are fragments
 		// of single decal and should be removed together
-		int depth = m_pModelInstance->m_DecalList[0].depth;
-
-		for( int i = m_pModelInstance->m_DecalList.Count(); --i >= 0; )
+		const int depth = decals.front()->depth;
+		decals.erase( std::remove_if( decals.begin(), decals.end(), [depth]( const std::unique_ptr<studiodecal_t> &decal )
 		{
-			studiodecal_t *pDecal = &m_pModelInstance->m_DecalList[i];
-
-			if( pDecal->depth == depth )
-			{
-				m_pModelInstance->m_DecalList.Remove( i );
-				goto check_decals;
-			}
-		}
+			return decal->depth == depth;
+		}), decals.end( ));
 	}
 
 	// local scale it's used to keep decal constant size while model is scaled
@@ -1696,10 +1684,7 @@ void CStudioModelRenderer :: SetDecalUniforms( studiodecal_t *pDecal )
 			break;
 		case UT_LIGHTDIFFUSE:
 			if( pl ) u->SetValue( pl->color.x, pl->color.y, pl->color.z );
-			else u->SetValue( light->diffuse.x, light->diffuse.y, light->diffuse.z );
-			break;
-		case UT_LIGHTSHADE:
-			u->SetValue( (float)light->ambientlight / 255.0f, (float)light->shadelight / 255.0f );
+			else u->SetValue( light->direct.x, light->direct.y, light->direct.z );
 			break;
 		case UT_LIGHTORIGIN:
 			if( pl ) u->SetValue( pl->origin.x, pl->origin.y, pl->origin.z, ( 1.0f / pl->radius )); 
@@ -1758,7 +1743,7 @@ void CStudioModelRenderer :: DrawDecal( CSolidEntry *entry, GLenum cull_mode )
 	if( m_pModelInstance->visframe != tr.realframecount )
 		return; // model is culled
 
-	if( !m_pModelInstance->m_DecalList.Count())
+	if( m_pModelInstance->m_DecalList.empty())
 		return; // no decals for this model
 
 	if( CVAR_TO_BOOL( r_polyoffset ))
@@ -1777,9 +1762,9 @@ void CStudioModelRenderer :: DrawDecal( CSolidEntry *entry, GLenum cull_mode )
 	if( cull_mode == GL_FRONT )
 	{
 		// direct order
-		for( int i = 0; i < m_pModelInstance->m_DecalList.Count(); i++ )
+		for( int i = 0; i < (int)m_pModelInstance->m_DecalList.size(); i++ )
 		{
-			studiodecal_t *pDecal = &m_pModelInstance->m_DecalList[i];
+			studiodecal_t *pDecal = m_pModelInstance->m_DecalList[i].get();
 
 			if( entry->m_pMesh->uniqueID != pDecal->modelmesh->uniqueID )
 				continue;
@@ -1794,9 +1779,9 @@ void CStudioModelRenderer :: DrawDecal( CSolidEntry *entry, GLenum cull_mode )
 	else
 	{
 		// reverse order
-		for( int i = m_pModelInstance->m_DecalList.Count(); --i >= 0; )
+		for( int i = (int)m_pModelInstance->m_DecalList.size(); --i >= 0; )
 		{
-			studiodecal_t *pDecal = &m_pModelInstance->m_DecalList[i];
+			studiodecal_t *pDecal = m_pModelInstance->m_DecalList[i].get();
 
 			if( entry->m_pMesh->uniqueID != pDecal->modelmesh->uniqueID )
 				continue;

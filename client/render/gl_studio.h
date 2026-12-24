@@ -17,6 +17,8 @@ GNU General Public License for more details.
 #ifndef GL_STUDIO_H
 #define GL_STUDIO_H
 
+#include <memory>
+#include <vector>
 #include "gl_local.h"
 #include "hdr_vertexlight.h"
 #include "pmtrace.h"
@@ -315,7 +317,8 @@ private:
 		int		m_ClipFlags[16];		// Union of the decal triangle clip flags above for each vert
 	} DecalClipState_t;
 
-	typedef CUtlArray<studiodecal_t> StudioDecalList_t;
+	// the decals must keep their place: CUtlArray moves its elements with memmove
+	typedef std::vector<std::unique_ptr<studiodecal_t>> StudioDecalList_t;
 	typedef CUtlArray<int> CIntVector;
 
 	enum
