@@ -292,12 +292,21 @@ void CPhysicPhysX :: Update( float flTimeDelta )
 
 	HandleEvents();
 
-	m_flAccumulator += flTimeDelta;
-	while (m_flAccumulator > k_SimulationStepSize)
+	double stepSize = k_SimulationStepSize;
+	if( flTimeDelta > 0.0f && CVAR_GET_FLOAT( "sv_fps" ) > 0.0f )
 	{
-		m_flAccumulator -= k_SimulationStepSize;
+		// divide a fixed frame evenly, otherwise the number of steps in it alternates
+		const int numSteps = Q_max( 1, (int)ceil( flTimeDelta / k_SimulationStepSize - 0.01 ));
+		stepSize = flTimeDelta / (double)numSteps;
+		m_flAccumulator = flTimeDelta + stepSize * 0.5;
+	}
+	else m_flAccumulator += flTimeDelta;
+
+	while (m_flAccumulator > stepSize)
+	{
+		m_flAccumulator -= stepSize;
 		m_holdableController->ApplyForces();
-		m_pScene->simulate(k_SimulationStepSize);
+		m_pScene->simulate(stepSize);
 		m_pScene->fetchResults(true);
 
 		PxSimulationStatistics stats;
