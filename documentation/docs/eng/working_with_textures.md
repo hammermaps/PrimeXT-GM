@@ -143,6 +143,8 @@ To use transparency, set **`Render Mode`** to **`Texture`** or **`Additive`** in
 Textures for custom HD decals should be placed in the **`gfx/decals`** folder.
 All the additional texture types described above (normal maps, height maps, etc.) can also be used.
 
+If no HD decal group matches a classic Half-Life name such as `{lambda06`, the decal is loaded from `decals.wad`. `infodecal` entities of converted maps and player sprays (`impulse 201`) therefore work without additional files.
+
 ## Skyboxes
 A skybox consists of 6 textures, one for each face. Each face uses a specific suffix to identify which skybox face the texture belongs to.
 

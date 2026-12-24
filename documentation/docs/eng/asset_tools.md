@@ -67,8 +67,10 @@ python3 scripts/asset_tools/merge_maps.py -o world.map --static --dynlights 2 --
 
 - `--dynlights N` turns up to N lights of every map into `env_dynlight`.
 - `--static` turns doors and other opaque brush entities into world geometry. Very large worlds need it, the game has 32768 entity slots (`max_edicts` in `gameinfo.txt`).
-- `--interactive` works like `--static`, but keeps doors, buttons, chargers, their trigger logic and switchable lights. Monsters, sounds, path nodes and decoration are removed. Keeping every entity (`--all-entities`) is only possible for a few maps: all of Half-Life together needs about 23,700 entity slots of the 32768 the engine allows, and performance with that many entities is untested.
+- `--interactive` works like `--static`, but keeps doors, buttons, chargers, trains, moving platforms, their trigger logic (`multi_manager`, `trigger_*`, `path_*` and similar), effects, ambient sounds, decals and switchable lights. Other entities with a `targetname`, such as sprites or breakables, stay as well. Monsters, their scripts and AI nodes are removed. All of Half-Life together then uses about 13,800 entity slots. Keeping every entity (`--all-entities`) is only possible for a few maps: all of Half-Life together needs about 23,700 entity slots of the 32768 the engine allows.
 - `--shell-only MAPS` puts a closed shell only around the listed maps. Use it for maps that leak. Without the option every map gets a shell.
+
+`join_maps.py` drops entities that exist in both maps of a transition. References to a dropped copy are redirected to the one that stays, and names that only one other map of the group uses are linked across the old map border.
 
 Build the result with `pxcsg -format pxwm`, it exceeds the BSP30 limits quickly:
 
