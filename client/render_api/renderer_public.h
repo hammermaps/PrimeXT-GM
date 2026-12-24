@@ -43,6 +43,8 @@ typedef struct client_renderer_api_s
 
 	// view setup
 	void	(*SetViewParams)( const ref_params_t *pparams );
+	// normalized device coordinates of the last drawn view, false behind the camera
+	bool	(*WorldToScreen)( const Vector &point, Vector &screen );
 
 	// scene entities
 	qboolean (*AddEntity)( cl_entity_t *clent, int entityType );

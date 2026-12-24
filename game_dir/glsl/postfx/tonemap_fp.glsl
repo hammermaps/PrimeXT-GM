@@ -67,7 +67,7 @@ vec3 TonemapMGS5(vec3 source)
 void main()
 {
     vec3 outputColor;
-    vec3 source = texture(u_ScreenMap, var_TexCoord).rgb;
+    vec3 source = min(texture(u_ScreenMap, var_TexCoord).rgb, vec3(65504.0));
 
 #if defined( DEBUG_LUMINANCE )
     const float slope = 0.9;

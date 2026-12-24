@@ -18,6 +18,9 @@ GNU General Public License for more details.
 #include "pm_defs.h"
 #include "event_api.h"
 #include "gl_local.h"
+#include "world_scene.h"
+#include "gl_pxwm.h"
+#include "gl_pxwm_light.h"
 #include "gl_studio.h"
 #include "gl_world.h"
 #include "gl_cvars.h"
@@ -29,6 +32,7 @@ GNU General Public License for more details.
 #define LIGHTINFO_HITSKY	(1<<0)
 #define LIGHTINFO_AVERAGE	(1<<1)	// compute average color from lightmap
 #define LIGHTINFO_STYLES	(1<<2)
+#define LIGHTINFO_SURFACE	(1<<3)	// hit a surface that has no msurface_t (PXWM)
 
 typedef struct
 {
@@ -304,6 +308,86 @@ static bool R_RecursiveLightPoint( model_t *model, mnode_t *node, float p1f, flo
 
 /*
 =================
+R_PxwmLightPoint
+
+R_RecursiveLightPoint for PXWM worlds, see R_GetDirectLightFromSurface
+=================
+*/
+static bool R_PxwmLightPoint( model_t *model, const Vector &start, const Vector &end, lightpoint_t *info )
+{
+	const int submodel = ( model->name[0] == '*' ) ? atoi( model->name + 1 ) : 0;
+	const bool average = FBitSet( info->status, LIGHTINFO_AVERAGE );
+	pxwm_light_hit_t hit;
+
+	if( !Pxwm_TraceLight( submodel, start, end, average, hit ))
+		return false;
+
+	if( hit.sky )
+	{
+		SetBits( info->status, LIGHTINFO_HITSKY );
+		return false;
+	}
+
+	info->fraction = hit.fraction;
+	SetBits( info->status, LIGHTINFO_SURFACE );
+	if( !hit.lit )
+		return true;
+
+	Vector average_color = g_vecZero;
+	uint diffuse[3] = { 0, 0, 0 };
+	matrix3x3 mat;
+
+	mat.SetForward( hit.tangent );
+	mat.SetRight( hit.binormal );
+	mat.SetUp( hit.normal );
+
+	for( int map = 0; map < MAXLIGHTMAPS && hit.styles[map] != LS_NONE; map++ )
+	{
+		const uint scale = tr.lightstyle[hit.styles[map]];
+
+		if( hit.has_deluxe )
+		{
+			const Vector normal = Vector( hit.deluxe[map][0] - 128.0f, hit.deluxe[map][1] - 128.0f, hit.deluxe[map][2] - 128.0f ) * ( 1.0f / 128.0f );
+			info->normal += mat.VectorRotate( normal ) * (float)scale;
+		}
+		for( int i = 0; i < 3; i++ )
+			diffuse[i] += R_LightToTexGamma( hit.color[map][i] ) * scale;
+		average_color += hit.average[map] * (float)scale;
+	}
+
+	info->lightmap.r = Q_min( diffuse[0] >> 7, 255 );
+	info->lightmap.g = Q_min( diffuse[1] >> 7, 255 );
+	info->lightmap.b = Q_min( diffuse[2] >> 7, 255 );
+	info->diffuse = Vector( info->lightmap.r, info->lightmap.g, info->lightmap.b ) * ( 1.0f / 255.0f );
+	for( int i = 0; i < 3; i++ )
+		info->average[i] = Q_min( average_color[i] * ( 1.0f / 128.0f ), 255.0f ) * ( 1.0f / 255.0f );
+
+	if( hit.has_deluxe )
+	{
+		if( info->normal == g_vecZero ) info->normal = hit.normal;
+		info->normal = info->normal.Normalize();
+	}
+
+	if(( hit.styles[0] != 0 && hit.styles[0] != LS_SKY ) || hit.styles[1] != LS_NONE )
+		SetBits( info->status, LIGHTINFO_STYLES );
+
+	return true;
+}
+
+/*
+=================
+R_TraceLightPoint
+=================
+*/
+static bool R_TraceLightPoint( model_t *model, mnode_t *node, const Vector &start, const Vector &end, lightpoint_t *info )
+{
+	if( Pxwm_IsWorldLoaded( ))
+		return R_PxwmLightPoint( model, start, end, info );
+	return R_RecursiveLightPoint( model, node, 0.0f, 1.0f, start, end, info );
+}
+
+/*
+=================
 R_LightPoint
 =================
 */
@@ -316,7 +400,7 @@ static bool R_LightPoint( model_t *model, mnode_t *node, const Vector &start, co
 	info.fraction = *fraction = 1.0f;
 	info.origin = start;
 
-	if( R_RecursiveLightPoint( model, node, 0.0f, 1.0f, start, end, &info ))
+	if( R_TraceLightPoint( model, node, start, end, &info ))
 	{
 		float total = Q_max( Q_max( info.lightmap.r, info.lightmap.g ), info.lightmap.b );
 		if( total == 0.0f ) total = 1.0f;
@@ -355,6 +439,12 @@ ComputeLightmapColorFromPoint
 */
 static void ComputeLightmapColorFromPoint( lightpoint_t *info, mworldlight_t* pSkylight, float scale, Vector &radcolor, bool average )
 {
+	if( FBitSet( info->status, LIGHTINFO_SURFACE ))
+	{
+		radcolor += ( average ? info->average : info->diffuse ) * scale;
+		return;
+	}
+
 	if( !info->surf && FBitSet( info->status, LIGHTINFO_HITSKY ))
 	{
 		if( pSkylight ) 
@@ -419,7 +509,7 @@ static void R_CalcRayAmbientLighting( const Vector &vStart, const Vector &vEnd, 
 	if( ent ) model = ent->model;
 
 	// Now that we've got a ray, see what surface we've hit
-	R_RecursiveLightPoint( model, &model->nodes[model->hulls[0].firstclipnode], 0.0f, 1.0f, vStart, vEnd, &info );
+	R_TraceLightPoint( model, &model->nodes[model->hulls[0].firstclipnode], vStart, vEnd, &info );
 
 	Vector delta = vEnd - vStart;
 
@@ -436,7 +526,7 @@ static void R_CalcRayAmbientLighting( const Vector &vStart, const Vector &vEnd, 
 	float scaleAvg = RemapValClamped( dist, 20, 40, 0.0f, 1.0f );
 
 	// don't have luxel UV, so just use average sample
-	if( !info.surf ) scaleAvg = 1.0f;
+	if( !info.surf && !FBitSet( info.status, LIGHTINFO_SURFACE )) scaleAvg = 1.0f;
 
 	float scaleSample = 1.0f - scaleAvg;
 
@@ -476,7 +566,7 @@ static bool R_PointAmbientFromAxisAlignedSamples( const Vector &p1, mstudiolight
 		VectorMA( p1, 65536.0f * 1.74f, g_BoxDirections[i], p2 );
 
 		// now that we've got a ray, see what surface we've hit
-		if( !R_RecursiveLightPoint( worldmodel, worldmodel->nodes, 0.0f, 1.0f, p1, p2, &info ))
+		if( !R_TraceLightPoint( worldmodel, worldmodel->nodes, p1, p2, &info ))
 			continue;
 
 		ComputeLightmapColorFromPoint( &info, pSkyLight, 1.0f, light->ambient[i], true );
@@ -547,9 +637,12 @@ at the given position in worldspace
 */
 void R_PointAmbientFromLeaf(const Vector &point, mstudiolight_t *light)
 {
-	if( Pxwm_HasLightProbes( ))
+	if( WorldScene_HasLightProbes( ))
 		return;
 	memset(light->ambient, 0, sizeof(light->ambient));
+
+	if( Pxwm_SampleAmbient( point, light->ambient ))
+		return;
 
 	// try to approximate ambient lighting only if we can't use lightprobes or vertex lighting
 	if (world->numleaflights < 1 || !world->leafs)
@@ -642,7 +735,7 @@ void R_LightVec( const Vector &point, mstudiolight_t *light, bool ambient )
 {
 	memset( light, 0 , sizeof( *light ));
 
-	if( worldmodel && worldmodel->lightdata )
+	if( worldmodel && ( worldmodel->lightdata || Pxwm_HasBakedLighting( )))
 	{
 		Vector p0 = point + Vector( 0.0f, 0.0f, 8.0f );
 		Vector p1 = point + Vector( 0.0f, 0.0f, -512.0f );
@@ -657,7 +750,7 @@ void R_LightVec( const Vector &point, mstudiolight_t *light, bool ambient )
 			matrix3x4	matrix;
 			mnode_t *pnodes;
 
-			if( !pe || !pe->model || pe->model->type != mod_brush )
+			if( !pe || !pe->model || ( pe->model->type != mod_brush && pe->model->type != mod_pxwm ))
 				continue; // skip non-bsp models
 
 			pnodes = &pe->model->nodes[pe->model->hulls[0].firstclipnode];
@@ -731,7 +824,7 @@ given light for a studiomodel
 */
 void R_LightForStudio( const Vector &point, mstudiolight_t *light, bool ambient )
 {
-	if( Pxwm_SampleLight( point, light ))
+	if( WorldScene_SampleLightProbe( point, light ))
 		return;
 	R_LightVec( point, light, ambient );
 	R_PointAmbientFromLeaf( point, light );

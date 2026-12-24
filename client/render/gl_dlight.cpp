@@ -18,6 +18,8 @@ GNU General Public License for more details.
 #include "pm_defs.h"
 #include "event_api.h"
 #include "gl_local.h"
+#include "gl_pxwm.h"
+#include "gl_pxwm_light.h"
 #include "gl_studio.h"
 #include "gl_world.h"
 #include "gl_grass.h"
@@ -123,7 +125,7 @@ int HasDynamicLights( void )
 	if( !world || FBitSet( world->features, WORLD_VANILLA_BSP ))
 		return numDlights;
 
-	if( !worldmodel->lightdata || !CVAR_TO_BOOL( cv_dynamiclight ))
+	if(( !worldmodel->lightdata && !Pxwm_IsWorldLoaded()) || !CVAR_TO_BOOL( cv_dynamiclight ))
 		return numDlights;
 
 	for( int i = 0; i < MAX_DLIGHTS; i++ )
@@ -174,6 +176,24 @@ bool R_UseSkyLightstyle(int lightstyleIndex)
 }
 
 /*
+===============
+R_PerDrawLightstyles
+
+Vertices index u_LightStyleValues with a byte. Surfaces with a larger style
+get their values with u_LightStyles, all their triangles use the same styles.
+===============
+*/
+bool R_PerDrawLightstyles(const uint16_t styles[MAXLIGHTMAPS])
+{
+	for (int i = 0; i < MAXLIGHTMAPS; i++)
+	{
+		if (styles[i] >= MAX_LIGHTSTYLES)
+			return true;
+	}
+	return false;
+}
+
+/*
 =============================================================================
 
 DYNAMIC LIGHTS
@@ -200,11 +220,11 @@ void R_AnimateLight( void )
 
 	// light animations
 	// 'm' is normal light, 'a' is no light, 'z' is double bright
-	for( i = 0; i < MAX_LIGHTSTYLES; i++ )
+	for( i = 0; i < Q_max( tr.numlightstyles, MAX_LIGHTSTYLES ); i++ )
 	{
 		ls = GET_LIGHTSTYLE( i );
 
-		if( !worldmodel->lightdata )
+		if( !worldmodel->lightdata && !Pxwm_HasBakedLighting( ))
 		{
 			tr.lightstyle[i] = 256.0f * scale;
 			continue;
@@ -604,6 +624,13 @@ static float LightIntensityAtPoint( mworldlight_t *wl, const Vector &mid, bool s
 	{
 		// check to see if you can hit the sky texture
 		Vector end = mid + wl->normal * -BOGUS_RANGE; // max_range * sqrt(3)
+
+		if( Pxwm_IsWorldLoaded( ))
+		{
+			pxwm_light_hit_t hit;
+			return ( Pxwm_TraceLight( 0, mid, end, false, hit ) && hit.sky ) ? 1.0f : 0.0f;
+		}
+
 		msurface_t *surf = gEngfuncs.pEventAPI->EV_TraceSurface( 0, (float *)&mid, (float *)end );
 
 		// here, we didn't hit the sky, so we must be in shadow

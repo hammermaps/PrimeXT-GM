@@ -19,6 +19,8 @@ GNU General Public License for more details.
 #include "texture_handle.h"
 
 class DecalGroup;
+struct world_surface_t;
+struct world_scene_surface_t;
 class DecalGroupEntry
 {
 public:
@@ -90,6 +92,8 @@ typedef struct brushdecal_s
 	// shader cache
 	shader_t			forwardScene;
 	mextrasurf_t		*surface;
+	struct world_surface_t	*world_surface;
+	struct world_scene_surface_t	*world_owner;
 	struct brushdecal_s		*pnext;	// linked list for each surface
 	model_t			*model;
 } brushdecal_t;
@@ -100,6 +104,7 @@ void DecalsShutdown( void );
 void R_RenderDecalsSolidList( drawlist_t drawlist_type );
 void R_RenderDecalsTransList( drawlist_t drawlist_type );
 void R_RenderDecalsTransEntry( CTransEntry *entry, drawlist_t drawlist_type );
+void R_RenderPxwmSurfaceDecals( world_scene_surface_t *surface, drawlist_t drawlist_type );
 int SaveDecalList( decallist_t *pBaseList, int count );
 
 #endif//GL_DECALS_H

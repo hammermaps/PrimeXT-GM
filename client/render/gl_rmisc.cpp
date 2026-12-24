@@ -755,7 +755,7 @@ void GL_InitMultisampleScreenFBO()
 	else
 		GL_ResizeDrawbuffer(tr.screen_multisample_fbo, glState.width, glState.height, 1);
 
-	int colorFlags = TF_NOMIPMAP | TF_HAS_ALPHA | TF_HDR_RENDER_TARGET;
+	int colorFlags = TF_NOMIPMAP | TF_HAS_ALPHA | TF_HDR_SCENE_TARGET;
 	int depthFlags = TF_RT_DEPTH;
 	const bool multisampling = CVAR_GET_FLOAT("gl_msaa") > 0.0f;
 	if (multisampling)
@@ -764,7 +764,7 @@ void GL_InitMultisampleScreenFBO()
 		SetBits(depthFlags, TF_MULTISAMPLE);
 	}
 
-	// FP32 may support fewer MSAA samples than FP16. Retry the entire pair,
+	// Float targets may support fewer MSAA samples than LDR ones. Retry the entire pair,
 	// including incomplete FBOs, rather than keeping one successfully created
 	// attachment and accidentally skipping the old loop's retry condition.
 	GLenum status = GL_FRAMEBUFFER_UNSUPPORTED_EXT;
@@ -785,10 +785,10 @@ void GL_InitMultisampleScreenFBO()
 		{
 			ClearBits(colorFlags, TF_MULTISAMPLE);
 			ClearBits(depthFlags, TF_MULTISAMPLE);
-			ALERT(at_warning, "FP32 multisample framebuffer unavailable; falling back to single-sample HDR\n");
+			ALERT(at_warning, "HDR multisample framebuffer unavailable; falling back to single-sample HDR\n");
 		}
 	}
-	HOST_ERROR("GL_InitMultisampleScreenFBO: failed to create FP32 framebuffer (status 0x%x)\n", status);
+	HOST_ERROR("GL_InitMultisampleScreenFBO: failed to create HDR framebuffer (status 0x%x)\n", status);
 }
 
 void GL_InitTempScreenFBO()
@@ -806,7 +806,7 @@ void GL_InitTempScreenFBO()
 	FREE_TEXTURE(tr.screen_hdr_fbo_texture_color);
 	FREE_TEXTURE(tr.screen_hdr_fbo_texture_depth);
 
-	tr.screen_hdr_fbo_texture_color = CREATE_TEXTURE("*screen_temp_fbo_texture_color", glState.width, glState.height, NULL, TF_HAS_ALPHA | TF_CLAMP | TF_HDR_RENDER_TARGET);
+	tr.screen_hdr_fbo_texture_color = CREATE_TEXTURE("*screen_temp_fbo_texture_color", glState.width, glState.height, NULL, TF_HAS_ALPHA | TF_CLAMP | TF_HDR_SCENE_TARGET);
 	tr.screen_hdr_fbo_texture_depth = CREATE_TEXTURE("*screen_temp_fbo_texture_depth", glState.width, glState.height, NULL, TF_RT_DEPTH | TF_CLAMP);
 
 	GL_Bind(GL_TEXTURE0, tr.screen_hdr_fbo_texture_color);

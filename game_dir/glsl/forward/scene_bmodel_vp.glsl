@@ -22,7 +22,13 @@ attribute vec4	attr_TexCoord1;	// lightmap 0-1
 attribute vec4	attr_TexCoord2;	// lightmap 2-3
 attribute vec4	attr_LightStyles;
 
+#if defined( PER_DRAW_LIGHTSTYLES )
+uniform vec4	u_LightStyles;	// styles that a vertex can't index
+#define LIGHTSTYLE_VALUE( n )	u_LightStyles[n]
+#else
 uniform float	u_LightStyleValues[MAX_LIGHTSTYLES];
+#define LIGHTSTYLE_VALUE( n )	u_LightStyleValues[int( attr_LightStyles[n] )]
+#endif
 uniform mat4	u_ModelMatrix;
 uniform mat4	u_ReflectMatrix;
 uniform vec3	u_ViewOrigin;	// already in modelspace
@@ -76,22 +82,22 @@ void main( void )
 	// setup lightstyles
 #if defined( APPLY_STYLE0 )
 	var_TexLight0.xy = attr_TexCoord1.xy;
-	var_TexLight0.z = u_LightStyleValues[int( attr_LightStyles[0] )];
+	var_TexLight0.z = LIGHTSTYLE_VALUE( 0 );
 #endif
 
 #if defined( APPLY_STYLE1 )
 	var_TexLight1.xy = attr_TexCoord1.zw;
-	var_TexLight1.z = u_LightStyleValues[int( attr_LightStyles[1] )];
+	var_TexLight1.z = LIGHTSTYLE_VALUE( 1 );
 #endif
 
 #if defined( APPLY_STYLE2 )
 	var_TexLight2.xy = attr_TexCoord2.xy;
-	var_TexLight2.z = u_LightStyleValues[int( attr_LightStyles[2] )];
+	var_TexLight2.z = LIGHTSTYLE_VALUE( 2 );
 #endif
 
 #if defined( APPLY_STYLE3 )
 	var_TexLight3.xy = attr_TexCoord2.zw;
-	var_TexLight3.z = u_LightStyleValues[int( attr_LightStyles[3] )];
+	var_TexLight3.z = LIGHTSTYLE_VALUE( 3 );
 #endif
 	// transform viewdir into tangent space
 	vec3 V = ( u_ViewOrigin - worldpos.xyz ); // don't normalize!

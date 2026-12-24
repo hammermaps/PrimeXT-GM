@@ -22,6 +22,8 @@
 #include "gl_occlusion.h"
 #include "gl_cvars.h"
 #include "brush_material.h"
+#include "world_scene.h"
+#include "gl_pxwm.h"
 
 #define MAX_CLIPVERTS		64	// don't change this
 #define MAX_GROUPENTRIES		512
@@ -234,6 +236,18 @@ static int		gDecalCount;
 static void R_UnlinkDecal( brushdecal_t *pdecal )
 {
 	brushdecal_t *tmp;
+
+	if( pdecal->world_owner )
+	{
+		world_scene_surface_t *owner = pdecal->world_owner;
+		brushdecal_t **pp = &owner->decals;
+		while( *pp && *pp != pdecal ) pp = &(*pp)->pnext;
+		if( *pp ) *pp = pdecal->pnext;
+		pdecal->world_owner = NULL;
+		pdecal->world_surface = NULL;
+		pdecal->surface = NULL;
+		return;
+	}
 
 	if( pdecal->surface )
 	{
@@ -934,6 +948,266 @@ static void R_DecalNode( mnode_t *node, decalClip_t *clip )
 	if( s & 2 ) R_DecalNode( node->children[1], clip );
 }
 
+
+/*
+==============================================================================
+
+ PXWM DECAL SUPPORT
+
+PXWM surfaces are indexed triangle ranges in the shared WorldScene. Decals are
+clipped directly against those triangles (the BSP path clips against
+mextrasurf_t polygons) and stored on the world_scene_surface_t decal list.
+Rendering reuses the forward/decal_bmodel uber-shader through a PXWM uniform
+binder, so appearance and cvars stay in sync with BSP30 decals.
+==============================================================================
+*/
+struct PxwmDecalBuilder
+{
+	world_scene_surface_t	*surface;
+	const DecalGroupEntry	*texinfo;
+	byte			flags;
+	float			angle;
+	Vector			origin;
+	Vector			normal;
+	short			entityIndex;
+	model_t			*model;
+	dvert_t			verts[MAX_DECAL_VERTICES];
+	word			elems[MAX_DECAL_INDICES];
+	int			numVerts;
+	int			numElems;
+};
+
+static void R_PxwmDecalBuilderInit( PxwmDecalBuilder &b, world_scene_surface_t *surface, decalClip_t *clip )
+{
+	b.surface = surface;
+	b.texinfo = clip->decalDesc;
+	b.flags = clip->flags;
+	b.angle = clip->angle;
+	b.origin = clip->origin;
+	b.normal = clip->axis[2];
+	b.entityIndex = clip->entityIndex;
+	b.model = clip->model;
+	b.numVerts = 0;
+	b.numElems = 0;
+}
+
+static void R_PxwmDecalFinalize( PxwmDecalBuilder &b )
+{
+	if( !b.numVerts || !b.numElems || !b.surface || !b.texinfo )
+	{
+		b.numVerts = b.numElems = 0;
+		return;
+	}
+
+	DecalGroupEntry *entry = (DecalGroupEntry *)b.texinfo;
+	entry->PreloadTextures();
+	if( !entry->gl_diffuse_id.Initialized())
+	{
+		b.numVerts = b.numElems = 0;
+		return;
+	}
+
+	brushdecal_t *newdecal = R_AllocDecal();
+	if( !newdecal )
+	{
+		ALERT( at_error, "MAX_BRUSH_DECALS limit exceeded!\n" );
+		b.numVerts = b.numElems = 0;
+		return;
+	}
+
+	if( newdecal->numVerts < b.numVerts )
+	{
+		if( g_decalVertUsed + b.numVerts > MAX_DECAL_VERTS )
+		{
+			b.numVerts = b.numElems = 0;
+			return;
+		}
+		newdecal->verts = &g_decalVertexCache[g_decalVertUsed];
+		g_decalVertUsed += b.numVerts;
+	}
+	if( newdecal->numElems < b.numElems )
+	{
+		if( g_decalElemUsed + b.numElems > MAX_DECAL_ELEMS )
+		{
+			b.numVerts = b.numElems = 0;
+			return;
+		}
+		newdecal->elems = &g_decalIndexCache[g_decalElemUsed];
+		g_decalElemUsed += b.numElems;
+	}
+
+	newdecal->numVerts = b.numVerts;
+	newdecal->numElems = b.numElems;
+	memcpy( newdecal->verts, b.verts, b.numVerts * sizeof( dvert_t ));
+	memcpy( newdecal->elems, b.elems, b.numElems * sizeof( word ));
+
+	newdecal->surface = NULL;
+	newdecal->world_surface = &b.surface->render;
+	newdecal->world_owner = b.surface;
+	newdecal->position = b.origin;
+	newdecal->impactPlaneNormal = b.normal;
+	newdecal->model = b.model;
+	newdecal->entityIndex = b.entityIndex;
+	newdecal->texinfo = b.texinfo;
+	newdecal->flags = b.flags;
+	newdecal->angle = b.angle;
+	newdecal->pnext = b.surface->decals;
+	b.surface->decals = newdecal;
+
+	R_DecalComputeTBN( newdecal );
+	b.numVerts = b.numElems = 0;
+}
+
+static bool R_PxwmDecalPointBarycentric( const Vector &p, const Vector &a, const Vector &b, const Vector &c,
+	float &u, float &v, float &w )
+{
+	Vector v0 = b - a;
+	Vector v1 = c - a;
+	Vector v2 = p - a;
+	float d00 = DotProduct( v0, v0 );
+	float d01 = DotProduct( v0, v1 );
+	float d11 = DotProduct( v1, v1 );
+	float d20 = DotProduct( v2, v0 );
+	float d21 = DotProduct( v2, v1 );
+	float denom = d00 * d11 - d01 * d01;
+	if( fabs( denom ) < 1e-8f )
+		return false;
+	v = ( d11 * d20 - d01 * d21 ) / denom;
+	w = ( d00 * d21 - d01 * d20 ) / denom;
+	u = 1.0f - v - w;
+	return true;
+}
+
+static int R_PxwmDecalAddVertex( PxwmDecalBuilder &b, const dvert_t &v )
+{
+	for( int i = 0; i < b.numVerts; i++ )
+	{
+		if( b.verts[i].vertex.IsEqual( v.vertex, 0.01f ))
+			return i;
+	}
+	if( b.numVerts >= MAX_DECAL_VERTICES )
+		return -1;
+	b.verts[b.numVerts] = v;
+	return b.numVerts++;
+}
+
+static void R_DecalPxwmWorld( decalClip_t *clip )
+{
+	world_scene_t *scene = Pxwm_GetRenderScene();
+	if( !scene || FBitSet( clip->flags, FDECAL_PUDDLE ))
+		return; // PXWM puddles need the planar/cubemap decal path, not wired yet
+
+	for( world_scene_surface_t &surface : scene->surfaces )
+	{
+		world_surface_t &ws = surface.render;
+		if( surface.is_liquid || !ws.material || !ws.material->impl )
+			continue;
+		const int submodel = ( clip->model->name[0] == '*' ) ? atoi( clip->model->name + 1 ) : 0;
+		if( surface.submodel != submodel )
+			continue; // static world decals must not spill onto owned brush models
+		if( FBitSet( ws.surfflags, SURF_DRAWTURB|SURF_DRAWSKY|SURF_CONVEYOR|SURF_DRAWTILED ))
+			continue;
+		if( FBitSet( clip->flags, FDECAL_PUDDLE ) && FBitSet( ws.surfflags, SURF_TRANSPARENT|SURF_REFLECT|SURF_SCREEN|SURF_PORTAL ))
+			continue;
+		if( !BoundsIntersect( surface.bounds_min, surface.bounds_max, clip->mins, clip->maxs ))
+			continue;
+
+		PxwmDecalBuilder b;
+		R_PxwmDecalBuilderInit( b, &surface, clip );
+
+		uint32_t end = surface.first_index + surface.index_count;
+		for( uint32_t i = surface.first_index; i + 2 < end; i += 3 )
+		{
+			const world_vertex_t &v0 = scene->vertices[scene->indices[i+0]];
+			const world_vertex_t &v1 = scene->vertices[scene->indices[i+1]];
+			const world_vertex_t &v2 = scene->vertices[scene->indices[i+2]];
+
+			Vector normal = v0.normal + v1.normal + v2.normal;
+			if( normal.Length() < 1e-6f )
+			{
+				normal = CrossProduct( v1.position - v0.position, v2.position - v0.position );
+				if( normal.Length() < 1e-6f )
+					continue;
+			}
+			normal.Normalize();
+			if( DotProduct( normal, clip->axis[2] ) <= 0.0f )
+				continue;
+
+			Vector points[2][MAX_CLIPVERTS];
+			points[0][0] = v0.position;
+			points[0][1] = v1.position;
+			points[0][2] = v2.position;
+			int numPoints = 3;
+			int pingPong = 0;
+			bool visible = true;
+			for( int p = 0; p < 6; p++ )
+			{
+				if( !R_ClipPolygon( numPoints, points[pingPong], clip->planes + p, &numPoints, points[!pingPong] ))
+				{
+					visible = false;
+					break;
+				}
+				pingPong ^= 1;
+				if( numPoints < 3 )
+				{
+					visible = false;
+					break;
+				}
+			}
+			if( !visible || numPoints < 3 )
+				continue;
+
+			if( b.numVerts + numPoints > MAX_DECAL_VERTICES || b.numElems + ( numPoints - 2 ) * 3 > MAX_DECAL_INDICES )
+				R_PxwmDecalFinalize( b );
+
+			int indices[MAX_CLIPVERTS];
+			for( int k = 0; k < numPoints; k++ )
+			{
+				const Vector &p = points[pingPong][k];
+				float u, v, w;
+				if( !R_PxwmDecalPointBarycentric( p, v0.position, v1.position, v2.position, u, v, w ))
+				{
+					indices[k] = -1;
+					continue;
+				}
+
+				dvert_t vert;
+				memset( &vert, 0, sizeof( vert ));
+				vert.vertex = p;
+				vert.normal = normal;
+				Vector delta = p - clip->origin;
+				vert.stcoord0[0] = DotProduct( clip->textureVecs[0], delta ) + 0.5f;
+				vert.stcoord0[1] = DotProduct( clip->textureVecs[1], delta ) + 0.5f;
+				vert.stcoord0[2] = u * v0.stcoord0[0] + v * v1.stcoord0[0] + w * v2.stcoord0[0];
+				vert.stcoord0[3] = u * v0.stcoord0[1] + v * v1.stcoord0[1] + w * v2.stcoord0[1];
+				for( int c = 0; c < 4; c++ )
+				{
+					vert.lmcoord0[c] = u * v0.lmcoord0[c] + v * v1.lmcoord0[c] + w * v2.lmcoord0[c];
+					vert.lmcoord1[c] = u * v0.lmcoord1[c] + v * v1.lmcoord1[c] + w * v2.lmcoord1[c];
+				}
+				for( int c = 0; c < MAXLIGHTMAPS; c++ )
+					vert.styles[c] = (byte)Q_min( ws.styles[c], LS_NONE ); // larger ones are per-draw values
+				indices[k] = R_PxwmDecalAddVertex( b, vert );
+				if( indices[k] < 0 )
+					break;
+			}
+
+			for( int k = 1; k < numPoints - 1; k++ )
+			{
+				if( indices[0] < 0 || indices[k] < 0 || indices[k+1] < 0 )
+					continue;
+				if( b.numElems + 3 > MAX_DECAL_INDICES )
+					break;
+				b.elems[b.numElems++] = (word)indices[0];
+				b.elems[b.numElems++] = (word)indices[k];
+				b.elems[b.numElems++] = (word)indices[k+1];
+			}
+		}
+
+		R_PxwmDecalFinalize( b );
+	}
+}
+
 void CreateDecal(const Vector &vecEndPos, const Vector &vecPlaneNormal, float angle, const char *name, int flags, int entityIndex, int modelIndex, bool source)
 {
 	int	srcFlags = flags;
@@ -980,10 +1254,24 @@ void CreateDecal(const Vector &vecEndPos, const Vector &vecPlaneNormal, float an
 
 	if( !decalClip.model ) return;
 	
-	if( decalClip.model->type != mod_brush )
+	if( decalClip.model->type != mod_brush && decalClip.model->type != mod_pxwm )
 	{
 		ALERT( at_error, "Decals must hit mod_brush!\n" );
 		return;
+	}
+
+	// surfaces of PXWM inline submodels live in the shared world scene
+	const bool pxwmSurfaces = Pxwm_IsWorldLoaded() && ( decalClip.model == worldmodel || decalClip.model->name[0] == '*' );
+
+	if( pxwmSurfaces )
+	{
+		if( entityIndex > 0 )
+		{
+			if( !ent )
+				return; // PXWM entity decals need a live client entity
+		}
+		else if( decalClip.model != worldmodel )
+			return; // PXWM submodels only accept decals through their entity
 	}
 
 	if( ent && !FBitSet( flags, FDECAL_LOCAL_SPACE ))
@@ -1080,6 +1368,11 @@ void CreateDecal(const Vector &vecEndPos, const Vector &vecPlaneNormal, float an
 	memset( decalClip.verticesHashTable, 0, sizeof( decalClip.verticesHashTable ));
 
 	// g-cont. now using walking on bsp-tree instead of stupid linear search
+	if( pxwmSurfaces )
+	{
+		R_DecalPxwmWorld( &decalClip );
+		return;
+	}
 	R_DecalNode( &decalClip.model->nodes[decalClip.model->hulls[0].firstclipnode], &decalClip );
 	if( !source ) return; // to avoid recursion
 
@@ -1455,6 +1748,304 @@ void R_SetDecalUniforms( brushdecal_t *decal )
 	}
 }
 
+
+/*
+==============================================================================
+
+ PXWM DECAL RENDERING
+
+==============================================================================
+*/
+static word R_ShaderPxwmDecalForward( brushdecal_t *decal )
+{
+	if( !decal || !decal->world_surface || !decal->texinfo )
+		return 0;
+
+	if( decal->forwardScene.IsValid( ))
+		return decal->forwardScene.GetHandle( );
+
+	const DecalGroupEntry *texinfo = decal->texinfo;
+	world_surface_t *ws = decal->world_surface;
+	material_t *mat = ws->material;
+	if( !mat || !mat->impl )
+		return 0;
+
+	char glname[64];
+	char options[MAX_OPTIONS_LENGTH];
+	Q_strncpy( glname, "forward/decal_bmodel", sizeof( glname ));
+	memset( options, 0, sizeof( options ));
+
+	bool have_parallax = false;
+	bool have_bumpmap = false;
+
+	if( texinfo->gl_heightmap_id != tr.whiteTexture && texinfo->matdesc && texinfo->matdesc->reliefScale > 0.0f )
+	{
+		if( cv_parallax->value == 1.0f )
+			GL_AddShaderDirective( options, "PARALLAX_SIMPLE" );
+		else if( cv_parallax->value >= 2.0f )
+			GL_AddShaderDirective( options, "PARALLAX_OCCLUSION" );
+		have_parallax = true;
+	}
+
+	if( ws->hdr_lightmap )
+		GL_AddShaderDirective( options, "HDR_LIGHTMAP" );
+
+	for( int i = 0; i < MAXLIGHTMAPS && ws->styles[i] != LS_NONE; i++ )
+	{
+		if( !R_UseSkyLightstyle( ws->styles[i] ))
+			continue;
+		GL_AddShaderDirective( options, va( "APPLY_STYLE%i", i ));
+	}
+	if( R_PerDrawLightstyles( ws->styles ))
+		GL_AddShaderDirective( options, "PER_DRAW_LIGHTSTYLES" );
+
+	if( CVAR_TO_BOOL( cv_brdf ))
+		GL_AddShaderDirective( options, "APPLY_PBS" );
+
+	if( CVAR_TO_BOOL( cv_specular ) && ( texinfo->gl_specular_id != tr.blackTexture ))
+		GL_AddShaderDirective( options, "HAS_GLOSSMAP" );
+
+	if( !texinfo->has_alpha )
+		GL_AddShaderDirective( options, "APPLY_COLORBLEND" );
+
+	if(( texinfo->gl_normalmap_id != tr.normalmapTexture ) && CVAR_TO_BOOL( cv_bump ))
+	{
+		GL_AddShaderDirective( options, "HAS_NORMALMAP" );
+		GL_EncodeNormal( options, texinfo->gl_normalmap_id );
+		have_bumpmap = true;
+	}
+
+	if( have_parallax || have_bumpmap )
+		GL_AddShaderDirective( options, "COMPUTE_TBN" );
+
+	if( FBitSet( mat->flags, BRUSH_TRANSPARENT ))
+		GL_AddShaderDirective( options, "ALPHA_TEST" );
+
+	if( tr.fogEnabled && !RP_CUBEPASS( ))
+		GL_AddShaderDirective( options, "APPLY_FOG_EXP" );
+
+	word shaderNum = GL_FindUberShader( glname, options );
+	if( !shaderNum )
+		return 0;
+
+	decal->forwardScene.SetShader( shaderNum );
+	return shaderNum;
+}
+
+static void R_SetPxwmDecalUniforms( brushdecal_t *decal )
+{
+	world_surface_t *ws = decal->world_surface;
+	material_t *mat = ws->material;
+	matdesc_t *desc = decal->texinfo->matdesc;
+	glsl_program_t *shader = RI->currentshader;
+
+	if( RI->currentshader != decal->forwardScene.GetShader( ))
+		GL_BindShader( decal->forwardScene.GetShader( ));
+
+	shader = RI->currentshader;
+	tr.modelorg = ws->model_origin;
+
+	mcubemap_t *cube0 = ws->cubemap[0] ? ws->cubemap[0] : &world->defaultCubemap;
+	mcubemap_t *cube1 = ws->cubemap[1] ? ws->cubemap[1] : &world->defaultCubemap;
+
+	for( int i = 0; i < shader->numUniforms; i++ )
+	{
+		uniform_t *u = &shader->uniforms[i];
+		switch( u->type )
+		{
+		case UT_COLORMAP:
+			u->SetValue( mat && mat->impl ? mat->impl->gl_diffuse_id.ToInt() : tr.defaultTexture.ToInt( ));
+			break;
+		case UT_NORMALMAP:
+			u->SetValue( decal->texinfo->gl_normalmap_id.ToInt( ));
+			break;
+		case UT_GLOSSMAP:
+			u->SetValue( decal->texinfo->gl_specular_id.ToInt( ));
+			break;
+		case UT_LIGHTMAP:
+			u->SetValue( ws->lightmap.Initialized() ? ws->lightmap.ToInt() : tr.deluxemapTexture.ToInt( ));
+			break;
+		case UT_DELUXEMAP:
+			u->SetValue( ws->deluxemap.Initialized() ? ws->deluxemap.ToInt() : tr.deluxemapTexture.ToInt( ));
+			break;
+		case UT_DECALMAP:
+			u->SetValue( decal->texinfo->gl_diffuse_id.ToInt( ));
+			break;
+		case UT_SCREENMAP:
+			u->SetValue( tr.screen_color.ToInt( ));
+			break;
+		case UT_DEPTHMAP:
+			u->SetValue( tr.screen_depth.ToInt( ));
+			break;
+		case UT_HEIGHTMAP:
+			u->SetValue( decal->texinfo->gl_heightmap_id.ToInt( ));
+			break;
+		case UT_ENVMAP0:
+		case UT_ENVMAP:
+			u->SetValue( cube0->texture.ToInt( ));
+			break;
+		case UT_ENVMAP1:
+			u->SetValue( cube1->texture.ToInt( ));
+			break;
+		case UT_SPECULARMAPIBL0:
+			u->SetValue( cube0->textureSpecularIBL.ToInt( ));
+			break;
+		case UT_SPECULARMAPIBL1:
+			u->SetValue( cube1->textureSpecularIBL.ToInt( ));
+			break;
+		case UT_BRDFAPPROXMAP:
+			u->SetValue( tr.brdfApproxTexture.ToInt( ));
+			break;
+		case UT_FITNORMALMAP:
+			u->SetValue( tr.normalsFitting.ToInt( ));
+			break;
+		case UT_MODELMATRIX:
+			u->SetValue( ws->model_matrix ? ws->model_matrix : glState.identityMatrix );
+			break;
+		case UT_REFLECTMATRIX:
+			u->SetValue( &glState.identityMatrix[0] );
+			break;
+		case UT_SCREENSIZEINV:
+			u->SetValue( 1.0f / (float)glState.width, 1.0f / (float)glState.height );
+			break;
+		case UT_ZFAR:
+			u->SetValue( -tr.farclip * 1.74f );
+			break;
+		case UT_LIGHTGAMMA:
+			u->SetValue( tr.light_gamma );
+			break;
+		case UT_HDRLIGHTMAPSCALE:
+			u->SetValue( world->hdrLightmapScale );
+			break;
+		case UT_LIGHTSTYLES:
+		{
+			Vector4D lightstyles;
+			lightstyles = Vector4D( 0.0f, 0.0f, 0.0f, 0.0f );
+			for( int map = 0; map < MAXLIGHTMAPS; map++ )
+			{
+				if( map < 4 )
+				{
+					if( ws->styles[map] != LS_NONE )
+						lightstyles[map] = tr.lightstyle[ws->styles[map]];
+					else lightstyles[map] = 0.0f;
+				}
+			}
+			u->SetValue( lightstyles.x, lightstyles.y, lightstyles.z, lightstyles.w );
+			break;
+		}
+		case UT_LIGHTSTYLEVALUES:
+			u->SetValue( &tr.lightstyle[0], MAX_LIGHTSTYLES );
+			break;
+		case UT_REALTIME:
+			u->SetValue( (float)tr.time );
+			break;
+		case UT_FOGPARAMS:
+			u->SetValue( tr.fogColor[0], tr.fogColor[1], tr.fogColor[2], tr.fogDensity );
+			break;
+		case UT_TEXOFFSET:
+			u->SetValue( ws->texofs[0], ws->texofs[1] );
+			break;
+		case UT_VIEWORIGIN:
+			u->SetValue( GetVieworg().x, GetVieworg().y, GetVieworg().z );
+			break;
+		case UT_SMOOTHNESS:
+			u->SetValue( desc ? desc->smoothness : 0.0f );
+			break;
+		case UT_AMBIENTFACTOR:
+			u->SetValue( tr.ambientFactor );
+			break;
+		case UT_REFRACTSCALE:
+			u->SetValue( desc ? bound( 0.0f, desc->refractScale, 1.0f ) : 0.0f );
+			break;
+		case UT_REFLECTSCALE:
+			u->SetValue( desc ? bound( 0.0f, desc->reflectScale, 1.0f ) : 0.0f );
+			break;
+		case UT_ABERRATIONSCALE:
+			u->SetValue( desc ? bound( 0.0f, desc->aberrationScale, 1.0f ) : 0.0f );
+			break;
+		case UT_LERPFACTOR:
+			u->SetValue( ws->lerp_factor );
+			break;
+		case UT_BOXMINS:
+		{
+			Vector mins[2] = { cube0->mins, cube1->mins };
+			u->SetValue( &mins[0][0], 2 );
+			break;
+		}
+		case UT_BOXMAXS:
+		{
+			Vector maxs[2] = { cube0->maxs, cube1->maxs };
+			u->SetValue( &maxs[0][0], 2 );
+			break;
+		}
+		case UT_CUBEORIGIN:
+		{
+			Vector origin[2] = { cube0->origin, cube1->origin };
+			u->SetValue( &origin[0][0], 2 );
+			break;
+		}
+		case UT_CUBEMIPCOUNT:
+		{
+			float r = Q_max( 1, cube0->numMips - cv_cube_lod_bias->value );
+			float g = Q_max( 1, cube1->numMips - cv_cube_lod_bias->value );
+			u->SetValue( r, g );
+			break;
+		}
+		case UT_LIGHTNUMS0:
+		case UT_LIGHTNUMS1:
+			u->SetValue( 0.0f, 0.0f, 0.0f, 0.0f );
+			break;
+		case UT_RELIEFPARAMS:
+		{
+			float width = (float)decal->texinfo->gl_heightmap_id.GetWidth( );
+			float height = (float)decal->texinfo->gl_heightmap_id.GetHeight( );
+			u->SetValue( width, height, desc ? desc->reliefScale : 0.0f, cv_shadow_offset->value );
+			break;
+		}
+		case UT_SWAYHEIGHT:
+			u->SetValue( desc ? desc->swayHeight : 0.0f );
+			break;
+		default:
+			ALERT( at_error, "%s: unhandled uniform %s\n", RI->currentshader->name, u->name );
+			break;
+		}
+	}
+}
+
+void R_RenderPxwmSurfaceDecals( world_scene_surface_t *surface, drawlist_t drawlist_type )
+{
+	if( !surface || !surface->decals )
+		return;
+
+	for( brushdecal_t *p = surface->decals; p; p = p->pnext )
+	{
+		if( !p->world_surface || !p->texinfo )
+			continue;
+		if( drawlist_type == DRAWLIST_SOLID && !p->texinfo->has_alpha )
+			continue;
+		if( drawlist_type == DRAWLIST_TRANS && p->texinfo->has_alpha )
+			continue;
+		if( !R_ShaderPxwmDecalForward( p ))
+			continue;
+
+		R_SetPxwmDecalUniforms( p );
+
+		if( p->texinfo->has_alpha )
+			pglBlendFunc( GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA );
+		else pglBlendFunc( GL_DST_COLOR, GL_SRC_COLOR );
+
+		r_stats.c_total_tris += (p->numElems / 3);
+		for( int k = 0; k < p->numElems; k += 3 )
+		{
+			pglBegin( GL_TRIANGLES );
+				R_DecalSetupVertex( &p->verts[p->elems[k+0]] );
+				R_DecalSetupVertex( &p->verts[p->elems[k+1]] );
+				R_DecalSetupVertex( &p->verts[p->elems[k+2]] );
+			pglEnd( );
+		}
+	}
+}
+
 static void DrawWireDecal( brushdecal_t *decal )
 {
 	mextrasurf_t *es = decal->surface;
@@ -1638,6 +2229,13 @@ void R_RenderDecalsSolidList( drawlist_t drawlist_type )
 	{
 		CSolidEntry *entry = &RI->frame.solid_faces[i];
 
+		if( entry->m_bDrawType == DRAWTYPE_WORLD_SURFACE )
+		{
+			if( entry->m_pWorldSurf && entry->m_pWorldSurf->decals )
+				R_RenderPxwmSurfaceDecals( entry->m_pWorldSurf, drawlist_type );
+			continue;
+		}
+
 		if( entry->m_bDrawType != DRAWTYPE_SURFACE )
 			continue;
 
@@ -1688,6 +2286,13 @@ void R_RenderDecalsTransList( drawlist_t drawlist_type )
 	{
 		CTransEntry *entry = &RI->frame.trans_list[i];
 
+		if( entry->m_bDrawType == DRAWTYPE_WORLD_SURFACE )
+		{
+			if( entry->m_pWorldSurf && entry->m_pWorldSurf->decals )
+				R_RenderPxwmSurfaceDecals( entry->m_pWorldSurf, drawlist_type );
+			continue;
+		}
+
 		if( entry->m_bDrawType != DRAWTYPE_SURFACE )
 			continue;
 
@@ -1712,6 +2317,23 @@ void R_RenderDecalsTransEntry( CTransEntry *entry, drawlist_t drawlist_type )
 
 	if( !gDecalCount || !CVAR_TO_BOOL( cv_decals ))
 		return;
+
+	if( entry->m_bDrawType == DRAWTYPE_WORLD_SURFACE )
+	{
+		if( !entry->m_pWorldSurf || !entry->m_pWorldSurf->decals )
+			return;
+		GL_Blend( GL_TRUE );
+		GL_AlphaTest( GL_FALSE );
+		GL_DepthMask( GL_FALSE );
+		GL_Cull( GL_NONE );
+		pglPolygonOffset( -1, -1 );
+		pglEnable( GL_POLYGON_OFFSET_FILL );
+		R_RenderPxwmSurfaceDecals( entry->m_pWorldSurf, drawlist_type );
+		pglDisable( GL_POLYGON_OFFSET_FILL );
+		GL_CleanupAllTextureUnits();
+		GL_Cull( GL_FRONT );
+		return;
+	}
 
 	if( entry->m_bDrawType != DRAWTYPE_SURFACE )
 		return;
@@ -1742,11 +2364,20 @@ void R_RenderDecalsTransEntry( CTransEntry *entry, drawlist_t drawlist_type )
 
 void ClearDecals( void )
 {
-	for( int i = 0; i < worldmodel->numsurfaces; i++ )
+	if( worldmodel )
 	{
-		msurface_t *surf = &worldmodel->surfaces[i];
-		ClearBits( surf->flags, SURF_HAS_DECALS|SURF_REFLECT_PUDDLE );
-		surf->info->pdecals = NULL;
+		for( int i = 0; i < worldmodel->numsurfaces; i++ )
+		{
+			msurface_t *surf = &worldmodel->surfaces[i];
+			ClearBits( surf->flags, SURF_HAS_DECALS|SURF_REFLECT_PUDDLE );
+			surf->info->pdecals = NULL;
+		}
+	}
+
+	if( world_scene_t *scene = Pxwm_GetRenderScene( ))
+	{
+		for( world_scene_surface_t &surf : scene->surfaces )
+			surf.decals = NULL;
 	}
 
 	memset( gDecalPool, 0, sizeof( gDecalPool ));

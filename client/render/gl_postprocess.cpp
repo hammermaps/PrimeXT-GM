@@ -33,7 +33,7 @@ void CBasePostEffects::InitializeTextures()
 		const int width = Q_max(1, glState.width / 2);
 		const int height = Q_max(1, glState.height / 2);
 		bloom_texture = CREATE_TEXTURE("*bloom_composite", width, height, NULL,
-			TF_COLORBUFFER | TF_HAS_ALPHA | TF_CLAMP | TF_HDR_RENDER_TARGET);
+			TF_COLORBUFFER | TF_HAS_ALPHA | TF_CLAMP | TF_HDR_SCENE_TARGET);
 		bloom_fbo = GL_AllocDrawbuffer("*bloom_composite_fbo", width, height, 1);
 		GL_AttachColorTextureToFBO(bloom_fbo, bloom_texture, 0);
 		GL_CheckFBOStatus(bloom_fbo);
@@ -87,7 +87,7 @@ void CBasePostEffects :: InitScreencopyFramebuffer()
 	bool hdr_rendering = CVAR_TO_BOOL(gl_hdr);
 
 	if (hdr_rendering)
-		tex_flags = TF_COLORBUFFER | TF_HAS_ALPHA | TF_HDR_RENDER_TARGET;
+		tex_flags = TF_COLORBUFFER | TF_HAS_ALPHA | TF_HDR_SCENE_TARGET;
 	else
 		tex_flags = TF_COLORBUFFER;
 
@@ -120,7 +120,7 @@ void CBasePostEffects :: InitTargetColor( int slot )
 	}
 
 	if (hdr_rendering)
-		tex_flags = TF_IMAGE | TF_HDR_RENDER_TARGET;
+		tex_flags = TF_IMAGE | TF_HDR_SCENE_TARGET;
 	else
 		tex_flags = TF_IMAGE;
 

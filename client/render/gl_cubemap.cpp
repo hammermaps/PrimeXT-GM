@@ -27,6 +27,7 @@ GNU General Public License for more details.
 #include "gl_viewport.h"
 #include "gl_unit_cube.h"
 #include <algorithm>
+#include <vector>
 
 static word g_shaderFilterSpecularIBL;
 
@@ -482,8 +483,9 @@ static void GL_CreateCubemapSpecularIBL(mcubemap_t *cubemap)
 
 	// allocate GPU memory for texture, enable trilinear filtering and generate mip-maps
 	pglBindTexture(GL_TEXTURE_CUBE_MAP_ARB, cubemap->textureSpecularIBL.GetGlHandle());
+	const std::vector<float> black(resolution * resolution * 4, 0.0f);
 	for (int i = 0; i < 6; ++i) {
-		pglTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X_ARB + i, 0, GL_RGBA32F, resolution, resolution, 0, GL_RGBA, GL_FLOAT, nullptr);
+		pglTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X_ARB + i, 0, GL_RGBA32F, resolution, resolution, 0, GL_RGBA, GL_FLOAT, black.data());
 	}
 	pglTexParameteri(GL_TEXTURE_CUBE_MAP_ARB, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
 	pglTexParameteri(GL_TEXTURE_CUBE_MAP_ARB, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
@@ -598,14 +600,19 @@ static void GL_FilterCubemapSpecularIBL(mcubemap_t *cubemap)
 	}
 }
 
-static void GL_RenderCubemapSide(mcubemap_t *cubemap, int side)
+static void GL_RenderCubemapSide(mcubemap_t *cubemap, TextureHandle target, int side)
 {
 	GL_DEBUG_SCOPE();
 
 	ref_viewpass_t rvp;
-	cubemap->framebuffer.Bind(cubemap->texture, side);
+	cubemap->framebuffer.Bind(target, side);
 	GL_SetupCubemapSideView(cubemap, rvp, side);
+
+	// pixels not covered by geometry would keep undefined float memory (NaN)
+	const bool clearScreen = tr.fClearScreen;
+	tr.fClearScreen = true;
 	R_RenderScene(&rvp, static_cast<RefParams>(rvp.flags));
+	tr.fClearScreen = clearScreen;
 }
 
 static void GL_RenderCubemap(mcubemap_t *cubemap)
@@ -614,11 +621,26 @@ static void GL_RenderCubemap(mcubemap_t *cubemap)
 	if (Mod_AllocateCubemap(cubemap)) 
 	{
 		GL_ComputeCubemapViewBoxSize(cubemap);
+		// Surfaces rendered into a probe sample the default cubemap. While the
+		// default one is captured (and not yet filtered) they must see black:
+		// sampling the render target or a missing IBL texture produces NaN.
+		const TextureHandle target = cubemap->texture;
+		const TextureHandle specular = cubemap->textureSpecularIBL;
+		const bool isDefault = cubemap == &world->defaultCubemap;
+		if (isDefault)
+		{
+			cubemap->texture = tr.blackCubeTexture;
+			cubemap->textureSpecularIBL = tr.blackCubeTexture;
+		}
+
 		for (int i = 0; i < 6; ++i)
 		{
-			GL_RenderCubemapSide(cubemap, i);
+			GL_RenderCubemapSide(cubemap, target, i);
 			R_ResetRefState();
 		}
+
+		cubemap->texture = target;
+		cubemap->textureSpecularIBL = specular;
 
 		// enable trilinear filtering and generate mip-maps
 		pglBindTexture(GL_TEXTURE_CUBE_MAP_ARB, cubemap->texture.GetGlHandle());

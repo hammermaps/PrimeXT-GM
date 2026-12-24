@@ -24,6 +24,7 @@ GNU General Public License for more details.
 #include "event_api.h"
 #include "gl_world.h"
 #include "gl_pxwm.h"
+#include "world_scene.h"
 #include "gl_grass.h"
 #include "gl_cvars.h"
 #include "gl_debug.h"
@@ -286,7 +287,22 @@ void R_MarkWorldVisibleFaces( model_t *model )
 	ClearBounds( RI->view.visMins, RI->view.visMaxs );
 
 	if( !model ) return; // just clear visibility and out
-	if( model->type == mod_pxwm ) return; // renderer uses PXWM cell visibility
+	if( model->type == mod_pxwm )
+	{
+		// PXWM has a single stub leaf (no BSP leaf list), so static
+		// entities linked there (notably env_static skybox models) would
+		// never be handed to the renderer by the regular leaf loop.
+		if( model->leafs && model->leafs->efrags && RP_NORMALPASS( ))
+		{
+			for( efrag_t *ef = model->leafs->efrags; ef; ef = ef->leafnext )
+			{
+				if( ef->entity )
+					ef->entity->visframe = -1;
+			}
+			STORE_EFRAGS( &model->leafs->efrags, tr.realframecount );
+		}
+		return; // world geometry uses PXWM cell visibility
+	}
 
 	// always skip the leaf 0, because is outside leaf
 	for( i = 1, leaf = &model->leafs[1]; i < model->numleafs + 1; i++, leaf++ )
@@ -539,8 +555,7 @@ static void R_SetupViewCache( const ref_viewpass_t *rvp )
 			}
 
 			ClearBits( RI->view.flags, RF_SKYVISIBLE ); // now sky is invisible
-			if( worldmodel && worldmodel->type == mod_pxwm )
-				Pxwm_SetupSkyView();
+			WorldScene_SetupSkyView();
 		}
 
 		// we have dynamic lights for this frame
@@ -705,6 +720,9 @@ static void R_SetupViewCache( const ref_viewpass_t *rvp )
 				}
 			}
 		}
+		// format-neutral world adapters (PXWM) add their surfaces to the same
+		// solid/translucent draw lists built above
+		WorldScene_BuildDrawLists();
 	}
 	else if( !FBitSet( RI->params, ( RP_ENVVIEW|RP_SKYVIEW )))
 	{
@@ -729,6 +747,8 @@ static void R_SetupViewCache( const ref_viewpass_t *rvp )
 			case mod_sprite:
 				R_AddSpriteToDrawList( RI->currententity, true );
 				break;
+			case mod_pxwm:
+				break; // surfaces come from the shared world scene
 			default: HOST_ERROR( "R_SetupViewCache: mod_bad\n" );
 			}
 		}
@@ -736,6 +756,11 @@ static void R_SetupViewCache( const ref_viewpass_t *rvp )
 
 	// setup dynamic lights
 	R_SetupDynamicLights();
+
+	// dynamic lights may spawn/despawn without camera or frustum changes
+	// (env_dynlight entities, flashlight), so refresh the pass flag every frame
+	if( HasDynamicLights( )) SetBits( RI->view.flags, RF_HASDYNLIGHTS );
+	else ClearBits( RI->view.flags, RF_HASDYNLIGHTS );
 
 	// cache client frame
 	RI->view.client_frame = tr.realframecount;		
@@ -940,6 +965,9 @@ void R_RenderTransList( void )
 		case DRAWTYPE_SURFACE:
 			R_RenderTransSurface( entry );
 			break;
+		case DRAWTYPE_WORLD_SURFACE:
+			Pxwm_DrawTransEntry( entry );
+			break;
 		case DRAWTYPE_MESH:
 			R_RenderTransMesh( entry );
 			break;
@@ -997,8 +1025,6 @@ void R_RenderScene( const ref_viewpass_t *rvp, RefParams params )
 	R_UpdateFogParameters();
 	R_DrawSkyBox();
 	R_RenderSolidBrushList();
-	if( worldmodel && worldmodel->type == mod_pxwm )
-		Pxwm_DrawWorld();
 	R_RenderSolidStudioList();
 	Renderer_GetClientAPI().DrawNormalTriangles();
 	R_RenderSurfOcclusionList();

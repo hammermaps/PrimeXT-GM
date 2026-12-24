@@ -22,6 +22,7 @@ GNU General Public License for more details.
 #include "gl_cvars.h"
 #include "gl_studio.h"
 #include "render_api/renderer_callbacks.h"
+#include "gl_pxwm.h"
 
 #define MIRROR_PLANE_EPSILON		0.1f
 
@@ -375,7 +376,7 @@ int R_AllocateSubviewTexture(const CViewport &viewport, texFlags_t texFlags)
 {
 	int	i;
 	if (CVAR_TO_BOOL(gl_hdr))
-		texFlags = static_cast<texFlags_t>(texFlags | TF_HDR_RENDER_TARGET);
+		texFlags = static_cast<texFlags_t>(texFlags | TF_HDR_SCENE_TARGET);
 
 	// first, search for available mirror texture
 	for ( i = 0; i < tr.num_subview_used; i++ )
@@ -394,7 +395,7 @@ int R_AllocateSubviewTexture(const CViewport &viewport, texFlags_t texFlags)
 			continue;	// mismatch texture flags
 		const int precisionFlags = TF_ARB_FLOAT | TF_ARB_16BIT;
 		if ((texFlags & precisionFlags) != (tr.subviewTextures[i].texturenum.GetFlags() & precisionFlags))
-			continue; // do not reuse an LDR/FP16 capture for unscaled FP32 HDR
+			continue; // do not reuse a capture of another precision
 
 		// found a valid spot
 		tr.subviewTextures[i].texframe = tr.realframecount; // now used
@@ -589,6 +590,10 @@ bool R_CheckOutside( void )
 	if( !RP_NORMALPASS( ))
 		return false;
 
+	// no leafs to test against
+	if( Pxwm_IsWorldLoaded( ))
+		return false;
+
 	mleaf_t	*leaf = Mod_PointInLeaf( RI->view.origin, worldmodel->nodes );
 
 	if( RP_OUTSIDE( leaf ))
@@ -714,4 +719,5 @@ void R_RenderSubview()
 		R_ResetRefState();
 	}
 	R_PopRefState(); // restore ref instance
+	Pxwm_InvalidateBindCache();
 }

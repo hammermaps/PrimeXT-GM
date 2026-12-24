@@ -564,7 +564,7 @@ qboolean R_AddEntity( struct cl_entity_s *clent, int entityType )
 	if( clent->model->type == mod_brush && CVAR_TO_BOOL( r_test ))
 		return true;
 #endif
-	if( clent->model->type == mod_brush )
+	if( clent->model->type == mod_brush || clent->model->type == mod_pxwm )
 		clent->hCachedMatrix = GL_CacheState( clent->origin, clent->angles );
 	clent->curstate.entityType = entityType;
 
@@ -589,7 +589,7 @@ bool R_FullBright()
 {
 	if (CVAR_TO_BOOL(r_fullbright))
 		return true;
-	if (worldmodel && !worldmodel->lightdata)
+	if (worldmodel && !worldmodel->lightdata && !Pxwm_IsWorldLoaded())
 		return true;
 	else
 		return false;

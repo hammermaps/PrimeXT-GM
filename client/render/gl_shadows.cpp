@@ -23,6 +23,7 @@ GNU General Public License for more details.
 #include "gl_world.h"
 #include "gl_grass.h"
 #include "gl_cvars.h"
+#include "world_scene.h"
 #include "pm_defs.h"
 
 /*
@@ -140,6 +141,31 @@ static int R_ComputeCropBounds( const matrix4x4 &lightViewProjection, Vector bou
 	for( i = 0; i < prevRI->frame.solid_faces.Count(); i++ )
 	{
 		CSolidEntry *entry = &prevRI->frame.solid_faces[i];
+
+		if( entry->m_bDrawType == DRAWTYPE_WORLD_SURFACE )
+		{
+			world_scene_surface_t *ws = entry->m_pWorldSurf;
+			if( !ws )
+				continue;
+			World_TransformBounds( ws->bounds_min, ws->bounds_max, ws->render.model_matrix, worldBounds[0], worldBounds[1] );
+			if( !skipCulling && frustum.CullBoxFast( worldBounds[0], worldBounds[1] ))
+				continue;
+			for( int j = 0; j < 8; j++ )
+			{
+				Vector4D point;
+				point.x = worldBounds[(j >> 0) & 1].x;
+				point.y = worldBounds[(j >> 1) & 1].y;
+				point.z = worldBounds[(j >> 2) & 1].z;
+				point.w = 1.0f;
+				point = lightViewProjection.VectorTransform( point );
+				point.x /= point.w;
+				point.y /= point.w;
+				point.z /= point.w;
+				AddPointToBounds( point, bounds[0], bounds[1] );
+			}
+			numCasters++;
+			continue;
+		}
 
 		if( entry->m_bDrawType != DRAWTYPE_SURFACE )
 			continue;

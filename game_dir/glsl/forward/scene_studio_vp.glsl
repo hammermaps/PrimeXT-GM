@@ -169,11 +169,11 @@ void main( void )
 	vec3 V = normalize( srcV );
 
 	var_DiffuseLight = u_LightDiffuse * LIGHT_SCALE;
-	var_AmbientLight = SampleAmbientCube( srcN ) * u_LightShade.x;
+	var_AmbientLight = SampleAmbientCube( normalize( srcN ) ) * u_LightShade.x;
 #endif // VERTEX_LIGHTING
 #else
 	// sampling light probes
-	var_AmbientLight = SampleAmbientCube( srcN ) * u_LightShade.x;
+	var_AmbientLight = SampleAmbientCube( normalize( srcN ) ) * u_LightShade.x;
 #endif // LIGHTING_FALLBACK
 #endif // SURFACE_LIGHTING
 #endif // !LIGHTING_FULLBRIGHT 

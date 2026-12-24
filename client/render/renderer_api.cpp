@@ -19,6 +19,11 @@ GNU General Public License for more details.
 #include "render_api/renderer_public.h"
 #include "render_api/renderer_callbacks.h"
 
+static bool R_PointToScreen( const Vector &point, Vector &screen )
+{
+	return RI && !R_WorldToScreen( point, screen );
+}
+
 static const client_renderer_api_t g_ClientRendererAPI =
 {
 	R_IsInitialized,
@@ -29,6 +34,7 @@ static const client_renderer_api_t g_ClientRendererAPI =
 	R_VidInit,
 	R_InitializeConVars,
 	R_SetViewParams,
+	R_PointToScreen,
 	R_AddEntity,
 	CL_AllocDlight,
 	R_SetupLightParams,

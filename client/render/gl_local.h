@@ -48,7 +48,8 @@ GNU General Public License for more details.
 #define MAX_SORTED_MESHES	2048			// studio only
 #define MAX_MOVIES			16			// max various movies per level
 #define MAX_MOVIE_TEXTURES	64			// max # of unique video textures per level
-#define MAX_LIGHTSTYLES		256			// increased from 64 to 256, according to Xash3D FWGS
+#define MAX_LIGHTSTYLES		256			// styles that vertices can index, size of u_LightStyleValues
+#define MAX_WORLD_LIGHTSTYLES	4096		// PXWM limit, same as MAX_LIGHTSTYLES of the engine
 #define MAX_LIGHTMAPS		256			// Xash3D supports up to 256 lightmaps
 #define MAX_DLIGHTS 		64			// per one frame. unsigned int limit
 #define MAX_ENGINE_DLIGHTS 	32
@@ -153,6 +154,9 @@ inline RefParams operator|(RefParams a, RefParams b)
 // RGBA32F is color-renderable in core GL; unscaled lighting can exceed FP16.
 // Lightmaps are sampled textures and deliberately keep their RGB16F storage.
 #define TF_HDR_RENDER_TARGET (TF_ARB_FLOAT|TF_FORCE_COLOR|TF_HAS_ALPHA)
+// per-frame scene colour in RGBA16F: half the bandwidth of the FP32 targets, which
+// stay in use for cubemap captures and exposure metering
+#define TF_HDR_SCENE_TARGET (TF_HDR_RENDER_TARGET|TF_ARB_16BIT)
 #define TF_DELUXMAP		(TF_NOMIPMAP|TF_NORMALMAP|TF_ATLAS_PAGE)
 #define TF_IMAGE		(TF_NOMIPMAP|TF_CLAMP)
 #define TF_SCREEN		(TF_NOMIPMAP|TF_CLAMP)
@@ -596,7 +600,8 @@ typedef struct
 	float		farclip;			// max viewable distance
 	float		gravity;			// particles used
 
-	float		lightstyle[MAX_LIGHTSTYLES]; // value in range [0.0; 550.0]
+	float		lightstyle[MAX_WORLD_LIGHTSTYLES]; // value in range [0.0; 550.0]
+	int			numlightstyles;	// used by the world, at least MAX_LIGHTSTYLES
 	gl_movie_t	cinematics[MAX_MOVIES];	// precached cinematics
 
 	movevars_t	*movevars;
@@ -847,6 +852,8 @@ CDynLight *CL_AllocDlight( int key );
 void R_SetupLightParams( CDynLight *pl, const Vector &origin, const Vector &angles, float radius, float fov, int type, int flags = 0 );
 void R_FindWorldLights( const Vector &origin, const Vector &mins, const Vector &maxs, byte lights[MAXDYNLIGHTS], bool skipZ = false );
 void R_LightForStudio( const Vector &point, mstudiolight_t *light, bool ambient );
+bool Pxwm_IsWorldLoaded( void );
+void Pxwm_AddShadowDrawList( void );
 bool Pxwm_HasLightProbes( void );
 bool Pxwm_SampleLight( const Vector &point, mstudiolight_t *light );
 void R_PointAmbientFromLeaf( const Vector &point, mstudiolight_t *light );
@@ -876,6 +883,7 @@ int HasDynamicLights( void );
 int HasStaticLights( void );
 void CL_DecayLights( void );
 bool R_UseSkyLightstyle(int lightstyleIndex);
+bool R_PerDrawLightstyles(const uint16_t styles[MAXLIGHTMAPS]);
 
 //
 // gl_rmain.cpp

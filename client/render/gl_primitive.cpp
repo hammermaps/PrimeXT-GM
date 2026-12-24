@@ -22,6 +22,7 @@ GNU General Public License for more details.
 #include "gl_world.h"
 #include "gl_grass.h"
 #include "gl_cvars.h"
+#include "world_scene.h"
 
 void CSolidEntry :: SetRenderPrimitive( const Vector verts[4], const Vector4D &color, TextureHandle texture, int rendermode )
 {
@@ -53,6 +54,15 @@ void CSolidEntry :: SetRenderMesh( vbomesh_t *mesh, word hProgram )
 	m_hProgram = hProgram;
 }
 
+void CSolidEntry :: SetRenderWorldSurface( world_scene_surface_t *surface, word hProgram )
+{
+	m_bDrawType = DRAWTYPE_WORLD_SURFACE;
+	m_pWorldSurf = surface;
+	m_pParentEntity = surface && surface->render.entity ? surface->render.entity : RI->currententity;
+	m_pRenderModel = RI->currentmodel;
+	m_hProgram = hProgram;
+}
+
 void CTransEntry :: ComputeViewDistance( const Vector &absmin, const Vector &absmax )
 {
 #if 1
@@ -80,53 +90,8 @@ void CTransEntry::RequestScreencopy(bool copyColor, bool copyDepth)
 	}
 
 	ASSERT(copyColor || copyDepth);
-	bool hdr_rendering = CVAR_TO_BOOL(gl_hdr);
 	float y2 = (float)RI->view.port[3] - m_vecRect.w - m_vecRect.y;
-
-	if (hdr_rendering)
-	{
-		GLenum filtering = 0;
-		GLbitfield bufferMask = 0;
-		if (copyColor && copyDepth) {
-			bufferMask = GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT;
-			filtering = GL_NEAREST;
-		}
-		else if (copyColor) {
-			bufferMask = GL_COLOR_BUFFER_BIT;
-			filtering = GL_LINEAR; // so, why?
-		}
-		else if (copyDepth) {
-			bufferMask = GL_DEPTH_BUFFER_BIT;
-			filtering = GL_NEAREST;
-		}
-
-		pglBindFramebuffer(GL_DRAW_FRAMEBUFFER, tr.screencopy_fbo->id);
-		pglBlitFramebuffer(
-			m_vecRect.x, 
-			y2, 
-			m_vecRect.x + m_vecRect.z, 
-			y2 + m_vecRect.w, m_vecRect.x, 
-			y2, 
-			m_vecRect.x + m_vecRect.z, 
-			y2 + m_vecRect.w, 
-			bufferMask, 
-			filtering
-		);
-		pglBindFramebuffer(GL_FRAMEBUFFER_EXT, glState.frameBuffer);
-	}
-	else
-	{
-		if (copyColor) 
-		{
-			GL_Bind(GL_TEXTURE0, tr.screen_color);
-			pglCopyTexSubImage2D(GL_TEXTURE_2D, 0, m_vecRect.x, y2, m_vecRect.x, y2, m_vecRect.z, m_vecRect.w);
-		}
-		if (copyDepth)
-		{
-			GL_Bind(GL_TEXTURE0, tr.screen_depth);
-			pglCopyTexSubImage2D(GL_TEXTURE_2D, 0, m_vecRect.x, y2, m_vecRect.x, y2, m_vecRect.z, m_vecRect.w);
-		}
-	}
+	World_CaptureScreencopy( int(m_vecRect.x), int(y2), int(m_vecRect.z), int(m_vecRect.w), copyColor, copyDepth );
 }
 
 void CTransEntry :: RenderScissorDebug( void )

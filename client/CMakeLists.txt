@@ -22,6 +22,7 @@ list(APPEND CLDLL_SOURCES
 	"hud_update.cpp"
 	"hud_flashlight.cpp"
 	"input.cpp"
+	"entity_debug.cpp"
 	"input_xash3d.cpp"
 	"input_mouse.cpp"
 	"menu.cpp"

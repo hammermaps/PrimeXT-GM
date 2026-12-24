@@ -22,7 +22,7 @@ varying vec2		var_TexCoord;
 
 float GetLogLuminance(vec3 source)
 {
-	float lum = GetLuminance(source);
+	float lum = min(GetLuminance(source), 65504.0); // FP16 overflow is Inf
 	// Unlike L/(1+L), log2 stays distinguishable from its asymptote for large
 	// HDR values. Averaging it produces a geometric-mean exposure meter.
 	return log2(max(lum, 0.0001));
@@ -41,5 +41,5 @@ void main()
 	samples[3] = GetLogLuminance(weight * texture(u_ScreenMap, var_TexCoord + pixelOffset).xyz);
 
 	float luminance = (samples[0] + samples[1] + samples[2] + samples[3]) / 4.0;
-	gl_FragColor = vec4(luminance, GetLuminance(sourceColor), 0.0, 0.0);
+	gl_FragColor = vec4(luminance, min(GetLuminance(sourceColor), 65504.0), 0.0, 0.0);
 }

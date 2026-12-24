@@ -15,6 +15,7 @@ GNU General Public License for more details.
 
 #include "gl_common.h"
 #include "gl_local.h"
+#include "world_scene.h"
 #include "com_model.h"
 #include "r_studioint.h"
 #include "pm_movevars.h"
@@ -1736,7 +1737,7 @@ void CStudioModelRenderer :: StudioStaticLight( cl_entity_t *ent, mstudiolight_t
 	bool	skipZCheck = true;
 	bool	staticEntity = FBitSet(ent->curstate.iuser1, CF_STATIC_ENTITY);
 	bool	badVertexLightCache = FBitSet(m_pModelInstance->info_flags, MF_VL_BAD_CACHE);
-	bool lightprobesAvailable = world->numleaflights > 0 || Pxwm_HasLightProbes();
+	bool lightprobesAvailable = world->numleaflights > 0 || WorldScene_HasLightProbes() || Pxwm_IsWorldLoaded();
 
 	if( FBitSet( ent->model->flags, STUDIO_AMBIENT_LIGHT ))
 		ambient_light = true;
@@ -1758,7 +1759,7 @@ void CStudioModelRenderer :: StudioStaticLight( cl_entity_t *ent, mstudiolight_t
 	// refresh lighting every 0.1 secs
 	if( m_pModelInstance->light_update )
 	{
-		if (staticEntity && badVertexLightCache || !lightprobesAvailable)
+		if (staticEntity && badVertexLightCache && !Pxwm_IsWorldLoaded() || !lightprobesAvailable && !worldmodel->lightdata)
 		{
 			float dynamic = r_dynamic->value;
 			alight_t lighting;

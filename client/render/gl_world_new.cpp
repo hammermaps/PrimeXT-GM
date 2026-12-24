@@ -27,6 +27,7 @@ GNU General Public License for more details.
 #include "vertex_fmt.h"
 #include "brush_material.h"
 #include "gl_pxwm.h"
+#include "world_scene.h"
 
 static gl_world_t	worlddata;
 gl_world_t *world = &worlddata;
@@ -208,18 +209,23 @@ static void Mod_LoadWorldMaterials( void )
 			else mat->impl->gl_normalmap_id = tr.normalmapTexture; // blank bumpy
         }
 
-		// gloss/PBR map loading
+		// gloss/PBR map loading (documented suffixes: _gloss, _pbr, legacy _spec)
 		if( IMAGE_EXISTS( glossmap ))
 		{
 			mat->impl->gl_specular_id = LOAD_TEXTURE( glossmap, NULL, 0, 0 );
 		}
 		else
 		{
-			// try alternate suffix
-			Q_snprintf( glossmap, sizeof( glossmap ), "textures/%s_spec", tx->name );
+			Q_snprintf( glossmap, sizeof( glossmap ), "textures/%s_pbr", tx->name );
 			if( IMAGE_EXISTS( glossmap ))
 				mat->impl->gl_specular_id = LOAD_TEXTURE( glossmap, NULL, 0, 0 );
-			else mat->impl->gl_specular_id = tr.blackTexture;
+			else
+			{
+				Q_snprintf( glossmap, sizeof( glossmap ), "textures/%s_spec", tx->name );
+				if( IMAGE_EXISTS( glossmap ))
+					mat->impl->gl_specular_id = LOAD_TEXTURE( glossmap, NULL, 0, 0 );
+				else mat->impl->gl_specular_id = tr.blackTexture;
+			}
 		}
 
 		// height map loading
@@ -529,7 +535,16 @@ static void Mod_LoadWorldLights( const byte *base, const dlump_t *l )
 
 		VectorMA( out->origin, 1.0f, out->normal, out->origin );
 		SetBits( out->surface->flags, SURF_FULLBRIGHT );	// emit faces is always fullbright
-		SetBits( out->surface->texinfo->texture->material->flags, BRUSH_FULLBRIGHT );
+
+		// every frame of an animated texture, otherwise the frame shown first decides about the shader
+		texture_t *base = out->surface->texinfo->texture;
+		texture_t *frame = base;
+		do
+		{
+			if( frame->material )
+				SetBits( frame->material->flags, BRUSH_FULLBRIGHT );
+			frame = frame->anim_next;
+		} while( frame && frame != base );
 
 		out2 = world->worldlights;
 
@@ -788,10 +803,17 @@ Mod_ShaderSceneForward
 compute albedo with static lighting
 =================
 */
+static void R_FillBspRenderSurface( msurface_t *s, world_surface_t &state );
+
+/*
+=================
+Mod_ShaderSceneForward
+
+compute albedo with static lighting
+=================
+*/
 static word Mod_ShaderSceneForward( msurface_t *s )
 {
-	char glname[64];
-	char options[MAX_OPTIONS_LENGTH];
 	mextrasurf_t *es = s->info;
 	cl_entity_t *e = es->parent ? es->parent : GET_ENTITY( 0 );
 
@@ -805,225 +827,94 @@ static word Mod_ShaderSceneForward( msurface_t *s )
 	bool surf_movie = FBitSet(s->flags, SURF_MOVIE);
 	bool mirror = Surf_CheckSubview( s->info ) && !surf_monitor && !surf_portal && !surf_movie;
 
-	if( es->forwardScene[mirror].IsValid() && es->lastRenderMode == e->curstate.rendermode )
+	// switched textures (+0name / +Aname) change the material together with the entity frame
+	const bool switched = s->texinfo->texture->alternate_anims != NULL;
+
+	if( !switched && es->forwardScene[mirror].IsValid() && es->lastRenderMode == e->curstate.rendermode )
 		return es->forwardScene[mirror].GetHandle(); // valid
 
-	Q_strncpy( glname, "forward/scene_bmodel", sizeof( glname ));
-	memset( options, 0, sizeof( options ));
+	world_surface_t state;
+	R_FillBspRenderSurface( s, state );
 
-	mfaceinfo_t *landscape = landscape = s->texinfo->faceinfo;
-	material_t *mat = R_TextureAnimation( s )->material;
-	bool shader_use_screencopy = false;
-	bool shader_additive = false;
-	bool using_cubemaps = false;
-	bool using_normalmap = false;
-	bool fullbright = false;
-	bool cubemaps_available = (world->num_cubemaps > 0) && CVAR_TO_BOOL(r_cubemap);
-	bool using_refractions = mat->impl->refractScale > 0.0f;
-	bool using_aberrations = mat->impl->aberrationScale > 0.0f;
-	bool surf_transparent = false;
-	
-	if ((FBitSet(mat->flags, BRUSH_FULLBRIGHT) || R_FullBright() || mirror) && !FBitSet(mat->flags, BRUSH_LIQUID)) {
-		fullbright = true;
-	}
+	world_shader_result_t result = World_ResolveForwardShader( state );
 
-	if( e->curstate.rendermode == kRenderTransAdd )
+	if( !result.program )
 	{
-		shader_additive = true;
-		fullbright = true;
-	}
-
-	if( fullbright )	
-	{
-		GL_AddShaderDirective( options, "LIGHTING_FULLBRIGHT" );
-	}
-	else
-	{
-		// process lightstyles
-		if (R_HdrLightmapSamples(s))
-			GL_AddShaderDirective(options, "HDR_LIGHTMAP");
-		for( int i = 0; i < MAXLIGHTMAPS && s->styles[i] != LS_NONE; i++ )
-		{
-			if (!R_UseSkyLightstyle(s->styles[i]))
-				continue;	// skip the sunlight due realtime sun is enabled
-			GL_AddShaderDirective( options, va( "APPLY_STYLE%i", i ));
-		}
-
-		if (CVAR_TO_BOOL(cv_brdf))
-		{
-			GL_AddShaderDirective(options, "APPLY_PBS");
-			using_cubemaps = true;
-		}
-
-		// NOTE: deluxemap and normalmap are separate because some modes may using
-		// normalmap directly e.g. for mirror distorsion
-		if( es->normals )
-		{
-			GL_AddShaderDirective( options, "HAS_DELUXEMAP" );
-			GL_AddShaderDirective( options, "COMPUTE_TBN" );
-		}
-
-		if( r_lightmap->value > 0.0f && r_lightmap->value <= 2.0f )
-		{
-			if( r_lightmap->value == 1.0f && worldmodel && worldmodel->lightdata )
-				GL_AddShaderDirective( options, "LIGHTMAP_DEBUG" );
-			else if( r_lightmap->value == 2.0f && FBitSet( world->features, WORLD_HAS_DELUXEMAP ))
-				GL_AddShaderDirective( options, "LIGHTVEC_DEBUG" );
-		}
-
-		if( !RP_CUBEPASS() && ( CVAR_TO_BOOL( cv_specular ) && FBitSet( mat->flags, BRUSH_HAS_SPECULAR )))
-			GL_AddShaderDirective( options, "HAS_GLOSSMAP" );
-
-		if( FBitSet( mat->flags, BRUSH_HAS_LUMA ))
-			GL_AddShaderDirective( options, "HAS_LUMA" );
-	}
-
-	if (surf_monitor) 
-	{
-		GL_AddShaderDirective(options, "MONITOR_BRUSH");
-		if (FBitSet(e->curstate.iuser1, CF_MONOCHROME))
-			GL_AddShaderDirective(options, "MONOCHROME");
-	}
-	else if (surf_movie)
-	{
-		if (FBitSet(e->curstate.iuser1, CF_MONOCHROME))
-			GL_AddShaderDirective(options, "MONOCHROME");
-	}
-
-	if( FBitSet( mat->flags, BRUSH_MULTI_LAYERS ) && landscape && landscape->terrain )
-	{
-		GL_AddShaderDirective( options, va( "TERRAIN_NUM_LAYERS %i", landscape->terrain->numLayers ));
-		GL_AddShaderDirective( options, "APPLY_TERRAIN" );
-
-		if( landscape->terrain->indexmap.gl_diffuse_id.Initialized() && CVAR_TO_BOOL(r_detailtextures))
-			GL_AddShaderDirective( options, "HAS_DETAIL" );
-	}
-	else
-	{
-		if( FBitSet( mat->flags, BRUSH_HAS_DETAIL ) && CVAR_TO_BOOL( r_detailtextures ))
-			GL_AddShaderDirective( options, "HAS_DETAIL" );
-	}
-
-	if( !RP_CUBEPASS() && ( FBitSet( mat->flags, BRUSH_HAS_BUMP ) && (CVAR_TO_BOOL( cv_bump ) || FBitSet( mat->flags, BRUSH_LIQUID ))))
-	{
-		// FIXME: all the waternormals should be encoded as first frame
-		if( FBitSet( mat->flags, BRUSH_LIQUID ))
-			GL_EncodeNormal( options, tr.waterTextures[0] );
-		else 
-			GL_EncodeNormal( options, mat->impl->gl_normalmap_id );
-
-		GL_AddShaderDirective( options, "HAS_NORMALMAP" );
-		using_normalmap = true;
-	}
-
-	if (FBitSet(mat->flags, BRUSH_HAS_HEIGHTMAP) && mat->impl->reliefScale > 0.0f)
-	{
-		if ((mat->impl->gl_heightmap_id != tr.blackTexture) && (cv_parallax->value > 0.0f))
-		{
-			if (cv_parallax->value == 1.0f)
-				GL_AddShaderDirective(options, "PARALLAX_SIMPLE");
-			else if (cv_parallax->value >= 2.0f)
-				GL_AddShaderDirective(options, "PARALLAX_OCCLUSION");
-		}
-	} 
-
-	// and finally select the render-mode
-	if( FBitSet( mat->flags, BRUSH_LIQUID ))
-	{
-		surf_transparent = true; // obviously, liquids always transparent
-		GL_AddShaderDirective( options, "LIQUID_SURFACE" );
-		if( tr.waterlevel >= 3 )
-			GL_AddShaderDirective( options, "LIQUID_UNDERWATER" );
-
-		// world watery with compiler feature
-		//if (!FBitSet(s->flags, SURF_OF_SUBMODEL) && FBitSet(world->features, WORLD_WATERALPHA))
-		//	shader_use_screencopy = true;
-
-		// apply cubemap reflections for water
-		if (cubemaps_available && !RP_CUBEPASS())
-		{
-			GL_AddShaderDirective(options, "REFLECTION_CUBEMAP");
-			using_cubemaps = true;
-		}
-	}
-	else if (cubemaps_available && (mat->impl->reflectScale > 0.0f) && !RP_CUBEPASS( ))
-	{
-		if( !FBitSet( mat->flags, BRUSH_REFLECT ))
-		{
-			GL_AddShaderDirective( options, "REFLECTION_CUBEMAP" );
-			using_cubemaps = true;
-		}
-	}
-
-	if (using_aberrations || using_refractions) {
-		shader_use_screencopy = true;
-	}
-
-	if (FBitSet(mat->flags, BRUSH_TRANSPARENT) || e->curstate.rendermode == kRenderTransTexture) 
-	{
-		// don't need alpha blending when using screen copy
-		if (e->curstate.rendermode == kRenderTransTexture && !shader_use_screencopy) {
-			GL_AddShaderDirective(options, "ALPHA_BLENDING");
-		}
-		else if (e->curstate.rendermode == kRenderTransAlpha)
-		{
-			// case when using textures with prefix '{'
-			if (GL_UsingAlphaToCoverage() && GL_Support(R_A2C_DITHER_CONTROL))
-			{
-				// enable macro only when we're disabled dithering for A2C
-				GL_AddShaderDirective(options, "ALPHA_TO_COVERAGE");
-			}
-		}
-		surf_transparent = true;
-	}
-
-	if (shader_use_screencopy && surf_transparent) {
-		GL_AddShaderDirective(options, "USING_SCREENCOPY");
-	}
-
-	if (mirror) {
-		GL_AddShaderDirective(options, "PLANAR_REFLECTION");
-	}
-	else if (surf_portal) {
-		GL_AddShaderDirective(options, "PORTAL_SURFACE");
-	}
-
-	if (using_normalmap && surf_transparent)
-	{
-		if (using_refractions) {
-			GL_AddShaderDirective(options, "APPLY_REFRACTION");
-		}
-		if (using_aberrations) {
-			GL_AddShaderDirective(options, "APPLY_ABERRATION");
-		}
-	}
-
-	if (tr.fogEnabled && !RP_CUBEPASS()) {
-		GL_AddShaderDirective(options, "APPLY_FOG_EXP");
-	}
-
-	word shaderNum = GL_FindUberShader( glname, options );
-
-	if( !shaderNum )
-	{
-		tr.fClearScreen = true; // to avoid ugly blur
 		SetBits( s->flags, SURF_NODRAW );
 		return 0; // something bad happens
 	}
 
-	if( shader_use_screencopy )
-		GL_AddShaderFeature( shaderNum, SHADER_USE_SCREENCOPY );
-	if( shader_additive )
-		GL_AddShaderFeature( shaderNum, SHADER_ADDITIVE );
-
-	if( using_cubemaps )
-		GL_AddShaderFeature( shaderNum, SHADER_USE_CUBEMAPS );
-
 	es->lastRenderMode = e->curstate.rendermode;
 	ClearBits( s->flags, SURF_NODRAW );
-	es->forwardScene[mirror].SetShader( shaderNum );
-	
-	return shaderNum;
+	es->forwardScene[mirror].SetShader( result.program );
+
+	return result.program;
+}
+
+/*
+=================
+R_FillBspRenderSurface
+
+thin BSP30 adapter: mirror the engine worldmodel surface into the shared
+world_surface_t render contract. No format checks happen past this point.
+=================
+*/
+static void R_FillBspRenderSurface( msurface_t *s, world_surface_t &state )
+{
+	mextrasurf_t *es = s->info;
+	cl_entity_t *e = es->parent ? es->parent : GET_ENTITY( 0 );
+	material_t *mat = R_TextureAnimation( s )->material;
+	mfaceinfo_t *land = s->texinfo ? s->texinfo->faceinfo : NULL;
+	gl_state_t *glm = NULL;
+	if( e && tr.cached_state.Count() > 0 && e->hCachedMatrix < tr.cached_state.Count())
+		glm = &tr.cached_state[e->hCachedMatrix];
+
+	state = world_surface_t();
+	state.material = mat;
+	state.surfflags = s->flags;
+	for( int i = 0; i < MAXLIGHTMAPS; i++ )
+		state.styles[i] = s->styles[i];
+	state.hdr_lightmap = ( R_HdrLightmapSamples( s ) != NULL );
+	state.has_deluxemap = ( es->normals != NULL );
+	state.subview = Surf_CheckSubview( es );
+
+	if( state.subview )
+	{
+		gl_texbuffer_t *subview = Surf_GetSubview( es );
+		if( subview )
+		{
+			state.subview_texture = subview->texturenum;
+			state.reflect_matrix = &subview->matrix.mat[0][0];
+		}
+	}
+
+	state.cin_texturenum = es->cintexturenum;
+	state.entity = e;
+	if( glm )
+	{
+		state.model_matrix = &glm->modelMatrix[0];
+		state.model_origin = glm->GetModelOrigin();
+	}
+	state.terrain = ( land && land->terrain ) ? land->terrain : NULL;
+	if( mat && mat->impl )
+	{
+		state.diffuse = mat->impl->gl_diffuse_id;
+		state.normalmap = mat->impl->gl_normalmap_id;
+		state.glossmap = mat->impl->gl_specular_id;
+		state.detailmap = mat->impl->gl_detailmap_id;
+		state.glowmap = mat->impl->gl_glowmap_id;
+		state.heightmap = mat->impl->gl_heightmap_id;
+	}
+	if( state.terrain && state.terrain->indexmap.gl_diffuse_id.Initialized())
+		state.detailmap = state.terrain->indexmap.gl_diffuse_id;
+	state.lightmap = tr.lightmaps[es->lightmaptexturenum].lightmap;
+	state.deluxemap = tr.lightmaps[es->lightmaptexturenum].deluxmap;
+	state.cubemap[0] = es->cubemap[0];
+	state.cubemap[1] = es->cubemap[1];
+	state.texofs[0] = es->texofs[0];
+	state.texofs[1] = es->texofs[1];
+	state.lerp_factor = es->lerpFactor;
+	state.light = NULL; // dynamic light passes provide RI->currentlight
 }
 
 /*
@@ -1035,9 +926,6 @@ compute dynamic lighting
 */
 static word Mod_ShaderLightForward( CDynLight *dl, msurface_t *s )
 {
-	char glname[64];
-	char options[MAX_OPTIONS_LENGTH];
-	mfaceinfo_t *landscape = NULL;
 	mextrasurf_t *es = s->info;
 	int32_t lightShadowType = !FBitSet(dl->flags, DLF_NOSHADOWS) ? 0 : 1;
 
@@ -1060,116 +948,10 @@ static word Mod_ShaderLightForward( CDynLight *dl, msurface_t *s )
 			break;
 	}
 
-	Q_strncpy( glname, "forward/light_bmodel", sizeof( glname ));
-	memset( options, 0, sizeof( options ));
+	world_surface_t state;
+	R_FillBspRenderSurface( s, state );
 
-	switch( dl->type )
-	{
-	case LIGHT_SPOT:
-		GL_AddShaderDirective( options, "LIGHT_SPOT" );
-		break;
-	case LIGHT_OMNI:
-		GL_AddShaderDirective( options, "LIGHT_OMNI" );
-		break;
-	case LIGHT_DIRECTIONAL:
-		GL_AddShaderDirective( options, "LIGHT_PROJ" );
-		break;
-	}
-
-	// mirror is actual only if we has actual screen texture!
-	bool mirror = Surf_CheckSubview( s->info );
-	material_t *mat = R_TextureAnimation( s )->material;
-	landscape = s->texinfo->faceinfo;
-
-	if( CVAR_TO_BOOL( cv_brdf ))
-		GL_AddShaderDirective( options, "APPLY_PBS" );
-
-	if( CVAR_TO_BOOL( cv_bump ) || FBitSet( mat->flags, BRUSH_LIQUID ))
-	{
-		if( FBitSet( mat->flags, BRUSH_HAS_BUMP ) && !FBitSet( dl->flags, DLF_NOBUMP ))
-		{
-			// FIXME: all the waternormals should be encoded as first frame
-			if( FBitSet( mat->flags, BRUSH_LIQUID ))
-				GL_EncodeNormal( options, tr.waterTextures[0] );
-			else GL_EncodeNormal( options, mat->impl->gl_normalmap_id );
-			GL_AddShaderDirective( options, "HAS_NORMALMAP" );
-			GL_AddShaderDirective( options, "COMPUTE_TBN" );
-		}
-	}
-
-	if (CVAR_TO_BOOL(cv_specular) && FBitSet(mat->flags, BRUSH_HAS_SPECULAR))
-	{
-		GL_AddShaderDirective(options, "HAS_GLOSSMAP");
-	}
-
-	if (FBitSet(mat->flags, BRUSH_HAS_HEIGHTMAP) && mat->impl->reliefScale > 0.0f)
-	{
-		if ((mat->impl->gl_heightmap_id != tr.blackTexture) && (cv_parallax->value > 0.0f))
-		{
-			if (cv_parallax->value == 1.0f)
-				GL_AddShaderDirective(options, "PARALLAX_SIMPLE");
-			else if (cv_parallax->value >= 2.0f)
-				GL_AddShaderDirective(options, "PARALLAX_OCCLUSION");
-		}
-	}
-
-	if( FBitSet( mat->flags, BRUSH_MULTI_LAYERS ) && landscape && landscape->terrain )
-	{
-		GL_AddShaderDirective( options, va( "TERRAIN_NUM_LAYERS %i", landscape->terrain->numLayers ));
-		GL_AddShaderDirective( options, "APPLY_TERRAIN" );
-
-		if( landscape->terrain->indexmap.gl_diffuse_id.Initialized() && CVAR_TO_BOOL(r_detailtextures) && glConfig.max_varying_floats > 48)
-			GL_AddShaderDirective( options, "HAS_DETAIL" );
-	}
-	else
-	{
-		if( FBitSet( mat->flags, BRUSH_HAS_DETAIL ) && CVAR_TO_BOOL( r_detailtextures ) && glConfig.max_varying_floats > 48 )
-			GL_AddShaderDirective( options, "HAS_DETAIL" );
-	}
-
-	if( mirror && glConfig.max_varying_floats > 48 )
-		GL_AddShaderDirective( options, "PLANAR_REFLECTION" );
-
-	// debug visualization
-	if( r_lightmap->value > 0.0f && r_lightmap->value <= 2.0f )
-	{
-		if( r_lightmap->value == 1.0f && worldmodel->lightdata )
-			GL_AddShaderDirective( options, "LIGHTMAP_DEBUG" );
-		else if( r_lightmap->value == 2.0f && FBitSet( world->features, WORLD_HAS_DELUXEMAP ))
-			GL_AddShaderDirective( options, "LIGHTVEC_DEBUG" );
-	}
-
-	// and finally select the render-mode
-	if( FBitSet( mat->flags, BRUSH_LIQUID ))
-	{
-		GL_AddShaderDirective( options, "LIQUID_SURFACE" );
-		if( tr.waterlevel >= 3 )
-			GL_AddShaderDirective( options, "LIQUID_UNDERWATER" );
-	}
-
-	if( CVAR_TO_BOOL( r_shadows ) && !FBitSet( dl->flags, DLF_NOSHADOWS ))
-	{
-		int shadow_smooth_type = static_cast<int>(r_shadows->value);
-		// shadow cubemaps only support if GL_EXT_gpu_shader4 is support
-		if( dl->type == LIGHT_DIRECTIONAL && CVAR_TO_BOOL( r_sunshadows ))
-		{
-			GL_AddShaderDirective( options, "APPLY_SHADOW" );
-			if (shadow_smooth_type == 4)
-				GL_AddShaderDirective(options, "SHADOW_VOGEL_DISK");
-		}
-		else
-		{
-			GL_AddShaderDirective( options, "APPLY_SHADOW" );
-			if (shadow_smooth_type == 2)
-				GL_AddShaderDirective(options, "SHADOW_PCF2X2");
-			else if (shadow_smooth_type == 3)
-				GL_AddShaderDirective(options, "SHADOW_PCF3X3");
-			else if (shadow_smooth_type == 4)
-				GL_AddShaderDirective(options, "SHADOW_VOGEL_DISK");
-		}
-	}
-
-	word shaderNum = GL_FindUberShader( glname, options );
+	word shaderNum = World_ResolveLightShader( dl, state );
 
 	if( !shaderNum )
 	{
@@ -2289,6 +2071,7 @@ void R_ProcessWorldData( model_t *mod, qboolean create, const byte *buffer )
 	if( create )
 	{
 		double start = Sys_DoubleTime();
+		Pxwm_FreeWorld();
 		Mod_LoadWorld( mod, buffer );
 		double end = Sys_DoubleTime();
 		r_buildstats.create_buffer_object += (end - start);
@@ -2563,365 +2346,9 @@ void R_SetSurfaceUniforms( word hProgram, msurface_t *surface, bool force )
 {
 	ZoneScoped;
 
-	mextrasurf_t *es = surface->info;
-	Vector4D lightstyles, lightdir;
-	cl_entity_t *e = es->parent;
-	msurface_t *s = surface;
-	float r, g, b, a, *v;
-	int map;
-
-	// begin draw the sorted list
-	if( force || ( RI->currentshader != &glsl_programs[hProgram] ))
-	{
-		// force to bind new shader
-		GL_BindShader( &glsl_programs[hProgram] );
-	}
-
-	material_t *mat = R_TextureAnimation( s )->material;
-	glsl_program_t *shader = RI->currentshader;
-	CDynLight *pl = RI->currentlight; // may be NULL
-	gl_state_t *glm = GL_GetCache( e->hCachedMatrix );
-	mtexinfo_t *tx = s->texinfo;
-	mfaceinfo_t *land = tx->faceinfo;
-	GLfloat viewMatrix[16];
-
-	if( !FBitSet( RI->params, RP_SHADOWVIEW ))
-	{
-		GL_DepthRange( gldepthmin, gldepthmax );
-		GL_ClipPlane( true );
-
-		if( tr.waterlevel >= 3 && RP_NORMALPASS() && FBitSet( s->flags, SURF_DRAWTURB ))
-			GL_Cull( GL_BACK );
-		else GL_Cull( GL_FRONT );
-	}
-
-	if( FBitSet( mat->flags, BRUSH_TRANSPARENT|BRUSH_HAS_ALPHA ))
-		GL_AlphaTest( GL_TRUE );
-	else 
-		GL_AlphaTest( GL_FALSE );
-
-	tr.modelorg = glm->GetModelOrigin();
-
-	// setup specified uniforms (and texture bindings)
-	for( int i = 0; i < shader->numUniforms; i++ )
-	{
-		uniform_t *u = &shader->uniforms[i];
-
-		switch( u->type )
-		{
-		case UT_COLORMAP:
-			if( Surf_CheckSubview( es ))
-				u->SetValue( Surf_GetSubview( es )->texturenum.ToInt() );
-			else if( FBitSet( s->flags, SURF_MOVIE ) && RI->currententity->curstate.body )
-				u->SetValue( tr.cinTextures[es->cintexturenum-1].ToInt() );
-			else u->SetValue( mat->impl->gl_diffuse_id.ToInt() );
-			break;
-		case UT_NORMALMAP:
-			if( FBitSet( mat->flags, BRUSH_LIQUID ) && tr.waterTextures.Count() > 0 )
-				u->SetValue( tr.waterTextures[(int)( tr.time * WATER_ANIMTIME ) % tr.waterTextures.Count()].ToInt());
-			else u->SetValue( mat->impl->gl_normalmap_id.ToInt() );
-			break;
-		case UT_GLOSSMAP:
-			u->SetValue( mat->impl->gl_specular_id.ToInt() );
-			break;
-		case UT_DETAILMAP:
-			if( land && land->terrain && land->terrain->indexmap.gl_diffuse_id.Initialized() )
-				u->SetValue( land->terrain->indexmap.gl_diffuse_id.ToInt() );
-			else u->SetValue( mat->impl->gl_detailmap_id.ToInt() );
-			break;
-		case UT_PROJECTMAP:
-			if( pl && pl->type == LIGHT_SPOT )
-				u->SetValue( pl->spotlightTexture.ToInt() );
-			else u->SetValue( tr.whiteTexture.ToInt() );
-			break;
-		case UT_SHADOWMAP:
-		case UT_SHADOWMAP0:
-			if( pl ) u->SetValue( pl->shadowTexture[0].ToInt() );
-			else u->SetValue( tr.depthTexture.ToInt() );
-			break;
-		case UT_SHADOWMAP1:
-			if( pl ) u->SetValue( pl->shadowTexture[1].ToInt() );
-			else u->SetValue( tr.depthTexture.ToInt() );
-			break;
-		case UT_SHADOWMAP2:
-			if( pl ) u->SetValue( pl->shadowTexture[2].ToInt() );
-			else u->SetValue( tr.depthTexture.ToInt() );
-			break;
-		case UT_SHADOWMAP3:
-			if( pl ) u->SetValue( pl->shadowTexture[3].ToInt() );
-			else u->SetValue( tr.depthTexture.ToInt() );
-			break;
-		case UT_LIGHTMAP:
-			if( R_FullBright( )) u->SetValue( tr.grayTexture.ToInt() );
-			else u->SetValue( tr.lightmaps[es->lightmaptexturenum].lightmap.ToInt() );
-			break;
-		case UT_DELUXEMAP:
-			if( R_FullBright( )) u->SetValue( tr.deluxemapTexture.ToInt() );
-			else u->SetValue( tr.lightmaps[es->lightmaptexturenum].deluxmap.ToInt() );
-			break;
-		case UT_DECALMAP:
-			// unacceptable for brushmodels
-			u->SetValue( tr.whiteTexture.ToInt() );
-			break;
-		case UT_SCREENMAP:
-			u->SetValue( tr.screen_color.ToInt() );
-			break;
-		case UT_DEPTHMAP:
-			u->SetValue( tr.screen_depth.ToInt() );
-			break;
-		case UT_ENVMAP0:
-		case UT_ENVMAP:
-			if (!RP_CUBEPASS() && es->cubemap[0] != NULL) {
-				u->SetValue(es->cubemap[0]->texture.ToInt());
-			}
-			else {
-				u->SetValue(world->defaultCubemap.texture.ToInt());
-			}
-			break;
-		case UT_ENVMAP1:
-			if (!RP_CUBEPASS() && es->cubemap[1] != NULL) {
-				u->SetValue(es->cubemap[1]->texture.ToInt());
-			}
-			else {
-				u->SetValue(world->defaultCubemap.texture.ToInt());
-			}
-			break;
-		case UT_SPECULARMAPIBL0:
-			if (!RP_CUBEPASS() && es->cubemap[0] != NULL) {
-				u->SetValue(es->cubemap[0]->textureSpecularIBL.ToInt());
-			}
-			else {
-				u->SetValue(world->defaultCubemap.textureSpecularIBL.ToInt());
-			}
-			break;
-		case UT_SPECULARMAPIBL1:
-			if (!RP_CUBEPASS() && es->cubemap[1] != NULL) {
-				u->SetValue(es->cubemap[1]->textureSpecularIBL.ToInt());
-			}
-			else {
-				u->SetValue(world->defaultCubemap.textureSpecularIBL.ToInt());
-			}
-			break;
-		case UT_BRDFAPPROXMAP:
-			u->SetValue(tr.brdfApproxTexture.ToInt());
-			break;
-		case UT_GLOWMAP:
-			u->SetValue( mat->impl->gl_glowmap_id.ToInt() );
-			break;
-		case UT_LAYERMAP:
-			if( FBitSet( mat->flags, BRUSH_MULTI_LAYERS ) && land && land->terrain )
-				u->SetValue( land->terrain->indexmap.gl_heightmap_id.ToInt() );
-			else u->SetValue( tr.whiteTexture.ToInt() );
-			break;
-		case UT_HEIGHTMAP:
-			u->SetValue( mat->impl->gl_heightmap_id.ToInt() );
-			break;
-		case UT_RELIEFPARAMS: 
-		{
-			float width = mat->impl->gl_heightmap_id.GetWidth();
-			float height = mat->impl->gl_heightmap_id.GetHeight();
-			u->SetValue(width, height, mat->impl->reliefScale, cv_shadow_offset->value);
-			break;
-		}
-		case UT_FITNORMALMAP:
-			u->SetValue( tr.normalsFitting.ToInt() );
-			break;
-		case UT_MODELMATRIX:
-			u->SetValue( &glm->modelMatrix[0] );
-			break;
-		case UT_REFLECTMATRIX:
-			if( Surf_CheckSubview( es ))
-				Surf_GetSubview( es )->matrix.CopyToArray( viewMatrix );
-			else memcpy( viewMatrix, glState.identityMatrix, sizeof( float ) * 16 );
-			u->SetValue( &viewMatrix[0] );
-			break;
-		case UT_SCREENSIZEINV:
-			u->SetValue( 1.0f / (float)glState.width, 1.0f / (float)glState.height );
-			break;
-		case UT_ZFAR:
-			u->SetValue( -tr.farclip * 1.74f );
-			break;
-		case UT_LIGHTSTYLES:
-			for( map = 0; map < MAXLIGHTMAPS; map++ )
-			{
-				if( s->styles[map] != 255 )
-					lightstyles[map] = tr.lightstyle[s->styles[map]];
-				else lightstyles[map] = 0.0f;
-			}
-			u->SetValue( lightstyles.x, lightstyles.y, lightstyles.z, lightstyles.w );
-			break;
-		case UT_LIGHTSTYLEVALUES:
-			u->SetValue( &tr.lightstyle[0], MAX_LIGHTSTYLES );
-			break;
-		case UT_REALTIME:
-			u->SetValue( (float)tr.time );
-			break;
-		case UT_DETAILSCALE:
-			u->SetValue( mat->impl->detailScale[0], mat->impl->detailScale[1] );
-			break;
-		case UT_FOGPARAMS:
-			u->SetValue( tr.fogColor[0], tr.fogColor[1], tr.fogColor[2], tr.fogDensity );
-			break;
-		case UT_SHADOWPARMS:
-			if( pl != NULL )
-			{
-				float shadowWidth = 1.0f / (float)pl->shadowTexture[0].GetWidth();
-				float shadowHeight = 1.0f / (float)pl->shadowTexture[0].GetHeight();
-				// depth scale and bias and shadowmap resolution
-				u->SetValue( shadowWidth, shadowHeight, -pl->projectionMatrix[2][2], pl->projectionMatrix[3][2] );
-			}
-			else u->SetValue( 0.0f, 0.0f, 0.0f, 0.0f );
-			break;
-		case UT_TEXOFFSET:
-			u->SetValue( es->texofs[0], es->texofs[1] );
-			break;
-		case UT_VIEWORIGIN:
-			u->SetValue( GetVieworg().x, GetVieworg().y, GetVieworg().z );
-			break;
-		case UT_VIEWRIGHT:
-			u->SetValue( GetVRight().x, GetVRight().y, GetVRight().z );
-			break;
-		case UT_RENDERCOLOR:
-			if( e->curstate.rendermode == kRenderNormal )
-			{
-				r = g = b = a = 1.0f;
-			}
-			else
-			{
-				int sum = (e->curstate.rendercolor.r + e->curstate.rendercolor.g + e->curstate.rendercolor.b);
-
-				if(( sum > 0 ) && !FBitSet( s->flags, SURF_CONVEYOR ) && !FBitSet( mat->flags, BRUSH_CONVEYOR ))
-				{
-					r = e->curstate.rendercolor.r / 255.0f;
-					g = e->curstate.rendercolor.g / 255.0f;
-					b = e->curstate.rendercolor.b / 255.0f;
-				}
-				else
-				{
-					r = g = b = 1.0f;
-				}
-
-				if (e->curstate.rendermode != kRenderTransAlpha) {
-					a = e->curstate.renderamt / 255.0f;
-				}
-				else {
-					a = 1.0f;
-				}
-			}
-			u->SetValue( r, g, b, a );
-			break;
-		case UT_SMOOTHNESS:
-			if( FBitSet( mat->flags, BRUSH_MULTI_LAYERS ) && land && land->terrain )
-			{
-				terrain_t *terra = land->terrain;
-				u->SetValue( &terra->layermap.smoothness[0], terra->numLayers );
-			}
-			else u->SetValue( mat->impl->smoothness );
-			break;
-		case UT_SHADOWMATRIX:
-			if( pl ) u->SetValue( &pl->gl_shadowMatrix[0][0], MAX_SHADOWMAPS );
-			break;
-		case UT_SHADOWSPLITDIST:
-			v = RI->view.parallelSplitDistances;
-			u->SetValue( v[0], v[1], v[2], v[3] );
-			break;
-		case UT_TEXELSIZE:
-			u->SetValue( 1.0f / (float)sunSize[0], 1.0f / (float)sunSize[1], 1.0f / (float)sunSize[2], 1.0f / (float)sunSize[3] );
-			break;
-		case UT_LIGHTGAMMA:
-			u->SetValue(tr.light_gamma);
-			break;
-		case UT_HDRLIGHTMAPSCALE:
-			u->SetValue(world->hdrLightmapScale);
-			break;
-		case UT_LIGHTDIR:
-			if( pl )
-			{
-				if( pl->type == LIGHT_DIRECTIONAL ) lightdir = -tr.sky_normal;
-				else lightdir = pl->frustum.GetPlane( FRUSTUM_FAR )->normal;
-				u->SetValue( lightdir.x, lightdir.y, lightdir.z, pl->fov );
-			}
-			break;
-		case UT_LIGHTDIFFUSE:
-			if( pl ) u->SetValue( pl->color.x, pl->color.y, pl->color.z );
-			break;
-		case UT_LIGHTORIGIN:
-			if( pl ) u->SetValue( pl->origin.x, pl->origin.y, pl->origin.z, ( 1.0f / pl->radius )); 
-			break;
-		case UT_LIGHTVIEWPROJMATRIX:
-			if( pl )
-			{
-				GLfloat gl_lightViewProjMatrix[16];
-				pl->lightviewProjMatrix.CopyToArray( gl_lightViewProjMatrix );
-				u->SetValue( &gl_lightViewProjMatrix[0] );
-			}
-			break;
-		case UT_AMBIENTFACTOR:
-			if( pl && pl->type == LIGHT_DIRECTIONAL )
-				u->SetValue( tr.sun_ambient );
-			else u->SetValue( tr.ambientFactor );
-			break;
-		case UT_SUNREFRACT:
-			u->SetValue( tr.sun_refract );
-			break;
-		case UT_LERPFACTOR:
-			u->SetValue( es->lerpFactor );
-			break;
-		case UT_REFRACTSCALE:
-			u->SetValue( bound( 0.0f, mat->impl->refractScale, 1.0f ));
-			break;
-		case UT_REFLECTSCALE:
-			u->SetValue( bound( 0.0f, mat->impl->reflectScale, 1.0f ));
-			break;
-		case UT_ABERRATIONSCALE:
-			u->SetValue( bound( 0.0f, mat->impl->aberrationScale, 1.0f ));
-			break;
-		case UT_BOXMINS:
-			if( world->num_cubemaps > 0 )
-			{
-				Vector mins[2];
-				mins[0] = es->cubemap[0]->mins;
-				mins[1] = es->cubemap[1]->mins;
-				u->SetValue( &mins[0][0], 2 );
-			}
-			break;
-		case UT_BOXMAXS:
-			if( world->num_cubemaps > 0 )
-			{
-				Vector maxs[2];
-				maxs[0] = es->cubemap[0]->maxs;
-				maxs[1] = es->cubemap[1]->maxs;
-				u->SetValue( &maxs[0][0], 2 );
-			}
-			break;
-		case UT_CUBEORIGIN:
-			if( world->num_cubemaps > 0 )
-			{
-				Vector origin[2];
-				origin[0] = es->cubemap[0]->origin;
-				origin[1] = es->cubemap[1]->origin;
-				u->SetValue( &origin[0][0], 2 );
-			}
-			break;
-		case UT_CUBEMIPCOUNT:
-			if( world->num_cubemaps > 0 )
-			{
-				r = Q_max( 1, es->cubemap[0]->numMips - cv_cube_lod_bias->value );
-				g = Q_max( 1, es->cubemap[1]->numMips - cv_cube_lod_bias->value );
-				u->SetValue( r, g );
-			}
-			break;
-		case UT_LIGHTNUMS0:
-			u->SetValue( (float)e->lights[0], (float)e->lights[1], (float)e->lights[2], (float)e->lights[3] );
-			break;
-		case UT_LIGHTNUMS1:
-			u->SetValue( (float)e->lights[4], (float)e->lights[5], (float)e->lights[6], (float)e->lights[7] );
-			break;
-		default:
-			ALERT( at_error, "%s: unhandled uniform %s\n", RI->currentshader->name, u->name );
-			break;
-		}
-	}
+	world_surface_t state;
+	R_FillBspRenderSurface( surface, state );
+	World_BindSurfaceUniforms( hProgram, state, force );
 }
 
 /*
@@ -2934,6 +2361,32 @@ static int R_SortSolidBrushFaces( const CSolidEntry *a, const CSolidEntry *b )
 {
 	msurface_t	*surf1, *surf2;
 	mextrasurf_t	*esrf1, *esrf2;
+
+	const bool a_world = ( a->m_bDrawType == DRAWTYPE_WORLD_SURFACE );
+	const bool b_world = ( b->m_bDrawType == DRAWTYPE_WORLD_SURFACE );
+
+	if( a_world || b_world )
+	{
+		if( a_world != b_world )
+			return a_world ? 1 : -1;
+
+		if( a->m_hProgram != b->m_hProgram )
+			return ( a->m_hProgram > b->m_hProgram ) ? 1 : -1;
+
+		const world_surface_t *sa = &a->m_pWorldSurf->render;
+		const world_surface_t *sb = &b->m_pWorldSurf->render;
+
+		if( sa->diffuse.ToInt() != sb->diffuse.ToInt())
+			return ( sa->diffuse.ToInt() > sb->diffuse.ToInt()) ? 1 : -1;
+
+		if( sa->lightmap.ToInt() != sb->lightmap.ToInt())
+			return ( sa->lightmap.ToInt() > sb->lightmap.ToInt()) ? 1 : -1;
+
+		if( sa->entity != sb->entity )
+			return ( sa->entity > sb->entity ) ? 1 : -1;
+
+		return 0;
+	}
 
 	surf1 = a->m_pSurf;
 	surf2 = b->m_pSurf;
@@ -2980,12 +2433,14 @@ static int R_SortSolidBrushFaces( const CSolidEntry *a, const CSolidEntry *b )
 }
 
 /*
-================
+=================
 R_BuildFaceListsForLight
 
 fills solid/transparent/light lists for grass and world/models surfaces 
-================
+=================
 */
+static void R_AddWorldEntryToLightList( CSolidEntry *entry, CDynLight *pl );
+
 void R_BuildFaceListsForLight( CDynLight *pl, bool solid )
 {
 	RI->currententity = GET_ENTITY( 0 );
@@ -3000,6 +2455,12 @@ void R_BuildFaceListsForLight( CDynLight *pl, bool solid )
 		for( int i = 0; i < RI->frame.solid_faces.Count(); i++ )
 		{
 			CSolidEntry *entry = &RI->frame.solid_faces[i];
+
+			if( entry->m_bDrawType == DRAWTYPE_WORLD_SURFACE )
+			{
+				R_AddWorldEntryToLightList( entry, pl );
+				continue;
+			}
 
 			if( entry->m_bDrawType != DRAWTYPE_SURFACE )
 				continue;
@@ -3032,6 +2493,12 @@ void R_BuildFaceListsForLight( CDynLight *pl, bool solid )
 		{
 			CTransEntry *entry = &RI->frame.trans_list[i];
 
+			if( entry->m_bDrawType == DRAWTYPE_WORLD_SURFACE )
+			{
+				R_AddWorldEntryToLightList( entry, pl );
+				continue;
+			}
+
 			if( entry->m_bDrawType != DRAWTYPE_SURFACE )
 				continue;
 
@@ -3059,11 +2526,45 @@ void R_BuildFaceListsForLight( CDynLight *pl, bool solid )
 }
 
 /*
-================
+=================
+R_AddWorldEntryToLightList
+
+add a format-neutral world surface entry (PXWM) to the current light's face
+list using the shared light shader resolver
+=================
+*/
+static void R_AddWorldEntryToLightList( CSolidEntry *entry, CDynLight *pl )
+{
+	world_scene_surface_t *ws = entry->m_pWorldSurf;
+	if( !ws || !pl )
+		return;
+
+	if( ws->render.entity && FBitSet( ws->render.entity->curstate.effects, EF_FULLBRIGHT ))
+		return;
+
+	if( pl->type == LIGHT_SPOT || pl->type == LIGHT_OMNI )
+	{
+		Vector mins, maxs;
+		World_TransformBounds( ws->bounds_min, ws->bounds_max, ws->render.model_matrix, mins, maxs );
+		if( pl->frustum.CullBoxFast( mins, maxs ))
+			return;
+	}
+
+	word hProgram = World_ResolveLightShader( pl, ws->render );
+	if( !hProgram )
+		return;
+
+	CSolidEntry light_entry;
+	light_entry.SetRenderWorldSurface( ws, hProgram );
+	RI->frame.light_faces.AddToTail( light_entry );
+}
+
+/*
+=================
 R_DrawLightForSurfList
 
 setup light projection for each 
-================
+=================
 */
 void R_DrawLightForSurfList( CDynLight *pl )
 {
@@ -3081,6 +2582,25 @@ void R_DrawLightForSurfList( CDynLight *pl )
 	for( int i = 0; i < RI->frame.light_faces.Count(); i++ )
 	{
 		CSolidEntry *entry = &RI->frame.light_faces[i];
+
+		if( entry->m_bDrawType == DRAWTYPE_WORLD_SURFACE )
+		{
+			// format-neutral world entry: flush pending BSP fans, reset the
+			// chain cache, draw through the shared binder with RI->currentlight
+			if( numTempElems )
+			{
+				pglDrawRangeElements( GL_TRIANGLES, startv, endv - 1, numTempElems, GL_UNSIGNED_INT, tempElems );
+				r_stats.c_total_tris += (numTempElems / 3);
+				r_stats.num_flushes_total++;
+				numTempElems = 0;
+			}
+			flush_buffer = false;
+			cached_entity = NULL;
+			cached_material = NULL;
+			Pxwm_DrawSolidEntry( entry );
+			pglBindVertexArray( world->vertex_array_object );
+			continue;
+		}
 
 		if( entry->m_bDrawType != DRAWTYPE_SURFACE )
 			continue;
@@ -3160,7 +2680,11 @@ void R_RenderDynLightList( bool solid )
 	if( !FBitSet( RI->view.flags, RF_HASDYNLIGHTS ))
 		return;
 
-	if( R_FullBright( )) return;
+	// PXWM baked-lighting parity is still pending (see plan): keep the
+	// fullbright world shader but let dynamic lights accumulate through the
+	// shared light passes.
+	if( R_FullBright( ) && !Pxwm_IsWorldLoaded() )
+		return;
 
 	GL_DEBUG_SCOPE();
 	GL_Blend( GL_TRUE );
@@ -3233,15 +2757,10 @@ void R_RenderSolidBrushList( void )
 		return;
 
 	RI->frame.solid_faces.Sort( R_SortSolidBrushFaces );
-	GL_DEBUG_SCOPE();
-	GL_Blend( GL_FALSE );
-	GL_AlphaTest( GL_FALSE );
-	GL_DepthMask( GL_TRUE );
+	World_BeginOpaquePass();
 	pglAlphaFunc( GL_GREATER, 0.25f );
+	GL_DEBUG_SCOPE();
 	numTempElems = 0;
-
-	if( GL_Support( R_SEAMLESS_CUBEMAP ))
-		pglEnable( GL_TEXTURE_CUBE_MAP_SEAMLESS );
 
 	pglBindVertexArray( world->vertex_array_object );
 	cached_cubemap[0] = &world->defaultCubemap;
@@ -3251,8 +2770,29 @@ void R_RenderSolidBrushList( void )
 	{
 		CSolidEntry *entry = &RI->frame.solid_faces[i];
 
-		if( entry->m_bDrawType != DRAWTYPE_SURFACE )
+		if( entry->m_bDrawType != DRAWTYPE_SURFACE && entry->m_bDrawType != DRAWTYPE_WORLD_SURFACE )
 			continue;
+
+		if( entry->m_bDrawType == DRAWTYPE_WORLD_SURFACE )
+		{
+			// format-neutral world entry (PXWM): flush pending BSP fans, reset
+			// the batch cache and draw through the shared surface binder
+			if( numTempElems )
+			{
+				pglDrawRangeElements( GL_TRIANGLES, startv, endv - 1, numTempElems, GL_UNSIGNED_INT, tempElems );
+				r_stats.c_total_tris += (numTempElems / 3);
+				r_stats.num_flushes_total++;
+				numTempElems = 0;
+			}
+			flush_buffer = false;
+			cached_entity = NULL;
+			cached_material = NULL;
+			cached_lightmap = -1;
+			cached_mirror = -1;
+			Pxwm_DrawSolidEntry( entry );
+			pglBindVertexArray( world->vertex_array_object );
+			continue;
+		}
 
 		mextrasurf_t *es = entry->m_pSurf->info;
 		cl_entity_t *e = RI->currententity = es->parent;
@@ -3336,14 +2876,7 @@ void R_RenderSolidBrushList( void )
 		endv = 0;
 	}
 
-	if( GL_Support( R_SEAMLESS_CUBEMAP ))
-		pglDisable( GL_TEXTURE_CUBE_MAP_SEAMLESS );
-
-	GL_DepthRange( gldepthmin, gldepthmax );
-	GL_CleanupDrawState();
-	GL_AlphaTest( GL_FALSE );
-	GL_ClipPlane( true );
-	GL_Cull( GL_FRONT );
+	World_EndOpaquePass();
 
 	// render all decals with alpha-channel
 	R_RenderDecalsSolidList( DRAWLIST_SOLID );
@@ -3393,22 +2926,7 @@ void R_RenderTransSurface( CTransEntry *entry )
 	endv = Q_max( es->firstvertex + es->numverts, endv );
 
 	GL_AlphaTest(GL_FALSE);
-	if( FBitSet( glsl_programs[entry->m_hProgram].status, SHADER_ADDITIVE ))
-	{
-		GL_DepthMask( GL_FALSE );
-		GL_Blend( GL_TRUE );
-		pglBlendFunc( GL_SRC_ALPHA, GL_ONE );
-	}
-	else
-	{
-		pglBlendFunc( GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA );
-		GL_DepthMask( GL_TRUE );
-
-		if (screenCopyRequired)
-			GL_Blend(GL_FALSE);
-		else
-			GL_Blend(GL_TRUE);
-	}
+	World_ApplyTranslucentState( entry->m_hProgram );
 	R_DrawSurface( es );
 
 	if( numTempElems )
@@ -3419,10 +2937,7 @@ void R_RenderTransSurface( CTransEntry *entry )
 		numTempElems = 0;
 	}
 
-	GL_DepthMask( GL_TRUE );
-	GL_Blend( GL_FALSE );
-	GL_ClipPlane( true );
-	GL_Cull( GL_FRONT );
+	World_EndTranslucentState();
 }
 
 /*
@@ -3449,6 +2964,23 @@ void R_RenderShadowBrushList( void )
 	for( int i = 0; i < RI->frame.solid_faces.Count(); i++ )
 	{
 		CSolidEntry *entry = &RI->frame.solid_faces[i];
+
+		if( entry->m_bDrawType == DRAWTYPE_WORLD_SURFACE )
+		{
+			if( numTempElems )
+			{
+				pglDrawRangeElements( GL_TRIANGLES, startv, endv - 1, numTempElems, GL_UNSIGNED_INT, tempElems );
+				r_stats.c_total_tris += (numTempElems / 3);
+				r_stats.num_flushes_total++;
+				numTempElems = 0;
+			}
+			flush_buffer = false;
+			cached_matrix = -1;
+			cached_material = NULL;
+			Pxwm_DrawSolidEntry( entry );
+			pglBindVertexArray( world->vertex_array_object );
+			continue;
+		}
 
 		if (entry->m_bDrawType != DRAWTYPE_SURFACE)
 			continue;

@@ -23,6 +23,7 @@ GNU General Public License for more details.
 #define DRAWTYPE_SURFACE	1
 #define DRAWTYPE_MESH	2
 #define DRAWTYPE_QUAD	3
+#define DRAWTYPE_WORLD_SURFACE	4	// format-neutral world_scene_surface_t (PXWM)
 
 //#pragma pack(1)
 
@@ -32,6 +33,7 @@ public:
 	void SetRenderPrimitive( const Vector verts[4], const Vector4D &color, TextureHandle texture, int rendermode );
 	void SetRenderSurface( msurface_t *surface, word hProgram );
 	void SetRenderMesh( struct vbomesh_t *mesh, word hProgram );
+	void SetRenderWorldSurface( struct world_scene_surface_t *surface, word hProgram );
 	virtual bool IsTranslucent( void ) { return false; }
 	int GetType( void ) { return m_bDrawType; }
 
@@ -56,6 +58,7 @@ public:
 	{
 		struct vbomesh_t	*m_pMesh;		// NULL or mesh
 		msurface_t	*m_pSurf;		// NULL or surface
+		world_scene_surface_t	*m_pWorldSurf;	// NULL or shared world scene surface
 		int		m_iColor;		// primitive color
 	};
 };
