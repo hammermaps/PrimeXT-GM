@@ -193,6 +193,8 @@ static dllfunc_t opengl_200funcs[] =
 { "glGetActiveAttrib"			, (void **)&pglGetActiveAttribARB },
 { "glGetAttribLocation"			, (void **)&pglGetAttribLocationARB },
 { "glTexImage3D"				, (void **)&pglTexImage3D },
+{ "glCompressedTexImage2D"		, (void **)&pglCompressedTexImage2DARB },
+{ "glGetCompressedTexImage"		, (void **)&pglGetCompressedTexImage },
 { "glTexSubImage3D"				, (void **)&pglTexSubImage3D },
 { "glCopyTexSubImage3D"			, (void **)&pglCopyTexSubImage3D },
 { "glDrawRangeElements"			, (void **)&pglDrawRangeElements },

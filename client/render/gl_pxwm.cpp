@@ -29,6 +29,7 @@ calls. Real format checks stay here (loader) and never leak into passes.
 #include "worldformat/pxwm.h"
 #include "spherical_harmonics.h"
 #include "gl_pxwm_stream.h"
+#include "gl_texture_stream.h"
 #include "world_scene.h"
 
 #include <algorithm>
@@ -715,6 +716,7 @@ namespace
 			if( handle.Initialized())
 			{
 				TrackTexture( handle );
+				TexStream_Add( handle );
 				cache.emplace( name, handle );
 				return handle;
 			}
@@ -727,6 +729,7 @@ namespace
 			const int flags = has_alpha ? TF_HAS_ALPHA : 0;
 			handle = CREATE_TEXTURE( texname, width, height, rgba.data(), flags );
 			TrackTexture( handle );
+			TexStream_Add( handle );
 		}
 		if( !handle.Initialized() )
 			handle = tr.defaultTexture;
@@ -915,6 +918,8 @@ namespace
 			if( handle.Initialized())
 			{
 				TrackTexture( handle );
+				if( !FBitSet( flags, TF_FORCE_COLOR )) // detail textures have an own scale
+					TexStream_Add( handle );
 				return handle;
 			}
 		}
@@ -1120,6 +1125,25 @@ namespace
 		return entities;
 	}
 
+	// The largest density of the triangles, tiny ones are not reliable.
+	static float TextureDensity( const world_scene_t &scene, const world_scene_surface_t &surface )
+	{
+		float density = 0.0f;
+		for( uint32_t i = surface.first_index; i + 2 < surface.first_index + surface.index_count; i += 3 )
+		{
+			const world_vertex_t &a = scene.vertices[scene.indices[i + 0]];
+			const world_vertex_t &b = scene.vertices[scene.indices[i + 1]];
+			const world_vertex_t &c = scene.vertices[scene.indices[i + 2]];
+			const float area = CrossProduct( b.position - a.position, c.position - a.position ).Length();
+			if( area < 1.0f && density > 0.0f )
+				continue;
+			const float s1 = b.stcoord0[0] - a.stcoord0[0], t1 = b.stcoord0[1] - a.stcoord0[1];
+			const float s2 = c.stcoord0[0] - a.stcoord0[0], t2 = c.stcoord0[1] - a.stcoord0[1];
+			density = Q_max( density, sqrtf( std::fabs( s1 * t2 - s2 * t1 ) / Q_max( area, 0.01f )));
+		}
+		return density;
+	}
+
 	static void BuildSurfaceLists( const world_scene_t &scene )
 	{
 		std::vector<CBoxTree::box_t> boxes;
@@ -1201,6 +1225,7 @@ void Pxwm_FreeWorld( void )
 	FreeSpecialSurfaces();
 	scene.active = false;
 	FreeMaterials();
+	TexStream_Free();
 	FreeOwnedTextures();
 	FreeRawFiles();
 	if( ::world )
@@ -1726,8 +1751,9 @@ void Pxwm_LoadWorld( model_t *mod )
 		Mod_SetupPxwmCubemaps( world.cubemaps, g_pxwm.has_sky );
 	}
 
-	for( const world_scene_surface_t &surface : scene.surfaces )
+	for( world_scene_surface_t &surface : scene.surfaces )
 	{
+		surface.uv_density = TextureDensity( scene, surface );
 		Pxwm_StreamAddBounds( surface.render.lightmap, surface.bounds_min, surface.bounds_max );
 		Pxwm_StreamAddBounds( surface.render.deluxemap, surface.bounds_min, surface.bounds_max );
 	}
@@ -2263,6 +2289,7 @@ void Pxwm_AddWorldDrawLists( void )
 	world_scene_t &scene = g_pxwm.scene;
 	g_pxwm_bind_cache.valid = false;
 	Pxwm_StreamFrame();
+	TexStream_Frame();
 	PxwmVisibility visibility;
 	Pxwm_BuildVisibility( visibility );
 
@@ -2308,6 +2335,7 @@ void Pxwm_AddWorldDrawLists( void )
 			continue;
 		Pxwm_StreamUse( state.lightmap );
 		Pxwm_StreamUse( state.deluxemap );
+		TexStream_Use( *state.material->impl, surface.uv_density, absmin, absmax );
 
 		if( surface.is_liquid || !R_OpaqueEntity( state.entity ))
 		{

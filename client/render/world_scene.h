@@ -135,6 +135,7 @@ struct world_scene_surface_t
 	Vector			bounds_max = g_vecZero;
 	float			frame_matrix[16] = {};	// per-frame owner transform (0x4 owner)
 	bool			is_liquid = false;
+	float			uv_density = 0.0f;	// texture coordinates per unit (gl_texture_stream)
 	struct brushdecal_s	*decals = nullptr;	// PXWM surface decal list (gl_decals)
 	msurface_t		*special = nullptr;	// mirror/portal/screen/movie state for the shared subview code
 	std::vector<msurface_t *>	puddles;		// reflection planes of puddle decals
