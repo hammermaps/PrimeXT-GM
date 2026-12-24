@@ -825,6 +825,29 @@ static void ParseBrush( mapent_t *mapent, short entindex, short faceinfo, short 
 	}
 }
 
+// bodies turn around their origin, so they need one even without an origin brush
+static void CenterEntityOrigin( mapent_t *mapent )
+{
+	vec3_t	mins, maxs, origin;
+	char	string[64];
+
+	if( CheckKey( (entity_t *)mapent, "origin" ) || !mapent->brushes.Count( ))
+		return;
+
+	ClearBounds( mins, maxs );
+	for( int i = 0; i < mapent->brushes.Count(); i++ )
+	{
+		brush_t *brush = &mapent->brushes[i];
+		CreateBrushFaces( brush ); // to get sizes
+		DeleteBrushFaces( brush );
+		AddPointToBounds( brush->hull[0].mins, mins, maxs );
+		AddPointToBounds( brush->hull[0].maxs, mins, maxs );
+	}
+	VectorAverage( mins, maxs, origin );
+	Q_snprintf( string, sizeof( string ), "%i %i %i", (int)origin[0], (int)origin[1], (int)origin[2] );
+	SetKeyValue( (entity_t *)mapent, "origin", string );
+}
+
 static int GetDefaultTextureStep(mapent_t *mapent)
 {
 	if (g_compatibility_mode == CompatibilityMode::GoldSrc) {
@@ -1067,9 +1090,15 @@ bool ParseMapEntity( CUtlArray<mapent_t> *entities, bool external = false )
 	if( g_brushtype == BRUSH_UNKNOWN )
 		g_brushtype = brush_type;
 
-	GetVectorForKey( (entity_t *)mapent, "origin", mapent->origin );
-
 	const char *classname = ValueForKey( (entity_t *)mapent, "classname" );
+
+	if( BoolForKey( (entity_t *)mapent, "physics" ) && ( !Q_strcmp( classname, "func_pushable" ) || !Q_strcmp( classname, "pushablemaker" )))
+	{
+		CenterEntityOrigin( mapent );
+		classname = ValueForKey( (entity_t *)mapent, "classname" );	// refresh the pointer
+	}
+
+	GetVectorForKey( (entity_t *)mapent, "origin", mapent->origin );
 
 	if( mapent->brushes.Count( ))
 		RoundEntityBrushes( mapent, classname );
