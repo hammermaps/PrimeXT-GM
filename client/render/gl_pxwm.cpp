@@ -30,6 +30,7 @@ calls. Real format checks stay here (loader) and never leak into passes.
 #include "spherical_harmonics.h"
 #include "gl_pxwm_stream.h"
 #include "gl_texture_stream.h"
+#include "gl_pxwm_geometry.h"
 #include "world_scene.h"
 
 #include <algorithm>
@@ -1031,20 +1032,16 @@ namespace
 		return frames[size_t( tr.time * 10 ) % frames.size()];
 	}
 
-	static void UploadSceneBuffers( world_scene_t &scene )
+	static void CreateSceneBuffers( world_scene_t &scene )
 	{
 		pglGenVertexArrays( 1, &scene.vao );
 		pglBindVertexArray( scene.vao );
 
 		pglGenBuffersARB( 1, &scene.vbo );
 		pglBindBufferARB( GL_ARRAY_BUFFER_ARB, scene.vbo );
-		pglBufferDataARB( GL_ARRAY_BUFFER_ARB, GLsizeiptrARB( scene.vertices.size() * sizeof( world_vertex_t )),
-			scene.vertices.empty() ? nullptr : scene.vertices.data(), GL_STATIC_DRAW_ARB );
 
 		pglGenBuffersARB( 1, &scene.ibo );
 		pglBindBufferARB( GL_ELEMENT_ARRAY_BUFFER_ARB, scene.ibo );
-		pglBufferDataARB( GL_ELEMENT_ARRAY_BUFFER_ARB, GLsizeiptrARB( scene.indices.size() * sizeof( uint32_t )),
-			scene.indices.empty() ? nullptr : scene.indices.data(), GL_STATIC_DRAW_ARB );
 
 		const size_t stride = sizeof( world_vertex_t );
 
@@ -1213,6 +1210,7 @@ namespace
 void Pxwm_FreeWorld( void )
 {
 	world_scene_t &scene = g_pxwm.scene;
+	Pxwm_GeometryFree();
 	if( scene.vao ) pglDeleteVertexArrays( 1, &scene.vao );
 	if( scene.vbo ) pglDeleteBuffersARB( 1, &scene.vbo );
 	if( scene.ibo ) pglDeleteBuffersARB( 1, &scene.ibo );
@@ -1737,6 +1735,7 @@ void Pxwm_LoadWorld( model_t *mod )
 		return;
 	}
 	RegroupSurfaces( surfaces, indices, scene.vertices );
+	Pxwm_GeometryArrange( surfaces, indices, scene.vertices );
 	scene.indices = std::move( indices );
 	scene.surfaces = std::move( surfaces );
 	R_GrassInitForWorldScene( scene );
@@ -1767,7 +1766,8 @@ void Pxwm_LoadWorld( model_t *mod )
 		World_SelectCubemaps( surface.center, &normal, &surface.render.cubemap[0], &surface.render.cubemap[1], surface.render.lerp_factor );
 	}
 
-	UploadSceneBuffers( scene );
+	CreateSceneBuffers( scene );
+	Pxwm_GeometryInit( scene );
 	scene.active = true;
 	g_pxwm.loaded = true;
 	if( ::world )
@@ -1930,7 +1930,7 @@ static void Pxwm_DrawSurfaceRange( const world_scene_surface_t &surface )
 	if( surface.index_count < 3 )
 		return;
 	pglDrawElements( GL_TRIANGLES, GLsizei( surface.index_count ), GL_UNSIGNED_INT,
-		reinterpret_cast<const void *>( uintptr_t( surface.first_index ) * sizeof( uint32_t )));
+		reinterpret_cast<const void *>( uintptr_t( Pxwm_GeometryUse( surface )) * sizeof( uint32_t )));
 }
 
 static const float g_pxwm_identity[16] = {
@@ -2290,6 +2290,7 @@ void Pxwm_AddWorldDrawLists( void )
 	g_pxwm_bind_cache.valid = false;
 	Pxwm_StreamFrame();
 	TexStream_Frame();
+	Pxwm_GeometryFrame();
 	PxwmVisibility visibility;
 	Pxwm_BuildVisibility( visibility );
 
@@ -2624,16 +2625,17 @@ void Pxwm_DrawSolidEntry( CSolidEntry *entry )
 		cache.light = light;
 	}
 
-	if( !cache.counts.empty() && cache.next_index == surface->first_index )
+	const uint32_t first_index = Pxwm_GeometryUse( *surface );
+	if( !cache.counts.empty() && cache.next_index == first_index )
 	{
 		cache.counts.back() += GLsizei( surface->index_count );
 	}
 	else
 	{
 		cache.counts.push_back( GLsizei( surface->index_count ));
-		cache.offsets.push_back( reinterpret_cast<const void *>( uintptr_t( surface->first_index ) * sizeof( uint32_t )));
+		cache.offsets.push_back( reinterpret_cast<const void *>( uintptr_t( first_index ) * sizeof( uint32_t )));
 	}
-	cache.next_index = surface->first_index + surface->index_count;
+	cache.next_index = first_index + surface->index_count;
 }
 
 void Pxwm_DrawTransEntry( CTransEntry *entry )

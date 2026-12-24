@@ -41,6 +41,7 @@ extern cvar_t *r_light_batch;
 extern cvar_t *r_light_budget;
 extern cvar_t *r_lightmap_budget;
 extern cvar_t *r_texture_budget;
+extern cvar_t *r_geometry_budget;
 extern cvar_t *r_shadow_budget;
 extern cvar_t *r_shadow_cache;
 extern cvar_t *r_render_scale;

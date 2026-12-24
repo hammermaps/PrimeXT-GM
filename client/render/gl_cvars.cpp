@@ -17,6 +17,7 @@ GNU General Public License for more details.
 #include "gl_cvars.h"
 #include "gl_pxwm_stream.h"
 #include "gl_texture_stream.h"
+#include "gl_pxwm_geometry.h"
 #include "enginecallback.h"
 
 cvar_t *r_test;	// just cvar for testify new effects
@@ -40,6 +41,7 @@ cvar_t *r_light_batch;
 cvar_t *r_light_budget;
 cvar_t *r_lightmap_budget;
 cvar_t *r_texture_budget;
+cvar_t *r_geometry_budget;
 cvar_t *r_shadow_budget;
 cvar_t *r_shadow_cache;
 cvar_t *r_render_scale;
@@ -143,6 +145,7 @@ static const quality_setting_t g_qualitySettings[] =
 	{ "r_light_budget",		{ 4.0f,	8.0f,	16.0f,	0.0f } },
 	{ "r_lightmap_budget",	{ 64.0f,	128.0f,	0.0f,	0.0f } },
 	{ "r_texture_budget",	{ 256.0f,	512.0f,	0.0f,	0.0f } },
+	{ "r_geometry_budget",	{ 64.0f,	128.0f,	0.0f,	0.0f } },
 	{ "r_shadow_budget",	{ 1.0f,	2.0f,	2.0f,	0.0f } },
 	{ "gl_shadowmap_size",	{ 512.0f,	512.0f,	1024.0f,	2048.0f } },
 	{ "gl_parallax",		{ 0.0f,	2.0f,	2.0f,	2.0f } },	// 1 costs more than 2
@@ -212,6 +215,7 @@ void R_InitializeConVars()
 	ADD_COMMAND( "r_quality", R_Quality_f );
 	ADD_COMMAND( "r_lightmap_stream", Pxwm_StreamInfo_f );
 	ADD_COMMAND( "r_texture_stream", TexStream_Info_f );
+	ADD_COMMAND( "r_geometry_stream", Pxwm_GeometryInfo_f );
 	R_GpuTimerInit();
 	CVAR_REGISTER("r_quality_level", "0", 0);
 	r_render_scale = CVAR_REGISTER("r_render_scale", "1", FCVAR_ARCHIVE);
@@ -221,6 +225,7 @@ void R_InitializeConVars()
 	r_light_budget = CVAR_REGISTER("r_light_budget", "16", FCVAR_ARCHIVE);
 	r_lightmap_budget = CVAR_REGISTER("r_lightmap_budget", "0", FCVAR_ARCHIVE);
 	r_texture_budget = CVAR_REGISTER("r_texture_budget", "0", FCVAR_ARCHIVE);
+	r_geometry_budget = CVAR_REGISTER("r_geometry_budget", "0", FCVAR_ARCHIVE);
 	r_shadow_budget = CVAR_REGISTER("r_shadow_budget", "2", FCVAR_ARCHIVE);
 	r_shadow_cache = CVAR_REGISTER("gl_shadow_cache", "1", 0);
 	r_shadow_split_weight = CVAR_REGISTER("r_pssm_split_weight", "0.9", FCVAR_ARCHIVE);
