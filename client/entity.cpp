@@ -262,6 +262,8 @@ void DLLEXPORT HUD_TxferPredictionData ( struct entity_state_s *ps, const struct
 	memcpy( wd, pwd, MAX_LOCAL_WEAPONS * sizeof( weapon_data_t ) );
 }
 
+void CL_SmoothExternalBones();
+
 /*
 =========================
 HUD_CreateEntities
@@ -278,6 +280,7 @@ void DLLEXPORT HUD_CreateEntities( void )
 	//GetClientVoiceMgr()->CreateEntities();
 	CEgonFireEvent::UpdateBeams();
 	EntityDebug_AddEntities();
+	CL_SmoothExternalBones();
 
 	// used to draw legs
 	HUD_AddEntity( ET_PLAYER, GET_LOCAL_PLAYER(), GET_LOCAL_PLAYER()->model->name );

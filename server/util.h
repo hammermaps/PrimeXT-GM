@@ -694,6 +694,7 @@ trace_t UTIL_CombineTraces( trace_t *cliptrace, trace_t *trace, CBaseEntity *pTo
 int UTIL_DropToFloor( CBaseEntity *pEntity );
 void UTIL_WaterMove( CBaseEntity *pEntity );
 int UTIL_LoadSoundPreset( int iString );
+float UTIL_FixedStepsPerSecond( void );	// 0 if the simulation runs once per rendered frame
 
 const char *UTIL_FunctionToName( DATAMAP *pMap, void *function );
 void *UTIL_FunctionFromName( DATAMAP *pMap, const char *pName );

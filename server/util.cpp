@@ -3049,6 +3049,16 @@ void UTIL_WaterMove( CBaseEntity *pEntity )
 	}
 }
 
+float UTIL_FixedStepsPerSecond( void )
+{
+	const float fps = CVAR_GET_FLOAT( "sv_fps" );
+
+	// same rule as SV_FixedFrameTime in the engine
+	if( fps < 0.0f )
+		return gpGlobals->maxClients <= 1 ? 60.0f : 0.0f;
+	return fps;
+}
+
 int UTIL_LoadSoundPreset( int iString )
 {
 	if( iString != NULL_STRING )

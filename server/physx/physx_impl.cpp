@@ -293,7 +293,7 @@ void CPhysicPhysX :: Update( float flTimeDelta )
 	HandleEvents();
 
 	double stepSize = k_SimulationStepSize;
-	if( flTimeDelta > 0.0f && CVAR_GET_FLOAT( "sv_fps" ) > 0.0f )
+	if( flTimeDelta > 0.0f && UTIL_FixedStepsPerSecond() > 0.0f )
 	{
 		// divide a fixed frame evenly, otherwise the number of steps in it alternates
 		const int numSteps = Q_max( 1, (int)ceil( flTimeDelta / k_SimulationStepSize - 0.01 ));

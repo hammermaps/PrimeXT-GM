@@ -27,6 +27,7 @@
 #include "util.h"
 #include "cbase.h"
 #include "saverestore.h"
+#include "ropes/CRope.h"
 #include "player.h"
 #include "spectator.h"
 #include "client.h"
@@ -758,6 +759,14 @@ void EndFrame( void )
 
 	// update physic step
 	WorldPhysic->Update( gpGlobals->frametime );
+
+	// keep players on the rope that has just moved
+	for( int i = 1; i <= gpGlobals->maxClients; i++ )
+	{
+		CBasePlayer *pPlayer = (CBasePlayer *)UTIL_PlayerByIndex( i );
+		if( pPlayer && pPlayer->IsAlive() && pPlayer->IsOnRope() && pPlayer->GetRope( ))
+			pPlayer->SetAbsOrigin( pPlayer->GetRope()->GetAttachedObjectsPosition( ));
+	}
 }
 
 void ClientPrecache( void )

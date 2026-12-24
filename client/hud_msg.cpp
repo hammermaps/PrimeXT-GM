@@ -22,6 +22,8 @@
 #include "r_studioint.h"
 #include "postfx_controller.h"
 #include "render_api/renderer_public.h"
+#include <unordered_map>
+#include <vector>
 
 // CHud message handlers
 DECLARE_HUDMESSAGE( Logo );
@@ -453,10 +455,20 @@ int CHud :: MsgFunc_StudioDecal( const char *pszName, int iSize, void *pbuf )
 	return 1;
 }
 
+struct ExternalBones
+{
+	float time = 0.0f;
+	float prevTime = 0.0f;
+	std::vector<Vector> pos, prevPos;
+	std::vector<Radian> ang, prevAng;
+};
+static std::unordered_map<int, ExternalBones> g_externalBones;
+
 int CHud :: MsgFunc_SetupBones( const char *pszName, int iSize, void *pbuf )
 {
 	static Vector pos[MAXSTUDIOBONES];
 	static Radian ang[MAXSTUDIOBONES];
+	float time;
 
 	BEGIN_READ(pszName, pbuf, iSize);
 		int entityIndex = READ_SHORT();
@@ -470,6 +482,8 @@ int CHud :: MsgFunc_SetupBones( const char *pszName, int iSize, void *pbuf )
 			ang[i].y = (float)READ_SHORT() * (1.0f/512.0f);
 			ang[i].z = (float)READ_SHORT() * (1.0f/512.0f);
 		}
+		const int timeBits = READ_LONG();
+		memcpy(&time, &timeBits, sizeof(time));
 	END_READ();	
 
 	cl_entity_t *ent = GET_ENTITY(entityIndex);
@@ -480,8 +494,58 @@ int CHud :: MsgFunc_SetupBones( const char *pszName, int iSize, void *pbuf )
 		return 1;
 	}
 
+	ExternalBones &state = g_externalBones[entityIndex];
+	state.prevTime = state.time;
+	state.prevPos.swap(state.pos);
+	state.prevAng.swap(state.ang);
+	state.time = time;
+	state.pos.assign(pos, pos + boneCount);
+	state.ang.assign(ang, ang + boneCount);
+
 	RendererAPI().StudioSetBonesExternal(ent, pos, ang);
 	return 1;
+}
+
+// draws bones sent by the server one step late, like the engine does with entities
+void CL_SmoothExternalBones()
+{
+	if (g_externalBones.empty())
+		return;
+
+	const float now = gEngfuncs.GetClientTime();
+	float fps = gEngfuncs.GetMaxClients() > 1 ? 0.0f : gEngfuncs.pfnGetCvarFloat("sv_fps");
+	if (fps < 0.0f)
+		fps = 60.0f;
+
+	static Vector pos[MAXSTUDIOBONES];
+	static Radian ang[MAXSTUDIOBONES];
+	for (auto it = g_externalBones.begin(); it != g_externalBones.end();)
+	{
+		const ExternalBones &state = it->second;
+		cl_entity_t *ent = GET_ENTITY(it->first);
+		if (!ent || !ent->model || now > state.time + 1.0f || now < state.time - 1.0f)
+		{
+			it = g_externalBones.erase(it);
+			continue;
+		}
+		++it;
+
+		const float interval = state.time - state.prevTime;
+		if (fps <= 0.0f || interval <= 0.0f || interval > 0.25f || state.pos.size() != state.prevPos.size())
+			continue;
+
+		const float frac = bound(0.0f, (now - 1.0f / fps - state.prevTime) / interval, 1.0f);
+		for (size_t i = 0; i < state.pos.size(); i++)
+		{
+			Vector4D q0, q1, q;
+			pos[i] = state.prevPos[i] + (state.pos[i] - state.prevPos[i]) * frac;
+			AngleQuaternion(state.prevAng[i], q0);
+			AngleQuaternion(state.ang[i], q1);
+			QuaternionSlerp(q0, q1, frac, q);
+			QuaternionAngle(q, ang[i]);
+		}
+		RendererAPI().StudioSetBonesExternal(ent, pos, ang);
+	}
 }
 
 int _cdecl CHud::MsgFunc_PostFxSettings(const char * pszName, int iSize, void * pbuf)

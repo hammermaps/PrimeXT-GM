@@ -248,6 +248,11 @@ void CRope :: SendUpdateBones( void )
 			WRITE_SHORT( ang.z * 512 );
 		}
 
+		// time at the end of this step, the client draws between two of them
+		const float time = PHYSICS_TIME() + gpGlobals->frametime;
+		int timeBits;
+		memcpy( &timeBits, &time, sizeof( timeBits ));
+		WRITE_LONG( timeBits );
 	MESSAGE_END();
 	ExpandBounds( mins, maxs, 2.0f );
 	UTIL_SetSize( pev, mins, maxs );
@@ -680,6 +685,11 @@ void CRope :: ApplyForceFromPlayer( const Vector& vecForce )
 
 	if( m_iSegments < 26 )
 		flForce *= ( m_iSegments / 26.0 );
+
+	// the player runs once per rendered frame, the rope once per simulation step
+	const float flStepsPerSecond = UTIL_FixedStepsPerSecond();
+	if( flStepsPerSecond > 0.0f )
+		flForce *= gpGlobals->frametime * flStepsPerSecond;
 
 	const Vector vecScaledForce = vecForce * flForce;
 
