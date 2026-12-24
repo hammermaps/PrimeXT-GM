@@ -227,11 +227,7 @@ void main( void )
 	lighting.diffuse = normalize(( lighting.diffuse + 1.0 ) * 0.5 ); // convert range to [0..1]
 #else
 	// apply diffuse & specular lighting
-#if defined( APPLY_PBS )
 	result.rgb = (result.rgb / M_PI) * lighting.diffuse;
-#else
-	result.rgb *= lighting.diffuse;
-#endif
 	result.rgb += lighting.specular;
 #endif
 

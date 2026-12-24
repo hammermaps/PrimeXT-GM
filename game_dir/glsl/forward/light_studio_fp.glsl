@@ -190,11 +190,7 @@ void main( void )
 #else
 	LightingData lighting = LightGroupLighting( lightWeights, worldPos, N, V, albedo, mat );
 #endif
-#if defined( APPLY_PBS )
 	diffuse.rgb = (albedo / M_PI) * lighting.diffuse;
-#else
-	diffuse.rgb = lighting.diffuse * albedo;
-#endif
 
 	diffuse.rgb += lighting.specular;
 	gl_FragColor = diffuse;

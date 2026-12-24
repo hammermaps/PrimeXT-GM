@@ -121,9 +121,6 @@ void main( void )
 	if (u_HdrProbeEnabled != 0)
 	{
 		lighting.diffuse = ComputeIndirectDiffuse(N, V, albedo.rgb, HdrProbeIrradiance(worldNormal), mat) * mat.ambientOcclusion;
-#if !defined( APPLY_PBS )
-		lighting.diffuse /= M_PI;
-#endif
 	}
 	else
 	{
@@ -143,11 +140,7 @@ void main( void )
 	}
 #endif // HDR_VERTEX_LIGHTING
 #endif // LIGHTVEC_DEBUG
-#if defined( APPLY_PBS )
 	result.rgb = (result.rgb / M_PI) * lighting.diffuse;
-#else
-	result.rgb *= lighting.diffuse; // apply diffuse/ambient lighting
-#endif
 	result.rgb += lighting.specular; // apply specular lighting
 
 #if defined( LIGHTMAP_DEBUG ) || defined( LIGHTVEC_DEBUG )

@@ -959,7 +959,7 @@ void main()
 				program = Program(root, mode + direction + styles + "#define HAS_GLOSSMAP\n" + brush, vertex);
 				const auto legacy = render(program, dielectric, hdrInput);
 				for (size_t channel = 0; channel < expected.size(); ++channel)
-					Near(legacy[channel], linear(albedoPixel[channel]), "Non-BRDF brush lighting regression");
+					Near(legacy[channel], linear(albedoPixel[channel]) / pi, "Non-BRDF brush lighting regression");
 				DeleteProgram(program);
 
 				program = Program(root,

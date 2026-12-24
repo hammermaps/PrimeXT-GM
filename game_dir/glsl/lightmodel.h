@@ -22,6 +22,8 @@ GNU General Public License for more details.
 
 uniform sampler2D u_BRDFApproxMap;
 
+// "diffuse" is irradiance with every light model: the final composition multiplies
+// it by albedo/pi, so switching the BRDF off does not change the brightness.
 struct LightingData
 {
 	// PBR diffuse includes the per-light Fresnel/metalness weight, but not

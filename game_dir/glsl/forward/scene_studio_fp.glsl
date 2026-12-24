@@ -153,10 +153,6 @@ void main( void )
 	{
 		vec3 irradiance = HdrProbeIrradiance(worldNormal);
 		lighting.diffuse = ComputeIndirectDiffuse(N, V, albedo.rgb, irradiance, mat) * mat.ambientOcclusion;
-#if !defined( APPLY_PBS )
-		// The legacy final composition has no /pi; HDR irradiance does.
-		lighting.diffuse /= M_PI;
-#endif
 #if defined( APPLY_PBS )
 		vec3 prefilteredColor = CubemapSpecularIBLProbe(var_Position, u_ViewOrigin, worldNormal, mat.smoothness);
 		lighting.specular = ComputeSpecularIBL(N, V, albedo.rgb, prefilteredColor, mat) * mat.ambientOcclusion;
@@ -184,11 +180,16 @@ void main( void )
 		lighting.specular = min(( lighting.specular * LIGHTMAP_SHIFT ), 1.0 );
 #endif
 #else // !SURFACE_LIGHTING
-#if defined( LIGHTING_FALLBACK ) || !defined( APPLY_PBS )
+#if defined( LIGHTING_FALLBACK ) || !defined( APPLY_PBS ) || defined( VERTEX_LIGHTING )
 #if defined( VERTEX_LIGHTING ) 
 		// vertex lighting
 		lighting = ComputeLighting( N, V, L, albedo.rgb, var_DiffuseLight, mat );
 		lighting.diffuse += ComputeIndirectDiffuse(N, V, albedo.rgb, var_AmbientLight, mat);
+#if defined( APPLY_PBS ) && !defined( LIGHTING_FALLBACK )
+		// baked light has no reflections, take them from the cubemaps
+		vec3 prefilteredColor = CubemapSpecularIBLProbe( var_Position, u_ViewOrigin, worldNormal, mat.smoothness );
+		lighting.specular += ComputeSpecularIBL( N, V, albedo.rgb, prefilteredColor, mat ) * mat.ambientOcclusion;
+#endif
 ///
 #else 
 		// virtual light source
@@ -210,11 +211,7 @@ void main( void )
 	}
 #endif // HDR_VERTEX_LIGHTING
 
-#if defined( APPLY_PBS )
 	result.rgb = (result.rgb / M_PI) * lighting.diffuse;
-#else
-	result.rgb *= lighting.diffuse; // apply diffuse/ambient lighting
-#endif
 	result.rgb += lighting.specular; // apply specular lighting
 
 #if defined( LIGHTVEC_DEBUG ) && !defined (SURFACE_LIGHTING)

@@ -52,9 +52,6 @@ LightingData HdrVertexLighting(vec3 n, vec3 v, vec3 albedo, MaterialData materia
 		lighting.diffuse += contribution.diffuse;
 		lighting.specular += contribution.specular;
 	}
-#if !defined( APPLY_PBS )
-	lighting.diffuse /= M_PI;
-#endif
 	return lighting;
 }
 #endif

@@ -129,7 +129,7 @@ void main( void )
 	var_TexLight3.z = u_LightStyleValues[int( attr_LightStyles[3] )];
 #endif
 #else 
-#if defined( LIGHTING_FALLBACK ) || !defined ( APPLY_PBS )
+#if defined( LIGHTING_FALLBACK ) || !defined ( APPLY_PBS ) || defined( VERTEX_LIGHTING )
 #if defined( VERTEX_LIGHTING )
 	// vertex lighting
 	vec3 lightmap = vec3( 0.0 );
