@@ -14,8 +14,67 @@ GNU General Public License for more details.
 */
 
 #include "env_static.h"
+#include "foliage_profiles.h"
 
 LINK_ENTITY_TO_CLASS( env_static, CEnvStatic );
+LINK_ENTITY_TO_CLASS( env_foliage, CEnvFoliage );
+
+void CEnvFoliage :: Precache( void )
+{
+	PRECACHE_MODEL( GetModel() );
+}
+
+void CEnvFoliage :: Spawn( void )
+{
+	if( FStringNull( pev->model ))
+	{
+		REMOVE_ENTITY( edict() );
+		return;
+	}
+
+	CBaseEntity *pOther = NULL;
+	while(( pOther = UTIL_FindEntityByClassname( pOther, "env_foliage" )) != NULL )
+	{
+		if( pOther != this && !FStringNull( pOther->pev->model ) && FStrEq( pOther->GetModel(), GetModel() ))
+		{
+			REMOVE_ENTITY( edict() );
+			return;
+		}
+	}
+
+	Precache();
+	pev->solid = SOLID_NOT;
+	pev->movetype = MOVETYPE_NONE;
+	SetBits( pev->effects, EF_NODRAW );
+}
+
+/*
+================
+UTIL_PrecacheFoliage
+
+models that the renderer scatters over textures, see R_ScatterFoliage in gl_foliage.cpp
+================
+*/
+void UTIL_PrecacheFoliage( void )
+{
+	const std::string names[2] = { "scripts/foliage.txt", std::string( "maps/" ) + STRING( gpGlobals->mapname ) + "_foliage.txt" };
+	CFoliageProfiles profiles;
+
+	for( const std::string &name : names )
+	{
+		char *file = (char *)LOAD_FILE( name.c_str(), NULL );
+		if( !file )
+			continue;
+		profiles.Parse( file );	// the client reports errors
+		FREE_FILE( file );
+	}
+
+	// all of them, so that the profile can be changed in the game
+	if( profiles.textures.empty( ))
+		return;
+	for( const std::string &model : profiles.Models( ))
+		PRECACHE_MODEL( STRING( ALLOC_STRING( model.c_str( ))));
+}
 
 void CEnvStatic :: Precache( void )
 {

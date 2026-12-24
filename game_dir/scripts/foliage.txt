@@ -1,0 +1,79 @@
+// Profiles for plants that the renderer scatters over textures (PXWM maps).
+// maps/<map>_foliage.txt is read after this file: it can assign textures, change
+// profiles and add new ones. "r_foliage_reload" reads both files again in the game,
+// "r_foliage_profile <name>" tries a profile on all assigned textures.
+//
+// profile <name>
+// {
+//	<model> <plants per 1024x1024 units> [smallest scale] [largest scale] [seed] [size of groups in units]
+//	include <profile> [factor of the density]
+// }
+// texture <texture> <profile|none> [factor of the density]
+
+profile grass
+{
+	models/foliage/grass_tall.mdl	260	0.7 1.4	10
+	models/foliage/grass_dry.mdl	260	0.7 1.3	11 900
+}
+
+profile flowers
+{
+	models/foliage/flower_red.mdl	220	0.8 1.3	12 600
+	models/foliage/flower_yellow.mdl	220	0.7 1.2	13 500
+	models/foliage/flower_blue.mdl	200	0.8 1.2	14 550
+	models/foliage/flower_white.mdl	260	0.7 1.2	15 650
+	models/foliage/flower_violet.mdl	200	0.8 1.3	16 450
+}
+
+profile meadow
+{
+	include grass
+	include flowers
+	models/foliage/tree.mdl		1	0.9 1.5	1
+	models/foliage/bush.mdl		6	0.6 1.2	6 900
+}
+
+profile mixed_forest
+{
+	models/foliage/tree.mdl		14	0.8 1.4	1
+	models/foliage/birch.mdl	16	0.8 1.3	2 1500
+	models/foliage/conifer.mdl	16	0.8 1.6	4 2000
+	models/foliage/deadtree.mdl	1	0.8 1.2	5
+	models/foliage/bush.mdl		20	0.6 1.3	6 900
+	models/foliage/bush_blossom.mdl	10	0.7 1.2	7 800
+	models/foliage/fern.mdl		90	0.7 1.4	8 700
+	include grass 0.5
+	include flowers 0.2
+}
+
+profile autumn_forest
+{
+	models/foliage/autumn.mdl	22	0.8 1.4	3
+	models/foliage/birch.mdl	10	0.8 1.3	2 1500
+	models/foliage/deadtree.mdl	3	0.8 1.2	5
+	models/foliage/fern.mdl		40	0.7 1.2	8 700
+	models/foliage/grass_dry.mdl	300	0.7 1.3	11
+}
+
+profile conifer_forest
+{
+	models/foliage/conifer.mdl	34	0.7 1.7	4
+	models/foliage/deadtree.mdl	2	0.8 1.2	5
+	models/foliage/fern.mdl		140	0.7 1.4	8 700
+	models/foliage/grass_tall.mdl	80	0.6 1.0	10 800
+}
+
+profile swamp
+{
+	models/foliage/deadtree.mdl	8	0.7 1.3	5
+	models/foliage/reed.mdl		420	0.8 1.4	9 600
+	models/foliage/fern.mdl		60	0.8 1.4	8
+	models/foliage/grass_tall.mdl	300	0.8 1.5	10
+}
+
+profile steppe
+{
+	models/foliage/grass_dry.mdl	420	0.6 1.2	11
+	models/foliage/bush.mdl		5	0.4 0.8	6 1200
+	models/foliage/deadtree.mdl	0.5	0.6 0.9	5
+}

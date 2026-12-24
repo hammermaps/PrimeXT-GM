@@ -1943,12 +1943,8 @@ struct PxwmVisibility
 	}
 };
 
-static void Pxwm_BuildVisibility( PxwmVisibility &vis )
+uint64_t Pxwm_CameraCell( void )
 {
-	if( g_pxwm.cells.empty() || g_pxwm.visibility.empty())
-		return;
-
-	uint64_t camera_cell = 0;
 	// a mirrored view starts behind the mirror
 	const Vector &view_origin = FBitSet( RI->params, RP_MERGE_PVS ) ? RI->view.pvspoint : RI->view.origin;
 	for( const pxwm::Cell &cell : g_pxwm.cells )
@@ -1965,11 +1961,17 @@ static void Pxwm_BuildVisibility( PxwmVisibility &vis )
 			}
 		}
 		if( inside )
-		{
-			camera_cell = cell.id;
-			break;
-		}
+			return cell.id;
 	}
+	return 0;
+}
+
+static void Pxwm_BuildVisibility( PxwmVisibility &vis )
+{
+	if( g_pxwm.cells.empty() || g_pxwm.visibility.empty())
+		return;
+
+	const uint64_t camera_cell = Pxwm_CameraCell();
 	if( camera_cell == 0 )
 		return;
 
@@ -1992,6 +1994,37 @@ static void Pxwm_BuildVisibility( PxwmVisibility &vis )
 		if( cell.id != 0 && !seen.count( cell.id )
 			&& !columns.count( std::make_pair( int64_t( cell.origin[0] ), int64_t( cell.origin[1] ))))
 			vis.hidden_cells.insert( cell.id );
+	}
+}
+
+void Pxwm_CullBoxes( const Vector *mins, const Vector *maxs, size_t stride, size_t count, byte *visible )
+{
+	PxwmVisibility visibility;
+	Pxwm_BuildVisibility( visibility );
+	memset( visible, 1, count );
+	if( visibility.hidden_cells.empty( ))
+		return;
+
+	for( size_t i = 0; i < count; i++ )
+	{
+		const Vector &lo = *(const Vector *)((const byte *)mins + i * stride );
+		const Vector &hi = *(const Vector *)((const byte *)maxs + i * stride );
+		bool hidden = false;
+
+		// all layers of a column are hidden together
+		for( const pxwm::Cell &cell : g_pxwm.cells )
+		{
+			if( cell.id == 0 )
+				continue;
+			if( cell.origin[0] + cell.local_min[0] > hi.x || cell.origin[0] + cell.local_max[0] < lo.x )
+				continue;
+			if( cell.origin[1] + cell.local_min[1] > hi.y || cell.origin[1] + cell.local_max[1] < lo.y )
+				continue;
+			hidden = !visibility.IsCellVisible( cell.id );
+			if( !hidden )
+				break;
+		}
+		visible[i] = !hidden;
 	}
 }
 

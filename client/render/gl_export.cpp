@@ -28,6 +28,7 @@ GNU General Public License for more details.
 #include "gl_debug.h"
 #include "render_api/renderer_callbacks.h"
 #include "r_weather.h"
+#include "gl_foliage.h"
 
 #define MAX_RESERVED_UNIFORMS		22	// while MAX_LIGHTSTYLES 64
 #define PROJ_SIZE			64
@@ -344,6 +345,13 @@ static dllfunc_t timerqueryfunc[] =
 { NULL, NULL }
 };
 
+static dllfunc_t instancedarraysfuncs[] =
+{
+{ "glDrawElementsInstanced" , (void **)&pglDrawElementsInstanced },
+{ "glVertexAttribDivisor"   , (void **)&pglVertexAttribDivisor },
+{ NULL, NULL }
+};
+
 static dllfunc_t nv_dither_control_func[] =
 {
 { "glAlphaToCoverageDitherControlNV", (void **)&pglAlphaToCoverageDitherControlNV },
@@ -652,6 +660,7 @@ static void GL_InitExtensions( void )
 		return;
 	}
 
+	GL_CheckExtension( "GL_ARB_instanced_arrays", instancedarraysfuncs, "gl_instanced_arrays", R_INSTANCED_ARRAYS );
 	GL_CheckExtension("GL_ARB_debug_output", debugoutputfuncs, "gl_debug_output", R_DEBUG_OUTPUT);
 	GL_CheckExtension("GL_KHR_debug", khr_debug_funcs, "gl_khr_debug", R_KHR_DEBUG);
 	GL_CheckExtension("GL_NV_alpha_to_coverage_dither_control", nv_dither_control_func, "gl_a2c_dither_control", R_A2C_DITHER_CONTROL);
@@ -1058,6 +1067,7 @@ bool GL_Init( void )
 	R_InitWeather();
 	DecalsInit();
 	R_GrassInit();
+	R_FoliageInit();
 
 	return true;
 }
@@ -1096,6 +1106,7 @@ void GL_Shutdown( void )
 	R_FreeCinematics();
 	DecalsShutdown();
 	R_GrassShutdown();
+	R_FoliageShutdown();
 	GL_FreeGPUShaders();
 	GL_FreeDrawbuffers();
 	Renderer_GetClientAPI().ImGuiManagerTerminate();

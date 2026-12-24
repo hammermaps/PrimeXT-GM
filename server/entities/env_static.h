@@ -39,3 +39,18 @@ public:
 	int m_iVertexLightCache;
 	int m_iSurfaceLightCache;
 };
+
+// =================== ENV_FOLIAGE =============================================
+// Trees and bushes. The renderer reads them from the map itself and draws all with the
+// same model together (client/render/gl_foliage.cpp). The server only keeps one entity
+// for each model, so that it is precached again when a saved game is loaded.
+class CEnvFoliage : public CBaseEntity
+{
+	DECLARE_CLASS( CEnvFoliage, CBaseEntity );
+public:
+	void Spawn( void );
+	void Precache( void );
+	virtual int ObjectCaps( void ) { return FCAP_IGNORE_PARENT; }
+};
+
+void UTIL_PrecacheFoliage( void );

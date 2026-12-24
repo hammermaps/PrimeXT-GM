@@ -23,5 +23,9 @@ void Pxwm_FlushSolidEntries( void );		// this before anything else is drawn
 void Pxwm_DrawTransEntry( CTransEntry *entry );
 void Pxwm_SetupSkyView( void );
 struct world_scene_t *Pxwm_GetRenderScene( void );
+// Cell of the current view and what may be seen of the boxes from there. Only the
+// cell has to be asked for in each frame. 0 is outside of the cells, all is visible.
+uint64_t Pxwm_CameraCell( void );
+void Pxwm_CullBoxes( const Vector *mins, const Vector *maxs, size_t stride, size_t count, byte *visible );
 msurface_t *Pxwm_AddPuddle( struct world_scene_surface_t *surface, const Vector &normal, const Vector &mins, const Vector &maxs );
 void Pxwm_RemovePuddle( struct world_scene_surface_t *surface, msurface_t *puddle );

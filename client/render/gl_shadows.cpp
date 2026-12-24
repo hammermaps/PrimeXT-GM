@@ -28,6 +28,7 @@ GNU General Public License for more details.
 #include "studio.h"
 #include <stdint.h>
 #include <string.h>
+#include "gl_foliage.h"
 
 /*
 =============================================================
@@ -189,6 +190,8 @@ static uint32_t R_ShadowSettings( void )
 	R_HashValue( hash, r_renderplayershadow->value );
 	R_HashValue( hash, r_grass->value );
 	R_HashValue( hash, r_grass_shadows->value );
+	R_HashValue( hash, r_foliage->value );
+	R_HashValue( hash, r_foliage_shadows->value > 0.0f );
 	return hash;
 }
 
@@ -411,6 +414,19 @@ static int R_ComputeCropBounds( const matrix4x4 &lightViewProjection, Vector bou
 			transf.z /= transf.w;
 
 			AddPointToBounds( transf, bounds[0], bounds[1] );
+		}
+		numCasters++;
+	}
+
+	static std::vector<Vector> foliage;
+	R_FoliageCasterBounds( frustum, skipCulling, foliage );
+	for( size_t i = 0; i < foliage.size(); i += 2 )
+	{
+		for( int j = 0; j < 8; j++ )
+		{
+			Vector4D point( foliage[i + (( j >> 0 ) & 1 )].x, foliage[i + (( j >> 1 ) & 1 )].y, foliage[i + (( j >> 2 ) & 1 )].z, 1.0f );
+			point = lightViewProjection.VectorTransform( point );
+			AddPointToBounds( Vector( point.x, point.y, point.z ) * ( 1.0f / point.w ), bounds[0], bounds[1] );
 		}
 		numCasters++;
 	}
@@ -752,6 +768,7 @@ void R_RenderShadowScene( CDynLight *pl, int split = 0 )
 
 	R_RenderShadowBrushList();
 	R_RenderShadowStudioList();
+	R_RenderShadowFoliage();
 	if( pl->type == LIGHT_DIRECTIONAL )
 		R_DrawParticles( false );	// they would stay in the kept shadow maps of other lights
 	R_ShadowPassEndGL();
@@ -797,6 +814,7 @@ void R_RenderShadowCubeSide( CDynLight *pl, int side )
 
 	R_RenderShadowBrushList();
 	R_RenderShadowStudioList();
+	R_RenderShadowFoliage();
 	R_ShadowPassEndGL();
 
 	if( !using_fbo )

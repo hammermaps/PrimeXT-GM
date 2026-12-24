@@ -765,21 +765,146 @@ void R_DrawGrassMeshFromBuffer( const grass_t *mesh )
 
 /*
 ================
-R_SetSurfaceUniforms
+R_SetSceneUniform
+
+uniforms that depend on the view and the current light only,
+returns false if this isn't one of them
+================
+*/
+bool R_SetSceneUniform( uniform_t *u )
+{
+	CDynLight *pl = RI->currentlight; // may be NULL
+	Vector	lightdir;
+	float	*v;
+
+	switch( u->type )
+	{
+	case UT_PROJECTMAP:
+		if( pl && pl->type == LIGHT_SPOT )
+			u->SetValue( pl->spotlightTexture.ToInt() );
+		else u->SetValue( tr.whiteTexture.ToInt() );
+		break;
+	case UT_SHADOWMAP:
+	case UT_SHADOWMAP0:
+		if( pl ) u->SetValue( pl->shadowTexture[0].ToInt() );
+		else u->SetValue( tr.depthTexture.ToInt() );
+		break;
+	case UT_SHADOWMAP1:
+		if( pl ) u->SetValue( pl->shadowTexture[1].ToInt() );
+		else u->SetValue( tr.depthTexture.ToInt() );
+		break;
+	case UT_SHADOWMAP2:
+		if( pl ) u->SetValue( pl->shadowTexture[2].ToInt() );
+		else u->SetValue( tr.depthTexture.ToInt() );
+		break;
+	case UT_SHADOWMAP3:
+		if( pl ) u->SetValue( pl->shadowTexture[3].ToInt() );
+		else u->SetValue( tr.depthTexture.ToInt() );
+		break;
+	case UT_SCREENMAP:
+		u->SetValue( tr.screen_color.ToInt() );
+		break;
+	case UT_DEPTHMAP:
+		u->SetValue( tr.screen_depth.ToInt() );
+		break;
+	case UT_FITNORMALMAP:
+		u->SetValue( tr.normalsFitting.ToInt() );
+		break;
+	case UT_SCREENSIZEINV:
+		u->SetValue( 1.0f / (float)glState.width, 1.0f / (float)glState.height );
+		break;
+	case UT_ZFAR:
+		u->SetValue( -tr.farclip * 1.74f );
+		break;
+	case UT_LIGHTSTYLEVALUES:
+		u->SetValue( &tr.lightstyle[0], MAX_LIGHTSTYLES );
+		break;
+	case UT_REALTIME:
+		u->SetValue( (float)tr.time );
+		break;
+	case UT_FOGPARAMS:
+		u->SetValue( tr.fogColor[0], tr.fogColor[1], tr.fogColor[2], tr.fogDensity );
+		break;
+		break;
+	case UT_SHADOWPARMS:
+		if( pl != NULL )
+		{
+			float shadowWidth = 1.0f / (float)pl->shadowTexture[0].GetWidth();
+			float shadowHeight = 1.0f / (float)pl->shadowTexture[0].GetHeight();
+			// depth scale and bias and shadowmap resolution
+			u->SetValue( shadowWidth, shadowHeight, -pl->projectionMatrix[2][2], pl->projectionMatrix[3][2] );
+		}
+		else u->SetValue( 0.0f, 0.0f, 0.0f, 0.0f );
+		break;
+	case UT_VIEWORIGIN:
+		u->SetValue( tr.cached_vieworigin.x, tr.cached_vieworigin.y, tr.cached_vieworigin.z );
+		break;
+	case UT_SHADOWMATRIX:
+		if( pl ) u->SetValue( &pl->gl_shadowMatrix[0][0], MAX_SHADOWMAPS );
+		break;
+	case UT_SHADOWSPLITDIST:
+		v = RI->view.parallelSplitDistances;
+		u->SetValue( v[0], v[1], v[2], v[3] );
+		break;
+	case UT_TEXELSIZE:
+		u->SetValue( 1.0f / (float)sunSize[0], 1.0f / (float)sunSize[1], 1.0f / (float)sunSize[2], 1.0f / (float)sunSize[3] );
+		break;
+	case UT_LIGHTGAMMA:
+		u->SetValue(tr.light_gamma);
+		break;
+	case UT_LIGHTDIR:
+		if( pl )
+		{
+			if( pl->type == LIGHT_DIRECTIONAL ) lightdir = -tr.sky_normal;
+			else lightdir = pl->frustum.GetPlane( FRUSTUM_FAR )->normal;
+			u->SetValue( lightdir.x, lightdir.y, lightdir.z, pl->fov );
+		}
+		break;
+	case UT_LIGHTDIFFUSE:
+		if( pl )
+		{
+			const Vector color = pl->RenderColor();
+			u->SetValue( color.x, color.y, color.z );
+		}
+		break;
+	case UT_LIGHTORIGIN:
+		if( pl ) u->SetValue( pl->origin.x, pl->origin.y, pl->origin.z, ( 1.0f / pl->radius ));
+		break;
+	case UT_LIGHTVIEWPROJMATRIX:
+		if( pl )
+		{
+			GLfloat gl_lightViewProjMatrix[16];
+			pl->lightviewProjMatrix.CopyToArray( gl_lightViewProjMatrix );
+			u->SetValue( &gl_lightViewProjMatrix[0] );
+		}
+		break;
+	case UT_AMBIENTFACTOR:
+		if( pl && pl->type == LIGHT_DIRECTIONAL )
+			u->SetValue( tr.sun_ambient );
+		else u->SetValue( tr.ambientFactor );
+		break;
+	case UT_SUNREFRACT:
+		u->SetValue( tr.sun_refract );
+		break;
+	default:
+		return false;
+	}
+	return true;
+}
+
+/*
+================
+R_SetGrassUniforms
 
 ================
 */
 void R_SetGrassUniforms( word hProgram, grass_t *grass )
 {
-	Vector	lightdir;
-	float	*v;
-
 	if( RI->currentshader != &glsl_programs[hProgram] )
 		GL_BindShader( &glsl_programs[hProgram] );
 
 	glsl_program_t *shader = RI->currentshader;
 	gl_state_t *glm = GL_GetCache( grass->hCachedMatrix );
-	CDynLight *pl = RI->currentlight; // may be NULL
 
 	// sometime we can't set the uniforms
 	if( !shader || !shader->numUniforms || !shader->uniforms )
@@ -795,54 +920,14 @@ void R_SetGrassUniforms( word hProgram, grass_t *grass )
 		case UT_COLORMAP:
 			u->SetValue( grasstexs[grass->texture].gl_texturenum.ToInt() );
 			break;
-		case UT_PROJECTMAP:
-			if( pl && pl->type == LIGHT_SPOT )
-				u->SetValue( pl->spotlightTexture.ToInt() );
-			else u->SetValue( tr.whiteTexture.ToInt() );
-			break;
-		case UT_SHADOWMAP:
-		case UT_SHADOWMAP0:
-			if( pl ) u->SetValue( pl->shadowTexture[0].ToInt() );
-			else u->SetValue( tr.depthTexture.ToInt() );
-			break;
-		case UT_SHADOWMAP1:
-			if( pl ) u->SetValue( pl->shadowTexture[1].ToInt() );
-			else u->SetValue( tr.depthTexture.ToInt() );
-			break;
-		case UT_SHADOWMAP2:
-			if( pl ) u->SetValue( pl->shadowTexture[2].ToInt() );
-			else u->SetValue( tr.depthTexture.ToInt() );
-			break;
-		case UT_SHADOWMAP3:
-			if( pl ) u->SetValue( pl->shadowTexture[3].ToInt() );
-			else u->SetValue( tr.depthTexture.ToInt() );
-			break;
 		case UT_LIGHTMAP:
 		case UT_DELUXEMAP:
 		case UT_DECALMAP:
 			// unacceptable for grass
 			u->SetValue( tr.whiteTexture.ToInt() );
 			break;
-		case UT_SCREENMAP:
-			u->SetValue( tr.screen_color.ToInt() );
-			break;
-		case UT_DEPTHMAP:
-			u->SetValue( tr.screen_depth.ToInt() );
-			break;
-		case UT_FITNORMALMAP:
-			u->SetValue( tr.normalsFitting.ToInt() );
-			break;
 		case UT_MODELMATRIX:
 			u->SetValue( &glm->modelMatrix[0] );
-			break;
-		case UT_SCREENSIZEINV:
-			u->SetValue( 1.0f / (float)glState.width, 1.0f / (float)glState.height );
-			break;
-		case UT_ZFAR:
-			u->SetValue( -tr.farclip * 1.74f );
-			break;
-		case UT_LIGHTSTYLEVALUES:
-			u->SetValue( &tr.lightstyle[0], MAX_LIGHTSTYLES );
 			break;
 		case UT_LIGHTSTYLES:
 		{
@@ -852,72 +937,6 @@ void R_SetGrassUniforms( word hProgram, grass_t *grass )
 			u->SetValue( values[0], values[1], values[2], values[3] );
 			break;
 		}
-		case UT_REALTIME:
-			u->SetValue( (float)tr.time );
-			break;
-		case UT_FOGPARAMS:
-			u->SetValue( tr.fogColor[0], tr.fogColor[1], tr.fogColor[2], tr.fogDensity );
-			break;
-		case UT_SHADOWPARMS:
-			if( pl != NULL )
-			{
-				float shadowWidth = 1.0f / (float)pl->shadowTexture[0].GetWidth();
-				float shadowHeight = 1.0f / (float)pl->shadowTexture[0].GetHeight();
-				// depth scale and bias and shadowmap resolution
-				u->SetValue( shadowWidth, shadowHeight, -pl->projectionMatrix[2][2], pl->projectionMatrix[3][2] );
-			}
-			else u->SetValue( 0.0f, 0.0f, 0.0f, 0.0f );
-			break;
-		case UT_VIEWORIGIN:
-			u->SetValue( tr.cached_vieworigin.x, tr.cached_vieworigin.y, tr.cached_vieworigin.z );
-			break;
-		case UT_SHADOWMATRIX:
-			if( pl ) u->SetValue( &pl->gl_shadowMatrix[0][0], MAX_SHADOWMAPS );
-			break;
-		case UT_SHADOWSPLITDIST:
-			v = RI->view.parallelSplitDistances;
-			u->SetValue( v[0], v[1], v[2], v[3] );
-			break;
-		case UT_TEXELSIZE:
-			u->SetValue( 1.0f / (float)sunSize[0], 1.0f / (float)sunSize[1], 1.0f / (float)sunSize[2], 1.0f / (float)sunSize[3] );
-			break;
-		case UT_LIGHTGAMMA:
-			u->SetValue(tr.light_gamma);
-			break;
-		case UT_LIGHTDIR:
-			if( pl )
-			{
-				if( pl->type == LIGHT_DIRECTIONAL ) lightdir = -tr.sky_normal;
-				else lightdir = pl->frustum.GetPlane( FRUSTUM_FAR )->normal;
-				u->SetValue( lightdir.x, lightdir.y, lightdir.z, pl->fov );
-			}
-			break;
-		case UT_LIGHTDIFFUSE:
-			if( pl )
-			{
-				const Vector color = pl->RenderColor();
-				u->SetValue( color.x, color.y, color.z );
-			}
-			break;
-		case UT_LIGHTORIGIN:
-			if( pl ) u->SetValue( pl->origin.x, pl->origin.y, pl->origin.z, ( 1.0f / pl->radius )); 
-			break;
-		case UT_LIGHTVIEWPROJMATRIX:
-			if( pl )
-			{
-				GLfloat gl_lightViewProjMatrix[16];
-				pl->lightviewProjMatrix.CopyToArray( gl_lightViewProjMatrix );
-				u->SetValue( &gl_lightViewProjMatrix[0] );
-			}
-			break;
-		case UT_AMBIENTFACTOR:
-			if( pl && pl->type == LIGHT_DIRECTIONAL )
-				u->SetValue( tr.sun_ambient );
-			else u->SetValue( tr.ambientFactor );
-			break;
-		case UT_SUNREFRACT:
-			u->SetValue( tr.sun_refract );
-			break;
 		case UT_LIGHTNUMS0:
 			u->SetValue( (float)grass->lights[0], (float)grass->lights[1], (float)grass->lights[2], (float)grass->lights[3] );
 			break;
@@ -928,7 +947,8 @@ void R_SetGrassUniforms( word hProgram, grass_t *grass )
 			u->SetValue( m_flGrassFadeStart, m_flGrassFadeDist, m_flGrassFadeEnd, m_flGrassFarShare );
 			break;			
 		default:
-			ALERT( at_error, "%s: unhandled uniform %s\n", RI->currentshader->name, u->name );
+			if( !R_SetSceneUniform( u ))
+				ALERT( at_error, "%s: unhandled uniform %s\n", RI->currentshader->name, u->name );
 			break;
 		}
 	}

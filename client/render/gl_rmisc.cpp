@@ -29,6 +29,7 @@ GNU General Public License for more details.
 #include "gl_debug_visualizer_backend.h"
 #include "gl_debug_overlay_2d.h"
 #include "r_weather.h"
+#include "gl_foliage.h"
 
 #define DEFAULT_SMOOTHNESS			0.0f
 #define FILTER_SIZE					2
@@ -911,6 +912,8 @@ Called always when map is changed or restarted
 */
 void R_NewMap( void )
 {
+	R_FoliageNewMap();
+
 	// initialize world surfaces, setup special flags
 	for( int i = 0; i < worldmodel->numsurfaces; i++ )
 	{

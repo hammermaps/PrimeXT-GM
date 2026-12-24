@@ -107,6 +107,9 @@ typedef struct grasshdr_s
 	grass_t		g[1];		// variable sized
 } grasshdr_t;
 
+struct uniform_s;
+
+bool R_SetSceneUniform( uniform_t *u );
 extern void R_GrassInit( void );
 extern void R_GrassShutdown( void );
 extern void R_GrassInitForSurface( msurface_t *surf );

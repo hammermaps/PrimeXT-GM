@@ -35,6 +35,7 @@ GNU General Public License for more details.
 #include "tbnfile.h"
 #include "studio_material.h"
 #include <stdint.h>
+#include "gl_foliage.h"
 
 #define EVENT_CLIENT	5000		// less than this value it's a server-side studio events
 #define MAX_MODEL_MESHES	(MAXSTUDIOBODYPARTS * MAXSTUDIOMODELS)
@@ -726,6 +727,7 @@ inline void R_AddStudioToDrawList( cl_entity_t *e, bool update = false )
 inline void R_StudioClearLightCache( void )
 {
 	g_StudioRenderer.ClearLightCache();
+	R_FoliageUpdateLight();
 }
 
 inline Vector R_StudioAttachmentPos( const cl_entity_t *ent, int num )

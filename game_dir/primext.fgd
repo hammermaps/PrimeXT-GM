@@ -1853,6 +1853,16 @@
 	]
 ]
 
+@PointClass base(Angles) studio() = env_foliage : "Tree, bush or flower"
+[
+	model(studio) : "Model" : "models/foliage/tree.mdl"
+	scale(string) : "Scale (1.0 = normal size)" : "1.0"
+	spawnflags(flags) =
+	[
+		1: "Disable shadow" : 0
+	]
+]
+
 @PointClass size(-8 -8 -8, 8 8 8) color(160 24 160) = env_static_decal : "Custom Decal Painter" 
 [
 	netname(string) : "Decal group name" : "0"

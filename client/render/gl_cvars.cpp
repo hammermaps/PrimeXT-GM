@@ -102,6 +102,12 @@ cvar_t *r_grass_shadows;
 cvar_t *r_grass_fade_start;
 cvar_t *r_grass_fade_dist;
 cvar_t *r_grass_far_density;
+cvar_t *r_foliage;
+cvar_t *r_foliage_lod;
+cvar_t *r_foliage_dist;
+cvar_t *r_foliage_shadows;
+cvar_t *r_foliage_density;
+cvar_t *r_foliage_profile;
 cvar_t *r_scissor_glass_debug;
 cvar_t *r_scissor_light_debug;
 cvar_t *r_showlightmaps;
@@ -142,6 +148,10 @@ static const quality_setting_t g_qualitySettings[] =
 	{ "r_grass_fade_start",	{ 512.0f,	1024.0f,	1024.0f,	2048.0f } },
 	{ "r_grass_fade_dist",	{ 1024.0f,	2048.0f,	2048.0f,	4096.0f } },
 	{ "r_grass_far_density",	{ 0.2f,	0.35f,	0.5f,	1.0f } },
+	{ "r_foliage_lod",		{ 0.5f,	0.75f,	1.0f,	2.0f } },
+	{ "r_foliage_density",	{ 0.3f,	0.6f,	1.0f,	1.0f } },
+	{ "r_foliage_dist",		{ 8192.0f,	0.0f,	0.0f,	0.0f } },
+	{ "r_foliage_shadows",	{ 0.0f,	1024.0f,	2048.0f,	4096.0f } },
 };
 
 // number of the level that fits to the cvars, 0 if none does
@@ -289,5 +299,11 @@ void R_InitializeConVars()
 	r_grass_fade_start = CVAR_REGISTER("r_grass_fade_start", "1024", FCVAR_ARCHIVE);
 	r_grass_fade_dist = CVAR_REGISTER("r_grass_fade_dist", "2048", FCVAR_ARCHIVE);
 	r_grass_far_density = CVAR_REGISTER("r_grass_far_density", "0.5", FCVAR_ARCHIVE);
+	r_foliage = CVAR_REGISTER("r_foliage", "1", FCVAR_ARCHIVE);
+	r_foliage_lod = CVAR_REGISTER("r_foliage_lod", "1", FCVAR_ARCHIVE);
+	r_foliage_dist = CVAR_REGISTER("r_foliage_dist", "0", FCVAR_ARCHIVE);
+	r_foliage_density = CVAR_REGISTER("r_foliage_density", "1", FCVAR_ARCHIVE);
+	r_foliage_profile = CVAR_REGISTER("r_foliage_profile", "", 0);
+	r_foliage_shadows = CVAR_REGISTER("r_foliage_shadows", "2048", FCVAR_ARCHIVE);
 }
 

@@ -37,6 +37,7 @@
 #include "meshdesc_factory.h"
 #include "sv_materials.h"
 #include "env_message.h"
+#include "env_static.h"
 
 extern CGraph WorldGraph;
 extern CSoundEnt *pSoundEnt;
@@ -710,6 +711,7 @@ void CWorld :: Precache( void )
 	ClientPrecache();
 
 	COM_PrecacheMaterialsSounds();
+	UTIL_PrecacheFoliage();
 
 // sounds used from C physics code
 	PRECACHE_SOUND("common/null.wav");				// clears sound channels

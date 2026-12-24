@@ -30,6 +30,7 @@ GNU General Public License for more details.
 #include "brush_material.h"
 #include "gl_pxwm.h"
 #include "world_scene.h"
+#include "gl_foliage.h"
 
 static gl_world_t	worlddata;
 gl_world_t *world = &worlddata;
@@ -2695,6 +2696,8 @@ void R_RenderDynLightList( bool solid )
 
 			if( faces.Count() || RI->frame.light_grass.Count( ))
 				R_DrawLightForSurfList( group.lights[i] );
+			if( solid )
+				R_DrawLightForFoliage( group.lights[i] );
 		}
 
 		if( group.count == 1 )
@@ -2883,6 +2886,7 @@ void R_RenderSolidBrushList( void )
 
 	// draw grass on visible surfaces
 	R_RenderGrassOnList();
+	R_RenderFoliage();
 
 	// draw dynamic lighting for world and bmodels
 	R_RenderDynLightList( true );

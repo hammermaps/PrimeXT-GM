@@ -37,6 +37,7 @@ GNU General Public License for more details.
 #include "screenfade.h"
 #include "shake.h"
 #include "render_api/renderer_callbacks.h"
+#include "gl_foliage.h"
 
 /*
 ==============
@@ -387,6 +388,10 @@ bool GL_BackendStartFrame( ref_viewpass_t *rvp, RefParams params )
 	else tr.waterentity = NULL;
 
 	R_GrassSetupFrame();
+	if( RP_NORMALPASS( ))
+	{
+		R_FoliageSetupFrame( rvp->fov_x );
+	}
 	// R_UpdateFogParameters();
 
 	// apply the underwater warp
