@@ -30,6 +30,10 @@ The console command `r_quality <low|medium|high|ultra>` does the same as the sli
 | `r_grass_fade_start` | 512 | 1024 | 1024 | 2048 |
 | `r_grass_fade_dist` | 1024 | 2048 | 2048 | 4096 |
 | `r_grass_far_density` | 0.2 | 0.35 | 0.5 | 1 |
+| `r_foliage_lod` | 0.5 | 0.75 | 1 | 2 |
+| `r_foliage_density` | 0.3 | 0.6 | 1 | 1 |
+| `r_foliage_dist` | 8192 | 0 | 0 | 0 |
+| `r_foliage_shadows` | 0 | 1024 | 2048 | 4096 |
 
 The command only sets these values, the level isn't stored itself. Single settings can be changed afterwards and are saved as usual.
 
@@ -47,6 +51,12 @@ The command only sets these values, the level isn't stored itself. Single settin
 - `gl_light_batch` (default 1): draws up to four point lights in one pass. 0 draws each light separately and exists for comparison.
 - `r_grass_far_density` (default 0.5): share of the bushes that is left in the distance, 1 draws all of them. The grass gets thinner from 512 units on and reaches this share `r_grass_fade_start` units later; single bushes shrink, so nothing pops up. Works for PXWM maps. On a dense meadow (ten times the usual density, 1280x720) 1 / 0.5 / 0.2 took 2.6 / 1.7 / 1.0 ms on an RTX 5060 and 16.7 / 11.6 / 7.2 ms on an Iris Xe.
 - `r_grass`: 0 is off, 1 uses the plain light map, 2 also uses the light direction of maps compiled with directional light.
+- `r_foliage` (default 1): trees, bushes and flowers, see [Vegetation](./vegetation.md). 0 is off.
+- `r_foliage_lod` (default 1): factor for the distances at which plants change to simpler versions and small ones disappear.
+- `r_foliage_density` (default 1): share of the scattered small plants (flowers, grass, bushes) that is drawn. Trees and plants placed by hand always stay.
+- `r_foliage_dist` (default 0): plants farther away than this aren't drawn, 0 has no limit.
+- `r_foliage_shadows` (default 2048): distance up to which plants cast shadows from the sun, 0 turns these off.
+- `r_sky_seamless` (default 1): joins the six pictures of a sky into one cubemap when the map is loaded. This removes the visible edges between them and evens out small differences in brightness. It takes 4 bytes per pixel of video memory, 24 MB for pictures with 1024 x 1024 pixels. 0 draws the single pictures. Pictures whose content doesn't fit together still show an edge.
 - `sv_far_movers` (default 0.1, server): seconds between two steps of trains, doors and other brush movers that the player can't see and that are more than 1024 units away. No time is lost, they arrive on schedule. Fast movers take shorter steps. 0 moves them in each frame. It works on PXWM maps with visibility data in single player.
 - `sv_fps` (default -1, server): steps per second of the game simulation. -1 means 60 in single player and 0 in multiplayer. 0 runs it once per rendered frame, so a high frame rate also means more simulation work. With 60 the server runs 60 steps per second and the client draws moving entities between the last two steps, one step late. Own movement and aiming still react in each frame. On a large map with many entities (1280x720) 60 raised the frame rate from 141–273 to 203–575 FPS on an RTX 5060 and from 102–159 to 114–179 FPS on an Iris Xe. Frames that contain a simulation step take longer than the others, which is noticeable on slow processors; try 0 if the picture stutters there. The smoothing works in single player. The setting is saved.
 

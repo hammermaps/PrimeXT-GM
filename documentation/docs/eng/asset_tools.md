@@ -19,6 +19,7 @@ Run these scripts from the repository root with Python 3.9+:
 | `scripts/asset_tools/convert_audio.py` | Any ffmpeg-readable audio → WAV (PCM 8/16-bit), MP3 (ID3v2.4), Ogg Vorbis, Opus | `ffmpeg` in `PATH`; `ffprobe` recommended for channel detection |
 | `scripts/asset_tools/convert_video.py` | Any ffmpeg-readable video → WebM (VP9/Opus), MP4 (H.264/AAC), AVI (MPEG-4/MP3) | `ffmpeg` in `PATH` |
 | `scripts/asset_tools/check_assets.py` | Scans asset files and validates extensions, headers, dimensions, channels and limits | Python 3.9+; `ffprobe` optional (audio/video probing) |
+| `scripts/asset_tools/make_foliage_models.py` | Generates the example plants for [Vegetation](./vegetation.md) | Pillow and the devkit (`--tools <devkit>`) |
 
 Install the Python dependency and verify ffmpeg:
 
