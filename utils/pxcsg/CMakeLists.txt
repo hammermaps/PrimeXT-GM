@@ -7,6 +7,7 @@ include(CompilerRuntime)
 list(APPEND DIR_SOURCES
 	"../common/basefs.cpp"
 	"../common/bspfile.cpp"
+	"../common/lz4container.cpp"
 	"../common/cmdlib.cpp"
 	"../common/conprint.cpp"
 	"../common/file_system.cpp"

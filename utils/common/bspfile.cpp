@@ -22,6 +22,7 @@
 #include "stringlib.h"
 #include "bsp_extdata.h"
 #include "compatibility_mode.h"
+#include "lz4container.h"
 
 extern size_t g_compatibility_mode;
 
@@ -33,6 +34,15 @@ extern size_t g_compatibility_mode;
 bool		g_found_extradata = false;
 bool		g_bsp32 = false;
 int			g_mapformat = MAPFORMAT_AUTO;
+
+enum
+{
+	BSPCOMPRESS_AUTO = 0,	// like the loaded file
+	BSPCOMPRESS_NONE,
+	BSPCOMPRESS_LZ4
+};
+
+static int		g_bspcompress = BSPCOMPRESS_AUTO;
 
 int		g_nummodels;
 dmodel_t		g_dmodels[MAX_MAP_MODELS];
@@ -487,6 +497,22 @@ void LoadBSPFile( const char *filename )
 	// load the file header
 	header = (dheader_t *)COM_LoadFile( filename, &filesize );
 	if( !header ) COM_FatalError( "couldn't load: %s\n", filename );
+	if( Lz4Container::IsContainer( header, filesize ))
+	{
+		std::vector<uint8_t>	unpacked;
+		std::string	error;
+
+		if( !Lz4Container::Unpack( header, filesize, unpacked, error ))
+			COM_FatalError( "%s: %s\n", filename, error.c_str());
+
+		Mem_Free( header, C_FILESYSTEM );
+		filesize = unpacked.size();
+		header = (dheader_t *)Mem_Alloc( filesize + 1, C_FILESYSTEM );
+		memcpy( header, unpacked.data(), filesize );
+		if( g_bspcompress == BSPCOMPRESS_AUTO )
+			g_bspcompress = BSPCOMPRESS_LZ4; // keep a packed map packed
+	}
+
 	if (filesize < sizeof(dheader_t))
 		COM_FatalError("Truncated BSP header: %s\n", filename);
 	g_primextdata.clear();
@@ -753,6 +779,48 @@ bool CheckFormatOption( int argc, char **argv, int &i )
 
 /*
 =============
+CheckCompressOption
+
+handles "-lz4" and "-nolz4"
+=============
+*/
+bool CheckCompressOption( const char *arg )
+{
+	if( !Q_strcmp( arg, "-lz4" ))
+		g_bspcompress = BSPCOMPRESS_LZ4;
+	else if( !Q_strcmp( arg, "-nolz4" ))
+		g_bspcompress = BSPCOMPRESS_NONE;
+	else return false;
+
+	return true;
+}
+
+/*
+=============
+PackBSPFile
+=============
+*/
+static void PackBSPFile( const char *filename )
+{
+	std::vector<uint8_t>	data, packed;
+	std::string	error;
+
+	if( g_compatibility_mode == CompatibilityMode::GoldSrc )
+	{
+		MsgDev( D_ERROR, "%s is not packed, GoldSrc can't load LZ4 maps\n", filename );
+		return;
+	}
+
+	if( !Lz4Container::ReadFile( filename, data, error )
+		|| !Lz4Container::Pack( data.data(), data.size(), packed, error )
+		|| !Lz4Container::WriteFile( filename, packed, error ))
+		COM_FatalError( "%s: %s\n", filename, error.c_str());
+
+	Msg( "packed %s with LZ4: %s of %s\n", filename, Q_memprint( packed.size()), Q_memprint( data.size()));
+}
+
+/*
+=============
 SetMapSource
 
 map name of the command line without extension, .pxwm and .bsp select the format
@@ -906,6 +974,10 @@ void WriteBSPFile( const char *filename )
 
 	close( wadfile );
 	g_primextdata.clear();
+
+	// a .pxb is only read by the next tool
+	if( g_bspcompress == BSPCOMPRESS_LZ4 && !g_bsp32 )
+		PackBSPFile( filename );
 
 	if( g_dvislightdata ) Mem_Free( g_dvislightdata );
 	if( g_dlightdata ) Mem_Free( g_dlightdata );

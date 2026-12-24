@@ -876,6 +876,7 @@ static void PrintCsgUsage( void )
 	Msg( "    -compat <type>   : enable compatibility mode (goldsrc/xashxt)\n" );
 	Msg( "    -epsilon         : CSG chop precision epsilon\n" );
 	Msg( "    -format <fmt>    : target format: bsp30 (default) or pxwm, overrides the worldspawn key _format\n" );
+	Msg( "    -lz4 / -nolz4    : pack the .bsp with LZ4 or not. default is the state of the loaded .bsp\n" );
 	Msg( "    mapfile          : the mapfile to compile\n\n" );
 }
 
@@ -967,6 +968,9 @@ int main( int argc, char **argv )
 			i++;
 		}
 		else if( CheckFormatOption( argc, argv, i ))
+		{
+		}
+		else if( CheckCompressOption( argv[i] ))
 		{
 		}
 		else if( argv[i][0] == '-' )

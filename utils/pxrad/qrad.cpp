@@ -2938,6 +2938,7 @@ static void PrintRadUsage( void )
 #endif
 	Msg( "    bspfile        : The bspfile to compile\n" );
 	Msg( "    -format <fmt>    : bsp30 or pxwm. default is the format that pxbsp has written\n" );
+	Msg( "    -lz4 / -nolz4    : pack the .bsp with LZ4 or not. default is the state of the loaded .bsp\n" );
 	Msg( "    map.pxwm       : PXWM world; WLGT/LPRB/LMAP metadata bake (add -hdr for RGB16F LMAP pages)\n\n" );
 }
 
@@ -3219,6 +3220,9 @@ int main( int argc, char **argv )
 		}
 #endif
 		else if( CheckFormatOption( argc, argv, i ))
+		{
+		}
+		else if( CheckCompressOption( argv[i] ))
 		{
 		}
 		else if( argv[i][0] == '-' )

@@ -6,6 +6,7 @@ include(CompilerRuntime)
 # find and add source files
 list(APPEND DIR_SOURCES
 	"../common/bspfile.cpp"
+	"../common/lz4container.cpp"
 	"../common/cmdlib.cpp"
 	"../common/conprint.cpp"
 	"../common/file_system.cpp"

@@ -573,6 +573,7 @@ static void PrintBspUsage( void )
 	Msg( "    -compat <type>   : enable compatibility mode (goldsrc/xashxt)\n" );
 	Msg( "    -epsilon         : portal chop precision epsilon\n" );
 	Msg( "    -format <fmt>    : output format: bsp30 or pxwm. default is the target of pxcsg\n" );
+	Msg( "    -lz4 / -nolz4    : pack the .bsp with LZ4 or not. default is the state of the loaded .bsp\n" );
 	Msg( "    -convert         : write a .pxwm from a finished .bsp, nothing is compiled\n" );
 	Msg( "    mapfile          : the mapfile to compile\n\n" );
 }
@@ -652,6 +653,9 @@ int main( int argc, char **argv )
 			i++;
 		}
 		else if( CheckFormatOption( argc, argv, i ))
+		{
+		}
+		else if( CheckCompressOption( argv[i] ))
 		{
 		}
 		else if( !Q_strcmp( argv[i], "-convert" ))

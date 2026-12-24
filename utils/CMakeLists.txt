@@ -30,6 +30,7 @@ if(BUILD_COMPILERS)
 	add_subdirectory(pxcsg)
 	add_subdirectory(pxrad)
 	add_subdirectory(pxvis)
+	add_subdirectory(pxlz4)
 	add_subdirectory(pxwmdump)
 	add_subdirectory(pxwmrun)
 
@@ -41,6 +42,7 @@ if(BUILD_COMPILERS)
 		pxcsg
 		pxrad
 		pxvis
+		pxlz4
 		pxwmdump
 		pxwmrun
 	)

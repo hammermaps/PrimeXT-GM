@@ -282,6 +282,7 @@ extern int		g_mapformat;
 
 bool ParseMapFormat( const char *name );
 bool CheckFormatOption( int argc, char **argv, int &i );
+bool CheckCompressOption( const char *arg );
 void SetMapSource( const char *arg, char *source, size_t size );
 bool IsPXWMSource( const char *source );
 bool HasPXWMBakeFile( const char *source );
