@@ -13,6 +13,7 @@ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 GNU General Public License for more details.
 */
 #include "event_handler.h"
+#include "collision_filter_data.h"
 #include "extdll.h"
 #include "util.h"
 #include "cbase.h"
@@ -103,6 +104,19 @@ void EventHandler::onContact(const PxContactPairHeader &pairHeader, const PxCont
 	for (PxU32 i = 0; i < nbPairs; i++)
 	{
 		const PxContactPair &pair = pairs[i];
+		const bool debris1 = !pair.flags.isSet(PxContactPairFlag::eREMOVED_SHAPE_0) && CollisionFilterData(pair.shapes[0]->getSimulationFilterData()).HasDebrisFlag();
+		const bool debris2 = !pair.flags.isSet(PxContactPairFlag::eREMOVED_SHAPE_1) && CollisionFilterData(pair.shapes[1]->getSimulationFilterData()).HasDebrisFlag();
+		if (debris1 || debris2)
+		{
+			// only the debris needs to know, once per impact
+			if (pairHeader.actors[0]->userData && pairHeader.actors[1]->userData && FBitSet(pair.events, PxPairFlag::eNOTIFY_TOUCH_FOUND)) {
+				if (debris1)
+					m_impl->touchEventsQueue.push({ pairHeader.actors[0], pairHeader.actors[1] });
+				else m_impl->touchEventsQueue.push({ pairHeader.actors[1], pairHeader.actors[0] });
+			}
+			continue;
+		}
+
 		if (!FBitSet(pair.events, PxPairFlag::eNOTIFY_TOUCH_PERSISTS)) {
 			return;
 		}

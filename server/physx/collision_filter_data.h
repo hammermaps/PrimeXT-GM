@@ -26,8 +26,16 @@ public:
 	bool HasConveyorFlag() const;
 	void SetConveyorFlag(bool state);
 
+	// small parts, they don't collide with each other and with monsters
+	bool HasDebrisFlag() const { return m_debrisFlag; }
+	void SetDebrisFlag(bool state) { m_debrisFlag = state; }
+	bool HasMonsterFlag() const { return m_monsterFlag; }
+	void SetMonsterFlag(bool state) { m_monsterFlag = state; }
+
 	physx::PxFilterData ToNativeType() const;
 
 private:
 	bool m_conveyorFlag;
+	bool m_debrisFlag;
+	bool m_monsterFlag;
 };

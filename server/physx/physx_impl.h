@@ -51,6 +51,7 @@ public:
 	void	EndFrame( void );
 	void	RemoveBody( edict_t *pEdict );
 	void	*CreateBodyFromEntity( CBaseEntity *pEntity );
+	void	MakeDebris( CBaseEntity *pEntity );
 	void	*CreateBoxFromEntity( CBaseEntity *pObject );
 	void	*CreateKinematicBodyFromEntity( CBaseEntity *pEntity );
 	void	*CreateStaticBodyFromEntity( CBaseEntity *pObject );

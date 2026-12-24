@@ -915,6 +915,7 @@ void CGargantua::RunTask( Task_t *pTask )
 				pGib->SetAbsVelocity( UTIL_RandomBloodVector() * RANDOM_FLOAT( 300, 500 ));
 				pGib->SetNextThink( 1.25 );
 				pGib->SetThink( &CBaseEntity::SUB_FadeOut );
+				pGib->BecomeBody();
 			}
 
 			Vector vecOrigin = GetAbsOrigin();

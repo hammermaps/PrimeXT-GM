@@ -20,16 +20,22 @@ using namespace physx;
 enum ColllisionFlags : PxU32
 {
 	ConveyorActor = (1 << 0),
+	DebrisActor = (1 << 1),
+	MonsterActor = (1 << 2),
 };
 
 CollisionFilterData::CollisionFilterData() :
-	m_conveyorFlag(false)
+	m_conveyorFlag(false),
+	m_debrisFlag(false),
+	m_monsterFlag(false)
 {
 }
 
 CollisionFilterData::CollisionFilterData(const physx::PxFilterData &data)
 {
 	m_conveyorFlag = data.word0 & ColllisionFlags::ConveyorActor;
+	m_debrisFlag = data.word0 & ColllisionFlags::DebrisActor;
+	m_monsterFlag = data.word0 & ColllisionFlags::MonsterActor;
 }
 
 bool CollisionFilterData::HasConveyorFlag() const
@@ -46,5 +52,7 @@ PxFilterData CollisionFilterData::ToNativeType() const
 {
 	PxFilterData filterData;
 	filterData.word0 |= m_conveyorFlag ? ColllisionFlags::ConveyorActor : 0;
+	filterData.word0 |= m_debrisFlag ? ColllisionFlags::DebrisActor : 0;
+	filterData.word0 |= m_monsterFlag ? ColllisionFlags::MonsterActor : 0;
 	return filterData;
 }

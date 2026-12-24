@@ -38,6 +38,7 @@ public:
 	virtual bool	Initialized( void ) = 0;
 	virtual void	RemoveBody( struct edict_s *pEdict ) = 0;
 	virtual void	*CreateBodyFromEntity( CBaseEntity *pEntity ) = 0;
+	virtual void	MakeDebris( CBaseEntity *pEntity ) = 0;
 	virtual void	*CreateBoxFromEntity( CBaseEntity *pObject ) = 0;
 	virtual void	*CreateKinematicBodyFromEntity( CBaseEntity *pEntity ) = 0;
 	virtual void	*CreateStaticBodyFromEntity( CBaseEntity *pObject ) = 0;

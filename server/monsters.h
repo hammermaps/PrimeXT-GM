@@ -152,6 +152,7 @@ public:
 	void StickyGibTouch ( CBaseEntity *pOther );
 	void WaitTillLand( void );
 	void LimitVelocity( void );
+	void BecomeBody( void );	// call it after origin, velocity and body are set
 
 	virtual int ObjectCaps( void ) { return (CBaseEntity :: ObjectCaps() & ~FCAP_ACROSS_TRANSITION) | FCAP_DONT_SAVE; }
 	static void SpawnHeadGib( entvars_t *pevVictim );

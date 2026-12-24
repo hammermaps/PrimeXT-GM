@@ -62,6 +62,7 @@ public:
 	virtual void	RemoveBody( struct edict_s *pEdict ) {}
 	virtual void	RemoveBody( const void *pBody ) {}
 	virtual void	*CreateBodyFromEntity( CBaseEntity *pEntity ) { return NULL; }
+	virtual void	MakeDebris( CBaseEntity *pEntity ) {}
 	virtual void	*CreateBoxFromEntity( CBaseEntity *pObject ) { return NULL; }
 	virtual void	*CreateKinematicBodyFromEntity( CBaseEntity *pEntity ) { return NULL; }
 	virtual void	*CreateStaticBodyFromEntity( CBaseEntity *pObject ) { return NULL; }

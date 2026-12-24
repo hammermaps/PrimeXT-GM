@@ -207,6 +207,13 @@ void CPhysicPhysX :: InitPhysic( void )
 
 			CollisionFilterData fd1(filterData0);
 			CollisionFilterData fd2(filterData1);
+			if (fd1.HasDebrisFlag() || fd2.HasDebrisFlag())
+			{
+				if (fd1.HasDebrisFlag() == fd2.HasDebrisFlag() || fd1.HasMonsterFlag() || fd2.HasMonsterFlag())
+					return PxFilterFlag::eSUPPRESS;
+				pairFlags = PxPairFlag::eCONTACT_DEFAULT | PxPairFlag::eDETECT_CCD_CONTACT | PxPairFlag::eNOTIFY_TOUCH_FOUND;
+			}
+
 			if (fd1.HasConveyorFlag() || fd2.HasConveyorFlag()) {
 				pairFlags |= PxPairFlag::eMODIFY_CONTACTS;
 			}
@@ -1279,6 +1286,24 @@ void *CPhysicPhysX :: CreateBodyFromEntity( CBaseEntity *pObject )
 	return pActor;
 }
 
+// Turns a body into debris that disturbs nobody and settles soon
+void CPhysicPhysX :: MakeDebris( CBaseEntity *pEntity )
+{
+	PxActor *pActor = ActorFromEntity( pEntity );
+	PxRigidDynamic *pBody = pActor ? pActor->is<PxRigidDynamic>() : nullptr;
+	PxShape *pShape = nullptr;
+	if( !pBody || pBody->getShapes( &pShape, 1 ) < 1 )
+		return;
+
+	CollisionFilterData filterData;
+	filterData.SetDebrisFlag( true );
+	pShape->setSimulationFilterData( filterData.ToNativeType( ));
+	m_pScene->resetFiltering( *pBody );
+	pBody->setMaxDepenetrationVelocity( 100.0f );	// it may appear in something
+	pBody->setMaxAngularVelocity( 20.0f );
+	pBody->setAngularDamping( 1.0f );
+}
+
 /*
 =================
 CreateBoxFromEntity
@@ -1310,6 +1335,13 @@ void *CPhysicPhysX :: CreateBoxFromEntity( CBaseEntity *pObject )
 			pObject->GetClassname(), pObject->pev->size.x, pObject->pev->size.y, pObject->pev->size.z );
 		if( pActor ) pActor->release();
 		return NULL;
+	}
+
+	if( FBitSet( pObject->pev->flags, FL_MONSTER ) && !pObject->IsPlayer( ))
+	{
+		CollisionFilterData filterData;
+		filterData.SetMonsterFlag( true );
+		pShape->setSimulationFilterData( filterData.ToNativeType( ));
 	}
 
 	Vector origin = (pObject->IsMonster()) ? Vector( 0, 0, pObject->pev->maxs.z / 2.0f ) : g_vecZero;

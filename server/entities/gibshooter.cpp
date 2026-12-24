@@ -199,6 +199,7 @@ void CGibShooter :: ShootThink ( void )
 				pGib->SetNextThink( pGib->m_lifeTime );
 				pGib->m_lifeTime = 0;
 			}
+			pGib->BecomeBody();
                     }
 
 		pShot->pev->targetname = m_iszTargetname;

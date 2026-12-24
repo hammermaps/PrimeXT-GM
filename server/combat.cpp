@@ -30,6 +30,7 @@
 #include "weapons.h"
 #include "func_break.h"
 #include "monster_satchel.h"
+#include "game.h"
 
 extern DLL_GLOBAL Vector		g_vecAttackDir;
 extern DLL_GLOBAL int		g_iSkillLevel;
@@ -60,6 +61,48 @@ void CGib :: LimitVelocity( void )
 		vecNewVelocity = vecNewVelocity.Normalize() * 1500;	// This should really be sv_maxvelocity * 0.75 or something
 		SetAbsVelocity( vecNewVelocity );
 	}
+}
+
+// Gibs close to a player tumble, slide off edges and can be kicked, as long as there are not too many
+void CGib :: BecomeBody( void )
+{
+	const float GIB_BODY_RANGE = 1500.0f;
+
+	if( g_physics_gibs.value <= 0.0f || !WorldPhysic->Initialized( ) || pev->movetype != MOVETYPE_BOUNCE )
+		return;
+	if( UTIL_GetModelType( pev->modelindex ) != mod_studio || UTIL_PointContents( GetAbsOrigin( )) == CONTENTS_SOLID )
+		return;
+
+	bool close = false;
+	for( int i = 1; i <= gpGlobals->maxClients && !close; i++ )
+	{
+		CBaseEntity *pPlayer = UTIL_PlayerByIndex( i );
+		close = pPlayer && ( pPlayer->GetAbsOrigin() - GetAbsOrigin( )).Length() < GIB_BODY_RANGE;
+	}
+	if( !close )
+		return;
+
+	int count = 0;
+	CBaseEntity *pOther = NULL;
+	while(( pOther = UTIL_FindEntityByClassname( pOther, "gib" )) != NULL )
+	{
+		if( pOther->IsRigidBody( ))
+			count++;
+	}
+	if( count >= (int)g_physics_gibs.value )
+		return;
+
+	const Vector degrees = GetLocalAvelocity();
+	SetLocalAvelocity( degrees * ( M_PI / 180.0f ));	// PhysX uses radians
+	if( !WorldPhysic->CreateBodyFromEntity( this ))
+	{
+		SetLocalAvelocity( degrees );
+		return;
+	}
+
+	pev->movetype = MOVETYPE_PHYSIC;
+	pev->solid = SOLID_NOT;	// never in the way of anybody
+	WorldPhysic->MakeDebris( this );
 }
 
 //------------------------------------------------------------------------------
@@ -186,6 +229,7 @@ void CGib :: SpawnHeadGib( entvars_t *pevVictim )
 	}
 
 	pGib->LimitVelocity();
+	pGib->BecomeBody();
 }
 
 void CGib :: SpawnRandomGibs( entvars_t *pevVictim, int cGibs, int human )
@@ -252,6 +296,7 @@ void CGib :: SpawnRandomGibs( entvars_t *pevVictim, int cGibs, int human )
 			UTIL_SetSize( pGib->pev, g_vecZero, g_vecZero );
 		}
 		pGib->LimitVelocity();
+		pGib->BecomeBody();
 	}
 }
 
@@ -698,7 +743,7 @@ void CGib :: WaitTillLand ( void )
 		return;
 	}
 
-	if( GetAbsVelocity() == g_vecZero )
+	if( GetAbsVelocity() == g_vecZero || ( IsRigidBody() && WorldPhysic->IsBodySleeping( this )))
 	{
 		SetThink( &CBaseEntity::SUB_StartFadeOut );
 		SetNextThink( m_lifeTime );
