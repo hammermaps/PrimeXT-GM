@@ -29,7 +29,18 @@ Rain makes the surfaces of the map darker and smoother, and puddles that reflect
 
 While it rains, light mist lies on the low ground around the player, not on roofs and not inside of buildings. It has the brightness of the sky, comes up within 20 seconds and disappears within a minute after the rain. Snow has no mist.
 
+## Rain, snow and drops on the camera
+
+- The graphics card moves the drops and flakes, so their number costs hardly anything on the processor. They have the brightness of the sky, are slanted by the wind of [env_rainmodify](./env_rainmodify) with gusts, and disappear in fog.
+- Nothing falls below a roof. The renderer uses the same heights as for the wet surfaces.
+- Rain splashes and leaves rings on level ground and on `func_water`.
+- Drops of water collect on the camera when the player looks up in the rain. They blur the picture, run down and dry when the player looks down or goes below a roof. Snow leaves fewer drops.
+- `Drips per second` 1000 is the full density. `Rain Distance` is only used by the classic drawing.
+
 ## Settings
+
+`r_weather_particles` is the density from 0 to 1, 0 returns to the classic sprites. `r_weather_lens 0` switches the drops on the camera off. Both are saved.
+
 
 Settings to try it out (not saved): `r_weather_wet` and `r_weather_snow` from 0 to 1 replace the value of the map, -1 ends it. `r_weather_wet_time` and `r_weather_dry_time` are the seconds until everything is wet or dry. `r_weather_surfaces 0` switches the wet and snowy surfaces off, `r_weather_mist 0` the mist.
 

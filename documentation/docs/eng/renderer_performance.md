@@ -39,6 +39,8 @@ The console command `r_quality <low|medium|high|ultra>` does the same as the sli
 | `r_foliage_shadows` | 0 | 1024 | 2048 | 4096 |
 | `r_weather_surfaces` | 0 | 1 | 1 | 1 |
 | `r_weather_mist` | 0 | 1 | 1 | 1 |
+| `r_weather_particles` | 0.35 | 0.7 | 1 | 1 |
+| `r_weather_lens` | 0 | 1 | 1 | 1 |
 
 The command only sets these values, the level isn't stored itself. Single settings can be changed afterwards and are saved as usual.
 
@@ -61,6 +63,8 @@ The command only sets these values, the level isn't stored itself. Single settin
 - `r_grass`: 0 is off, 1 uses the plain light map, 2 also uses the light direction of maps compiled with directional light.
 - `r_weather_surfaces` (default 1): wet and snowy surfaces on maps with [env_rain](./entities/env_rain.md). 0 is off.
 - `r_weather_mist` (default 1): factor for the mist on the ground while it rains. 0 is off, which saves the most on integrated graphics.
+- `r_weather_particles` (default 1): density of rain and snow, 0 is the classic drawing with sprites.
+- `r_weather_lens` (default 1): drops of rain on the camera when the player looks up. It costs only while drops are visible.
 - `r_foliage` (default 1): trees, bushes and flowers, see [Vegetation](./vegetation.md). 0 is off.
 - `r_foliage_lod` (default 1): factor for the distances at which plants change to simpler versions and small ones disappear.
 - `r_foliage_density` (default 1): share of the scattered small plants (flowers, grass, bushes) that is drawn. Trees and plants placed by hand always stay.

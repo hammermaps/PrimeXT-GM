@@ -1,4 +1,4 @@
-﻿# pushablemaker
+# pushablemaker
 
 Combines func_pushable and monstermaker. Creates pushable objects.
 
@@ -27,6 +27,7 @@ Combines func_pushable and monstermaker. Creates pushable objects.
 - **`Hull Size`** - Brush hull size
 - **`Friction`** - Resistance to movement when the player pushes the object; higher values make it harder to push
 - **`Buoyancy`** - Object buoyancy (how far the object sinks in water)
+- **`Movement`** (`physics`) and **`Density`** - See [func_pushable](./func_pushable)
 - **`Minimum light level`** - Minimum lighting level for the object
 - **`Number of Pushables`** - Maximum number of crates this entity can produce before it is removed from the map
 - **`Max Live Pushables`** - Maximum number of crates this entity can produce at once
