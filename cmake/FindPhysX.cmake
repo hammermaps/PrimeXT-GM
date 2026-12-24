@@ -168,6 +168,26 @@ macro(_find_physx_library SUFFIX)
     set(VAR_NAME "PHYSX_${_SUFFIX_UPPER}")
     set(TARGET "PhysX::${SUFFIX}")
 
+    # vcpkg puts the prefix of the active configuration first and the result is cached.
+    # Without this, a build directory that was a debug one before links the much slower
+    # debug libraries in all configurations.
+    if(DEFINED VCPKG_INSTALLED_DIR AND DEFINED VCPKG_TARGET_TRIPLET)
+        set(_PHYSX_VCPKG_PREFIX "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}")
+        if("${${VAR_NAME}_LIBRARY_RELEASE}" MATCHES "/debug/lib/")
+            unset(${VAR_NAME}_LIBRARY_RELEASE CACHE)
+        endif()
+        find_library(${VAR_NAME}_LIBRARY_RELEASE
+                     NAMES ${_${VAR_NAME}_LIBRARY_NAMES}
+                     PATHS "${_PHYSX_VCPKG_PREFIX}/lib"
+                     NO_DEFAULT_PATH
+        )
+        find_library(${VAR_NAME}_LIBRARY_DEBUG
+                     NAMES ${_${VAR_NAME}_LIBRARY_NAMES}
+                     PATHS "${_PHYSX_VCPKG_PREFIX}/debug/lib"
+                     NO_DEFAULT_PATH
+        )
+    endif()
+
     find_library(${VAR_NAME}_LIBRARY_RELEASE
                  NAMES ${_${VAR_NAME}_LIBRARY_NAMES}
                  PATHS ${_PHYSX_RELEASE_PATHS}
