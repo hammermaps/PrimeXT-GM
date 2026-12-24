@@ -28,6 +28,7 @@ calls. Real format checks stay here (loader) and never leak into passes.
 #include "render_api/renderer_callbacks.h"
 #include "worldformat/pxwm.h"
 #include "spherical_harmonics.h"
+#include "gl_pxwm_stream.h"
 #include "world_scene.h"
 
 #include <algorithm>
@@ -743,7 +744,7 @@ namespace
 
 	// Page of the baked lighting. The texture is created empty and filled like the
 	// BSP30 atlases, so both formats get the same internal format and filtering.
-	static TextureHandle CreateBakedPage( const pxwm::LightmapPage &page, bool deluxe, uint32_t &serial )
+	static TextureHandle CreateBakedPage( const pxwm::LightmapPage &page, int light_page, bool deluxe, uint32_t &serial )
 	{
 		char name[64];
 		Q_snprintf( name, sizeof( name ), "*pxwm%s%u", deluxe ? "dm" : "lm", serial++ );
@@ -755,12 +756,7 @@ namespace
 		}
 		TrackTexture( handle );
 
-		const size_t pixels = size_t( page.width ) * page.height;
-		std::vector<unsigned char> rgba( pixels * 4, 255 );
-		for( size_t i = 0; i < pixels; ++i )
-			memcpy( &rgba[i * 4], &page.data[i * 3], 3 );
-		GL_Bind( GL_TEXTURE0, handle );
-		pglTexSubImage2D( GL_TEXTURE_2D, 0, 0, 0, page.width, page.height, GL_RGBA, GL_UNSIGNED_BYTE, rgba.data( ));
+		Pxwm_StreamAddPage( handle, light_page );
 		return handle;
 	}
 
@@ -1222,6 +1218,7 @@ void Pxwm_FreeWorld( void )
 		::world->hdrLightmaps = false;
 		::world->hdrLightmapScale = 1.0f / 128.0f; // uploaded RGB16F pages use the 128 = 1.0 convention
 	}
+	Pxwm_StreamFree();
 	Pxwm_FreeLighting();
 	g_pxwm.embedded_wad.clear();
 	g_pxwm.static_tree.Clear();
@@ -1543,7 +1540,7 @@ void Pxwm_LoadWorld( model_t *mod )
 						return lm_it->second;
 					TextureHandle handle;
 					if( const pxwm::LightmapPage *src = FindLightmapPage( world, mesh.cell_id, index ))
-						handle = hdr ? CreateLightmapTexture( *src, serial ) : CreateBakedPage( *src, deluxe, serial );
+						handle = hdr ? CreateLightmapTexture( *src, serial ) : CreateBakedPage( *src, lightPage( mesh.cell_id, index ), deluxe, serial );
 					lightmap_cache.emplace( key, handle );
 					return handle;
 				};
@@ -1728,6 +1725,13 @@ void Pxwm_LoadWorld( model_t *mod )
 			SetBits( ::world->features, WORLD_HAS_SKYBOX );
 		Mod_SetupPxwmCubemaps( world.cubemaps, g_pxwm.has_sky );
 	}
+
+	for( const world_scene_surface_t &surface : scene.surfaces )
+	{
+		Pxwm_StreamAddBounds( surface.render.lightmap, surface.bounds_min, surface.bounds_max );
+		Pxwm_StreamAddBounds( surface.render.deluxemap, surface.bounds_min, surface.bounds_max );
+	}
+	Pxwm_StreamFinishLoad();
 
 	for( world_scene_surface_t &surface : scene.surfaces )
 	{
@@ -2258,6 +2262,7 @@ void Pxwm_AddWorldDrawLists( void )
 
 	world_scene_t &scene = g_pxwm.scene;
 	g_pxwm_bind_cache.valid = false;
+	Pxwm_StreamFrame();
 	PxwmVisibility visibility;
 	Pxwm_BuildVisibility( visibility );
 
@@ -2301,6 +2306,8 @@ void Pxwm_AddWorldDrawLists( void )
 		word program = Pxwm_ResolveSurfaceShader( surface, state );
 		if( !program )
 			continue;
+		Pxwm_StreamUse( state.lightmap );
+		Pxwm_StreamUse( state.deluxemap );
 
 		if( surface.is_liquid || !R_OpaqueEntity( state.entity ))
 		{

@@ -36,6 +36,7 @@ struct pxwm_light_hit_t
 
 void Pxwm_FreeLighting( void );
 int Pxwm_AddLightPage( const pxwm::LightmapPage &page );
+const pxwm_light_page_t *Pxwm_GetLightPage( int page );	// NULL if there is no such page
 void Pxwm_AddLightMesh( int submodel, int page, int deluxe, const uint16_t styles[MAXLIGHTMAPS], bool sky,
 	std::vector<pxwm_light_vertex_t> vertices, const std::vector<uint32_t> &indices );
 void Pxwm_FinishLighting( const pxwm::World &world );

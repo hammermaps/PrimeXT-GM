@@ -204,6 +204,11 @@ int Pxwm_AddLightPage( const pxwm::LightmapPage &page )
 	return int( g_pages.size( )) - 1;
 }
 
+const pxwm_light_page_t *Pxwm_GetLightPage( int page )
+{
+	return page >= 0 && size_t( page ) < g_pages.size() ? &g_pages[page] : nullptr;
+}
+
 void Pxwm_AddLightMesh( int submodel, int page, int deluxe, const uint16_t styles[MAXLIGHTMAPS], bool sky,
 	std::vector<pxwm_light_vertex_t> vertices, const std::vector<uint32_t> &indices )
 {

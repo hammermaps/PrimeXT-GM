@@ -18,6 +18,7 @@ The console command `r_quality <low|medium|high|ultra>` does the same as the sli
 | `r_render_scale` | 0.65 | 0.85 | 1 | 1 |
 | `r_shadows` | 1 | 4 | 4 | 4 |
 | `r_light_budget` | 4 | 8 | 16 | 0 |
+| `r_lightmap_budget` | 64 | 128 | 0 | 0 |
 | `r_shadow_budget` | 1 | 2 | 2 | 0 |
 | `gl_shadowmap_size` | 512 | 512 | 1024 | 2048 |
 | `gl_parallax` | 0 | 2 | 2 | 2 |
@@ -45,6 +46,7 @@ The command only sets these values, the level isn't stored itself. Single settin
 
 - `r_shadows`: 0 is off, 1 has hard edges. The soft filter 4 is faster and smoother than 2 and 3.
 - `r_light_budget` (default 16): how many dynamic lights are drawn at most. The renderer keeps those that are bright and large on the screen, the others fade out within a quarter of a second. The own flashlight always stays, sunlight isn't counted. 0 removes the limit.
+- `r_lightmap_budget` (default 0): video memory in MB for the lightmaps of PXWM maps, 0 keeps all of them loaded. HDR lightmaps are not covered by the limit and always stay loaded. With a limit, the pages around the player are loaded ahead and those that were not used for the longest time are dropped. A page that is missing when it is drawn is loaded at once, so the picture does not change; if more pages are visible than fit, the limit is exceeded. `r_lightmap_stream` prints what is loaded. The largest test map uses 263 MB without and about 64 MB with a limit of 64. The limit only helps when video memory is short, it does not raise the frame rate otherwise.
 - `r_shadow_budget` (default 2): how many shadow maps of resting lights are redrawn per frame because something moved in their range. The others keep the last map until it's their turn, so shadows of moving objects can lag a few frames behind. New and moving lights are always drawn at once. 0 removes the limit.
 - `gl_shadow_cache` (default 1): keeps the shadow maps of point and spot lights until the light or an object in its range moves. 0 redraws all of them in each frame and exists for comparison. The swaying of grass isn't followed.
 - `gl_parallax`: 2 stops at the first hit and is faster than 1, which always takes all steps.
