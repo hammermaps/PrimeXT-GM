@@ -91,4 +91,39 @@ vec2 ApplyWeather( vec3 position, vec3 worldNormal, vec3 viewOrigin, vec3 flatNo
 	return vec2( wet * 0.35 * ( 1.0 - puddle ), puddle ) * ( 1.0 - cover );
 }
 
+// Models have no puddles. The pattern has to move along with the model.
+// Returns the strength of the reflection in the wet surface and the part covered with snow.
+vec2 ApplyWeatherModel( vec3 position, vec3 worldNormal, vec3 viewOrigin, vec2 pattern, inout vec3 albedo, inout MaterialData mat )
+{
+	if( u_WeatherParams.x + u_WeatherParams.y <= 0.0 )
+		return vec2( 0.0 );
+	float exposure = WeatherExposure( position, worldNormal, viewOrigin );
+	if( exposure <= 0.0 )
+		return vec2( 0.0 );
+
+	float wet = u_WeatherParams.x * exposure * mix( 0.5, 1.0, smoothstep( 0.0, 0.7, worldNormal.z ));
+	albedo *= mix( 1.0, 0.6, wet * ( 1.0 - mat.metalness ));
+	mat.smoothness = mix( mat.smoothness, max( mat.smoothness, 0.75 ), wet );
+
+	float noise = WeatherNoise( pattern * 24.0 ) * 0.6 + WeatherNoise( pattern * 71.0 ) * 0.4;
+	float cover = exposure * smoothstep( 0.2, 0.7, worldNormal.z ) * smoothstep( 0.0, 0.3, u_WeatherParams.y * 1.3 - noise );
+	albedo = mix( albedo, vec3( 0.78, 0.82, 0.88 ), cover );
+	mat.smoothness = mix( mat.smoothness, 0.25, cover );
+	mat.metalness = mix( mat.metalness, 0.0, cover );
+	return vec2( wet * 0.35 * ( 1.0 - cover ), cover );
+}
+
+// Thin leaves and blades: wetness and snow for a point that isn't below a roof
+vec2 WeatherPlant( vec3 position, vec3 viewOrigin )
+{
+	if( u_WeatherParams.x + u_WeatherParams.y <= 0.0 )
+		return vec2( 0.0 );
+	return u_WeatherParams.xy * WeatherExposure( position, vec3( 0.0, 0.0, 1.0 ), viewOrigin );
+}
+
+vec3 PlantColor( vec3 albedo, float wet, float snow )
+{
+	return mix( albedo * mix( 1.0, 0.65, wet ), vec3( 0.78, 0.82, 0.88 ), snow );
+}
+
 #endif // WEATHER_SURFACE_H

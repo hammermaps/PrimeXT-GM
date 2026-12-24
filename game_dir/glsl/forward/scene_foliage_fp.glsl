@@ -22,6 +22,9 @@ void main( void )
 	FoliageFade();
 	vec4 albedo = colormap2D( u_ColorMap, var_TexDiffuse );
 	FoliageAlphaTest( albedo.a );
+#if defined( APPLY_WEATHER )
+	albedo.rgb = FoliageWeather( albedo.rgb, FoliageNormal( ));
+#endif
 
 	vec3 light = vec3( 1.0 );
 #if !defined( LIGHTING_FULLBRIGHT )

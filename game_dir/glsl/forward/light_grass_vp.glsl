@@ -17,6 +17,9 @@ GNU General Public License for more details.
 #include "mathlib.h"
 #include "matrix.h"
 #include "grassdata.h"
+#if defined( APPLY_WEATHER )
+#include "weather_surface.h"
+#endif
 
 attribute vec4	attr_Position;
 attribute vec4	attr_Normal;
@@ -29,6 +32,9 @@ uniform vec3	u_ViewOrigin;
 uniform float	u_RealTime;
 
 varying vec2	var_TexDiffuse;
+#if defined( APPLY_WEATHER )
+varying vec2	var_Weather;
+#endif
 varying vec3	var_LightVec;
 varying vec3	var_ViewVec;
 varying vec3	var_Normal;
@@ -64,6 +70,11 @@ void main( void )
 	gl_Position = gl_ModelViewProjectionMatrix * worldpos;
 	var_TexDiffuse = GetTexCoordsForVertex( vertexNum );
 	gl_ClipVertex = gl_ModelViewMatrix * worldpos;
+#if defined( APPLY_WEATHER )
+	// the snow lies on the tips
+	var_Weather = WeatherPlant( worldpos.xyz, u_ViewOrigin );
+	var_Weather.y *= bool( vertexID == 1 || vertexID == 2 ) ? 0.95 : 0.35;
+#endif
 
 #if defined( LIGHT_SPOT )
 	var_ProjCoord = ( Mat4Texture( -0.5 ) * u_LightViewProjMatrix ) * worldpos;

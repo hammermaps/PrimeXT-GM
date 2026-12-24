@@ -21,6 +21,8 @@ TextureHandle R_WeatherMap( void );
 bool R_WeatherMapReady( void );
 // height where rain and snow land, very high if it is not known
 float R_WeatherHeightAt( float x, float y );
+// traces if rain falls close to a lamp, the housing around it doesn't matter
+bool R_WeatherReaches( const Vector &origin );
 // wetness, snow, 1 / size of the map, size of a cell
 const float *R_WeatherSurfaceParams( void );
 // density (0 is none), height, height of the low ground around the player

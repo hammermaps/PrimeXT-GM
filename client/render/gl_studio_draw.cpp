@@ -31,6 +31,7 @@ GNU General Public License for more details.
 #include "gl_shader.h"
 #include "gl_world.h"
 #include "gl_cvars.h"
+#include "gl_weather_surface.h"
 #include "render_api/debug_visualizer.h"
 #include "render_api/renderer_callbacks.h"
 
@@ -2928,6 +2929,9 @@ word CStudioModelRenderer :: ShaderSceneForward( mstudiomaterial_t *mat, int lig
 		using_cubemaps = true;
 	}
 
+	if (R_HasWeatherSurfaces())
+		GL_AddShaderDirective( options, "APPLY_WEATHER" );
+
 	if (tr.fogEnabled && !RP_CUBEPASS())
 		GL_AddShaderDirective( options, "APPLY_FOG_EXP" );
 
@@ -3090,6 +3094,9 @@ word CStudioModelRenderer :: ShaderLightForward( CDynLight *dl, mstudiomaterial_
 				GL_AddShaderDirective(options, "SHADOW_VOGEL_DISK");
 		}
 	}
+
+	if( R_HasWeatherSurfaces( ))
+		GL_AddShaderDirective( options, "APPLY_WEATHER" );
 
 	if( tr.fogEnabled && !RP_CUBEPASS( ))
 		GL_AddShaderDirective( options, "APPLY_FOG_EXP" );
@@ -3470,6 +3477,21 @@ void CStudioModelRenderer :: DrawSingleMesh( CSolidEntry *entry, bool force, boo
 		case UT_FOGPARAMS:
 			u->SetValue( tr.fogColor[0], tr.fogColor[1], tr.fogColor[2], tr.fogDensity );
 			break;
+		case UT_WEATHERMAP:
+			u->SetValue( R_WeatherMap().ToInt( ));
+			break;
+		case UT_WEATHERPARAMS:
+		{
+			const float *weather = R_WeatherSurfaceParams();
+			float wet = weather[0], snow = weather[1];
+			const int movetype = RI->currententity->curstate.movetype;
+			if( RI->currententity == GET_VIEWMODEL( ))
+				wet = snow = 0.0f;
+			else if( RI->currententity->player || movetype == MOVETYPE_STEP || movetype == MOVETYPE_FOLLOW || movetype == MOVETYPE_FLY )
+				snow *= 0.4f; // most of it falls off who moves
+			u->SetValue( wet, snow, weather[2], weather[3] );
+			break;
+		}
 		case UT_FOGRANGE:
 			u->SetValue( tr.fogStart, tr.fogHeight );
 			break;

@@ -58,6 +58,9 @@ void main( void )
 
 	vec4 albedo = colormap2D( u_ColorMap, var_TexDiffuse );
 	FoliageAlphaTest( albedo.a );
+#if defined( APPLY_WEATHER )
+	albedo.rgb = FoliageWeather( albedo.rgb, FoliageNormal( ));
+#endif
 	light *= FoliageDiffuse( FoliageNormal(), L );
 	if( dot( light, light ) <= 0.0 )
 		discard;

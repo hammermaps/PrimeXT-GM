@@ -26,6 +26,9 @@ void main( void )
 	vec4 worldpos = vec4( FoliagePosition( var_TexDiffuse ), 1.0 );
 	gl_Position = gl_ModelViewProjectionMatrix * worldpos;
 	gl_ClipVertex = gl_ModelViewMatrix * worldpos;
+#if defined( APPLY_WEATHER )
+	var_Weather = WeatherPlant( worldpos.xyz, u_ViewOrigin );
+#endif
 
 	var_Normal = FoliageRotate( attr_Normal );
 	var_Instance = attr_LightNums1.xyz;

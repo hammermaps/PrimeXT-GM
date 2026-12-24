@@ -26,6 +26,10 @@ GNU General Public License for more details.
 #include "alpha2coverage.h"
 #include "hdr_probes.h"
 #include "hdr_vertexlight.h"
+#include "fresnel.h"
+#if defined( APPLY_WEATHER )
+#include "weather_surface.h"
+#endif
 
 uniform sampler2D	u_ColorMap;
 uniform sampler2D	u_NormalMap;
@@ -40,6 +44,9 @@ uniform float	u_ReflectScale;
 uniform vec4	u_FogParams;
 uniform vec3	u_ViewOrigin;
 uniform vec2	u_LightShade;
+#if defined( APPLY_WEATHER )
+uniform vec3	u_LightDiffuse;
+#endif
 
 varying vec2	var_TexDiffuse;
 varying vec2	var_TexDetail;
@@ -142,6 +149,10 @@ void main( void )
 #else
 	vec3 worldNormal = N;
 #endif
+#if defined( APPLY_WEATHER )
+	vec2 weather = ApplyWeatherModel( var_Position, worldNormal, u_ViewOrigin, vec_TexDiffuse, result.rgb, mat );
+	albedo.rgb = result.rgb;
+#endif
 #if defined( HDR_VERTEX_LIGHTING )
 	lighting = HdrVertexLighting(worldNormal, u_ViewOrigin - var_Position, albedo.rgb, mat);
 #if defined( APPLY_PBS )
@@ -206,6 +217,10 @@ void main( void )
 		lighting.diffuse = ComputeIndirectDiffuse( N, V, albedo.rgb, var_AmbientLight, mat ) * mat.ambientOcclusion;
 ///
 #endif
+#if defined( APPLY_WEATHER ) && !defined( VERTEX_LIGHTING )
+		// snow is as bright as on the ground below, the light probes contain no direct light
+		lighting.diffuse = mix( lighting.diffuse, u_LightDiffuse * ( u_LightShade.x + u_LightShade.y ), weather.y );
+#endif
 
 #endif // SURFACE_LIGHTING
 	}
@@ -213,6 +228,10 @@ void main( void )
 
 	result.rgb = (result.rgb / M_PI) * lighting.diffuse;
 	result.rgb += lighting.specular; // apply specular lighting
+#if defined( APPLY_WEATHER )
+	// the light of the surroundings in the film of water
+	result.rgb += lighting.diffuse / M_PI * weather.x * GetFresnel( V, N, WET_F0_VALUE, FRESNEL_FACTOR );
+#endif
 
 #if defined( LIGHTVEC_DEBUG ) && !defined (SURFACE_LIGHTING)
 	lighting.diffuse = ( normalize( N + L ) + 1.0 ) * 0.5;

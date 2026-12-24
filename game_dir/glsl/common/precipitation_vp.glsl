@@ -13,6 +13,7 @@ attribute vec4	attr_Position;	// place in the box, number of the corner
 attribute vec4	attr_Normal;	// random numbers
 
 uniform vec4	u_PrecipParams[5];	// see DrawLayer in gl_precipitation.cpp
+uniform vec4	u_PrecipLights[24];	// origin and 1 / radius, color, direction to the light and cosine of the cone
 uniform sampler2D	u_WeatherMap;
 uniform vec4	u_WeatherParams;
 uniform vec3	u_ViewOrigin;
@@ -41,6 +42,29 @@ vec3 AmbientColor( void )
 #else
 	return vec3( 0.25 );
 #endif
+}
+
+// lamps make the drops around them visible
+vec3 LampColor( vec3 position )
+{
+	vec3 color = vec3( 0.0 );
+	int count = int( u_PrecipParams[4].z );
+	for( int i = 0; i < count; i++ )
+	{
+		vec4 origin = u_PrecipLights[i * 3];
+		vec4 cone = u_PrecipLights[i * 3 + 2];
+		vec3 toLight = origin.xyz - position;
+		float dist = max( length( toLight ), 1.0 );
+		vec3 dir = toLight / dist;
+		// lights with a radius fade out there, the others with the square of the distance
+		float strength = origin.w > 0.0 ? max( 1.0 - dist * origin.w, 0.0 ) : 1.0 / ( dist * dist );
+		if( cone.w > -1.0 )
+			strength *= smoothstep( cone.w, min( cone.w + 0.15, 1.0 ), dot( cone.xyz, dir ));
+		// a drop bends most of the light only a little
+		float forward = max( dot( dir, normalize( position - u_ViewOrigin )), 0.0 );
+		color += min( u_PrecipLights[i * 3 + 1].rgb * strength, vec3( 4.0 )) * ( 1.0 + 1.5 * forward * forward * forward );
+	}
+	return color;
 }
 
 float LandingHeight( vec2 position )
@@ -170,10 +194,10 @@ void main( void )
 
 	alpha *= FogVisibility( u_FogParams, length( position - u_ViewOrigin ));
 #if defined( PRECIP_SNOW )
-	vec3 light = AmbientColor();
+	vec3 light = AmbientColor() + LampColor( position );
 	var_Color = vec4( mix( vec3( GetLuminance( light )), light, 0.4 ) * 1.4, alpha );
 #else
-	var_Color = vec4( AmbientColor() * 1.15, alpha );
+	var_Color = vec4( AmbientColor() * 1.15 + LampColor( position ), alpha );
 #endif
 	gl_Position = gl_ModelViewProjectionMatrix * vec4( position, 1.0 );
 }

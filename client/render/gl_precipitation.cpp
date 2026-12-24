@@ -18,9 +18,13 @@ hides everything that is below a roof.
 #include "gl_debug.h"
 #include "gl_gpu_timer.h"
 #include "gl_shader.h"
+#include "gl_world.h"
 #include "gl_weather_surface.h"
 #include "r_weather.h"
+#include <algorithm>
 #include <cmath>
+#include <map>
+#include <tuple>
 #include <random>
 #include <vector>
 
@@ -44,6 +48,21 @@ namespace
 	// close ones are sharp, the far ones close the gaps
 	const Layer g_rain_layers[NUM_LAYERS] = {{ 500.0f, 500.0f, 3000, 0.5f }, { 1400.0f, 900.0f, 7000, 0.45f }, { 3200.0f, 1400.0f, 8000, 0.35f }};
 	const Layer g_snow_layers[NUM_LAYERS] = {{ 400.0f, 300.0f, 4000, 1.0f }, { 1100.0f, 700.0f, 12000, 0.95f }, { 2600.0f, 1200.0f, 12000, 0.9f }};
+
+	constexpr int MAX_LAMPS = 8;			// same value in precipitation_vp.glsl
+	constexpr float LAMP_RANGE = 1600.0f;
+	constexpr float LAMP_CLUSTER = 128.0f;	// light textures consist of many small lights
+	constexpr float LAMP_SCALE = 0.5f * 264.0f / 128.0f;	// output scale of the light compiler, normal light style
+	constexpr int LAMP_CHECKS = 4;		// in each frame
+
+	struct Lamp
+	{
+		Vector	origin = g_vecZero, color = g_vecZero, direction = g_vecZero;
+		float	inv_radius = 0.0f, cone = -2.0f;
+		int	style = 0;
+		int	count = 0;
+		signed char	outside = -1;	// not known yet
+	};
 
 	struct precip_vert_t
 	{
@@ -69,6 +88,10 @@ namespace
 	cvar_t *r_weather_particles, *r_weather_lens;
 	PrecipState g_precip;
 	GLuint g_vao, g_vbo;
+	std::vector<Lamp> g_lamps;	// of the map
+	bool g_has_lamps;
+	float g_lamp_values[MAX_LAMPS * 3][4];
+	int g_num_lamps;
 	word g_shaders[2][2][2];	// [snow][splash][sky]
 
 	float Amount( const rain_params_t &params )
@@ -134,6 +157,124 @@ namespace
 		return shader;
 	}
 
+	// Lights of the map that are close together become one
+	void CollectLamps( void )
+	{
+		g_has_lamps = true;
+		std::map<std::tuple<int, int, int, int, int>, Lamp> clusters;
+		for( int i = 0; i < world->numworldlights; ++i )
+		{
+			const mworldlight_t &light = world->worldlights[i];
+			if( light.emittype == emit_ignored || light.emittype == emit_skylight )
+				continue;
+
+			const bool has_radius = light.falloff == falloff_quake && light.emittype != emit_surface;
+			float scale = LAMP_SCALE;
+			if( !has_radius )
+			{
+				const float fade = Q_max( light.fade, 0.01f );
+				if( light.falloff == falloff_inverse )
+					scale *= 128.0f * 200.0f / fade;	// right at a distance of 200 units
+				else if( light.falloff == falloff_inverse2 || light.falloff == falloff_inverse2a )
+					scale *= 128.0f * 128.0f / ( fade * fade );
+				else scale /= fade * fade;
+			}
+			const int side = light.emittype == emit_point ? 0 : 1 + int( floorf( light.normal.x + 0.5f )) + 3 * int( floorf( light.normal.y + 0.5f )) + 9 * int( floorf( light.normal.z + 0.5f )) + 13;
+			Lamp &lamp = clusters[std::make_tuple( int( floorf( light.origin.x / LAMP_CLUSTER )), int( floorf( light.origin.y / LAMP_CLUSTER )),
+				int( floorf( light.origin.z / LAMP_CLUSTER )), light.style, side + ( has_radius ? 64 : 0 ))];
+			lamp.origin += light.origin + light.normal * 3.0f;
+			lamp.color += light.intensity * scale;
+			lamp.direction -= light.normal;
+			lamp.style = light.style;
+			if( light.emittype == emit_surface )
+				lamp.cone = 0.0f;
+			else if( light.emittype == emit_spotlight )
+				lamp.cone = light.stopdot2;
+			if( has_radius )
+				lamp.inv_radius = Q_max( light.fade, 0.01f ) / Q_max( light.radius, 1.0f );
+			lamp.count++;
+		}
+		for( auto &it : clusters )
+		{
+			Lamp &lamp = it.second;
+			lamp.origin = lamp.origin * ( 1.0f / lamp.count );
+			lamp.direction = lamp.direction.Normalize();
+			g_lamps.push_back( lamp );
+		}
+	}
+
+	// the brightest lamps around the viewer
+	void SelectLamps( void )
+	{
+		struct Choice { float score; Lamp lamp; };
+		static std::vector<Choice> choices;
+		choices.clear();
+		const Vector &viewer = tr.cached_vieworigin;
+
+		auto add = [&]( const Lamp &lamp )
+		{
+			// lamps far away matter for what is around them
+			const float distance = Q_max(( lamp.origin - viewer ).Length() * 0.5f, 64.0f );
+			const float strength = lamp.inv_radius > 0.0f ? Q_max( 1.0f - distance * lamp.inv_radius, 0.0f ) : 1.0f / ( distance * distance );
+			const float score = lamp.color.MaxCoord() * strength;
+			if( score > 0.002f )
+				choices.push_back( { score, lamp } );
+		};
+
+		if( !g_has_lamps )
+			CollectLamps();
+		int checks = LAMP_CHECKS;
+		for( Lamp &lamp : g_lamps )
+		{
+			if( lamp.outside == 0 || ( lamp.origin - viewer ).Length() > LAMP_RANGE )
+				continue;
+			if( lamp.outside < 0 )
+			{
+				if( checks-- <= 0 )
+					continue;
+				lamp.outside = R_WeatherReaches( lamp.origin );
+				if( !lamp.outside )
+					continue;
+			}
+			Lamp shown = lamp;
+			shown.color *= tr.lightstyle[lamp.style] / 264.0f;	// 264 is the normal brightness
+			add( shown );
+		}
+
+		for( CDynLight &light : tr.dlights )
+		{
+			if( light.Expired() || light.type == LIGHT_DIRECTIONAL )
+				continue;
+			if(( light.origin - viewer ).Length() > LAMP_RANGE + light.radius )
+				continue;
+			Lamp lamp;
+			lamp.origin = light.origin;
+			lamp.color = light.RenderColor() * 1.5f;	// DLIGHT_SCALE
+			lamp.inv_radius = 1.0f / light.radius;
+			if( light.type == LIGHT_SPOT )
+			{
+				lamp.direction = light.frustum.GetPlane( FRUSTUM_FAR )->normal.Normalize();
+				lamp.cone = cosf( DEG2RAD( light.fov * 0.5f ));
+			}
+			else if( !R_WeatherReaches( light.origin ))
+				continue;
+			add( lamp );
+		}
+
+		std::sort( choices.begin(), choices.end(), []( const Choice &a, const Choice &b ) { return a.score > b.score; } );
+		g_num_lamps = Q_min( int( choices.size( )), MAX_LAMPS );
+		// a lamp is faint when it enters or leaves the list
+		const float limit = int( choices.size( )) > MAX_LAMPS ? choices[MAX_LAMPS].score : 0.0f;
+		for( int i = 0; i < g_num_lamps; ++i )
+		{
+			const Lamp &lamp = choices[i].lamp;
+			const Vector color = lamp.color * ( 1.0f - limit / choices[i].score );
+			const float values[3][4] = {{ lamp.origin.x, lamp.origin.y, lamp.origin.z, lamp.inv_radius }, { color.x, color.y, color.z, 0.0f },
+				{ lamp.direction.x, lamp.direction.y, lamp.direction.z, lamp.cone }};
+			memcpy( g_lamp_values[i * 3], values, sizeof( values ));
+		}
+	}
+
 	void DrawLayer( const Layer &layer, int count )
 	{
 		const float *weather = R_WeatherSurfaceParams();
@@ -145,7 +286,7 @@ namespace
 			{ float( fmod( g_precip.offset[0], layer.width )), float( fmod( g_precip.offset[1], layer.width )), g_precip.time, g_precip.height },
 			{ g_precip.wind.x, g_precip.wind.y, speed, g_precip.amount },
 			{ g_precip.velocity.x, g_precip.velocity.y, g_precip.velocity.z, 0.0f },
-			{ Q_max( fabsf( g_precip.params.randX ), 12.0f ), Q_max( fabsf( g_precip.params.randY ), 12.0f ), 0.0f, 0.0f },
+			{ Q_max( fabsf( g_precip.params.randX ), 12.0f ), Q_max( fabsf( g_precip.params.randY ), 12.0f ), float( g_num_lamps ), 0.0f },
 		};
 
 		glsl_program_t *shader = RI->currentshader;
@@ -156,6 +297,9 @@ namespace
 			{
 			case UT_PRECIPPARAMS:
 				u->SetValue( values, 5 );
+				break;
+			case UT_PRECIPLIGHTS:
+				u->SetValue( g_lamp_values, MAX_LAMPS * 3 );
 				break;
 			case UT_WEATHERMAP:
 				u->SetValue( R_WeatherMap().ToInt( ));
@@ -214,6 +358,8 @@ void R_InitPrecipitation( void )
 void R_PrecipitationNewMap( void )
 {
 	g_precip = PrecipState();
+	g_lamps.clear();
+	g_has_lamps = false;
 }
 
 void R_PrecipitationSetup( const rain_params_t &params )
@@ -272,6 +418,7 @@ bool R_DrawPrecipitation( void )
 	CGpuTimerScope gpuTimer( "weather" );
 	if( !g_vao )
 		CreateBuffer();
+	SelectLamps();
 
 	const bool sky = R_SkyCube().Initialized();
 	const float density = bound( 0.0f, r_weather_particles->value, 1.0f ) * g_precip.amount;

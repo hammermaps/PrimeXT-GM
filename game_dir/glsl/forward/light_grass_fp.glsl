@@ -18,6 +18,9 @@ GNU General Public License for more details.
 #include "texfetch.h"
 #include "fog.h"
 #include "lightmodel.h"
+#if defined( APPLY_WEATHER )
+#include "weather_surface.h"
+#endif
 
 uniform sampler2D		u_ColorMap;
 uniform sampler2D		u_ProjectMap;
@@ -44,6 +47,9 @@ varying vec2		var_TexDiffuse;
 varying vec3		var_LightVec;
 varying vec3		var_ViewVec;
 varying vec3		var_Normal;
+#if defined( APPLY_WEATHER )
+varying vec2		var_Weather;
+#endif
 
 #if defined( LIGHT_SPOT )
 varying vec4		var_ProjCoord;
@@ -115,7 +121,9 @@ void main( void )
 	if( shadow <= 0.0 ) discard; // fast reject
 
 	// using diffuse lighting only for grass
-	vec3 albedo = diffuse.rgb;
+#if defined( APPLY_WEATHER )
+	diffuse.rgb = PlantColor( diffuse.rgb, var_Weather.x, var_Weather.y );
+#endif
 	diffuse.rgb *= light.rgb * NdotL * atten * shadow;
 	gl_FragColor = diffuse;
 

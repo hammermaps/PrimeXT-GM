@@ -11,6 +11,11 @@ SPDX-License-Identifier: GPL-3.0-or-later
 #define FOLIAGE_VIEWS		16.0
 #define FOLIAGE_VIEW_COLUMNS	8.0
 
+#if defined( APPLY_WEATHER )
+#include "weather_surface.h"
+varying vec2	var_Weather;	// wetness, snow
+#endif
+
 #if defined( GLSL_SHADER_VERTEX )
 attribute vec3	attr_Position;
 attribute vec3	attr_Normal;
@@ -97,6 +102,17 @@ vec3 FoliageNormal( void )
 	return normalize( var_Normal );
 #endif
 }
+
+#if defined( APPLY_WEATHER )
+vec3 FoliageWeather( const in vec3 albedo, const in vec3 N )
+{
+	float snow = smoothstep( 0.0, 0.7, N.z );
+#if defined( FOLIAGE_MASKED )
+	snow = 0.3 + 0.7 * smoothstep( -0.3, 0.6, N.z );	// it lies on the edges of leaves, too
+#endif
+	return PlantColor( albedo, var_Weather.x, var_Weather.y * snow );
+}
+#endif
 
 // leaves let a part of the light through
 float FoliageDiffuse( const in vec3 N, const in vec3 L )

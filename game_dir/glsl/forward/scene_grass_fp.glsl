@@ -17,12 +17,18 @@ GNU General Public License for more details.
 #include "mathlib.h"
 #include "texfetch.h"
 #include "fog.h"
+#if defined( APPLY_WEATHER )
+#include "weather_surface.h"
+#endif
 
 uniform sampler2D	u_ColorMap;
 uniform vec4		u_FogParams;
 uniform vec3		u_ViewOrigin;
 
 varying vec3		var_Position;
+#if defined( APPLY_WEATHER )
+varying vec2		var_Weather;
+#endif
 varying vec2		var_TexDiffuse;
 varying vec3		var_FrontLight;
 varying vec3		var_BackLight;
@@ -30,6 +36,9 @@ varying vec3		var_BackLight;
 void main( void )
 {
 	vec4 diffuse = colormap2D( u_ColorMap, var_TexDiffuse );
+#if defined( APPLY_WEATHER )
+	diffuse.rgb = PlantColor( diffuse.rgb, var_Weather.x, var_Weather.y );
+#endif
 
 #if !defined( LIGHTING_FULLBRIGHT )
 #if defined( LIGHTMAP_DEBUG ) || defined( LIGHTVEC_DEBUG )

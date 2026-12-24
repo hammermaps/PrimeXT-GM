@@ -20,6 +20,7 @@ GNU General Public License for more details.
 #include "gl_gpu_timer.h"
 #include "gl_shader.h"
 #include "gl_cvars.h"
+#include "gl_weather_surface.h"
 #include "gl_debug.h"
 #include <utlarray.h>
 #include <vector>
@@ -825,6 +826,15 @@ bool R_SetSceneUniform( uniform_t *u )
 	case UT_FOGPARAMS:
 		u->SetValue( tr.fogColor[0], tr.fogColor[1], tr.fogColor[2], tr.fogDensity );
 		break;
+	case UT_WEATHERMAP:
+		u->SetValue( R_WeatherMap().ToInt( ));
+		break;
+	case UT_WEATHERPARAMS:
+	{
+		const float *weather = R_WeatherSurfaceParams();
+		u->SetValue( weather[0], weather[1], weather[2], weather[3] );
+		break;
+	}
 	case UT_FOGRANGE:
 		u->SetValue( tr.fogStart, tr.fogHeight );
 		break;
@@ -1355,6 +1365,9 @@ static word R_GrassShaderSceneForward( grass_t *g, bool fullbright, bool deluxem
 
 	GL_AddShaderDirective( options, "APPLY_FADE_DIST" );
 
+	if( R_HasWeatherSurfaces( ))
+		GL_AddShaderDirective( options, "APPLY_WEATHER" );
+
 	if (tr.fogEnabled && !RP_CUBEPASS())
 		GL_AddShaderDirective( options, "APPLY_FOG_EXP" );
 
@@ -1430,6 +1443,9 @@ static word R_GrassShaderLightForward( CDynLight *dl, grass_t *g )
 		else if( r_lightmap->value == 2.0f && FBitSet( world->features, WORLD_HAS_DELUXEMAP ))
 			GL_AddShaderDirective( options, "LIGHTVEC_DEBUG" );
 	}
+
+	if( R_HasWeatherSurfaces( ))
+		GL_AddShaderDirective( options, "APPLY_WEATHER" );
 
 	if( tr.fogEnabled && !RP_CUBEPASS( ))
 		GL_AddShaderDirective( options, "APPLY_FOG_EXP" );

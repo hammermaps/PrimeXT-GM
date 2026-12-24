@@ -13,6 +13,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 #include "gl_gpu_timer.h"
 #include "gl_shader.h"
 #include "gl_cvars.h"
+#include "gl_weather_surface.h"
 #include "gl_debug.h"
 #include "gl_pxwm.h"
 #include "gl_world.h"
@@ -168,6 +169,59 @@ static matrix3x4 R_FoliageBone( const studiohdr_t *header, int num )
 	if( bone->parent < 0 )
 		return local;
 	return R_FoliageBone( header, bone->parent ).ConcatTransforms( local );
+}
+
+bool R_StudioModelTriangles( const char *name, int body, std::vector<Vector> &triangles )
+{
+	int index = 0;
+	model_t *mod = gEngfuncs.CL_LoadModel( name, &index );
+	const studiohdr_t *header = mod && mod->type == mod_studio ? (const studiohdr_t *)IEngineStudio.Mod_Extradata( mod ) : nullptr;
+	if( !header )
+		return false;
+
+	const byte *base = (const byte *)header;
+	const mstudiobodyparts_t *parts = (const mstudiobodyparts_t *)( base + header->bodypartindex );
+	const mstudiotexture_t *textures = (const mstudiotexture_t *)( base + header->textureindex );
+	const short *skins = (const short *)( base + header->skinindex );
+	const bool weighted = FBitSet( header->flags, STUDIO_HAS_BONEWEIGHTS );
+	std::vector<matrix3x4> bones;
+	for( int i = 0; i < header->numbones; i++ )
+		bones.push_back( R_FoliageBone( header, i ));
+
+	for( int i = 0; i < header->numbodyparts; i++ )
+	{
+		if( parts[i].nummodels <= 0 )
+			continue;
+		const mstudiomodel_t *submodel = (const mstudiomodel_t *)( base + parts[i].modelindex ) + ( body / Q_max( parts[i].base, 1 )) % parts[i].nummodels;
+		const Vector *positions = (const Vector *)( base + submodel->vertindex );
+		const byte *vertBone = base + submodel->vertinfoindex;
+
+		for( int m = 0; m < submodel->nummesh; m++ )
+		{
+			const mstudiomesh_t *mesh = (const mstudiomesh_t *)( base + submodel->meshindex ) + m;
+			if( header->numtextures > 0 && FBitSet( textures[skins[mesh->skinref]].flags, STUDIO_NF_MASKED|STUDIO_NF_ADDITIVE ))
+				continue;
+
+			const short *cmds = (const short *)( base + mesh->triindex );
+			while( int count = *cmds++ )
+			{
+				const bool strip = count > 0;
+				Vector first, last[2];
+				count = abs( count );
+				for( int j = 0; j < count; j++, cmds += 4 )
+				{
+					const Vector pos = weighted ? positions[cmds[0]] : bones[vertBone[cmds[0]]].VectorTransform( positions[cmds[0]] );
+					if( j == 0 )
+						first = pos;
+					if( j >= 2 )
+						triangles.insert( triangles.end(), { strip ? last[0] : first, last[1], pos } );
+					last[0] = last[1];
+					last[1] = pos;
+				}
+			}
+		}
+	}
+	return true;
 }
 
 static void R_AddFoliageSubmodel( const model_t *mod, const studiohdr_t *header, const mstudiomodel_t *submodel, const std::vector<matrix3x4> &bones,
@@ -947,6 +1001,9 @@ static word R_FoliageShader( foliage_mesh_t &mesh, bool impostor, bool fade, int
 		GL_AddShaderDirective( options, "APPLY_SHADOW" );
 	if( pass != PASS_DEPTH && r_lightmap->value == 1.0f )
 		GL_AddShaderDirective( options, "LIGHTMAP_DEBUG" );
+
+	if( pass != PASS_DEPTH && R_HasWeatherSurfaces( ))
+		GL_AddShaderDirective( options, "APPLY_WEATHER" );
 
 	if( pass != PASS_DEPTH && tr.fogEnabled && !RP_CUBEPASS( ))
 		GL_AddShaderDirective( options, "APPLY_FOG_EXP" );

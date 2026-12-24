@@ -20,6 +20,13 @@ GNU General Public License for more details.
 #include "lightmodel.h"
 #include "material.h"
 #include "parallax.h"
+#if defined( APPLY_WEATHER )
+#include "weather_surface.h"
+#endif
+
+#if defined( APPLY_WEATHER ) && !defined( LIGHT_COUNT )
+uniform vec3		u_ViewOrigin;
+#endif
 
 uniform sampler2D		u_ProjectMap;
 uniform sampler2D		u_ColorMap;
@@ -172,6 +179,9 @@ void main( void )
 	vec3 albedo = vec3(1.0);
 #else
 	vec3 albedo = diffuse.rgb;
+#endif
+#if defined( APPLY_WEATHER )
+	ApplyWeatherModel( u_ViewOrigin - var_ViewVec, N, u_ViewOrigin, vec_TexDiffuse, albedo, mat );
 #endif
 
 #if !defined( LIGHT_COUNT )

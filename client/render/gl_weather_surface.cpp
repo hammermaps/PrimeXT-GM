@@ -18,10 +18,13 @@ around: moving only replaces the cells that leave it.
 #include "gl_cvars.h"
 #include "r_weather.h"
 #include "gl_precipitation.h"
+#include "gl_foliage.h"
 #include <stringlib.h>
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <unordered_map>
+#include <string>
 #include <vector>
 
 namespace
@@ -46,6 +49,14 @@ namespace
 	{
 		int	x, y;
 		bool	known;
+	};
+
+	struct StaticModel	// env_static
+	{
+		std::string	model;
+		Vector	origin = g_vecZero, angles = g_vecZero, scale = g_vecZero;
+		int	body = 0;
+		bool	drop = false;
 	};
 
 	struct WeatherState
@@ -78,6 +89,8 @@ namespace
 	std::vector<float> g_heights;
 	std::vector<std::pair<int, int>> g_pending;
 	std::vector<float> g_ground_heights;
+	std::vector<StaticModel> g_static_models;	// not measured yet
+	std::unordered_map<uint64_t, float> g_model_heights;	// highest point of the models in a cell
 
 	double Now( void )
 	{
@@ -88,6 +101,70 @@ namespace
 	size_t CellIndex( int x, int y )
 	{
 		return size_t( y & GRID_MASK ) * GRID_SIZE + ( x & GRID_MASK );
+	}
+
+	uint64_t ModelCell( int x, int y )
+	{
+		return uint64_t( uint32_t( x )) << 32 | uint32_t( y );
+	}
+
+	float ModelHeight( int x, int y )
+	{
+		const auto it = g_model_heights.find( ModelCell( x, y ));
+		return it != g_model_heights.end() ? it->second : -SHELTERED;
+	}
+
+	// The trace doesn't know the shape of models, so their triangles are measured once.
+	void MeasureStaticModels( void )
+	{
+		for( const StaticModel &model : g_static_models )
+		{
+			std::vector<Vector> triangles;
+			if( !R_StudioModelTriangles( model.model.c_str(), model.body, triangles ))
+				continue;
+
+			Vector origin = model.origin;
+			if( model.drop )
+			{
+				Vector start = origin + Vector( 0.0f, 0.0f, 1.0f ), end = origin - Vector( 0.0f, 0.0f, 256.0f );
+				pmtrace_t trace;
+				gEngfuncs.pEventAPI->EV_SetTraceHull( 2 );
+				gEngfuncs.pEventAPI->EV_PlayerTrace( start, end, PM_STUDIO_IGNORE, -1, &trace );
+				if( !trace.startsolid && trace.fraction < 1.0f )
+					origin.z = trace.endpos.z;
+			}
+			const matrix3x4 transform( origin, model.angles, model.scale );
+			for( Vector &point : triangles )
+				point = transform.VectorTransform( point );
+
+			for( size_t i = 0; i + 2 < triangles.size(); i += 3 )
+			{
+				const Vector &a = triangles[i], &b = triangles[i+1], &c = triangles[i+2];
+				const float area = ( b.x - a.x ) * ( c.y - a.y ) - ( b.y - a.y ) * ( c.x - a.x );
+				if( fabs( area ) < 0.01f )
+					continue;	// a wall
+				// centers of the cells below the triangle
+				const int x0 = int( std::ceil( Q_min( a.x, Q_min( b.x, c.x )) / CELL_SIZE - 0.5f )), x1 = int( std::floor( Q_max( a.x, Q_max( b.x, c.x )) / CELL_SIZE - 0.5f ));
+				const int y0 = int( std::ceil( Q_min( a.y, Q_min( b.y, c.y )) / CELL_SIZE - 0.5f )), y1 = int( std::floor( Q_max( a.y, Q_max( b.y, c.y )) / CELL_SIZE - 0.5f ));
+				for( int y = y0; y <= y1; ++y )
+				{
+					for( int x = x0; x <= x1; ++x )
+					{
+						const float px = ( x + 0.5f ) * CELL_SIZE, py = ( y + 0.5f ) * CELL_SIZE;
+						const float u = (( px - a.x ) * ( c.y - a.y ) - ( py - a.y ) * ( c.x - a.x )) / area;
+						const float v = (( b.x - a.x ) * ( py - a.y ) - ( b.y - a.y ) * ( px - a.x )) / area;
+						if( u < -0.001f || v < -0.001f || u + v > 1.001f )
+							continue;
+						const float z = a.z + ( b.z - a.z ) * u + ( c.z - a.z ) * v;
+						if( z > g_weather.height )
+							continue;	// above the clouds
+						float &height = g_model_heights.emplace( ModelCell( x, y ), z ).first->second;
+						height = Q_max( height, z );
+					}
+				}
+			}
+		}
+		g_static_models.clear();
 	}
 
 	void MeasureCell( int x, int y )
@@ -107,6 +184,8 @@ namespace
 			if( water && water->model )
 				height = Q_max( height, water->curstate.origin.z + water->model->maxs.z );
 		}
+
+		height = Q_max( height, ModelHeight( x, y ));
 
 		const size_t index = CellIndex( x, y );
 		g_cells[index] = { x, y, true };
@@ -144,6 +223,8 @@ namespace
 		const Vector &origin = tr.cached_vieworigin;
 		const int x = int( std::floor( origin.x / CELL_SIZE )), y = int( std::floor( origin.y / CELL_SIZE ));
 		const bool first = !g_weather.has_center;
+		if( !g_static_models.empty( ))
+			MeasureStaticModels();
 
 		if( first || abs( x - g_weather.center[0] ) >= REBUILD_STEP || abs( y - g_weather.center[1] ) >= REBUILD_STEP )
 		{
@@ -248,6 +329,8 @@ void R_WeatherSurfacesNewMap( void )
 	g_weather = WeatherState();
 	R_PrecipitationNewMap();
 	g_pending.clear();
+	g_static_models.clear();
+	g_model_heights.clear();
 	g_cells.assign( GRID_SIZE * GRID_SIZE, Cell{ 0, 0, false } );
 	g_heights.assign( GRID_SIZE * GRID_SIZE, SHELTERED );
 
@@ -258,19 +341,39 @@ void R_WeatherSurfacesNewMap( void )
 		if( key[0] != '{' )
 			break;
 
-		bool rain = false, snow_mode = false;
+		bool rain = false, snow_mode = false, is_static = false;
+		StaticModel model;
+		float scale = 1.0f;
 		float height = 0.0f, wet = 0.0f, snow = 0.0f, mist = 1.0f;
 		while(( data = COM_ParseFile( data, key )) != NULL && key[0] != '}' )
 		{
 			if(( data = COM_ParseFile( data, value )) == NULL )
 				break;
 			if( !Q_strcmp( key, "classname" ))
+			{
 				rain = !Q_strcmp( value, "env_rain" );
+				is_static = !Q_strcmp( value, "env_static" );
+			}
+			else if( !Q_strcmp( key, "model" ))
+				model.model = value;
+			else if( !Q_strcmp( key, "angles" ))
+				model.angles = Q_atov( value );
+			else if( !Q_strcmp( key, "angle" ))
+				model.angles = Vector( 0.0f, Q_atof( value ), 0.0f );
+			else if( !Q_strcmp( key, "scale" ))
+				scale = Q_atof( value );
+			else if( !Q_strcmp( key, "xform" ))
+				model.scale = Q_atov( value );
+			else if( !Q_strcmp( key, "body" ))
+				model.body = Q_max( Q_atoi( value ), 0 );
+			else if( !Q_strcmp( key, "spawnflags" ))
+				model.drop = FBitSet( Q_atoi( value ), 2 );	// SF_STATIC_DROPTOFLOOR
 			else if( !Q_strcmp( key, "origin" ))
 			{
 				Vector origin = g_vecZero;
 				sscanf( value, "%f %f %f", &origin.x, &origin.y, &origin.z );
 				height = origin.z;
+				model.origin = origin;
 			}
 			else if( !Q_strcmp( key, "m_iMode" ))
 				snow_mode = Q_atoi( value ) == MODE_SNOW;
@@ -281,7 +384,16 @@ void R_WeatherSurfacesNewMap( void )
 			else if( !Q_strcmp( key, "m_flSnow" ))
 				snow = bound( 0.0f, Q_atof( value ), 1.0f );
 		}
-		if( rain )
+		if( is_static && !model.model.empty( ))
+		{
+			// same limits as in CEnvStatic::Spawn
+			if( model.scale == g_vecZero )
+				model.scale = Vector( scale, scale, scale );
+			for( int i = 0; i < 3; ++i )
+				model.scale[i] = model.scale[i] < 0.01f ? 1.0f : Q_min( model.scale[i], 16.0f );
+			g_static_models.push_back( model );
+		}
+		if( rain && !g_weather.present )
 		{
 			g_weather.present = true;
 			g_weather.snow_mode = snow_mode;
@@ -289,11 +401,11 @@ void R_WeatherSurfacesNewMap( void )
 			g_weather.mist_scale = mist;
 			g_weather.wet = g_weather.wet_target = wet;
 			g_weather.snow = g_weather.snow_target = snow;
-			break;
 		}
 	}
 	if( g_weather.present )
 		CreateMap();
+	else g_static_models.clear();
 }
 
 void R_WeatherSurfacesSetup( const rain_params_t &params )
@@ -385,6 +497,34 @@ float R_WeatherHeightAt( float x, float y )
 	if( !g_weather.has_center )
 		return SHELTERED;
 	return g_heights[CellIndex( int( std::floor( x / CELL_SIZE )), int( std::floor( y / CELL_SIZE )))];
+}
+
+bool R_WeatherReaches( const Vector &origin )
+{
+	pmtrace_t trace;
+	gEngfuncs.pEventAPI->EV_SetTraceHull( 2 );
+	for( float distance : { 0.0f, 40.0f, 120.0f } )
+	{
+		for( int i = 0; i < ( distance > 0.0f ? 8 : 1 ); ++i )
+		{
+			const Vector side = origin + Vector( cosf( i * 0.7853982f ), sinf( i * 0.7853982f ), -0.3f ) * distance;
+			Vector start = origin, end = side;
+			if( distance > 0.0f )
+			{
+				gEngfuncs.pEventAPI->EV_PlayerTrace( start, end, PM_STUDIO_IGNORE, -1, &trace );
+				if( trace.fraction < 1.0f || trace.allsolid )
+					continue;
+			}
+			if( ModelHeight( int( std::floor( side.x / CELL_SIZE )), int( std::floor( side.y / CELL_SIZE ))) > side.z )
+				continue;
+			start = Vector( side.x, side.y, g_weather.height );
+			end = side;
+			gEngfuncs.pEventAPI->EV_PlayerTrace( start, end, PM_STUDIO_IGNORE, -1, &trace );
+			if( !trace.startsolid && trace.fraction >= 1.0f )
+				return true;
+		}
+	}
+	return false;
 }
 
 const float *R_WeatherSurfaceParams( void )
