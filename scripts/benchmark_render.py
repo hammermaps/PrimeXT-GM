@@ -93,7 +93,7 @@ def run(gpu, width, height, args, out):
 	env.setdefault("DISPLAY", ":0")
 	env.setdefault("XAUTHORITY", f"/run/user/{os.getuid()}/gdm/Xauthority")
 	env.update(vblank_mode="0", __GL_SYNC_TO_VBLANK="0", LD_LIBRARY_PATH=".")
-	duration = int(30 + len(STAGES) * (SETTLE + MEASURE + 4))
+	duration = int(args.load + 5 + len(STAGES) * (SETTLE + MEASURE + 4))
 	env["MANGOHUD_CONFIG"] = (f"output_folder={folder},autostart_log=1,log_duration={duration},"
 		"log_interval=0,no_display")
 
@@ -106,7 +106,7 @@ def run(gpu, width, height, args, out):
 		cwd=MOD, env=env, stdout=log, stderr=subprocess.STDOUT)
 	windows = []
 	try:
-		time.sleep(25)
+		time.sleep(args.load)
 		xrcon("gl_vsync 0", "fps_max 0")
 		window, window_size = find_window(env)
 		for name, override in STAGES:
@@ -159,6 +159,7 @@ def main():
 	parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
 	parser.add_argument("--label", required=True)
 	parser.add_argument("--map", default="pbr_test")
+	parser.add_argument("--load", type=float, default=25.0, help="seconds until the map is loaded, large maps need more")
 	parser.add_argument("--gpu", action="append", choices=["discrete", "integrated"])
 	parser.add_argument("--res", action="append", help="WIDTHxHEIGHT")
 	parser.add_argument("--compare", type=Path, help="earlier result folder")
