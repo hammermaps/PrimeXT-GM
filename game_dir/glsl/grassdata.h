@@ -38,4 +38,20 @@ vec3 GetNormalForVertex( int vertexNum )
 	return vec3( 0.707107, 0.707107, 0.0 );
 }
 
+// Share of the bushes that is drawn, must match R_GrassShare in gl_grass.cpp.
+// params: fade start, fade distance, fade end, share in the distance
+float GetGrassShare( float dist, vec4 params )
+{
+	return mix( 1.0, params.w, clamp(( dist - GRASS_ANIM_DIST ) / params.x, 0.0, 1.0 ));
+}
+
+// The packed number holds the vertex (0 - 15) and the rank of the bush (0 - 15).
+// Bushes with a high rank shrink first when the viewer goes away.
+float GetGrassScale( float packedNum, float dist, vec4 params )
+{
+	float rank = ( floor( packedNum / 16.0 ) + 0.5 ) / 16.0;
+	float share = GetGrassShare( dist, params );
+	return clamp(( params.z - dist ) / params.y, 0.0, 1.0 ) * clamp(( share * 1.125 - rank ) * 8.0, 0.0, 1.0 );
+}
+
 #endif//GRASSDATA_H

@@ -17,6 +17,7 @@ GNU General Public License for more details.
 #include "gl_local.h"
 #include "gl_world.h"
 #include "gl_grass.h"
+#include "gl_gpu_timer.h"
 #include "gl_shader.h"
 #include "gl_cvars.h"
 #include "gl_debug.h"
@@ -28,6 +29,7 @@ GNU General Public License for more details.
 #include "gl_pxwm.h"
 #include "gl_pxwm_light.h"
 #include <algorithm>
+#include <chrono>
 #include <map>
 #include <tuple>
 
@@ -49,6 +51,8 @@ static int		m_iTextureHeight;
 static float		m_flGrassFadeStart;
 static float		m_flGrassFadeDist;
 static float		m_flGrassFadeEnd;
+static float		m_flGrassFarShare;
+static double		g_grassBuildTime;	// spent in this frame
 
 static void CreateBufferBaseGL21( grass_t *pOut, gvert_t *arrayxvert )
 {
@@ -489,7 +493,7 @@ the lighting of a vertex
 ================
 */
 template <class LightFunc>
-static bool R_CreateSingleBush( const Vector &pos, float size, Vector &mins, Vector &maxs, LightFunc light )
+static bool R_CreateSingleBush( const Vector &pos, float size, int rank, Vector &mins, Vector &maxs, LightFunc light )
 {
 	for( int i = 0; i < 16; i++ )
 	{
@@ -507,7 +511,7 @@ static bool R_CreateSingleBush( const Vector &pos, float size, Vector &mins, Vec
 		entry->normal[0] = dir.x;
 		entry->normal[1] = dir.y;
 		entry->normal[2] = dir.z;
-		entry->normal[3] = i;
+		entry->normal[3] = i + rank * 16;
 
 		// generate indices
 		if( !R_GrassAdvanceVertex( ))
@@ -632,7 +636,7 @@ bool R_BuildGrassMesh( msurface_t *surf, mextrasurf_t *es, grassentry_t *entry, 
 				R_GrassLightForVertex( surf, es, vertex, pos.z, vert->light, vert->delux );
 			};
 
-			if( !R_CreateSingleBush( pos, size, hdr->mins, hdr->maxs, light ))
+			if( !R_CreateSingleBush( pos, size, 0, hdr->mins, hdr->maxs, light ))
 				goto build_mesh; // vertices is out (more than 2048 bushes per surface created)
 		}
 	}
@@ -715,15 +719,47 @@ void R_RemoveGrassForSurface( mextrasurf_t *es )
 	Mem_Free( hdr );
 }
 
+// distance to the nearest point of the box
+static float R_GrassDistance( const Vector &mins, const Vector &maxs )
+{
+	Vector nearest;
+	for( int i = 0; i < 3; i++ )
+		nearest[i] = bound( mins[i], tr.cached_vieworigin[i], maxs[i] );
+	return VectorDistance( nearest, tr.cached_vieworigin );
+}
+
+// must match GetGrassShare in grassdata.h
+static float R_GrassShare( float dist )
+{
+	const float frac = bound( 0.0f, ( dist - GRASS_ANIM_DIST ) / m_flGrassFadeStart, 1.0f );
+	return 1.0f + ( m_flGrassFarShare - 1.0f ) * frac;
+}
+
+// number of bushes which the shader doesn't shrink to nothing
+static int R_GrassVisibleBushes( const grass_t *mesh )
+{
+	const int count = mesh->numVerts / 16;
+	if( !mesh->ranked || mesh->hCachedMatrix != WORLD_MATRIX )
+		return count;
+
+	const float share = R_GrassShare( R_GrassDistance( mesh->mins, mesh->maxs ));
+	const int ranks = bound( 0, (int)ceil( share * 1.125f * GRASS_RANKS + 0.5f ), GRASS_RANKS ); // one more than needed
+	return ( count * ranks + GRASS_RANKS - 1 ) / GRASS_RANKS;
+}
+
 void R_DrawGrassMeshFromBuffer( const grass_t *mesh )
 {
+	const int bushes = R_GrassVisibleBushes( mesh );
+	if( !bushes )
+		return;
+
 	pglBindVertexArray( mesh->vao );
 
 	if( GL_Support( R_DRAW_RANGEELEMENTS_EXT ))
-		pglDrawRangeElements( GL_TRIANGLES, 0, mesh->numVerts - 1, mesh->numElems, GL_UNSIGNED_SHORT, 0 );
-	else pglDrawElements( GL_TRIANGLES, mesh->numElems, GL_UNSIGNED_SHORT, 0 );
+		pglDrawRangeElements( GL_TRIANGLES, 0, bushes * 16 - 1, bushes * 24, GL_UNSIGNED_SHORT, 0 );
+	else pglDrawElements( GL_TRIANGLES, bushes * 24, GL_UNSIGNED_SHORT, 0 );
 
-	r_stats.c_total_tris += (mesh->numVerts / 2);
+	r_stats.c_total_tris += bushes * 8;
 	r_stats.num_flushes_total++;
 }
 
@@ -889,7 +925,7 @@ void R_SetGrassUniforms( word hProgram, grass_t *grass )
 			u->SetValue( (float)grass->lights[4], (float)grass->lights[5], (float)grass->lights[6], (float)grass->lights[7] );
 			break;
 		case UT_GRASSPARAMS:
-			u->SetValue( m_flGrassFadeStart, m_flGrassFadeDist, m_flGrassFadeEnd );
+			u->SetValue( m_flGrassFadeStart, m_flGrassFadeDist, m_flGrassFadeEnd, m_flGrassFarShare );
 			break;			
 		default:
 			ALERT( at_error, "%s: unhandled uniform %s\n", RI->currentshader->name, u->name );
@@ -928,6 +964,7 @@ rendering the grass
 void R_RenderGrassOnList( void )
 {
 	ZoneScoped;
+	CGpuTimerScope gpuTimer( "grass" );
 
 	word	hCachedMatrix = -1;
 	word	hLastShader = -1;
@@ -1240,12 +1277,14 @@ clear the chains
 */
 void R_GrassSetupFrame( void )
 {
+	g_grassBuildTime = 0.0;
 	m_flGrassFadeStart = r_grass_fade_start->value;
 
 	if( m_flGrassFadeStart < GRASS_ANIM_DIST )
 		m_flGrassFadeStart = GRASS_ANIM_DIST;
 	m_flGrassFadeDist = Q_max( 0.0f, r_grass_fade_dist->value );
 	m_flGrassFadeEnd = m_flGrassFadeStart + m_flGrassFadeDist;
+	m_flGrassFarShare = bound( 0.0f, r_grass_far_density->value, 1.0f );
 }
 
 /*
@@ -1624,6 +1663,10 @@ struct world_grass_t
 
 static std::vector<world_grass_t>	g_worldGrass;
 
+// Tracing the light for the bushes takes time, a frame may only spend a part of it.
+// New patches are at the end of the fade distance and hardly visible yet.
+#define GRASS_BUILD_TIME	0.003	// seconds per frame
+
 void R_GrassInitForWorldScene( world_scene_t &scene )
 {
 	R_FreeWorldGrass();
@@ -1704,6 +1747,13 @@ void R_GrassInitForWorldScene( world_scene_t &scene )
 		surface.num_grass = g_worldGrass.size() - surface.first_grass;
 	}
 
+	// any first part of the bushes has to cover the whole patch
+	for( world_grass_t &patch : g_worldGrass )
+	{
+		for( size_t i = patch.bushes.size(); i > 1; i-- )
+			std::swap( patch.bushes[i - 1], patch.bushes[RANDOM_LONG( 0, int( i ) - 1 )] );
+	}
+
 	RANDOM_SEED( 0 ); // restore normal randomization
 	if( !g_worldGrass.empty( ))
 		SetBits( world->features, WORLD_HAS_GRASS );
@@ -1765,8 +1815,10 @@ static void R_BuildWorldGrass( const world_scene_surface_t *surface, world_grass
 	m_iTextureWidth = grasstexs[patch.mesh.texture].gl_texturenum.GetWidth();
 	m_iTextureHeight = grasstexs[patch.mesh.texture].gl_texturenum.GetHeight();
 
+	int number = 0;
 	for( const world_bush_t &bush : patch.bushes )
 	{
+		const int rank = number++ * GRASS_RANKS / int( patch.bushes.size( ));
 		pxwm_light_hit_t center, hits[16];
 		if( !Pxwm_TraceLight( surface->submodel, bush.pos + bush.normal, bush.pos - bush.normal, false, center ))
 			center = pxwm_light_hit_t();
@@ -1790,12 +1842,15 @@ static void R_BuildWorldGrass( const world_scene_surface_t *surface, world_grass
 			R_SetWorldBushLight( hit, vert );
 		};
 
-		if( !R_CreateSingleBush( bush.pos, bush.size, patch.mins, patch.maxs, light ))
+		if( !R_CreateSingleBush( bush.pos, bush.size, rank, patch.mins, patch.maxs, light ))
 			break;
 	}
 
 	patch.mesh.numVerts = m_iNumVertex;
 	patch.mesh.numElems = m_iNumIndex;
+	patch.mesh.ranked = true;
+	patch.mesh.mins = patch.mins;
+	patch.mesh.maxs = patch.maxs;
 	R_CreateSurfaceVBO( &patch.mesh );
 }
 
@@ -1827,18 +1882,22 @@ void R_AddWorldGrassToDrawList( world_scene_surface_t *surface, drawlist_t drawl
 		if( matrix != WORLD_MATRIX )
 			TransformAABB( transform, patch.mins, patch.maxs, absmin, absmax );
 
-		// distance to the nearest point of the patch
-		Vector nearest;
-		for( int j = 0; j < 3; j++ )
-			nearest[j] = bound( absmin[j], tr.cached_vieworigin[j], absmax[j] );
-		if( VectorDistance( nearest, tr.cached_vieworigin ) > m_flGrassFadeEnd )
+		if( R_GrassDistance( absmin, absmax ) > m_flGrassFadeEnd )
+			continue;
+
+		// what is in the view comes first
+		if( !patch.mesh.vbo && !CVAR_TO_BOOL( r_nocull ) && frustum->CullBoxFast( absmin - Vector( 64, 64, 64 ), absmax + Vector( 64, 64, 64 )))
 			continue;
 
 		if( !patch.mesh.vbo )
 		{
 			if( !RP_NORMALPASS( ))
 				continue;
+			if( g_grassBuildTime >= GRASS_BUILD_TIME )
+				continue;
+			const auto start = std::chrono::steady_clock::now();
 			R_BuildWorldGrass( surface, patch );
+			g_grassBuildTime += std::chrono::duration<double>( std::chrono::steady_clock::now() - start ).count();
 			if( !patch.mesh.vbo )
 				continue;
 		}

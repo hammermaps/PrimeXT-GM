@@ -23,7 +23,7 @@ attribute vec4	attr_Normal;
 
 uniform mat4	u_ModelMatrix;
 uniform mat4	u_LightViewProjMatrix;
-uniform vec3	u_GrassParams;
+uniform vec4	u_GrassParams;
 uniform vec4	u_LightOrigin;
 uniform vec3	u_ViewOrigin;
 uniform float	u_RealTime;
@@ -45,12 +45,13 @@ void main( void )
 {
 #if defined( APPLY_FADE_DIST )
 	float dist = distance( u_ViewOrigin, ( u_ModelMatrix * vec4( attr_Position.xyz, 1.0 )).xyz );
-	float scale = clamp(( u_GrassParams.z - dist ) / u_GrassParams.y, 0.0, 1.0 );
+	float scale = GetGrassScale( attr_Normal.w, dist, u_GrassParams );
 #else
 	float dist = GRASS_ANIM_DIST + 1.0;	// disable animation
 	float scale = 1.0;			// keep constant size
 #endif
-	int vertexID = int( attr_Normal.w ) - int( 4.0 * floor( attr_Normal.w * 0.25 )); // equal to gl_VertexID & 3
+	int vertexNum = int( mod( attr_Normal.w, 16.0 ));
+	int vertexID = vertexNum - 4 * ( vertexNum / 4 ); // equal to gl_VertexID & 3
 	vec4 position = vec4( attr_Position.xyz + normalize( attr_Normal.xyz ) * ( attr_Position.w * scale ), 1.0 );	// in object space
 
 	if( bool( dist < GRASS_ANIM_DIST ) && bool( vertexID == 1 || vertexID == 2 ))
@@ -61,7 +62,7 @@ void main( void )
 
 	vec4 worldpos = u_ModelMatrix * position;
 	gl_Position = gl_ModelViewProjectionMatrix * worldpos;
-	var_TexDiffuse = GetTexCoordsForVertex( int( attr_Normal.w ));
+	var_TexDiffuse = GetTexCoordsForVertex( vertexNum );
 	gl_ClipVertex = gl_ModelViewMatrix * worldpos;
 
 #if defined( LIGHT_SPOT )
@@ -73,7 +74,7 @@ void main( void )
 	var_ShadowCoord = worldpos;
 #endif
 	// these things are in worldspace and not a normalized
-	var_Normal = -GetNormalForVertex( int( attr_Normal.w ));
+	var_Normal = -GetNormalForVertex( vertexNum );
 	var_LightVec = ( u_LightOrigin.xyz - worldpos.xyz );
 	var_ViewVec = ( u_ViewOrigin.xyz - worldpos.xyz );
 }

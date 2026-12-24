@@ -104,6 +104,7 @@ extern cvar_t *r_grass_lighting;
 extern cvar_t *r_grass_shadows;
 extern cvar_t *r_grass_fade_start;
 extern cvar_t *r_grass_fade_dist;
+extern cvar_t *r_grass_far_density;
 extern cvar_t *r_scissor_glass_debug;
 extern cvar_t *r_scissor_light_debug;
 extern cvar_t *r_showlightmaps;

@@ -23,6 +23,7 @@ GNU General Public License for more details.
 #define MAX_GRASS_ELEMS	65536			// unsigned short limit
 #define MAX_GRASS_VERTS	( MAX_GRASS_ELEMS / 2 )	// ( numelems / 1.5 ) actually
 #define MAX_GRASS_BUSHES	( MAX_GRASS_VERTS / 16 )	// one bush contain 4 poly, so we have 2048 bushes max per one surface
+#define GRASS_RANKS		16			// steps of the density, must match grassdata.h
 #define GRASS_SKY_DIST	BOGUS_RANGE		// in-world grass never reach this value
 
 typedef struct grassentry_s
@@ -77,6 +78,8 @@ typedef struct grass_s
 	byte		lights[MAXDYNLIGHTS];/// light numbers
 	unsigned short	drawstyles[MAXLIGHTMAPS];	// styles if a vertex can't index them
 	bool		perdrawstyles;
+	bool		ranked;		// bushes are sorted by rank, the first ones are enough in the distance
+	Vector		mins, maxs;	// of a ranked mesh
 	unsigned int	cacheSize;	// debug info: uploaded cache size for this buffer
 } grass_t;
 
