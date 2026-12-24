@@ -13,6 +13,7 @@ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 GNU General Public License for more details.
 */
 
+#include "gl_gpu_timer.h"
 #include "gl_cvars.h"
 #include "enginecallback.h"
 
@@ -33,6 +34,8 @@ cvar_t *r_show_viewleaf;
 cvar_t *r_show_luminance;
 cvar_t *cv_crosshair;
 cvar_t *r_shadows;
+cvar_t *r_light_batch;
+cvar_t *r_render_scale;
 cvar_t *r_fullbright;
 cvar_t *r_draw_beams;
 cvar_t *r_overview;
@@ -107,10 +110,59 @@ cvar_t *v_glows;
 cvar_t *v_posteffects;
 cvar_t *r_postfx_enable;
 
+struct quality_setting_t
+{
+	const char	*name;
+	float		low, medium, high;
+};
+
+// the order of the effects by their cost is in documentation/docs/eng/renderer_performance.md
+static const quality_setting_t g_qualitySettings[] =
+{
+	{ "r_render_scale",		0.67f,	0.85f,	1.0f },
+	{ "r_shadows",		1.0f,	4.0f,	4.0f },	// 2 and 3 cost more than 4
+	{ "gl_shadowmap_size",	512.0f,	512.0f,	1024.0f },
+	{ "gl_parallax",		0.0f,	2.0f,	2.0f },	// 1 costs more than 2
+	{ "r_lighting_brdf",	0.0f,	1.0f,	1.0f },
+	{ "r_bloom",		0.0f,	1.0f,	1.0f },
+	{ "r_dof",		0.0f,	0.0f,	1.0f },
+	{ "gl_sunshafts",		0.0f,	1.0f,	1.0f },
+	{ "gl_realtime_puddles",	0.0f,	0.0f,	1.0f },
+	{ "r_grass_shadows",	0.0f,	1.0f,	1.0f },
+	{ "r_grass_fade_start",	512.0f,	1024.0f,	1024.0f },
+	{ "r_grass_fade_dist",	1024.0f,	2048.0f,	2048.0f },
+};
+
+// A command, not a cvar: single settings can be changed afterwards and stay changed.
+static void R_Quality_f( void )
+{
+	const char *level = ( CMD_ARGC() > 1 ) ? CMD_ARGV( 1 ) : "";
+	const bool low = !stricmp( level, "low" );
+	const bool medium = !stricmp( level, "medium" );
+	const bool high = !stricmp( level, "high" );
+
+	if( !low && !medium && !high )
+	{
+		Msg( "usage: r_quality <low|medium|high>\n" );
+		return;
+	}
+	for( const quality_setting_t &setting : g_qualitySettings )
+	{
+		const float value = low ? setting.low : medium ? setting.medium : setting.high;
+		CVAR_SET_FLOAT( setting.name, value );
+		Msg( "%s %g\n", setting.name, value );
+	}
+	tr.params_changed = true;
+}
+
 void R_InitializeConVars()
 {
+	ADD_COMMAND( "r_quality", R_Quality_f );
+	R_GpuTimerInit();
+	r_render_scale = CVAR_REGISTER("r_render_scale", "1", FCVAR_ARCHIVE);
 	// setup some engine cvars for custom rendering
 	r_shadows = CVAR_REGISTER("r_shadows", "4", FCVAR_ARCHIVE);
+	r_light_batch = CVAR_REGISTER("gl_light_batch", "1", 0);
 	r_shadow_split_weight = CVAR_REGISTER("r_pssm_split_weight", "0.9", FCVAR_ARCHIVE);
 	r_pssm_show_split = CVAR_REGISTER("r_pssm_show_split", "0", 0); // debug feature
 	r_scissor_glass_debug = CVAR_REGISTER("r_scissor_glass_debug", "0", FCVAR_ARCHIVE);

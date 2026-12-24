@@ -853,10 +853,29 @@ void GL_VidInitTempScreenFBO(void)
 	GL_BindDrawbuffer(NULL);
 }
 
+// The scene can be drawn smaller than the window, the last post effect enlarges it.
+// Without HDR it is drawn into the window directly, so it has to be of the same size.
+static void R_UpdateSceneSize()
+{
+	const float minHeight = 256.0f;	// cubemaps are captured with the same screen copies
+	float scale = CVAR_TO_BOOL(gl_hdr) ? r_render_scale->value : 1.0f;
+
+	if (!(scale > 0.0f))
+		scale = 1.0f;
+	scale = bound(Q_min(1.0f, minHeight / Q_max(1, glState.screenHeight)), scale, 1.0f);
+	glState.width = Q_max(1, (int)(glState.screenWidth * scale + 0.5f));
+	glState.height = Q_max(1, (int)(glState.screenHeight * scale + 0.5f));
+}
+
 void GL_UpdateHdrRendering()
 {
-	if (!g_fRenderInitialized || !CVAR_TO_BOOL(cv_renderer) || glState.width <= 0 || glState.height <= 0
-		|| !FBitSet(gl_hdr->flags, FCVAR_CHANGED))
+	if (!g_fRenderInitialized || !CVAR_TO_BOOL(cv_renderer) || glState.width <= 0 || glState.height <= 0)
+		return;
+
+	const int oldWidth = glState.width;
+	const int oldHeight = glState.height;
+	R_UpdateSceneSize();
+	if (!FBitSet(gl_hdr->flags, FCVAR_CHANGED) && oldWidth == glState.width && oldHeight == glState.height)
 		return;
 
 	// gl_hdr is a saved setting, not a latched cvar. A map may have been loaded
@@ -938,8 +957,9 @@ Called always when "vid_mode" or "fullscreen" cvars is changed
 void R_VidInit( void )
 {
 	// get the actual screen size
-	glState.width = RENDER_GET_PARM( PARM_SCREEN_WIDTH, 0 );
-	glState.height = RENDER_GET_PARM( PARM_SCREEN_HEIGHT, 0 );
+	glState.screenWidth = RENDER_GET_PARM( PARM_SCREEN_WIDTH, 0 );
+	glState.screenHeight = RENDER_GET_PARM( PARM_SCREEN_HEIGHT, 0 );
+	R_UpdateSceneSize();
 
 	COpenGLUnitCube::GetInstance().Initialize();
 	CDebugVisualizerBackend::GetInstance().Initialize();

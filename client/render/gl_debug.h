@@ -4,7 +4,8 @@
 #include "frustum.h"
 #include "gl_debug_scope.h"
 
-#define GL_CheckForErrors() (GL_CheckForErrorsInternal((__FUNCTION__), (__LINE__)))
+// asking for errors makes the driver wait for its worker thread, so only developers pay for it
+#define GL_CheckForErrors() ((developer_level > 0) ? GL_CheckForErrorsInternal((__FUNCTION__), (__LINE__)) : (void)0)
 
 //
 // gl_debug.cpp

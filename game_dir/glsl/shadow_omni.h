@@ -16,17 +16,24 @@ GNU General Public License for more details.
 #ifndef SHADOW_OMNI_H
 #define SHADOW_OMNI_H
 
+#if defined( LIGHT_COUNT ) // several lights per pass
+uniform samplerCubeShadow	u_ShadowMap0;
+uniform samplerCubeShadow	u_ShadowMap1;
+uniform samplerCubeShadow	u_ShadowMap2;
+uniform samplerCubeShadow	u_ShadowMap3;
+#else
 uniform samplerCubeShadow	u_ShadowMap;
+#endif
 
-float depthCube( const in vec3 coord, const float scale, const float bias )
+float depthCube( samplerCubeShadow shadowMap, const in vec3 coord, const float scale, const float bias )
 {
 	const float acneRemoveFactor = 1.0;
 	float fs_z = max(abs(coord.x), max(abs(coord.y), abs(coord.z))) - acneRemoveFactor;
 	float depth = ((fs_z * scale + bias) / fs_z) * 0.5 + 0.5;
-	return texture(u_ShadowMap, vec4(coord, depth));
+	return texture(shadowMap, vec4(coord, depth));
 }
 
-float ShadowOmni( const in vec3 I, const in vec4 params )
+float ShadowOmni( samplerCubeShadow shadowMap, const in vec3 I, const in vec4 params )
 {
 #if defined( SHADOW_PCF2X2 ) || defined( SHADOW_PCF3X3 ) || defined( SHADOW_VOGEL_DISK )
 	vec3 forward = normalize(I);
@@ -53,7 +60,7 @@ float ShadowOmni( const in vec3 I, const in vec4 params )
 	{
 		for (float j = -a; j <= a; j += stepSize)
 		{
-			shadow += depthCube( I + right * i + up * j, params.z, params.w );
+			shadow += depthCube( shadowMap, I + right * i + up * j, params.z, params.w );
 			k += 1;
 		}
 	}
@@ -68,14 +75,14 @@ float ShadowOmni( const in vec3 I, const in vec4 params )
 	for( int i = 15; i >= 0; --i )
 	{
 		vec2 vogel = stepSize * VogelDiskSample(i, 16, rotation); 
-		shadow += depthCube(I + right * vogel.x + up * vogel.y, params.z, params.w );
+		shadow += depthCube(shadowMap, I + right * vogel.x + up * vogel.y, params.z, params.w );
 		VOGEL_DISK_EARLY_OUT( i, 16, shadow )
 	}
 	
 	shadow *= 0.0625;	
 	return shadow;	
 #else
-	return depthCube( I, params.z, params.w ); // no shadow smoothing at all
+	return depthCube( shadowMap, I, params.z, params.w ); // no shadow smoothing at all
 #endif
 }
 

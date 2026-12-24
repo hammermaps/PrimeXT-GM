@@ -24,6 +24,8 @@ GNU General Public License for more details.
 #include "gl_world.h"
 #include "gl_grass.h"
 #include "gl_cvars.h"
+#include "gl_lightgroup.h"
+#include <algorithm>
 
 /*
 =============================================================================
@@ -816,4 +818,179 @@ get_next_light:
 //	if( count > (int)cv_deferred_maxlights->value && i == (int)cv_deferred_maxlights->value )
 //		Msg( "skipped light %i intensity %g, type %d\n", light, maxIllum, world->worldlights[light].emittype );
 	goto get_next_light;	
+}
+
+/*
+=============================================================================
+
+LIGHT GROUPS
+
+=============================================================================
+*/
+void R_CollectLightGroups( bool skipCulling, std::vector<light_group_t> &groups )
+{
+	groups.clear();
+
+	for( int i = 0; i < MAX_DLIGHTS; i++ )
+	{
+		CDynLight *pl = &tr.dlights[i];
+
+		if( pl->Expired( )) continue;
+
+		if( pl->type == LIGHT_SPOT || pl->type == LIGHT_OMNI )
+		{
+			if( !pl->Active( ))
+				continue;
+
+			if( !skipCulling && ( !Mod_CheckBoxVisible( pl->absmin, pl->absmax ) || R_CullFrustum( &pl->frustum )))
+				continue;
+		}
+
+		light_group_t *target = NULL;
+		if( pl->type == LIGHT_OMNI && CVAR_TO_BOOL( r_light_batch ))
+		{
+			const int options = DLF_NOSHADOWS|DLF_NOBUMP;
+			for( light_group_t &group : groups )
+			{
+				const CDynLight *first = group.lights[0];
+				if( first->type != LIGHT_OMNI || group.count >= MAX_LIGHT_GROUP )
+					continue;
+				if(( first->flags & options ) != ( pl->flags & options ))
+					continue;
+				if( !BoundsIntersect( first->absmin, first->absmax, pl->absmin, pl->absmax ))
+					continue;
+				target = &group;
+				break;
+			}
+		}
+
+		if( !target )
+		{
+			groups.push_back( light_group_t() );
+			target = &groups.back();
+			target->count = 0;
+		}
+		target->lights[target->count++] = pl;
+	}
+}
+
+void R_BeginLightPass( const light_group_t &group, int mask )
+{
+	float left = 0.0f, top = 0.0f, right = 0.0f, bottom = 0.0f;
+	int count = 0;
+
+	for( int i = 0; i < group.count; i++ )
+	{
+		if( !FBitSet( mask, BIT( i )))
+			continue;
+
+		CDynLight *pl = group.lights[i];
+		if( !count )
+		{
+			left = pl->x, top = pl->y;
+			right = pl->x + pl->w, bottom = pl->y + pl->h;
+		}
+		else
+		{
+			left = Q_min( left, pl->x ), top = Q_min( top, pl->y );
+			right = Q_max( right, pl->x + pl->w ), bottom = Q_max( bottom, pl->y + pl->h );
+		}
+		RI->lightgroup[count++] = pl;
+	}
+
+	RI->currentlight = RI->lightgroup[0];
+	RI->numlightgroup = ( count > 1 ) ? count : 0;
+
+	if( RI->currentlight->type == LIGHT_DIRECTIONAL )
+	{
+		// couldn't use scissor for sunlight
+		pglDisable( GL_SCISSOR_TEST );
+	}
+	else
+	{
+		pglEnable( GL_SCISSOR_TEST );
+		pglScissor( left, (float)RI->view.port[3] - bottom, right - left, bottom - top );
+	}
+}
+
+void R_EndLightPass( void )
+{
+	RI->currentlight = NULL;
+	RI->numlightgroup = 0;
+	pglDisable( GL_SCISSOR_TEST );
+}
+
+word R_LightGroupShader( word hProgram )
+{
+	if( !RI->numlightgroup || !hProgram )
+		return hProgram;
+
+	const glsl_program_t &single = glsl_programs[hProgram];
+	char name[sizeof( single.name )];
+	char options[MAX_OPTIONS_LENGTH];
+
+	Q_strncpy( name, single.name, sizeof( name ));
+	Q_strncpy( options, single.options, sizeof( options ));
+	GL_AddShaderDirective( options, va( "LIGHT_COUNT %i", RI->numlightgroup ));
+
+	const word result = GL_FindUberShader( name, options );
+	if( result >= num_glsl_programs || !glsl_programs[result].initialized )
+		return 0;
+	return result;
+}
+
+bool R_SetLightGroupUniform( uniform_t *u )
+{
+	const int count = RI->numlightgroup;
+	float values[MAX_LIGHT_GROUP][4];
+
+	if( !count )
+		return false;
+
+	switch( u->type )
+	{
+	case UT_SHADOWMAP0:
+	case UT_SHADOWMAP1:
+	case UT_SHADOWMAP2:
+	case UT_SHADOWMAP3:
+		u->SetValue( RI->lightgroup[Q_min( u->type - UT_SHADOWMAP0, count - 1 )]->shadowTexture[0].ToInt() );
+		return true;
+	case UT_SHADOWPARMS:
+		for( int i = 0; i < count; i++ )
+		{
+			const CDynLight *pl = RI->lightgroup[i];
+			values[i][0] = 1.0f / (float)pl->shadowTexture[0].GetWidth();
+			values[i][1] = 1.0f / (float)pl->shadowTexture[0].GetHeight();
+			values[i][2] = -pl->projectionMatrix[2][2];
+			values[i][3] = pl->projectionMatrix[3][2];
+		}
+		u->SetValue( &values[0][0], Q_min( count, u->size ));
+		return true;
+	case UT_LIGHTORIGIN:
+		for( int i = 0; i < count; i++ )
+		{
+			const CDynLight *pl = RI->lightgroup[i];
+			values[i][0] = pl->origin.x;
+			values[i][1] = pl->origin.y;
+			values[i][2] = pl->origin.z;
+			values[i][3] = 1.0f / pl->radius;
+		}
+		u->SetValue( &values[0][0], Q_min( count, u->size ));
+		return true;
+	case UT_LIGHTDIFFUSE:
+	{
+		float colors[MAX_LIGHT_GROUP][3];
+		for( int i = 0; i < count; i++ )
+		{
+			const CDynLight *pl = RI->lightgroup[i];
+			colors[i][0] = pl->color.x;
+			colors[i][1] = pl->color.y;
+			colors[i][2] = pl->color.z;
+		}
+		u->SetValue( &colors[0][0], Q_min( count, u->size ));
+		return true;
+	}
+	default:
+		return false;
+	}
 }

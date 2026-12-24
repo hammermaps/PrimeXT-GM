@@ -24,9 +24,17 @@ GNU General Public License for more details.
 #include <vector>
 #include <stringlib.h>
 #include "vertex_fmt.h"
+#include "world_scene.h"
+#include "gl_pxwm.h"
+#include "gl_pxwm_light.h"
+#include <algorithm>
+#include <map>
+#include <tuple>
 
 #define LEAF_MAX_EXPAND	48.0f
 #define DENSITY_FACTOR	0.0001f
+#define GRASS_PATCH_SIZE	512.0f	// PXWM: grass of one patch is built, culled and drawn together
+#define GRASS_HALF_RANGE	2048.0f	// half floats are less exact than one unit from here on
 
 grasstexture_t		grasstexs[GRASS_TEXTURES];
 CUtlArray<grassentry_t>	grassInfo;
@@ -62,6 +70,7 @@ static void CreateBufferBaseGL21( grass_t *pOut, gvert_t *arrayxvert )
 		arraygvert[i].normal[1] = arrayxvert[i].normal[1];
 		arraygvert[i].normal[2] = arrayxvert[i].normal[2];
 		arraygvert[i].normal[3] = arrayxvert[i].normal[3];
+		memcpy( arraygvert[i].styles, arrayxvert[i].styles, sizeof( arraygvert[i].styles ));
 	}
 
 	pOut->cacheSize = pOut->numVerts * sizeof( gvert_v0_gl21_t );
@@ -108,6 +117,7 @@ static void CreateBufferBaseGL30( grass_t *pOut, gvert_t *arrayxvert )
 		arraygvert[i].light[3] = arrayxvert[i].light[3];
 		CompressNormalizedVector( arraygvert[i].normal, arrayxvert[i].normal );
 		arraygvert[i].normal[3] = arrayxvert[i].normal[3];
+		memcpy( arraygvert[i].styles, arrayxvert[i].styles, sizeof( arraygvert[i].styles ));
 	}
 
 	pOut->cacheSize = pOut->numVerts * sizeof( gvert_v0_gl30_t );
@@ -160,6 +170,7 @@ static void CreateBufferBaseBumpGL21( grass_t *pOut, gvert_t *arrayxvert )
 		arraygvert[i].normal[1] = arrayxvert[i].normal[1];
 		arraygvert[i].normal[2] = arrayxvert[i].normal[2];
 		arraygvert[i].normal[3] = arrayxvert[i].normal[3];
+		memcpy( arraygvert[i].styles, arrayxvert[i].styles, sizeof( arraygvert[i].styles ));
 	}
 
 	pOut->cacheSize = pOut->numVerts * sizeof( gvert_v1_gl21_t );
@@ -213,6 +224,7 @@ static void CreateBufferBaseBumpGL30( grass_t *pOut, gvert_t *arrayxvert )
 		arraygvert[i].delux[3] = arrayxvert[i].delux[3];
 		CompressNormalizedVector( arraygvert[i].normal, arrayxvert[i].normal );
 		arraygvert[i].normal[3] = arrayxvert[i].normal[3];
+		memcpy( arraygvert[i].styles, arrayxvert[i].styles, sizeof( arraygvert[i].styles ));
 	}
 
 	pOut->cacheSize = pOut->numVerts * sizeof( gvert_v1_gl30_t );
@@ -472,18 +484,19 @@ void R_GrassLightForVertex( msurface_t *fa, mextrasurf_t *es, const Vector &vert
 ================
 R_CreateSingleBush
 
-create a bush with specified pos
+create a bush with specified pos, 'light' fills the styles and
+the lighting of a vertex
 ================
 */
-bool R_CreateSingleBush( msurface_t *surf, mextrasurf_t *es, grasshdr_t *hdr, const Vector &pos, float size )
+template <class LightFunc>
+static bool R_CreateSingleBush( const Vector &pos, float size, Vector &mins, Vector &maxs, LightFunc light )
 {
 	for( int i = 0; i < 16; i++ )
 	{
 		gvert_t *entry = &m_arraygvert[m_iNumVertex];
 		Vector vertex = R_GetPointForBush( i, pos, size );
-		memcpy( entry->styles, surf->styles, sizeof( entry->styles ));
-		R_GrassLightForVertex( surf, es, vertex, pos.z, entry->light, entry->delux );
-		AddPointToBounds( vertex, hdr->mins, hdr->maxs ); // build bbox for grass
+		light( i, vertex, entry );
+		AddPointToBounds( vertex, mins, maxs ); // build bbox for grass
 		Vector dir = ( vertex - pos ).Normalize();
 		float scale = ( vertex - pos ).Length();
 
@@ -516,9 +529,16 @@ void R_CreateSurfaceVBO( grass_t *pOut )
 	// determine optimal mesh loader
 	uint attribs = 0; // unused
 	uint type = SelectGrassLoader();
+	bool full_floats = glConfig.version < ACTUAL_GL_VERSION;
+
+	for( int i = 0; i < m_iNumVertex && !full_floats; i += 16 )
+	{
+		const float *center = m_arraygvert[i].center;
+		full_floats = Q_max( fabs( center[0] ), Q_max( fabs( center[1] ), fabs( center[2] ))) > GRASS_HALF_RANGE;
+	}
 
 	// move data to video memory
-	if( glConfig.version < ACTUAL_GL_VERSION )
+	if( full_floats )
 		pfnMeshLoaderGL21[type].CreateBuffer( pOut, m_arraygvert );
 	else pfnMeshLoaderGL30[type].CreateBuffer( pOut, m_arraygvert );
 	CreateIndexBuffer( pOut, m_indexarray );
@@ -526,7 +546,7 @@ void R_CreateSurfaceVBO( grass_t *pOut )
 	// link it with vertex array object
 	pglGenVertexArrays( 1, &pOut->vao );
 	pglBindVertexArray( pOut->vao );
-	if( glConfig.version < ACTUAL_GL_VERSION )
+	if( full_floats )
 		pfnMeshLoaderGL21[type].BindBuffer( pOut, attribs );
 	else pfnMeshLoaderGL30[type].BindBuffer( pOut, attribs );
 	BindIndexBuffer( pOut );
@@ -542,6 +562,7 @@ void R_DeleteSurfaceVBO( grass_t *pOut )
 	if( pOut->vbo ) pglDeleteBuffersARB( 1, &pOut->vbo );
 	if( pOut->ibo ) pglDeleteBuffersARB( 1, &pOut->ibo );
 	tr.total_vbo_memory -= pOut->cacheSize;
+	pOut->vao = pOut->vbo = pOut->ibo = 0;
 	pOut->cacheSize = 0;
 }
 
@@ -605,7 +626,13 @@ bool R_BuildGrassMesh( msurface_t *surf, mextrasurf_t *es, grassentry_t *entry, 
 			if( !Mod_CheckLayerNameForPixel( land, pos, entry->name ))
 				continue;	// rejected by heightmap
 
-			if( !R_CreateSingleBush( surf, es, hdr, pos, size ))
+			auto light = [&]( int, const Vector &vertex, gvert_t *vert )
+			{
+				memcpy( vert->styles, surf->styles, sizeof( vert->styles ));
+				R_GrassLightForVertex( surf, es, vertex, pos.z, vert->light, vert->delux );
+			};
+
+			if( !R_CreateSingleBush( pos, size, hdr->mins, hdr->maxs, light ))
 				goto build_mesh; // vertices is out (more than 2048 bushes per surface created)
 		}
 	}
@@ -781,6 +808,14 @@ void R_SetGrassUniforms( word hProgram, grass_t *grass )
 		case UT_LIGHTSTYLEVALUES:
 			u->SetValue( &tr.lightstyle[0], MAX_LIGHTSTYLES );
 			break;
+		case UT_LIGHTSTYLES:
+		{
+			float values[MAXLIGHTMAPS];
+			for( int map = 0; map < MAXLIGHTMAPS; map++ )
+				values[map] = grass->drawstyles[map] != LS_NONE ? tr.lightstyle[grass->drawstyles[map]] : 0.0f;
+			u->SetValue( values[0], values[1], values[2], values[3] );
+			break;
+		}
 		case UT_REALTIME:
 			u->SetValue( (float)tr.time );
 			break;
@@ -941,7 +976,7 @@ void R_RenderGrassOnList( void )
 			update_params = true;
 		}
 
-		if( update_params )
+		if( update_params || g->perdrawstyles )
 		{
 			R_SetGrassUniforms( hCurrentShader, g );
 			update_params = false;
@@ -1216,11 +1251,10 @@ R_GrassShaderSceneForward
 compute albedo with static lighting
 ================
 */
-static word R_GrassShaderSceneForward( msurface_t *s, grass_t *g )
+static word R_GrassShaderSceneForward( grass_t *g, bool fullbright, bool deluxemap, int numstyles )
 {
 	char glname[64];
 	char options[MAX_OPTIONS_LENGTH];
-	mextrasurf_t *es = s->info;
 
 	if( g->forwardScene.IsValid( ))
 		return g->forwardScene.GetHandle(); // valid
@@ -1230,9 +1264,7 @@ static word R_GrassShaderSceneForward( msurface_t *s, grass_t *g )
 	Q_strncpy( glname, "forward/scene_grass", sizeof( glname ));
 	memset( options, 0, sizeof( options ));
 
-	material_t *mat = R_TextureAnimation( s )->material;
-
-	if( FBitSet( mat->flags, BRUSH_FULLBRIGHT ) || R_FullBright( ))
+	if( fullbright || R_FullBright( ))
 	{
 		GL_AddShaderDirective( options, "LIGHTING_FULLBRIGHT" );
 	}
@@ -1246,12 +1278,14 @@ static word R_GrassShaderSceneForward( msurface_t *s, grass_t *g )
 				GL_AddShaderDirective( options, "LIGHTVEC_DEBUG" );
 		}
 
-		if( es->normals != NULL && r_grass->value > 1.0f )
+		if( deluxemap && r_grass->value > 1.0f )
 			GL_AddShaderDirective( options, "HAS_DELUXEMAP" );
 
 		// process lightstyles
-		for( int i = 0; i < MAXLIGHTMAPS && s->styles[i] != LS_NONE; i++ )
+		for( int i = 0; i < numstyles; i++ )
 			GL_AddShaderDirective( options, va( "APPLY_STYLE%i", i ));
+		if( g->perdrawstyles )
+			GL_AddShaderDirective( options, "PER_DRAW_LIGHTSTYLES" );
 	}
 
 	GL_AddShaderDirective( options, "APPLY_FADE_DIST" );
@@ -1369,11 +1403,10 @@ R_GrassShaderSceneDepth
 return grass depth-shader
 ================
 */
-static word R_GrassShaderSceneDepth( msurface_t *s, grass_t *g )
+static word R_GrassShaderSceneDepth( grass_t *g )
 {
 	char glname[64];
 	char options[MAX_OPTIONS_LENGTH];
-	mextrasurf_t *es = s->info;
 
 	if( g->forwardDepth.IsValid( ))
 		return g->forwardDepth.GetHandle(); // valid
@@ -1437,6 +1470,42 @@ void R_PrecacheGrass( msurface_t *s, mextraleaf_t *leaf )
 		// prevent to expand leafs too much
 		AddPointToBounds( hdr->mins, leaf->mins, leaf->maxs, LEAF_MAX_EXPAND );
 		AddPointToBounds( hdr->maxs, leaf->mins, leaf->maxs, LEAF_MAX_EXPAND );
+	}
+}
+
+/*
+================
+R_AddGrassMeshToDrawList
+
+================
+*/
+static void R_AddGrassMeshToDrawList( grass_t *grass, drawlist_t drawlist_type, bool fullbright, bool deluxemap, int numstyles )
+{
+	switch( drawlist_type )
+	{
+	case DRAWLIST_SOLID:
+		if( FBitSet( grass->flags, FGRASS_NODRAW ))
+			return;
+
+		R_GrassShaderSceneForward( grass, fullbright, deluxemap, numstyles );
+		RI->frame.grass_list.AddToTail( grass );
+		break;
+	case DRAWLIST_SHADOW:
+		if( FBitSet( grass->flags, FGRASS_NODRAW ))
+			return;
+
+		R_GrassShaderSceneDepth( grass );
+		RI->frame.grass_list.AddToTail( grass );
+		break;
+	case DRAWLIST_LIGHT:
+		if( FBitSet( grass->flags, RI->currentlight->type == LIGHT_DIRECTIONAL ? FGRASS_NOSUNLIGHT : FGRASS_NODLIGHT ))
+			return;
+
+		R_GrassShaderLightForward( RI->currentlight, grass );
+		RI->frame.light_grass.AddToTail( grass );
+		break;
+	default:	// invalid mode
+		break;
 	}
 }
 
@@ -1509,6 +1578,11 @@ void R_AddGrassToDrawList( msurface_t *s, drawlist_t drawlist_type )
 	if( !skipCulling && frustum->CullBoxFast( absmin, absmax ))
 		return;
 
+	const bool fullbright = FBitSet( R_TextureAnimation( s )->material->flags, BRUSH_FULLBRIGHT );
+	int numstyles = 0;
+	while( numstyles < MAXLIGHTMAPS && s->styles[numstyles] != LS_NONE )
+		numstyles++;
+
 	// NOTE: at this point we have surface that passed visibility and frustum tests
 
 	// each mesh should be added individually
@@ -1516,40 +1590,260 @@ void R_AddGrassToDrawList( msurface_t *s, drawlist_t drawlist_type )
 	{
 		grass_t *grass = &hdr->g[i];
 		grass->hCachedMatrix = e->hCachedMatrix;
+		R_AddGrassMeshToDrawList( grass, drawlist_type, fullbright, es->normals != NULL, numstyles );
+	}
+}
 
-		switch( drawlist_type )
+/*
+==============================================================================
+
+ GRASS ON PXWM SURFACES
+
+A PXWM surface holds all faces of a cell with the same material, so its grass
+is split into patches. The bushes are placed when the map is loaded, light and
+buffers of a patch follow when the viewer comes near.
+==============================================================================
+*/
+struct world_bush_t
+{
+	Vector		pos;
+	Vector		normal;		// of the ground
+	float		size;
+};
+
+struct world_grass_t
+{
+	std::vector<world_bush_t>	bushes;
+	Vector			mins, maxs;
+	grass_t			mesh;
+};
+
+static std::vector<world_grass_t>	g_worldGrass;
+
+void R_GrassInitForWorldScene( world_scene_t &scene )
+{
+	R_FreeWorldGrass();
+
+	for( size_t n = 0; n < scene.surfaces.size(); n++ )
+	{
+		world_scene_surface_t &surface = scene.surfaces[n];
+		surface.first_grass = g_worldGrass.size();
+		surface.num_grass = 0;
+
+		if( surface.is_liquid )
+			continue;
+
+		for( int i = 0; i < grassInfo.Count(); i++ )
 		{
-		case DRAWLIST_SOLID:
-			if( FBitSet( grass->flags, FGRASS_NODRAW ))
+			const grassentry_t *entry = &grassInfo[i];
+			std::map<std::tuple<int, int, int>, size_t> patches;
+
+			if( Q_stricmp( surface.texture_name.c_str(), entry->name ))
 				continue;
 
-			R_GrassShaderSceneForward( s, grass );
-			RI->frame.grass_list.AddToTail( grass );
-			break;
-		case DRAWLIST_SHADOW:
-			if( FBitSet( grass->flags, FGRASS_NODRAW ))
-				continue;
+			RANDOM_SEED( int( n + 1 ) * entry->seed );
 
-			R_GrassShaderSceneDepth( s, grass );
-			RI->frame.grass_list.AddToTail( grass );
-			break;
-		case DRAWLIST_LIGHT:
-			if( RI->currentlight->type == LIGHT_DIRECTIONAL )
+			for( uint32_t k = surface.first_index; k + 2 < surface.first_index + surface.index_count; k += 3 )
 			{
-				if( FBitSet( grass->flags, FGRASS_NOSUNLIGHT ))
-					continue;
+				const Vector &v0 = scene.vertices[scene.indices[k+0]].position;
+				const Vector e1 = scene.vertices[scene.indices[k+1]].position - v0;
+				const Vector e2 = scene.vertices[scene.indices[k+2]].position - v0;
+				const Vector normal = scene.vertices[scene.indices[k+0]].normal;
+
+				if( normal.z < 0.40f )
+					continue; // vertical too much
+
+				const float area = 0.5f * CrossProduct( e1, e2 ).Length();
+				const int numSamples = area * entry->density * DENSITY_FACTOR;
+
+				for( int j = 0; j < numSamples; j++ )
+				{
+					float u = RANDOM_FLOAT( 0.0f, 1.0f );
+					float v = RANDOM_FLOAT( 0.0f, 1.0f );
+
+					if( v > ( 1.0f - u ))
+					{
+						u = 1.0f - u;
+						v = 1.0f - v;
+					}
+
+					world_bush_t bush;
+					bush.size = RANDOM_FLOAT( entry->min, entry->max );
+					bush.pos = v0 + e1 * u + e2 * v;
+					bush.normal = normal;
+
+					const auto key = std::make_tuple( int( floor( bush.pos.x / GRASS_PATCH_SIZE )),
+						int( floor( bush.pos.y / GRASS_PATCH_SIZE )), int( floor( bush.pos.z / GRASS_PATCH_SIZE )));
+					auto it = patches.find( key );
+					// R_GrassAdvanceVertex needs the space of the last bush
+					if( it == patches.end() || g_worldGrass[it->second].bushes.size() >= MAX_GRASS_BUSHES - 1 )
+					{
+						world_grass_t patch;
+						memset( (void *)&patch.mesh, 0, sizeof( patch.mesh ));
+						memset( patch.mesh.lights, 255, sizeof( patch.mesh.lights ));
+						patch.mesh.texture = entry->texture;
+						memcpy( patch.mesh.drawstyles, surface.render.styles, sizeof( patch.mesh.drawstyles ));
+						patch.mesh.perdrawstyles = R_PerDrawLightstyles( surface.render.styles );
+						ClearBounds( patch.mins, patch.maxs );
+						patches[key] = g_worldGrass.size();
+						g_worldGrass.push_back( std::move( patch ));
+						it = patches.find( key );
+					}
+
+					world_grass_t &patch = g_worldGrass[it->second];
+					patch.bushes.push_back( bush );
+					AddPointToBounds( bush.pos, patch.mins, patch.maxs );
+				}
 			}
-			else
-			{
-				if( FBitSet( grass->flags, FGRASS_NODLIGHT ))
-					continue;
-			}
-			R_GrassShaderLightForward( RI->currentlight, grass );
-			RI->frame.light_grass.AddToTail( grass );
-			break;
-		default:	// invalid mode
-			return;
 		}
+
+		surface.num_grass = g_worldGrass.size() - surface.first_grass;
+	}
+
+	RANDOM_SEED( 0 ); // restore normal randomization
+	if( !g_worldGrass.empty( ))
+		SetBits( world->features, WORLD_HAS_GRASS );
+}
+
+void R_FreeWorldGrass( void )
+{
+	R_RebuildWorldGrass();
+	g_worldGrass.clear();
+}
+
+/*
+================
+R_RebuildWorldGrass
+
+drop the buffers, they are built again with the current settings
+================
+*/
+void R_RebuildWorldGrass( void )
+{
+	for( world_grass_t &patch : g_worldGrass )
+	{
+		if( patch.mesh.vbo )
+			R_DeleteSurfaceVBO( &patch.mesh );
+	}
+}
+
+static void R_SetWorldBushLight( const pxwm_light_hit_t &hit, gvert_t *vert )
+{
+	matrix3x3 mat;
+	mat.SetForward( hit.tangent );
+	mat.SetRight( hit.binormal );
+	mat.SetUp( hit.normal );
+
+	for( int map = 0; map < MAXLIGHTMAPS; map++ )
+	{
+		vert->styles[map] = (byte)Q_min( hit.styles[map], LS_NONE );
+		vert->light[map] = vert->delux[map] = 0.0f;
+		if( !hit.lit || hit.styles[map] == LS_NONE )
+			continue;
+
+		color24 out;
+		out.r = R_LightToTexGamma( hit.color[map][0] );
+		out.g = R_LightToTexGamma( hit.color[map][1] );
+		out.b = R_LightToTexGamma( hit.color[map][2] );
+		vert->light[map] = PackColor( out );
+
+		if( !hit.has_deluxe )
+			continue;
+		const float f = ( 1.0f / 128.0f );
+		const Vector dir = Vector(( (float)hit.deluxe[map][0] - 128.0f ) * f, ( (float)hit.deluxe[map][1] - 128.0f ) * f, ( (float)hit.deluxe[map][2] - 128.0f ) * f );
+		vert->delux[map] = NormalToFloat( mat.VectorRotate( dir ));
+	}
+}
+
+static void R_BuildWorldGrass( const world_scene_surface_t *surface, world_grass_t &patch )
+{
+	m_iNumVertex = m_iNumIndex = m_iVertexState = 0;
+	m_iTextureWidth = grasstexs[patch.mesh.texture].gl_texturenum.GetWidth();
+	m_iTextureHeight = grasstexs[patch.mesh.texture].gl_texturenum.GetHeight();
+
+	for( const world_bush_t &bush : patch.bushes )
+	{
+		pxwm_light_hit_t center, hits[16];
+		if( !Pxwm_TraceLight( surface->submodel, bush.pos + bush.normal, bush.pos - bush.normal, false, center ))
+			center = pxwm_light_hit_t();
+
+		auto light = [&]( int num, const Vector &vertex, gvert_t *vert )
+		{
+			// each second vertex is above or below the previous one
+			if( num & 1 )
+			{
+				R_SetWorldBushLight( hits[num - 1], vert );
+				return;
+			}
+
+			Vector ground = vertex;
+			ground.z = bush.pos.z - (( vertex.x - bush.pos.x ) * bush.normal.x + ( vertex.y - bush.pos.y ) * bush.normal.y ) / bush.normal.z;
+			pxwm_light_hit_t &hit = hits[num];
+			// some bushes may be out of the current surface
+			if( !Pxwm_TraceLight( surface->submodel, ground + bush.normal, ground - bush.normal, false, hit )
+				|| !hit.lit || memcmp( hit.styles, center.styles, sizeof( hit.styles )))
+				hit = center;
+			R_SetWorldBushLight( hit, vert );
+		};
+
+		if( !R_CreateSingleBush( bush.pos, bush.size, patch.mins, patch.maxs, light ))
+			break;
+	}
+
+	patch.mesh.numVerts = m_iNumVertex;
+	patch.mesh.numElems = m_iNumIndex;
+	R_CreateSurfaceVBO( &patch.mesh );
+}
+
+void R_AddWorldGrassToDrawList( world_scene_surface_t *surface, drawlist_t drawlist_type )
+{
+	if( !CVAR_TO_BOOL( r_grass ) || FBitSet( RI->params, RP_NOGRASS ))
+		return; // disabled by request
+
+	if( drawlist_type == DRAWLIST_SHADOW && !CVAR_TO_BOOL( r_grass_shadows ))
+		return;
+
+	if( drawlist_type == DRAWLIST_LIGHT && !CVAR_TO_BOOL( r_grass_lighting ))
+		return;
+
+	const world_surface_t &state = surface->render;
+	const word matrix = state.entity ? state.entity->hCachedMatrix : WORLD_MATRIX;
+	const matrix4x4 &transform = GL_GetCache( matrix )->transform;
+	CFrustum *frustum = RI->currentlight ? &RI->currentlight->frustum : &RI->view.frustum;
+	const bool fullbright = FBitSet( state.material->flags, BRUSH_FULLBRIGHT ) || !Pxwm_HasBakedLighting();
+	int numstyles = 0;
+	while( numstyles < MAXLIGHTMAPS && state.styles[numstyles] != LS_NONE )
+		numstyles++;
+
+	for( uint32_t i = surface->first_grass; i < surface->first_grass + surface->num_grass; i++ )
+	{
+		world_grass_t &patch = g_worldGrass[i];
+		Vector absmin = patch.mins, absmax = patch.maxs;
+
+		if( matrix != WORLD_MATRIX )
+			TransformAABB( transform, patch.mins, patch.maxs, absmin, absmax );
+
+		// distance to the nearest point of the patch
+		Vector nearest;
+		for( int j = 0; j < 3; j++ )
+			nearest[j] = bound( absmin[j], tr.cached_vieworigin[j], absmax[j] );
+		if( VectorDistance( nearest, tr.cached_vieworigin ) > m_flGrassFadeEnd )
+			continue;
+
+		if( !patch.mesh.vbo )
+		{
+			if( !RP_NORMALPASS( ))
+				continue;
+			R_BuildWorldGrass( surface, patch );
+			if( !patch.mesh.vbo )
+				continue;
+		}
+
+		if( !CVAR_TO_BOOL( r_nocull ) && frustum->CullBoxFast( absmin, absmax ))
+			continue;
+
+		patch.mesh.hCachedMatrix = matrix;
+		R_AddGrassMeshToDrawList( &patch.mesh, drawlist_type, fullbright, state.has_deluxemap, numstyles );
 	}
 }
 
@@ -1567,6 +1861,15 @@ void R_UnloadFarGrass( void )
 
 	if( ++tr.grassunloadframe < 300 )
 		return; // run every three seconds
+
+	for( world_grass_t &patch : g_worldGrass )
+	{
+		// patches of moving entities are stored in local space, they stay loaded
+		if( !patch.mesh.vbo || patch.mesh.hCachedMatrix != WORLD_MATRIX )
+			continue;
+		if( VectorDistance( tr.cached_vieworigin, ( patch.mins + patch.maxs ) * 0.5f ) > m_flGrassFadeEnd * 2.0f + GRASS_PATCH_SIZE )
+			R_DeleteSurfaceVBO( &patch.mesh );
+	}
 
 	// check surfaces
 	for( int i = 0; i < worldmodel->numsurfaces; i++ )

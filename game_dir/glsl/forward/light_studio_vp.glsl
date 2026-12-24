@@ -21,7 +21,9 @@ attribute vec3	attr_Position;
 attribute vec2	attr_TexCoord0;
 
 uniform mat4	u_LightViewProjMatrix;
+#if !defined( LIGHT_COUNT )
 uniform vec4	u_LightOrigin;
+#endif
 uniform vec2	u_DetailScale;
 uniform vec3	u_ViewOrigin;
 uniform vec3	u_ViewRight;
@@ -29,7 +31,9 @@ uniform float	u_SwayHeight;
 uniform float	u_RealTime;
 
 varying vec2	var_TexDiffuse;
+#if !defined( LIGHT_COUNT )
 varying vec3	var_LightVec;
+#endif
 varying vec3	var_ViewVec;
 
 #if defined( HAS_DETAIL )
@@ -93,7 +97,9 @@ void main( void )
 #endif
 
 	// these things are in worldspace and not a normalized
+#if !defined( LIGHT_COUNT )
 	var_LightVec = ( u_LightOrigin.xyz - worldpos.xyz );
+#endif
 	var_ViewVec = ( u_ViewOrigin.xyz - worldpos.xyz );
 
 #if defined( PARALLAX_SIMPLE ) || defined( PARALLAX_OCCLUSION )

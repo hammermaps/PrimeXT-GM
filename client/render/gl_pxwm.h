@@ -10,6 +10,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 class CSolidEntry;
 class CTransEntry;
 struct world_scene_t;
+struct world_scene_surface_t;
 
 void Pxwm_LoadWorld( model_t *mod );
 void Pxwm_FreeWorld( void );
@@ -20,3 +21,5 @@ void Pxwm_DrawSolidEntry( CSolidEntry *entry );
 void Pxwm_DrawTransEntry( CTransEntry *entry );
 void Pxwm_SetupSkyView( void );
 struct world_scene_t *Pxwm_GetRenderScene( void );
+msurface_t *Pxwm_AddPuddle( struct world_scene_surface_t *surface, const Vector &normal, const Vector &mins, const Vector &maxs );
+void Pxwm_RemovePuddle( struct world_scene_surface_t *surface, msurface_t *puddle );

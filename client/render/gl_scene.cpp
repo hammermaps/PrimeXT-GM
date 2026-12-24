@@ -181,6 +181,7 @@ void R_CheckChanges(void)
 			for (int i = 0; i < worldmodel->numsurfaces; i++)
 				SetBits(worldmodel->surfaces[i].flags, SURF_GRASS_UPDATE);
 		}
+		R_RebuildWorldGrass();
 		ClearBits(r_grass->flags, FCVAR_CHANGED);
 		settings_changed = true;
 	}
@@ -192,6 +193,7 @@ void R_CheckChanges(void)
 			for (int i = 0; i < worldmodel->numsurfaces; i++)
 				SetBits(worldmodel->surfaces[i].flags, SURF_LM_UPDATE | SURF_GRASS_UPDATE);
 		}
+		R_RebuildWorldGrass();
 		R_StudioClearLightCache();
 	}
 

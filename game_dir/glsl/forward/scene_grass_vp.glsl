@@ -24,7 +24,13 @@ attribute vec4		attr_LightVecs;
 attribute vec4		attr_LightStyles;
 
 uniform mat4		u_ModelMatrix;
+#if defined( PER_DRAW_LIGHTSTYLES )
+uniform vec4		u_LightStyles;	// styles that a vertex can't index
+#define LIGHTSTYLE_VALUE( n )	u_LightStyles[n]
+#else
 uniform float		u_LightStyleValues[MAX_LIGHTSTYLES];
+#define LIGHTSTYLE_VALUE( n )	u_LightStyleValues[int( attr_LightStyles[n] )]
+#endif
 uniform vec3		u_GrassParams;
 uniform vec3		u_ViewOrigin;
 uniform float		u_RealTime;
@@ -81,25 +87,25 @@ void main( void )
 	var_FrontLight = var_BackLight = vec3( 0.0 );
 
 #if defined( APPLY_STYLE0 )
-	scale = u_LightStyleValues[int( attr_LightStyles[0] )];
+	scale = LIGHTSTYLE_VALUE( 0 );
 	var_FrontLight += ApplyLightStyleGrass( scale, attr_LightColor.x, attr_LightVecs.x, N );
 	var_BackLight += ApplyLightStyleGrass( scale, attr_LightColor.x, attr_LightVecs.x, -N );
 #endif
 
 #if defined( APPLY_STYLE1 )
-	scale = u_LightStyleValues[int( attr_LightStyles[1] )];
+	scale = LIGHTSTYLE_VALUE( 1 );
 	var_FrontLight += ApplyLightStyleGrass( scale, attr_LightColor.y, attr_LightVecs.y, N );
 	var_BackLight += ApplyLightStyleGrass( scale, attr_LightColor.y, attr_LightVecs.y, -N );
 #endif
 
 #if defined( APPLY_STYLE2 )
-	scale = u_LightStyleValues[int( attr_LightStyles[2] )];
+	scale = LIGHTSTYLE_VALUE( 2 );
 	var_FrontLight += ApplyLightStyleGrass( scale, attr_LightColor.z, attr_LightVecs.z, N );
 	var_BackLight += ApplyLightStyleGrass( scale, attr_LightColor.z, attr_LightVecs.z, -N );
 #endif
 
 #if defined( APPLY_STYLE3 )
-	scale = u_LightStyleValues[int( attr_LightStyles[3] )];
+	scale = LIGHTSTYLE_VALUE( 3 );
 	var_FrontLight += ApplyLightStyleGrass( scale, attr_LightColor.w, attr_LightVecs.w, N );
 	var_BackLight += ApplyLightStyleGrass( scale, attr_LightColor.w, attr_LightVecs.w, -N );
 #endif

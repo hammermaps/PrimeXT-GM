@@ -336,6 +336,13 @@ static dllfunc_t occlusionfunc[] =
 { NULL, NULL }
 };
 
+static dllfunc_t timerqueryfunc[] =
+{
+{ "glQueryCounter"         , (void **)&pglQueryCounter },
+{ "glGetQueryObjectui64v"  , (void **)&pglGetQueryObjectui64v },
+{ NULL, NULL }
+};
+
 static dllfunc_t nv_dither_control_func[] =
 {
 { "glAlphaToCoverageDitherControlNV", (void **)&pglAlphaToCoverageDitherControlNV },
@@ -608,6 +615,9 @@ static void GL_InitExtensions( void )
 
 	// occlusion queries
 	GL_CheckExtension( "GL_ARB_occlusion_query", occlusionfunc, "gl_occlusion_queries", R_OCCLUSION_QUERIES_EXT );
+
+	// GPU time per pass (r_speeds 8)
+	GL_CheckExtension( "GL_ARB_timer_query", timerqueryfunc, "gl_timer_query", R_TIMER_QUERY );
 
 	// separate blend
 	GL_CheckExtension( "GL_EXT_blend_func_separate", blendseparatefunc, "gl_separate_blend", R_SEPARATE_BLENDFUNC_EXT );

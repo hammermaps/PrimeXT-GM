@@ -142,17 +142,21 @@ vec3 ComputeIndirectDiffuse(vec3 N, vec3 V, vec3 albedo, vec3 irradiance, Materi
 #endif
 }
 
-LightingData ComputeLightingBRDF(vec3 N, vec3 V, vec3 L, vec3 albedo, vec3 lightColor, MaterialData materialInfo)
+// must be called outside of light dependent branches, because it needs derivatives
+float ComputeRoughness(vec3 N, MaterialData materialInfo)
+{
+	N = SafeNormalize(N, vec3(0.0, 0.0, 1.0));
+	return SpecularAntialiasing(N, SmoothnessToRoughness(materialInfo.smoothness));
+}
+
+LightingData ComputeLightingBRDF(vec3 N, vec3 V, vec3 L, vec3 albedo, vec3 lightColor, MaterialData materialInfo, float roughness)
 {
 	LightingData lighting = LightingData(vec3(0.0), vec3(0.0));
 	N = SafeNormalize(N, vec3(0.0, 0.0, 1.0));
-	float roughness = SmoothnessToRoughness(materialInfo.smoothness);
 	float metalness = materialInfo.metalness;
 	float ambientOcclusion = materialInfo.ambientOcclusion;
 
 	vec3 F0 = mix(vec3(0.02), albedo, metalness);
-	// Evaluate derivatives before any per-fragment early exits.
-	roughness = SpecularAntialiasing(N, roughness);
 	L = SafeNormalize(L, vec3(0.0));
 	V = SafeNormalize(V, N);
 	float NdotL = clamp(dot(N, L), 0.0, 1.0);
@@ -194,12 +198,12 @@ LightingData ComputeLightingBRDF(vec3 N, vec3 V, vec3 L, vec3 albedo, vec3 light
 	return lighting;
 }
 
-LightingData ComputeLighting(vec3 N, vec3 V, vec3 L, vec3 albedo, vec3 lightColor, MaterialData materialInfo)
+LightingData ComputeLighting(vec3 N, vec3 V, vec3 L, vec3 albedo, vec3 lightColor, MaterialData materialInfo, float roughness)
 {
 	LightingData lighting;
 	float smoothness = materialInfo.smoothness;
 #if defined( APPLY_PBS )
-	lighting = ComputeLightingBRDF(N, V, L, albedo, lightColor, materialInfo);
+	lighting = ComputeLightingBRDF(N, V, L, albedo, lightColor, materialInfo, roughness);
 #else
 	N = SafeNormalize(N, vec3(0.0, 0.0, 1.0));
 	L = SafeNormalize(L, vec3(0.0));
@@ -212,6 +216,11 @@ LightingData ComputeLighting(vec3 N, vec3 V, vec3 L, vec3 albedo, vec3 lightColo
 	lighting.specular = lightColor * NdotL * smoothness * specular;
 #endif
 	return lighting;
+}
+
+LightingData ComputeLighting(vec3 N, vec3 V, vec3 L, vec3 albedo, vec3 lightColor, MaterialData materialInfo)
+{
+	return ComputeLighting(N, V, L, albedo, lightColor, materialInfo, ComputeRoughness(N, materialInfo));
 }
 
 #endif // LIGHTMODEL_H

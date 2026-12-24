@@ -101,7 +101,7 @@ void main( void )
 #endif
 #elif defined( LIGHT_OMNI )
 #if defined( APPLY_SHADOW )
-	if( NdotL > 0.0 ) shadow = ShadowOmni( -var_LightVec, u_ShadowParams );
+	if( NdotL > 0.0 ) shadow = ShadowOmni( u_ShadowMap, -var_LightVec, u_ShadowParams );
 #endif
 #elif defined( LIGHT_PROJ )
 #if defined( APPLY_SHADOW )

@@ -465,6 +465,7 @@ void R_ShowLightMaps( void )
 	if( tr.lightmaps[index].state == LM_FREE )
 		return;
 
+	pglViewport( 0, 0, glState.screenWidth, glState.screenHeight );
 	CDebugOverlay2D::GetInstance().DrawTexturedRect(
 		0.0f, 0.0f, (float)glState.width, (float)glState.height,
 		tr.lightmaps[index].lightmap);

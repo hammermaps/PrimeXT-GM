@@ -56,6 +56,9 @@ typedef struct gvert_s
 
 // all the grassdata for one polygon and specified texture
 // stored into single vbo
+struct world_scene_t;
+struct world_scene_surface_t;
+
 typedef struct grass_s
 {
 	// shader cache
@@ -72,6 +75,8 @@ typedef struct grass_s
 	unsigned int	vbo, vao, ibo;	// buffer objects
 	unsigned short	hCachedMatrix;	// HACKHACK: get matrices
 	byte		lights[MAXDYNLIGHTS];/// light numbers
+	unsigned short	drawstyles[MAXLIGHTMAPS];	// styles if a vertex can't index them
+	bool		perdrawstyles;
 	unsigned int	cacheSize;	// debug info: uploaded cache size for this buffer
 } grass_t;
 
@@ -110,5 +115,12 @@ extern void R_AddGrassToDrawList( msurface_t *s, drawlist_t type );
 extern void R_PrecacheGrass( msurface_t *s, mextraleaf_t *leaf );
 extern void R_RemoveGrassForSurface( mextrasurf_t *es );
 extern void R_UnloadFarGrass( void );
+
+
+// grass on PXWM surfaces
+void R_GrassInitForWorldScene( world_scene_t &scene );
+void R_FreeWorldGrass( void );
+void R_RebuildWorldGrass( void );
+void R_AddWorldGrassToDrawList( world_scene_surface_t *surface, drawlist_t type );
 
 #endif//GL_GRASS_H

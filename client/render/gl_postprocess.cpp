@@ -3,6 +3,7 @@
 //
 //		2006
 
+#include "gl_gpu_timer.h"
 #include "gl_postprocess.h"
 #include "gl_common.h"
 #include "const.h"
@@ -95,6 +96,13 @@ void CBasePostEffects :: InitScreencopyFramebuffer()
 	FREE_TEXTURE(tr.screen_depth);
 	tr.screen_color = CREATE_TEXTURE( "*screencolor", glState.width, glState.height, NULL, tex_flags);
 	tr.screen_depth = CREATE_TEXTURE( "*screendepth", glState.width, glState.height, NULL, TF_DEPTHBUFFER ); 
+	if (glState.width != glState.screenWidth || glState.height != glState.screenHeight)
+	{
+		// the last post effect enlarges this image
+		GL_Bind(GL_TEXTURE0, tr.screen_color);
+		pglTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+		pglTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+	}
 
 	GL_FreeDrawbuffer(tr.screencopy_fbo);
 	tr.screencopy_fbo = nullptr;
@@ -713,6 +721,7 @@ void RenderBlur( float blurX, float blurY )
 
 void RenderPostprocessing()
 {
+	CGpuTimerScope gpuTimer( "postfx" );
 	// we are in cubemap rendering mode
 	if (!RP_NORMALPASS())
 		return;
@@ -734,6 +743,7 @@ void RenderPostprocessing()
 		// last effect of the frame, its output has the format of the screen
 		GL_ResolveHdrDepth();
 		GL_BindFBO(FBO_MAIN);
+		pglViewport(0, 0, glState.screenWidth, glState.screenHeight);
 	}
 	V_RenderPostEffect( post.postprocessingShader );
 	post.End();
@@ -788,6 +798,7 @@ void RenderNerveGasBlur( void )
 
 void RenderDOF( void )
 {
+	CGpuTimerScope gpuTimer( "dof" );
 	if( !post.ProcessDepthOfField( ))
 		return;
 
@@ -800,6 +811,7 @@ void RenderDOF( void )
 
 void RenderSunShafts( void )
 {
+	CGpuTimerScope gpuTimer( "sunshafts" );
 	if( !post.ProcessSunShafts( ))
 		return;
 
@@ -828,6 +840,7 @@ void RenderSunShafts( void )
 // Returns true if post.bloom_texture has to be added by the tonemapping.
 bool RenderBloom()
 {
+	CGpuTimerScope gpuTimer( "bloom" );
 	if (!CVAR_TO_BOOL(r_bloom) || CVAR_TO_BOOL(r_show_luminance)) 
 		return false;
 
@@ -943,6 +956,7 @@ bool RenderBloom()
 
 void RenderTonemap(bool addBloom)
 {
+	CGpuTimerScope gpuTimer( "tonemap" );
 	if (!CVAR_TO_BOOL(r_tonemap) || post.tonemapShader <= 0)
 		return;
 
@@ -990,6 +1004,7 @@ void RenderTonemap(bool addBloom)
 
 void RenderAverageLuminance()
 {
+	CGpuTimerScope gpuTimer( "luminance" );
 	ZoneScoped;
 	if (!CVAR_TO_BOOL(r_tonemap)) // the only user of the measured luminance
 		return;

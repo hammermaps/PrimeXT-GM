@@ -11,6 +11,7 @@ contract. Format checks stay in the loaders.
 
 #include "gl_common.h"
 #include "gl_local.h"
+#include "gl_lightgroup.h"
 #include "gl_world.h"
 #include "gl_shader.h"
 #include "gl_cvars.h"
@@ -345,6 +346,9 @@ void World_BindSurfaceUniforms( word hProgram, const world_surface_t &surface, b
 	for( int i = 0; i < shader->numUniforms; i++ )
 	{
 		uniform_t *u = &shader->uniforms[i];
+
+		if( R_SetLightGroupUniform( u ))
+			continue;
 
 		switch( u->type )
 		{

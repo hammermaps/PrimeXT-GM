@@ -36,17 +36,23 @@ uniform sampler2D		u_GlossMap;
 #endif
 #endif
 
+#if defined( LIGHT_COUNT )
+#include "light_group.h"
+#else
 uniform vec4		u_LightDir;
 uniform vec3		u_LightDiffuse;
 uniform vec4		u_LightOrigin;
 uniform vec4		u_ShadowParams;
+#endif
 uniform float		u_Smoothness;
 uniform float		u_RefractScale;
 uniform float		u_AmbientFactor;
 uniform float		u_SunRefract;
 
 varying vec2		var_TexDiffuse;
+#if !defined( LIGHT_COUNT )
 varying vec3		var_LightVec;
+#endif
 varying vec3		var_ViewVec;
 
 #if defined( HAS_DETAIL )
@@ -79,6 +85,12 @@ void main( void )
 	float atten = 1.0;
 	MaterialData mat;
 
+#if defined( LIGHT_COUNT )
+	vec3 worldPos = u_ViewOrigin - var_ViewVec;
+	vec4 lightWeights = LightGroupWeights( worldPos );
+	if( lightWeights == vec4( 0.0 ))
+		discard; // fast reject
+#else // !LIGHT_COUNT
 #if !defined( LIGHT_PROJ )
 	atten = LightAttenuation(var_LightVec, u_LightOrigin.w);
 	if (atten <= 0.0) 
@@ -107,13 +119,14 @@ void main( void )
 #if defined( LIGHT_SPOT )
 	shadow = ShadowSpot( var_ShadowCoord, u_ShadowParams.xy );
 #elif defined( LIGHT_OMNI )
-	shadow = ShadowOmni( -var_LightVec, u_ShadowParams );
+	shadow = ShadowOmni( u_ShadowMap, -var_LightVec, u_ShadowParams );
 #elif defined( LIGHT_PROJ )
 	shadow = ShadowProj( var_ShadowCoord.xyz );
 #endif
 	if( shadow <= 0.0 )
 		discard; // fast reject
 #endif
+#endif // LIGHT_COUNT
 
 #if defined( PARALLAX_SIMPLE )
 	//vec_TexDiffuse = ParallaxMapSimple(var_TexDiffuse, normalize(var_TangentViewDir));
@@ -153,6 +166,13 @@ void main( void )
 	mat.specularIntensity = 1.0;
 #endif // HAS_GLOSSMAP
 
+#if defined( LIGHTMAP_DEBUG )
+	vec3 albedo = vec3(1.0);
+#else
+	vec3 albedo = diffuse.rgb;
+#endif
+
+#if !defined( LIGHT_COUNT )
 	vec3 light = u_LightDiffuse * DLIGHT_SCALE;	// light color
 	float NdotL = saturate( dot( N, L ));
 	if ( NdotL <= 0.0 ) 
@@ -163,13 +183,11 @@ void main( void )
 	light *= textureProj( u_ProjectMap, var_ProjCoord ).rgb;
 #endif
  
-#if defined( LIGHTMAP_DEBUG )
-	vec3 albedo = vec3(1.0);
-#else 
-	vec3 albedo = diffuse.rgb;
-#endif
 	light *= atten * shadow; // apply attenuation and shadowing
 	LightingData lighting = ComputeLighting(N, V, L, albedo, light, mat);
+#else
+	LightingData lighting = LightGroupLighting( lightWeights, worldPos, N, V, albedo, mat );
+#endif
 #if defined( APPLY_PBS )
 	diffuse.rgb = (albedo / M_PI) * lighting.diffuse;
 #else

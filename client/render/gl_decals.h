@@ -94,6 +94,7 @@ typedef struct brushdecal_s
 	mextrasurf_t		*surface;
 	struct world_surface_t	*world_surface;
 	struct world_scene_surface_t	*world_owner;
+	msurface_t		*puddle;		// view request for planar reflections on PXWM surfaces
 	struct brushdecal_s		*pnext;	// linked list for each surface
 	model_t			*model;
 } brushdecal_t;

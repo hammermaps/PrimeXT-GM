@@ -137,6 +137,9 @@ struct world_scene_surface_t
 	bool			is_liquid = false;
 	struct brushdecal_s	*decals = nullptr;	// PXWM surface decal list (gl_decals)
 	msurface_t		*special = nullptr;	// mirror/portal/screen/movie state for the shared subview code
+	std::vector<msurface_t *>	puddles;		// reflection planes of puddle decals
+	uint32_t		first_grass = 0;	// range of grass patches (gl_grass)
+	uint32_t		num_grass = 0;
 	std::vector<uint64_t>	merged_cells;		// further cells joined into this surface
 	shader_t		forward_scene[2];	// two for mirrors
 	word			last_render_mode = 0;

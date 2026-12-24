@@ -20,6 +20,7 @@ calls. Real format checks stay here (loader) and never leak into passes.
 #include "gl_world.h"
 #include "gl_shader.h"
 #include "gl_occlusion.h"
+#include "gl_grass.h"
 #include "gl_export.h"
 #include "brush_material.h"
 #include "texture_handle.h"
@@ -311,6 +312,18 @@ namespace
 			GL_AllocOcclusionQuery( &surf );
 		}
 		g_pxwm.specials.push_back( std::move( special ));
+	}
+
+	static void FreeSpecialSurface( const msurface_t *surf )
+	{
+		for( auto it = g_pxwm.specials.begin(); it != g_pxwm.specials.end(); ++it )
+		{
+			if( &( *it )->surf != surf )
+				continue;
+			GL_DeleteOcclusionQuery( &( *it )->surf );
+			g_pxwm.specials.erase( it );
+			return;
+		}
 	}
 
 	static void FreeSpecialSurfaces( void )
@@ -1124,6 +1137,7 @@ void Pxwm_FreeWorld( void )
 	if( scene.vbo ) pglDeleteBuffersARB( 1, &scene.vbo );
 	if( scene.ibo ) pglDeleteBuffersARB( 1, &scene.ibo );
 	scene.vao = scene.vbo = scene.ibo = 0;
+	R_FreeWorldGrass();
 	scene.vertices.clear();
 	scene.indices.clear();
 	scene.surfaces.clear();
@@ -1642,6 +1656,7 @@ void Pxwm_LoadWorld( model_t *mod )
 	RegroupSurfaces( surfaces, indices, scene.vertices );
 	scene.indices = std::move( indices );
 	scene.surfaces = std::move( surfaces );
+	R_GrassInitForWorldScene( scene );
 
 	// Resolve cubemap availability before selecting per-surface probes so PXWM
 	// uses the same v30 liquid/reflection render paths as the BSP30 renderer.
@@ -2059,6 +2074,72 @@ static void Pxwm_SetupSpecialSurface( world_scene_surface_t &surface )
 		R_AddSurfaceToDrawList( surf, DRAWLIST_SUBVIEW );
 }
 
+/*
+=================
+Pxwm_AddPuddle
+
+A puddle decal reflects the scene like a mirror which is as large as the
+decals in one plane of the surface. Returns the shared state of that plane.
+=================
+*/
+msurface_t *Pxwm_AddPuddle( world_scene_surface_t *surface, const Vector &normal, const Vector &mins, const Vector &maxs )
+{
+	const Vector center = ( mins + maxs ) * 0.5f;
+
+	for( msurface_t *puddle : surface->puddles )
+	{
+		if( DotProduct( puddle->plane->normal, normal ) < 0.999f || std::fabs( PlaneDiff( center, puddle->plane )) > 0.1f )
+			continue;
+		mextrasurf_t *es = puddle->info;
+		AddPointToBounds( mins, es->mins, es->maxs );
+		AddPointToBounds( maxs, es->mins, es->maxs );
+		es->origin = ( es->mins + es->maxs ) * 0.5f;
+		return puddle;
+	}
+
+	std::unique_ptr<PxwmSpecialSurface> special( new PxwmSpecialSurface );
+	msurface_t *surf = &special->surf;
+	SetPlane( &special->plane, normal, DotProduct( normal, center ));
+	special->texture.material = surface->base_material;
+	special->texinfo.texture = &special->texture;
+	special->info.mins = mins;
+	special->info.maxs = maxs;
+	special->info.origin = center;
+	special->info.surf = surf;
+	surf->plane = &special->plane;
+	surf->texinfo = &special->texinfo;
+	surf->info = &special->info;
+	surf->flags = SURF_REFLECT_PUDDLE;
+	GL_AllocOcclusionQuery( surf );
+	SetBits( ::world->features, WORLD_HAS_MIRRORS );
+
+	surface->puddles.push_back( surf );
+	g_pxwm.specials.push_back( std::move( special ));
+	return surf;
+}
+
+void Pxwm_RemovePuddle( world_scene_surface_t *surface, msurface_t *puddle )
+{
+	auto it = std::find( surface->puddles.begin(), surface->puddles.end(), puddle );
+	if( it != surface->puddles.end( ))
+		surface->puddles.erase( it );
+	FreeSpecialSurface( puddle );
+}
+
+static void Pxwm_SetupPuddles( world_scene_surface_t &surface )
+{
+	cl_entity_t *ent = surface.render.entity;
+	const Vector origin = GL_GetCache( ent->hCachedMatrix )->GetModelOrigin();
+
+	for( msurface_t *puddle : surface.puddles )
+	{
+		puddle->info->parent = ent;
+		puddle->texinfo->texture->material = surface.render.material;
+		if( PlaneDiff( origin, puddle->plane ) > BACKFACE_EPSILON )
+			R_AddSurfaceToDrawList( puddle, DRAWLIST_SUBVIEW );
+	}
+}
+
 void Pxwm_InvalidateBindCache( void )
 {
 	g_pxwm_bind_cache.valid = false;
@@ -2093,7 +2174,8 @@ void Pxwm_AddWorldDrawLists( void )
 	for( world_scene_surface_t &surface : scene.surfaces )
 	{
 		// cheaper than the lookup of the cells, and the world itself doesn't move
-		if( surface.submodel <= 0 && RI->view.frustum.CullBoxFast( surface.bounds_min, surface.bounds_max ))
+		// (grass can stand in the view although its ground doesn't)
+		if( surface.submodel <= 0 && !surface.num_grass && RI->view.frustum.CullBoxFast( surface.bounds_min, surface.bounds_max ))
 			continue;
 		if( !visibility.IsVisible( surface ))
 			continue;
@@ -2107,6 +2189,9 @@ void Pxwm_AddWorldDrawLists( void )
 		if( FBitSet( RI->params, RP_WATERPASS ) && state.entity->model && R_WaterEntity( state.entity->model ))
 			continue;
 
+		if( surface.num_grass )
+			R_AddWorldGrassToDrawList( &surface, DRAWLIST_SOLID );
+
 		Vector absmin, absmax;
 		Pxwm_TransformBounds( surface.bounds_min, surface.bounds_max, state.model_matrix, absmin, absmax );
 		if( RI->view.frustum.CullBoxFast( absmin, absmax ))
@@ -2114,6 +2199,8 @@ void Pxwm_AddWorldDrawLists( void )
 
 		if( surface.special )
 			Pxwm_SetupSpecialSurface( surface );
+		if( !surface.puddles.empty( ))
+			Pxwm_SetupPuddles( surface );
 		Pxwm_UpdateViewState( surface );
 
 		word program = Pxwm_ResolveSurfaceShader( surface, state );
@@ -2185,7 +2272,7 @@ void Pxwm_AddShadowDrawList( void )
 		{
 			if( light && light->type != LIGHT_DIRECTIONAL && !BoundsIntersect( surface.bounds_min, surface.bounds_max, light->absmin, light->absmax ))
 				continue;
-			if( RI->view.frustum.CullBoxFast( surface.bounds_min, surface.bounds_max ))
+			if( !surface.num_grass && RI->view.frustum.CullBoxFast( surface.bounds_min, surface.bounds_max ))
 				continue;
 		}
 
@@ -2201,6 +2288,9 @@ void Pxwm_AddShadowDrawList( void )
 			if( no_shadow_parent && state.entity->index == no_shadow_parent->index )
 				continue;
 		}
+
+		if( surface.num_grass )
+			R_AddWorldGrassToDrawList( &surface, DRAWLIST_SHADOW );
 
 		Vector mins, maxs;
 		World_TransformBounds( surface.bounds_min, surface.bounds_max, state.model_matrix, mins, maxs );

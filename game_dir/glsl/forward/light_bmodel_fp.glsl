@@ -45,10 +45,14 @@ uniform sampler2D		u_DetailMap;
 #endif
 #endif
 
+#if defined( LIGHT_COUNT )
+#include "light_group.h"
+#else
 uniform vec4		u_LightDir;
 uniform vec3		u_LightDiffuse;
 uniform vec4		u_LightOrigin;
 uniform vec4		u_ShadowParams;
+#endif
 uniform float		u_RefractScale;
 uniform float		u_AmbientFactor;
 uniform float		u_SunRefract;
@@ -60,7 +64,9 @@ uniform float		u_Smoothness;
 #endif
 
 varying vec2		var_TexDiffuse;
+#if !defined( LIGHT_COUNT )
 varying vec3		var_LightVec;
+#endif
 varying vec3		var_ViewDir;
 
 #if defined( HAS_DETAIL )
@@ -91,7 +97,6 @@ varying vec4		var_ShadowCoord;
 
 #if defined( PARALLAX_SIMPLE ) || defined( PARALLAX_OCCLUSION )
 varying vec3		var_TangentViewDir;
-varying vec3		var_TangentLightDir;
 #endif
 
 void main()
@@ -103,6 +108,12 @@ void main()
 	float atten = 1.0;
 	MaterialData mat;
 
+#if defined( LIGHT_COUNT )
+	vec3 worldPos = u_ViewOrigin - var_ViewDir;
+	vec4 lightWeights = LightGroupWeights( worldPos );
+	if( lightWeights == vec4( 0.0 ))
+		discard; // fast reject
+#else // !LIGHT_COUNT
 #if !defined( LIGHT_PROJ )
 	atten = LightAttenuation(var_LightVec, u_LightOrigin.w);
 	if (atten <= 0.0) 
@@ -130,13 +141,14 @@ void main()
 #if defined( LIGHT_SPOT )
 	shadow = ShadowSpot( var_ShadowCoord, u_ShadowParams.xy );
 #elif defined( LIGHT_OMNI )
-	shadow = ShadowOmni( -var_LightVec, u_ShadowParams );
+	shadow = ShadowOmni( u_ShadowMap, -var_LightVec, u_ShadowParams );
 #elif defined( LIGHT_PROJ )
 	shadow = ShadowProj( var_ShadowCoord.xyz );
 #endif
 	if( shadow <= 0.0 )
 		discard; // fast reject
 #endif
+#endif // LIGHT_COUNT
 
 #if defined( APPLY_TERRAIN )
 	vec4 mask0, mask1, mask2, mask3;
@@ -216,6 +228,7 @@ void main()
 #endif
 #endif
 
+#if !defined( LIGHT_COUNT )
 	vec3 light = u_LightDiffuse * DLIGHT_SCALE;	// light color
 	float NdotL = saturate( dot( N, L ));
 	if ( NdotL <= 0.0 ) 
@@ -226,13 +239,11 @@ void main()
 	light *= textureProj( u_ProjectMap, var_ProjCoord ).rgb;
 #endif
 
-// parallax selfshadowing
-#if defined( PARALLAX_SIMPLE ) || defined( PARALLAX_OCCLUSION )
-	//shadow *= ParallaxSelfShadow(N, normalize(var_TangentLightDir), vec_TexDiffuse);
-#endif
-
 	light *= atten * shadow; // apply attenuation and shadowing
 	LightingData lighting = ComputeLighting(N, V, L, albedo.rgb, light, mat);
+#else
+	LightingData lighting = LightGroupLighting( lightWeights, worldPos, N, V, albedo.rgb, mat );
+#endif
 	result += lighting.specular;
 
 #if !defined( LIQUID_SURFACE ) // disable diffuse lighting on liquid

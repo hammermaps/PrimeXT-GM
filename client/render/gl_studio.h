@@ -651,7 +651,7 @@ public:
 
 	void	BuildMeshListForLight( CDynLight *pl, bool solid );
 
-	void	DrawLightForMeshList( CDynLight *pl );
+	void	DrawLightForMeshList( void );
 
 	int	CacheCount( void ) { return m_ModelInstances.Count(); }
 

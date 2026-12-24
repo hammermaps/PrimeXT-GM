@@ -13,6 +13,7 @@ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 GNU General Public License for more details.
 */
 
+#include "gl_gpu_timer.h"
 #include "gl_common.h"
 #include "entity_types.h"
 #include "gl_local.h"
@@ -1025,16 +1026,31 @@ void R_RenderScene( const ref_viewpass_t *rvp, RefParams params )
 	R_SetupViewCache( rvp );
 
 	R_CheckSkyPortal(tr.sky_camera);
-	R_RenderSubview(); // prepare subview frames
-	R_RenderShadowmaps(); // draw all the shadowmaps
+	{
+		CGpuTimerScope gpuTimer( "subviews" );
+		R_RenderSubview(); // prepare subview frames
+	}
+	{
+		CGpuTimerScope gpuTimer( "shadowmaps" );
+		R_RenderShadowmaps(); // draw all the shadowmaps
+	}
 
 	R_SetupGLstate();
 	R_Clear(~0, tr.ignore_2d_skybox);
 
 	R_UpdateFogParameters();
-	R_DrawSkyBox();
-	R_RenderSolidBrushList();
-	R_RenderSolidStudioList();
+	{
+		CGpuTimerScope gpuTimer( "sky" );
+		R_DrawSkyBox();
+	}
+	{
+		CGpuTimerScope gpuTimer( "world" );
+		R_RenderSolidBrushList();
+	}
+	{
+		CGpuTimerScope gpuTimer( "models" );
+		R_RenderSolidStudioList();
+	}
 	Renderer_GetClientAPI().DrawNormalTriangles();
 	R_RenderSurfOcclusionList();
 	R_DrawParticles( false );
@@ -1045,15 +1061,37 @@ void R_RenderScene( const ref_viewpass_t *rvp, RefParams params )
 	// restore right depthrange here
 	GL_DepthRange( gldepthmin, gldepthmax );
 
-	R_RenderTransList();
-	R_DrawParticles( true );
-	R_DrawWeather();
-	Renderer_GetClientAPI().DrawTransparentTriangles();
+	{
+		CGpuTimerScope gpuTimer( "transparent" );
+		R_RenderTransList();
+		R_DrawParticles( true );
+		R_DrawWeather();
+		Renderer_GetClientAPI().DrawTransparentTriangles();
+	}
 
 	GL_CheckForErrors();
 
 	GL_BindShader( NULL );
 	R_ResetGLstate();
+}
+
+// the engine passes the viewport in window pixels
+static ref_viewpass_t R_ScaleViewport( const ref_viewpass_t &source )
+{
+	ref_viewpass_t rvp = source;
+
+	if( FBitSet( rvp.flags, RF_DRAW_CUBEMAP ) || ( glState.width == glState.screenWidth && glState.height == glState.screenHeight ))
+		return rvp;
+
+	const float scaleX = (float)glState.width / glState.screenWidth;
+	const float scaleY = (float)glState.height / glState.screenHeight;
+	const int x2 = (int)(( rvp.viewport[0] + rvp.viewport[2] ) * scaleX + 0.5f );
+	const int y2 = (int)(( rvp.viewport[1] + rvp.viewport[3] ) * scaleY + 0.5f );
+	rvp.viewport[0] = (int)( rvp.viewport[0] * scaleX + 0.5f );
+	rvp.viewport[1] = (int)( rvp.viewport[1] * scaleY + 0.5f );
+	rvp.viewport[2] = Q_max( 1, x2 - rvp.viewport[0] );
+	rvp.viewport[3] = Q_max( 1, y2 - rvp.viewport[1] );
+	return rvp;
 }
 
 /*
@@ -1073,8 +1111,8 @@ int HUD_RenderFrame( const struct ref_viewpass_s *rvp )
 	GL_DEBUG_SCOPE();
 
 	RefParams refParams = RP_NONE;
-	ref_viewpass_t defVP = *rvp;
 	GL_UpdateHdrRendering();
+	ref_viewpass_t defVP = R_ScaleViewport( *rvp );
 	bool hdr_rendering = CVAR_TO_BOOL(gl_hdr);
 	bool multisampling = CVAR_GET_FLOAT("gl_msaa") > 0.0f;
 
@@ -1103,8 +1141,10 @@ int HUD_RenderFrame( const struct ref_viewpass_s *rvp )
 	if( FBitSet( rvp->flags, RF_DRAW_WORLD ))
 		SetBits( refParams, RP_DRAW_WORLD );
 
+	R_GpuTimerBeginFrame();
 	if (!GL_BackendStartFrame(&defVP, refParams))
 	{
+		R_GpuTimerEndFrame();
 		return 0;
 	}
 
@@ -1120,7 +1160,7 @@ int HUD_RenderFrame( const struct ref_viewpass_s *rvp )
 	}
 	R_RenderScene( &defVP, refParams );
 
-	defVP = *rvp;
+	defVP = R_ScaleViewport( *rvp );
 
 	GL_BackendEndFrame( &defVP, refParams );
 	FrameMark;
@@ -1192,6 +1232,7 @@ void HUD_BuildLightmaps( void )
 	for (int i = 0; i < worldmodel->numsurfaces; i++) {
 		SetBits(worldmodel->surfaces[i].flags, SURF_LM_UPDATE | SURF_GRASS_UPDATE);
 	}
+	R_RebuildWorldGrass();
 
 	R_StudioClearLightCache();
 }

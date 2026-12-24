@@ -37,6 +37,8 @@ extern cvar_t *r_show_viewleaf;
 extern cvar_t *r_show_luminance;
 extern cvar_t *cv_crosshair;
 extern cvar_t *r_shadows;
+extern cvar_t *r_light_batch;
+extern cvar_t *r_render_scale;
 extern cvar_t *r_fullbright;
 extern cvar_t *r_draw_beams;
 extern cvar_t *r_overview;

@@ -129,7 +129,7 @@ void CImGuiBackend::NewFrame()
     }
 
     // Setup display size (every frame to accommodate for window resizing)
-    io.DisplaySize = ImVec2(glState.width, glState.height);
+    io.DisplaySize = ImVec2(glState.screenWidth, glState.screenHeight);
     io.DisplayFramebufferScale = ImVec2(1.0f, 1.0f);
     io.DeltaTime = (tr.frametime > 0.0f) ? Q_min(tr.frametime, 1.0f / 20.0f) : (1.f / CVAR_GET_FLOAT("fps_max"));
 }

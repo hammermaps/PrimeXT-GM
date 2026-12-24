@@ -13,6 +13,7 @@ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 GNU General Public License for more details.
 */
 
+#include "gl_gpu_timer.h"
 #include "gl_common.h"
 #include "gl_local.h"
 #include "pm_defs.h"
@@ -20,6 +21,7 @@ GNU General Public License for more details.
 #include <stringlib.h>
 #include "gl_studio.h"
 #include "gl_shader.h"
+#include "gl_lightgroup.h"
 #include "gl_world.h"
 #include "gl_grass.h"
 #include "gl_occlusion.h"
@@ -2542,6 +2544,9 @@ static void R_AddWorldEntryToLightList( CSolidEntry *entry, CDynLight *pl )
 	if( ws->render.entity && FBitSet( ws->render.entity->curstate.effects, EF_FULLBRIGHT ))
 		return;
 
+	if( ws->num_grass )
+		R_AddWorldGrassToDrawList( ws, DRAWLIST_LIGHT );
+
 	if( pl->type == LIGHT_SPOT || pl->type == LIGHT_OMNI )
 	{
 		Vector mins, maxs;
@@ -2575,8 +2580,6 @@ void R_DrawLightForSurfList( CDynLight *pl )
 
 	pglBindVertexArray( world->vertex_array_object );
 	pglBlendFunc( GL_ONE, GL_ONE );
-	float y2 = (float)RI->view.port[3] - pl->h - pl->y;
-	pglScissor( pl->x, y2, pl->w, pl->h );
 	numTempElems = 0;
 
 	for( int i = 0; i < RI->frame.light_faces.Count(); i++ )
@@ -2672,6 +2675,7 @@ draw dynamic lights for world, bmodels and grass
 */
 void R_RenderDynLightList( bool solid )
 {
+	CGpuTimerScope gpuTimer( "lights" );
 	ZoneScoped;
 
 	if( FBitSet( RI->params, RP_ENVVIEW|RP_SKYVIEW ))
@@ -2691,49 +2695,66 @@ void R_RenderDynLightList( bool solid )
 	GL_AlphaTest( GL_FALSE );
 	GL_DepthMask( GL_FALSE );
 
-	CDynLight *pl = tr.dlights;
-	const bool skipCulling = CVAR_TO_BOOL(r_nocull);
+	static std::vector<light_group_t> groups;
+	static light_list_t lit[MAX_LIGHT_GROUP], split[1 << MAX_LIGHT_GROUP];
+	auto &faces = RI->frame.light_faces;
 
-	for( int i = 0; i < MAX_DLIGHTS; i++, pl++ )
+	R_CollectLightGroups( CVAR_TO_BOOL( r_nocull ), groups );
+	for( const light_group_t &group : groups )
 	{
-		if( pl->Expired( )) continue;
-
-		if( pl->type == LIGHT_SPOT || pl->type == LIGHT_OMNI )
+		for( int i = 0; i < group.count; i++ )
 		{
-			if( !pl->Active( )) 
-				continue;
+			// draw world from light position
+			R_BeginLightPass( group, BIT( i ));
+			R_BuildFaceListsForLight( group.lights[i], solid );
 
-			if (!skipCulling)
+			if( group.count > 1 )
 			{
-				if (!Mod_CheckBoxVisible(pl->absmin, pl->absmax))
-					continue;
-
-				if (R_CullFrustum(&pl->frustum))
-					continue;
+				// grass is always drawn light by light
+				lit[i].assign( faces.Base(), faces.Base() + faces.Count( ));
+				faces.RemoveAll();
 			}
 
-			pglEnable( GL_SCISSOR_TEST );
+			if( faces.Count() || RI->frame.light_grass.Count( ))
+				R_DrawLightForSurfList( group.lights[i] );
 		}
-		else
+
+		if( group.count == 1 )
+			continue;
+
+		RI->frame.light_grass.RemoveAll();
+		if( solid )
+			R_SplitLightLists( RI->frame.solid_faces, lit, group.count, split );
+		else R_SplitLightLists( RI->frame.trans_list, lit, group.count, split );
+
+		for( int mask = 1; mask < ( 1 << group.count ); mask++ )
 		{
-			// couldn't use scissor for sunlight
-			pglDisable( GL_SCISSOR_TEST );
+			if( split[mask].empty( ))
+				continue;
+
+			R_BeginLightPass( group, mask );
+			faces.RemoveAll();
+
+			// neighbours in the list mostly use the same shader
+			word lastSingle = 0, lastProgram = 0;
+			for( CSolidEntry &entry : split[mask] )
+			{
+				if( entry.m_hProgram != lastSingle )
+				{
+					lastSingle = entry.m_hProgram;
+					lastProgram = R_LightGroupShader( lastSingle );
+				}
+				entry.m_hProgram = lastProgram;
+				if( entry.m_hProgram )
+					faces.AddToTail( entry );
+			}
+			Pxwm_InvalidateBindCache(); // doesn't know the other lights of the pass
+			R_DrawLightForSurfList( RI->currentlight );
 		}
-
-		RI->currentlight = pl;
-
-		// draw world from light position
-		R_BuildFaceListsForLight( pl, solid );
-
-		if( !RI->frame.light_faces.Count() && !RI->frame.light_grass.Count() )
-			continue;	// no interaction with this light?
-
-		R_DrawLightForSurfList( pl );
 	}
 
+	R_EndLightPass();
 	GL_CleanupDrawState();
-	pglDisable( GL_SCISSOR_TEST );
-	RI->currentlight = NULL;
 }
 
 /*

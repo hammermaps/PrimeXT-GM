@@ -55,6 +55,7 @@ GNU General Public License for more details.
 #define MAX_ENGINE_DLIGHTS 	32
 #define MAX_LIGHTCACHE			8196	// unique models with instanced vertex lighting, TODO make growable
 #define MAX_SHADOWS				MAX_DLIGHTS
+#define MAX_LIGHT_GROUP		4			// omni lights per pass, see light_group.h
 #define MAX_SUBVIEW_TEXTURES	64			// total depth
 #define MAX_FRAMEBUFFERS		MAX_SUBVIEW_TEXTURES
 #define MAX_FBO_ATTACHMENTS		8			// color attachments per FBO
@@ -430,6 +431,8 @@ typedef struct
 	cl_entity_t	*currententity;
 	model_t		*currentmodel;
 	CDynLight		*currentlight;
+	CDynLight		*lightgroup[MAX_LIGHT_GROUP];	// lights of the current pass, if there are several
+	int		numlightgroup;	// 0 if only currentlight is used
 	struct glsl_prog_s	*currentshader;
 	msurface_t	*reject_face;	// avoid recursion to himself
 } ref_instance_t;
@@ -470,6 +473,7 @@ enum
 	R_KHR_DEBUG,
 	R_ARB_PIXEL_BUFFER_OBJECT,
 	R_A2C_DITHER_CONTROL,
+	R_TIMER_QUERY,
 	R_EXTCOUNT,		// must be last
 };
 
@@ -687,7 +691,8 @@ typedef enum
 
 typedef struct
 {
-	int		width, height;
+	int		width, height;		// size of the rendered scene
+	int		screenWidth, screenHeight;	// size of the window
 	qboolean		fullScreen;
 	qboolean		wideScreen;
 

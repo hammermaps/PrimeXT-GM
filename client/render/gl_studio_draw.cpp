@@ -19,6 +19,7 @@ GNU General Public License for more details.
 #include "com_model.h"
 #include "r_studioint.h"
 #include "pm_movevars.h"
+#include "gl_lightgroup.h"
 #include "gl_studio.h"
 #include "gl_sprite.h"
 #include "event_api.h"
@@ -2723,11 +2724,9 @@ void CStudioModelRenderer :: BuildMeshListForLight( CDynLight *pl, bool solid )
 	}
 }
 
-void CStudioModelRenderer :: DrawLightForMeshList( CDynLight *pl )
+void CStudioModelRenderer :: DrawLightForMeshList( void )
 {
 	pglBlendFunc( GL_ONE, GL_ONE );
-	float y2 = (float)RI->view.port[3] - pl->h - pl->y;
-	pglScissor( pl->x, y2, pl->w, pl->h );
 
 	// sorting list to reduce shader switches
 	if( !CVAR_TO_BOOL( cv_nosort ))
@@ -2762,45 +2761,50 @@ void CStudioModelRenderer :: RenderDynLightList( bool solid )
 	GL_AlphaTest( GL_FALSE );
 	GL_DepthMask( GL_FALSE );
 
-	CDynLight *pl = tr.dlights;
+	static std::vector<light_group_t> groups;
+	static light_list_t lit[MAX_LIGHT_GROUP], split[1 << MAX_LIGHT_GROUP];
+	auto &meshes = RI->frame.light_meshes;
 
-	for( int i = 0; i < MAX_DLIGHTS; i++, pl++ )
+	R_CollectLightGroups( false, groups );
+	for( const light_group_t &group : groups )
 	{
-		if( pl->Expired( )) continue;
-
-		if( pl->type == LIGHT_SPOT || pl->type == LIGHT_OMNI )
+		for( int i = 0; i < group.count; i++ )
 		{
-			if( !pl->Active( )) continue;
-
-			if( !Mod_CheckBoxVisible( pl->absmin, pl->absmax ))
-				continue;
-
-			if( R_CullFrustum( &pl->frustum ))
-				continue;
-
-			pglEnable( GL_SCISSOR_TEST );
-		}
-		else
-		{
-			// couldn't use scissor for sunlight
-			pglDisable( GL_SCISSOR_TEST );
+			R_BeginLightPass( group, BIT( i ));
+			BuildMeshListForLight( group.lights[i], solid );
+			if( group.count > 1 )
+				lit[i].assign( meshes.Base(), meshes.Base() + meshes.Count( ));
+			else if( meshes.Count( ))
+				DrawLightForMeshList();
 		}
 
-		RI->currentlight = pl;
+		if( group.count == 1 )
+			continue;
 
-		// draw world from light position
-		BuildMeshListForLight( pl, solid );
+		if( solid )
+			R_SplitLightLists( RI->frame.solid_meshes, lit, group.count, split );
+		else R_SplitLightLists( RI->frame.trans_list, lit, group.count, split );
 
-		if( !RI->frame.light_meshes.Count( ))
-			continue;	// no interaction with this light?
+		for( int mask = 1; mask < ( 1 << group.count ); mask++ )
+		{
+			if( split[mask].empty( ))
+				continue;
 
-		DrawLightForMeshList( pl );
+			R_BeginLightPass( group, mask );
+			meshes.RemoveAll();
+			for( CSolidEntry &entry : split[mask] )
+			{
+				entry.m_hProgram = R_LightGroupShader( entry.m_hProgram );
+				if( entry.m_hProgram )
+					meshes.AddToTail( entry );
+			}
+			DrawLightForMeshList();
+		}
 	}
+	R_EndLightPass();
 
 	GL_SelectTexture( glConfig.max_texture_units - 1 ); // force to cleanup all the units
-	pglDisable( GL_SCISSOR_TEST );
 	GL_CleanUpTextureUnits( 0 );
-	RI->currentlight = NULL;
 }
 
 word CStudioModelRenderer :: ShaderSceneForward( mstudiomaterial_t *mat, int lightmode, bool bone_weighting, int numbones, bool hdrVertexStream )
@@ -3325,6 +3329,9 @@ void CStudioModelRenderer :: DrawSingleMesh( CSolidEntry *entry, bool force, boo
 	for( int i = 0; i < shader->numUniforms; i++ )
 	{
 		uniform_t *u = &shader->uniforms[i];
+
+		if( R_SetLightGroupUniform( u ))
+			continue;
 
 		switch( u->type )
 		{

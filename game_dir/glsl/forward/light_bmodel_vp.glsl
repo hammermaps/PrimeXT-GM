@@ -20,7 +20,9 @@ attribute vec3	attr_Position;
 attribute vec4	attr_TexCoord0;
 
 uniform mat4	u_LightViewProjMatrix;
+#if !defined( LIGHT_COUNT )
 uniform vec4	u_LightOrigin;
+#endif
 uniform vec2	u_DetailScale;
 uniform vec3	u_ViewOrigin;
 uniform mat4	u_ModelMatrix;
@@ -28,7 +30,9 @@ uniform mat4	u_ReflectMatrix;
 uniform vec2	u_TexOffset;
 
 varying vec2	var_TexDiffuse;
+#if !defined( LIGHT_COUNT )
 varying vec3	var_LightVec;
+#endif
 varying vec3	var_ViewDir;
 
 #if defined( HAS_DETAIL )
@@ -59,7 +63,6 @@ varying vec4	var_ShadowCoord;
 
 #if defined( PARALLAX_SIMPLE ) || defined( PARALLAX_OCCLUSION )
 varying vec3	var_TangentViewDir;
-varying vec3	var_TangentLightDir;
 #endif
 
 void main( void )
@@ -93,7 +96,9 @@ void main( void )
 #endif
 
 	// these things are in world space and not a normalized
+#if !defined( LIGHT_COUNT )
 	var_LightVec = ( u_LightOrigin.xyz - worldpos.xyz );
+#endif
 	var_ViewDir = ( u_ViewOrigin - worldpos.xyz );
 
 #if defined( HAS_NORMALMAP )
@@ -104,7 +109,6 @@ void main( void )
 
 #if defined( PARALLAX_SIMPLE ) || defined( PARALLAX_OCCLUSION )
 	var_TangentViewDir = (u_ViewOrigin.xyz - worldpos.xyz) * tbn;
-	var_TangentLightDir = (u_LightOrigin.xyz - worldpos.xyz) * tbn;
 #endif
 
 #if defined( PLANAR_REFLECTION )

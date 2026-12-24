@@ -14,6 +14,7 @@ GNU General Public License for more details.
 */
 
 #include <stdarg.h>
+#include "gl_gpu_timer.h"
 #include "gl_common.h"
 #include "const.h"
 #include "com_model.h"
@@ -135,6 +136,9 @@ static void GL_PrintStats( int params )
 	case 7:
 		R_Speeds_Printf( "%3i world lights (from %d lights)\n", r_stats.c_worldlights, world->numworldlights );
 		break;
+	case 8:
+		R_GpuTimerPrint();
+		break;
 	}
 }
 
@@ -195,7 +199,10 @@ void GL_ResolveHdrDepth()
 {
 	pglBindFramebuffer(GL_DRAW_FRAMEBUFFER, FBO_MAIN);
 	pglBindFramebuffer(GL_READ_FRAMEBUFFER, tr.screen_hdr_fbo->id);
-	pglBlitFramebuffer(0, 0, glState.width, glState.height, 0, 0, glState.width, glState.height, GL_DEPTH_BUFFER_BIT, GL_NEAREST);
+	// cubemap views are read back pixel by pixel, only the player's view is enlarged
+	const int width = RP_NORMALPASS() ? glState.screenWidth : glState.width;
+	const int height = RP_NORMALPASS() ? glState.screenHeight : glState.height;
+	pglBlitFramebuffer(0, 0, glState.width, glState.height, 0, 0, width, height, GL_DEPTH_BUFFER_BIT, GL_NEAREST);
 }
 
 static void R_RenderScreenQuad()
@@ -479,7 +486,10 @@ void GL_BackendEndFrame( ref_viewpass_t *rvp, RefParams params )
 	RI->view.fov_x = rvp->fov_x;
 	RI->view.fov_y = rvp->fov_y; 
 
-	R_DrawViewModel();		// 3D
+	{
+		CGpuTimerScope gpuTimer( "viewmodel" );
+		R_DrawViewModel();		// 3D
+	}
 
 	if (hdr_rendering)
 	{
@@ -520,6 +530,8 @@ void GL_BackendEndFrame( ref_viewpass_t *rvp, RefParams params )
 	GL_Blend(GL_TRUE);
 	GL_CleanupDrawState();
 	R_PopRefState();
+
+	R_GpuTimerEndFrame();
 
 	// fill the r_speeds message
 	GL_PrintStats( params );

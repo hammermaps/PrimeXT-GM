@@ -329,6 +329,13 @@ static void R_UnlinkDecal( brushdecal_t *pdecal )
 		brushdecal_t **pp = &owner->decals;
 		while( *pp && *pp != pdecal ) pp = &(*pp)->pnext;
 		if( *pp ) *pp = pdecal->pnext;
+		if( pdecal->puddle )
+		{
+			brushdecal_t *user = owner->decals;
+			while( user && user->puddle != pdecal->puddle ) user = user->pnext;
+			if( !user ) Pxwm_RemovePuddle( owner, pdecal->puddle );
+			pdecal->puddle = NULL;
+		}
 		pdecal->world_owner = NULL;
 		pdecal->world_surface = NULL;
 		pdecal->surface = NULL;
@@ -744,6 +751,7 @@ static void R_AddDecal( decalClip_t *clip, msurface_t *surf )
 	if( FBitSet( clip->flags, FDECAL_PUDDLE ) && clip->decalDesc->matdesc->reflectScale > 0.0f )
 	{
 		SetBits( surf->flags, SURF_REFLECT_PUDDLE );
+		SetBits( world->features, WORLD_HAS_MIRRORS );
 		GL_AllocOcclusionQuery( surf );
 	}
 
@@ -1140,6 +1148,17 @@ static void R_PxwmDecalFinalize( PxwmDecalBuilder &b )
 	newdecal->pnext = b.surface->decals;
 	b.surface->decals = newdecal;
 
+	// puddles required reflections
+	newdecal->puddle = NULL;
+	if( FBitSet( b.flags, FDECAL_PUDDLE ) && b.texinfo->matdesc->reflectScale > 0.0f )
+	{
+		Vector mins, maxs;
+		ClearBounds( mins, maxs );
+		for( int i = 0; i < newdecal->numVerts; i++ )
+			AddPointToBounds( newdecal->verts[i].vertex, mins, maxs );
+		newdecal->puddle = Pxwm_AddPuddle( b.surface, b.normal, mins, maxs );
+	}
+
 	R_DecalComputeTBN( newdecal );
 	b.numVerts = b.numElems = 0;
 }
@@ -1180,8 +1199,8 @@ static int R_PxwmDecalAddVertex( PxwmDecalBuilder &b, const dvert_t &v )
 static void R_DecalPxwmWorld( decalClip_t *clip )
 {
 	world_scene_t *scene = Pxwm_GetRenderScene();
-	if( !scene || FBitSet( clip->flags, FDECAL_PUDDLE ))
-		return; // PXWM puddles need the planar/cubemap decal path, not wired yet
+	if( !scene )
+		return;
 
 	for( world_scene_surface_t &surface : scene->surfaces )
 	{
@@ -1863,6 +1882,10 @@ static word R_ShaderPxwmDecalForward( brushdecal_t *decal )
 	char options[MAX_OPTIONS_LENGTH];
 	Q_strncpy( glname, "forward/decal_bmodel", sizeof( glname ));
 	memset( options, 0, sizeof( options ));
+	const bool puddle = FBitSet( decal->flags, FDECAL_PUDDLE ) != 0;
+
+	if( puddle )
+		GL_AddShaderDirective( options, "DECAL_PUDDLE" );
 
 	bool have_parallax = false;
 	bool have_bumpmap = false;
@@ -1891,6 +1914,9 @@ static word R_ShaderPxwmDecalForward( brushdecal_t *decal )
 	if( CVAR_TO_BOOL( cv_brdf ))
 		GL_AddShaderDirective( options, "APPLY_PBS" );
 
+	if( ws->has_deluxemap )
+		GL_AddShaderDirective( options, "HAS_DELUXEMAP" );
+
 	if( CVAR_TO_BOOL( cv_specular ) && ( texinfo->gl_specular_id != tr.blackTexture ))
 		GL_AddShaderDirective( options, "HAS_GLOSSMAP" );
 
@@ -1901,6 +1927,8 @@ static word R_ShaderPxwmDecalForward( brushdecal_t *decal )
 	{
 		GL_AddShaderDirective( options, "HAS_NORMALMAP" );
 		GL_EncodeNormal( options, texinfo->gl_normalmap_id );
+		if( puddle )
+			GL_AddShaderDirective( options, "APPLY_REFRACTION" );
 		have_bumpmap = true;
 	}
 
@@ -1909,6 +1937,14 @@ static word R_ShaderPxwmDecalForward( brushdecal_t *decal )
 
 	if( FBitSet( mat->flags, BRUSH_TRANSPARENT ))
 		GL_AddShaderDirective( options, "ALPHA_TEST" );
+
+	if( puddle )
+	{
+		if( CVAR_TO_BOOL( cv_realtime_puddles ) && CVAR_TO_BOOL( r_allow_mirrors ))
+			GL_AddShaderDirective( options, "PLANAR_REFLECTION" );
+		else if( !RP_CUBEPASS( ))
+			GL_AddShaderDirective( options, "REFLECTION_CUBEMAP" );
+	}
 
 	if( tr.fogEnabled && !RP_CUBEPASS( ))
 		GL_AddShaderDirective( options, "APPLY_FOG_EXP" );
@@ -1936,6 +1972,12 @@ static void R_SetPxwmDecalUniforms( brushdecal_t *decal )
 
 	mcubemap_t *cube0 = ws->cubemap[0] ? ws->cubemap[0] : &world->defaultCubemap;
 	mcubemap_t *cube1 = ws->cubemap[1] ? ws->cubemap[1] : &world->defaultCubemap;
+	if( RP_CUBEPASS( ))
+		cube0 = cube1 = &world->defaultCubemap;
+
+	gl_texbuffer_t *reflection = NULL;
+	if( decal->puddle && Surf_CheckSubview( decal->puddle->info, true ))
+		reflection = Surf_GetSubview( decal->puddle->info );
 
 	for( int i = 0; i < shader->numUniforms; i++ )
 	{
@@ -1943,7 +1985,8 @@ static void R_SetPxwmDecalUniforms( brushdecal_t *decal )
 		switch( u->type )
 		{
 		case UT_COLORMAP:
-			u->SetValue( mat && mat->impl ? mat->impl->gl_diffuse_id.ToInt() : tr.defaultTexture.ToInt( ));
+			if( reflection ) u->SetValue( reflection->texturenum.ToInt( ));
+			else u->SetValue( mat && mat->impl ? mat->impl->gl_diffuse_id.ToInt() : tr.defaultTexture.ToInt( ));
 			break;
 		case UT_NORMALMAP:
 			u->SetValue( decal->texinfo->gl_normalmap_id.ToInt( ));
@@ -1992,7 +2035,7 @@ static void R_SetPxwmDecalUniforms( brushdecal_t *decal )
 			u->SetValue( ws->model_matrix ? ws->model_matrix : glState.identityMatrix );
 			break;
 		case UT_REFLECTMATRIX:
-			u->SetValue( &glState.identityMatrix[0] );
+			u->SetValue( reflection ? &reflection->matrix.mat[0][0] : &glState.identityMatrix[0] );
 			break;
 		case UT_SCREENSIZEINV:
 			u->SetValue( 1.0f / (float)glState.width, 1.0f / (float)glState.height );
@@ -2466,7 +2509,11 @@ void ClearDecals( void )
 	if( world_scene_t *scene = Pxwm_GetRenderScene( ))
 	{
 		for( world_scene_surface_t &surf : scene->surfaces )
+		{
 			surf.decals = NULL;
+			while( !surf.puddles.empty( ))
+				Pxwm_RemovePuddle( &surf, surf.puddles.back( ));
+		}
 	}
 
 	memset( gDecalPool, 0, sizeof( gDecalPool ));

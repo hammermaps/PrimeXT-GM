@@ -20,6 +20,7 @@ GNU General Public License for more details.
 #ifndef _WIN32
 #define CALLBACK
 #endif
+#include <stdint.h>
 #include "port.h"
 #ifndef APIENTRY
 #define APIENTRY
@@ -596,6 +597,7 @@ typedef unsigned int GLhandleARB;
 #define GL_CURRENT_QUERY_ARB			0x8865
 #define GL_QUERY_RESULT_ARB			0x8866
 #define GL_QUERY_RESULT_AVAILABLE_ARB		0x8867
+#define GL_TIMESTAMP				0x8E28
 #define GL_SAMPLES_PASSED_ARB			0x8914
 
 #define GL_FUNC_ADD_EXT			0x8006
@@ -1378,6 +1380,8 @@ EXTERN void ( APIENTRY *pglEndQueryARB) (GLenum target);
 EXTERN void ( APIENTRY *pglGetQueryivARB) (GLenum target, GLenum pname, GLint *params);
 EXTERN void ( APIENTRY *pglGetQueryObjectivARB) (GLuint id, GLenum pname, GLint *params);
 EXTERN void ( APIENTRY *pglGetQueryObjectuivARB) (GLuint id, GLenum pname, GLuint *params);
+EXTERN void ( APIENTRY *pglQueryCounter) (GLuint id, GLenum target);
+EXTERN void ( APIENTRY *pglGetQueryObjectui64v) (GLuint id, GLenum pname, uint64_t *params);
 EXTERN void ( APIENTRY * pglSelectTextureSGIS )( GLenum );
 EXTERN void ( APIENTRY * pglMTexCoord2fSGIS )( GLenum, GLfloat, GLfloat );
 EXTERN void ( APIENTRY * pglSwapInterval )( int interval );
