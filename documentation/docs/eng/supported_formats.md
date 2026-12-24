@@ -60,6 +60,8 @@ If the map leaks, `pxbsp` reports it and keeps the outside of the map: the map i
 
 Delete an old `mymap.bsp` before starting the map: the engine prefers a `.bsp` of the same name.
 
+PXWM maps are always compressed with LZ4. BSP30 maps can be [packed as well](./tools/pxlz4.md).
+
 An existing BSP map can be converted without its source. Lighting and embedded textures are kept:
 
 ```sh
@@ -114,9 +116,11 @@ Studio model textures are embedded as 8-bit palettized images; external texture 
 | Format | Support and restrictions |
 |--------|--------------------------|
 | Quake/GoldSrc `.pak` | Quake `PACK` archive: 12-byte little-endian header (`PACK`, directory offset, directory length) and 64-byte directory entries (`char name[56]` + 32-bit data offset and length). Filesystem mounts `.pak` archives and supports standard Quake/GoldSrc lookup order; HLAM opens, edits, extracts and creates them (paths up to 55 bytes, 32-bit offsets). |
-| PrimeXT `.pxpak` | Extended `PXPK` version 1 archive used by PrimeXT/Xash3D (`xash3d/filesystem/pxpak.c`). Supports arbitrary relative paths up to 4096 bytes (was 64-bit offsets/sizes), per-entry stored or zlib (RFC 1950) compression, CRC32 of every entry and of the directory, and an asset-type hint for shaders, normal maps, textures, Studio models, sprites, maps, sounds, scripts, text and binary data. The filesystem mounts `.pxpak` files in the archive search path and serves both stored and compressed entries, including streamed `Open`/`Seek`/`Read` and `LoadFile`. |
+| PrimeXT `.pxpak` | Extended `PXPK` version 1 archive used by PrimeXT/Xash3D (`xash3d/filesystem/pxpak.c`). Supports arbitrary relative paths up to 4096 bytes (was 64-bit offsets/sizes), per-entry stored, zlib (RFC 1950) or LZ4 compression, CRC32 of every entry and of the directory, and an asset-type hint for shaders, normal maps, textures, Studio models, sprites, maps, sounds, scripts, text and binary data. The filesystem mounts `.pxpak` files in the archive search path and serves both stored and compressed entries, including streamed `Open`/`Seek`/`Read` and `LoadFile`. |
 
-`PXPK` header (64 bytes, little-endian): `char ident[4] = "PXPK"`, `uint16 version = 1`, `uint16 header_size = 64`, `uint32 flags = 0`, `uint32 entry_count`, `uint64 directory_offset`, `uint64 directory_size`, `uint32 directory_crc32`, followed by reserved zero fields. Each directory entry starts with a 48-byte header (`flags`, compression method `0=stored`/`1=zlib`, asset-type hint, CRC32 of uncompressed bytes, 64-bit data offset, stored size, uncompressed size, name length, reserved) followed by the path bytes (no NUL terminator). The writer emits the directory after entry data and verifies the directory CRC before accepting anything else. HLAM's PAK editor creates and edits both formats; the writer always writes atomically via a temporary file.
+`PXPK` header (64 bytes, little-endian): `char ident[4] = "PXPK"`, `uint16 version = 1`, `uint16 header_size = 64`, `uint32 flags = 0`, `uint32 entry_count`, `uint64 directory_offset`, `uint64 directory_size`, `uint32 directory_crc32`, followed by reserved zero fields. Each directory entry starts with a 48-byte header (`flags`, compression method `0=stored`/`1=zlib`/`2=LZ4`, asset-type hint, CRC32 of uncompressed bytes, 64-bit data offset, stored size, uncompressed size, name length, reserved) followed by the path bytes (no NUL terminator). The writer emits the directory after entry data and verifies the directory CRC before accepting anything else. HLAM's PAK editor creates and edits both formats; the writer always writes atomically via a temporary file.
+
+LZ4 entries hold a `PXLZ` container, the same one that [packed maps](./tools/pxlz4.md) use. LZ4 files are a little larger than zlib files but unpack several times faster. Engines from before this method refuse the whole archive, so use zlib for packages that older builds have to read.
 
 ## Images and textures
 
