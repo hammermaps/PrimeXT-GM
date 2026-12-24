@@ -627,6 +627,7 @@ void ServerDeactivate( void )
 	}
 
 	g_serveractive = 0;
+	Physics_SetEdictBase( NULL );
 	EntityDebug_Reset();
 
 	// Peform any shutdown operations here...
@@ -646,6 +647,7 @@ void ServerActivate( edict_t *pEdictList, int edictCount, int clientMax )
 
 	// Every call to ServerActivate should be matched by a call to ServerDeactivate
 	g_serveractive = 1;
+	Physics_SetEdictBase( pEdictList );
 
 	LinkUserMessages();
 
@@ -734,6 +736,7 @@ void ParmsChangeLevel( void )
 void StartFrame( void )
 {
 	ZoneScoped;
+	Physics_BeginFrame();
 //	ALERT( at_console, "SV_Physics( %g, frametime %g )\n", gpGlobals->time, gpGlobals->frametime );
 
 	if ( g_pGameRules )
@@ -1035,6 +1038,7 @@ static char g_pxwmCellVisMap[64] = {};
 static std::vector<uint64_t> g_pxwmViewCells;	// empty = everything is visible
 // cells which none of the current view cells can see
 static std::unordered_set<uint64_t> g_pxwmHiddenCells;
+static void PxwmCellVis_ForgetEntities( void );
 static std::vector<uint64_t> g_pxwmHiddenFor;	// view cells the set was built for
 static edict_t *g_pxwmViewClient = nullptr;
 static float g_pxwmViewTime = -1.0f;
@@ -1052,6 +1056,7 @@ static void PxwmCellVis_Ensure( void )
 		PXWM_MetaCellsFree( &g_pxwmCellVis );
 		g_pxwmCellVisLoaded = false;
 	}
+	PxwmCellVis_ForgetEntities();
 	g_pxwmHiddenCells.clear();
 	g_pxwmHiddenFor.clear();
 	Q_strncpy( g_pxwmCellVisMap, map, sizeof( g_pxwmCellVisMap ));
@@ -1153,9 +1158,12 @@ static void PxwmCellVis_SetupViews( edict_t *pView, edict_t *pClient )
 		return;
 	g_pxwmViewCells.push_back( cell );
 
-	for( int i = 1; i < gpGlobals->maxEntities; i++ )
+	const std::vector<int> *cameras = Physics_MergeVisibilityEntities();
+	const int count = cameras ? int( cameras->size( )) : gpGlobals->maxEntities - 1;
+
+	for( int i = 0; i < count; i++ )
 	{
-		edict_t *ent = INDEXENT( i );
+		edict_t *ent = INDEXENT( cameras ? ( *cameras )[i] : i + 1 );
 		if( !ent || ent->free || !FBitSet( ent->v.effects, EF_MERGE_VISIBILITY ))
 			continue;
 		const double origin[3] = { ent->v.origin.x, ent->v.origin.y, ent->v.origin.z };
@@ -1220,13 +1228,56 @@ void SetupVisibility( edict_t *pViewEntity, edict_t *pClient, unsigned char **pv
 
 #include "entity_state.h"
 
-static bool PxwmCellVisibleForEntity( edict_t *ent, edict_t *host )
+// Cells touched by the linked box of an entity. Nearly all entities never move, so
+// they are looked up once per position and not for every packet.
+struct pxwm_ent_cells_t
+{
+	static constexpr int kMaxCells = 4;
+	enum { COUNT_UNSET = 0, COUNT_ALWAYS_VISIBLE = -1, COUNT_TOO_MANY = -2 };
+
+	Vector		absmin, absmax;
+	int		count = COUNT_UNSET;
+	uint64_t	cells[kMaxCells];
+};
+static std::vector<pxwm_ent_cells_t> g_pxwmEntCells;	// by entity index, empty after a map change
+
+static void PxwmCellVis_ForgetEntities( void )
+{
+	g_pxwmEntCells.clear();
+}
+
+static bool PxwmCellVisibleForEntity( edict_t *ent, int index, edict_t *host )
 {
 	if( !g_pxwmCellVisLoaded || g_pxwmViewCells.empty() || ent == host )
 		return true;
 	if( FBitSet( ent->v.effects, EF_MERGE_VISIBILITY ))
 		return true;
 
+	if( index >= int( g_pxwmEntCells.size( )))
+		g_pxwmEntCells.resize( Q_max( index + 1, gpGlobals->maxEntities ));
+
+	pxwm_ent_cells_t &cache = g_pxwmEntCells[index];
+	if( cache.count != pxwm_ent_cells_t::COUNT_UNSET && cache.absmin == ent->v.absmin && cache.absmax == ent->v.absmax )
+	{
+		if( cache.count == pxwm_ent_cells_t::COUNT_ALWAYS_VISIBLE )
+			return true;
+		for( int i = 0; i < cache.count; ++i )
+		{
+			if( !g_pxwmHiddenCells.count( cache.cells[i] ))
+				return true;
+		}
+		if( cache.count > 0 )
+			return false;
+	}
+	else
+	{
+		cache.absmin = ent->v.absmin;
+		cache.absmax = ent->v.absmax;
+		cache.count = pxwm_ent_cells_t::COUNT_UNSET;
+	}
+
+	const bool collect = cache.count == pxwm_ent_cells_t::COUNT_UNSET;
+	bool visible = false;
 	uint64_t ent_cell = 0;
 
 	// test every cell touched by the linked box: brush entities usually have
@@ -1240,7 +1291,10 @@ static bool PxwmCellVisibleForEntity( edict_t *ent, edict_t *host )
 		total *= steps[a] + 1;
 	}
 	if( total > 512.0 )
+	{
+		cache.count = pxwm_ent_cells_t::COUNT_ALWAYS_VISIBLE;
 		return true;
+	}
 
 	for( int x = 0; x <= steps[0]; ++x )
 	for( int y = 0; y <= steps[1]; ++y )
@@ -1251,11 +1305,28 @@ static bool PxwmCellVisibleForEntity( edict_t *ent, edict_t *host )
 		for( int a = 0; a < 3; ++a )
 			point[a] = ent->v.absmin[a] + ( ent->v.absmax[a] - ent->v.absmin[a] ) * step[a] / steps[a];
 		if( !PXWM_MetaPointCell( &g_pxwmCellVis, point, &ent_cell ) || !ent_cell )
+		{
+			cache.count = pxwm_ent_cells_t::COUNT_ALWAYS_VISIBLE;
 			return true;
+		}
 		if( !g_pxwmHiddenCells.count( ent_cell ))
-			return true;
+			visible = true;
+		if( !collect )
+		{
+			if( visible )
+				return true;
+			continue;
+		}
+
+		if( cache.count == pxwm_ent_cells_t::COUNT_TOO_MANY )
+			continue;
+		if( std::find( cache.cells, cache.cells + cache.count, ent_cell ) != cache.cells + cache.count )
+			continue;
+		if( cache.count < pxwm_ent_cells_t::kMaxCells )
+			cache.cells[cache.count++] = ent_cell;
+		else cache.count = pxwm_ent_cells_t::COUNT_TOO_MANY;
 	}
-	return false;
+	return visible;
 }
 
 /*
@@ -1296,7 +1367,7 @@ int AddToFullPack( struct entity_state_s *state, int e, edict_t *ent, edict_t *h
 		return 0;
 	}
 
-	if( ent != host && !player && !PxwmCellVisibleForEntity( ent, host ))
+	if( ent != host && !player && !PxwmCellVisibleForEntity( ent, e, host ))
 		return 0;
 
 	// Ignore if not the host and not touching a PVS/PAS leaf

@@ -30,6 +30,25 @@ void EventHandler::onWorldShutdown()
 	m_impl.reset();
 }
 
+void EventHandler::forgetActor(const PxActor *actor)
+{
+	if (!m_impl)
+		return;
+
+	auto &contacts = m_impl->waterContactPairs;
+	contacts.erase(std::remove_if(contacts.begin(), contacts.end(), [actor](const WaterContactPair &p) {
+		return p.waterTriggerActor == actor || p.objectActor == actor;
+	}), contacts.end());
+
+	TouchEventsQueue remaining;
+	for (auto &queue = m_impl->touchEventsQueue; !queue.empty(); queue.pop())
+	{
+		if (queue.front().first != actor && queue.front().second != actor)
+			remaining.push(queue.front());
+	}
+	m_impl->touchEventsQueue.swap(remaining);
+}
+
 EventHandler::TouchEventsQueue& EventHandler::getTouchEventsQueue()
 {
 	return m_impl->touchEventsQueue;
@@ -51,7 +70,10 @@ void EventHandler::onTrigger(PxTriggerPair* pairs, PxU32 count)
 	{
 		const PxTriggerPair &pair = pairs[i];
 		if (pair.flags & (PxTriggerPairFlag::eREMOVED_SHAPE_TRIGGER | PxTriggerPairFlag::eREMOVED_SHAPE_OTHER)) {
-			continue; // ignore pairs when shapes have been deleted
+			// the actors may be deleted already, only their addresses are used here
+			auto &contacts = m_impl->waterContactPairs;
+			contacts.erase(std::remove(contacts.begin(), contacts.end(), WaterContactPair{ pair.triggerActor, pair.otherActor }), contacts.end());
+			continue;
 		}
 
 		edict_t *triggerEntity = reinterpret_cast<edict_t*>(pair.triggerActor->userData);

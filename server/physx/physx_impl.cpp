@@ -61,6 +61,36 @@ constexpr double k_SimulationStepSize = 1.0 / 100.0;
 
 using namespace physx;
 
+// Runs the tasks of small simulation steps on the calling thread. Most maps have only
+// a few awake bodies, waking up a worker and waiting for it takes longer than that.
+// Kinematic bodies (doors, fans) are not solved and don't count.
+class AdaptiveCpuDispatcher : public PxCpuDispatcher
+{
+public:
+	explicit AdaptiveCpuDispatcher( PxCpuDispatcher *pWorkers ) : m_pWorkers( pWorkers ) {}
+
+	// must not be called while a step is running
+	void SetActiveBodies( PxU32 count ) { m_bInline = count < k_MinBodiesForWorkers; }
+
+	void submitTask( PxBaseTask &task ) override
+	{
+		if( m_bInline )
+		{
+			task.run();
+			task.release();
+		}
+		else m_pWorkers->submitTask( task );
+	}
+
+	PxU32 getWorkerCount() const override { return m_pWorkers->getWorkerCount(); }
+
+private:
+	static constexpr PxU32 k_MinBodiesForWorkers = 64;
+
+	PxCpuDispatcher *m_pWorkers;
+	bool m_bInline = false;
+};
+
 CPhysicPhysX	g_physicPhysX;
 IPhysicLayer	*WorldPhysic = &g_physicPhysX;
 
@@ -154,7 +184,8 @@ void CPhysicPhysX :: InitPhysic( void )
 	sceneDesc.contactModifyCallback = m_contactModifyCallback.get();
 	sceneDesc.gravity = PxVec3(0.0f, 0.0f, -800.0f);
 	sceneDesc.flags = PxSceneFlag::eENABLE_CCD;
-	sceneDesc.cpuDispatcher = m_pDispatcher;
+	m_adaptiveDispatcher = std::make_unique<AdaptiveCpuDispatcher>(m_pDispatcher);
+	sceneDesc.cpuDispatcher = m_adaptiveDispatcher.get();
 	sceneDesc.sanityBounds = m_worldBounds;
 	sceneDesc.filterShader = [](
 		PxFilterObjectAttributes attributes0, PxFilterData filterData0,
@@ -268,6 +299,10 @@ void CPhysicPhysX :: Update( float flTimeDelta )
 		m_holdableController->ApplyForces();
 		m_pScene->simulate(k_SimulationStepSize);
 		m_pScene->fetchResults(true);
+
+		PxSimulationStatistics stats;
+		m_pScene->getSimulationStatistics(stats);
+		m_adaptiveDispatcher->SetActiveBodies(stats.nbActiveDynamicBodies);
 	}
 }
 
@@ -306,6 +341,7 @@ void CPhysicPhysX :: RemoveBody( edict_t *pEdict )
 
 	if (pActor)
 	{
+		m_eventHandler->forgetActor(pActor);
 		m_pScene->removeActor(*pActor);
 		pActor->release();
 	}
@@ -1370,13 +1406,28 @@ void *CPhysicPhysX :: CreateStaticBodyFromEntity( CBaseEntity *pObject )
 	return pActor;
 }
 
+// The actor has the origin of the entity, so the box needs an offset to its center.
+PxShape *CPhysicPhysX::CreateTriggerShape(PxRigidActor *pActor, CBaseEntity *pEntity)
+{
+	Vector center = pEntity->pev->mins + pEntity->pev->size / 2.0f;
+	PxBoxGeometry box;
+	box.halfExtents = pEntity->pev->size / 2.0f;
+
+	PxShape *pShape = PxRigidActorExt::createExclusiveShape(*pActor, box, *m_pDefaultMaterial);
+	if (pShape)
+	{
+		pShape->setLocalPose(PxTransform(center));
+		pShape->setFlag(PxShapeFlag::eSIMULATION_SHAPE, false);
+		pShape->setFlag(PxShapeFlag::eTRIGGER_SHAPE, true);
+	}
+	return pShape;
+}
+
 void *CPhysicPhysX::CreateTriggerFromEntity(CBaseEntity *pEntity)
 {
-	PxBoxGeometry boxGeometry;
-	boxGeometry.halfExtents = pEntity->pev->size / 2.0f;
-	Vector centerOrigin = pEntity->pev->mins + pEntity->pev->size / 2.0f;
-	PxRigidDynamic *pActor = m_pPhysics->createRigidDynamic(PxTransform(centerOrigin));
-	PxShape *pShape = PxRigidActorExt::createExclusiveShape(*pActor, boxGeometry, *m_pDefaultMaterial);
+	matrix4x4 m(pEntity->GetAbsOrigin(), pEntity->GetAbsAngles(), 1.0f);
+	PxRigidDynamic *pActor = m_pPhysics->createRigidDynamic(PxTransform(PxMat44(m)));
+	PxShape *pShape = pActor ? CreateTriggerShape(pActor, pEntity) : nullptr;
 
 	if (!pActor || !pShape)
 	{
@@ -1386,8 +1437,8 @@ void *CPhysicPhysX::CreateTriggerFromEntity(CBaseEntity *pEntity)
 		return NULL;
 	}
 
-	pShape->setFlag(PxShapeFlag::eSIMULATION_SHAPE, false);
-	pShape->setFlag(PxShapeFlag::eTRIGGER_SHAPE, true);
+	// moved together with the entity by MoveKinematic
+	pActor->setRigidBodyFlag(PxRigidBodyFlag::eKINEMATIC, true);
 	pActor->setActorFlag(PxActorFlag::eDISABLE_GRAVITY, true);
 	pActor->setName(pEntity->GetClassname());
 	pActor->userData = pEntity->edict();
@@ -1858,7 +1909,7 @@ void *CPhysicPhysX :: RestoreBody( CBaseEntity *pEntity )
 	}
 
 	PxRigidDynamic *pRigidBody = pActor->is<PxRigidDynamic>();
-	if (pEntity->m_iActorType == ACTOR_KINEMATIC) 
+	if (pEntity->m_iActorType == ACTOR_KINEMATIC || pEntity->m_iActorType == ACTOR_TRIGGER)
 	{
 		// set kinematic flag before shape creating, this is required by design
 		pRigidBody->setRigidBodyFlag(PxRigidBodyFlag::eKINEMATIC, true);
@@ -1900,6 +1951,11 @@ void *CPhysicPhysX :: RestoreBody( CBaseEntity *pEntity )
 			pShape = PxRigidActorExt::createExclusiveShape(*pActor, PxTriangleMeshGeometry(triangleMesh, scale), *pMaterial);
 			break;
 		}
+		case ACTOR_TRIGGER:
+		{
+			pShape = CreateTriggerShape(pActor, pEntity);
+			break;
+		}
 		default:
 		{
 			ALERT(at_error, "RestoreBody: invalid actor type %i\n", pEntity->m_iActorType);
@@ -1920,26 +1976,26 @@ void *CPhysicPhysX :: RestoreBody( CBaseEntity *pEntity )
 	pShape->setSimulationFilterData(filterData);
 
 	// fill in actor description
-	if (pEntity->m_iActorType != ACTOR_STATIC)
+	if (pEntity->m_iActorType == ACTOR_KINEMATIC || pEntity->m_iActorType == ACTOR_TRIGGER)
+	{
+		// moved by the game only, triangle meshes have no mass
+		pRigidBody->setRigidBodyFlags(static_cast<PxRigidBodyFlags>(pEntity->m_iBodyFlags));
+		pRigidBody->setRigidBodyFlag(PxRigidBodyFlag::eKINEMATIC, true);
+	}
+	else if (pEntity->m_iActorType != ACTOR_STATIC)
 	{
 		pRigidBody->setRigidBodyFlags(static_cast<PxRigidBodyFlags>(pEntity->m_iBodyFlags));
 		pRigidBody->setMass(pEntity->m_flBodyMass);
 		pRigidBody->setSolverIterationCounts(k_SolverIterationCount);
 
-		if (pEntity->m_iActorType != ACTOR_KINEMATIC)
-		{
-			pRigidBody->setLinearVelocity(pEntity->GetAbsVelocity());
-			pRigidBody->setAngularVelocity(pEntity->GetAbsAvelocity());
-		}
+		pRigidBody->setLinearVelocity(pEntity->GetAbsVelocity());
+		pRigidBody->setAngularVelocity(pEntity->GetAbsAvelocity());
 
 		float density = pEntity->GetDensity();
 		if (density <= 0.0f)
 			density = k_DefaultDensity;
 
 		PxRigidBodyExt::updateMassAndInertia(*pRigidBody, density);
-		if (pEntity->m_fFreezed && pEntity->m_iActorType == ACTOR_DYNAMIC) {
-			pRigidBody->putToSleep();
-		}
 	}
 
 	pActor->userData = pEntity->edict();
@@ -1947,6 +2003,11 @@ void *CPhysicPhysX :: RestoreBody( CBaseEntity *pEntity )
 	pActor->setName(pEntity->GetClassname());
 	pEntity->m_pUserData = pActor;
 	m_pScene->addActor(*pActor);
+
+	// a body can only sleep when it's part of the scene
+	if (pEntity->m_fFreezed && pEntity->m_iActorType == ACTOR_DYNAMIC && !(pRigidBody->getRigidBodyFlags() & PxRigidBodyFlag::eKINEMATIC)) {
+		pRigidBody->putToSleep();
+	}
 	return pActor;
 }
 
@@ -2287,11 +2348,11 @@ void CPhysicPhysX::HandleEvents()
 	auto &touchEventsQueue = m_eventHandler->getTouchEventsQueue();
 	while (!touchEventsQueue.empty())
 	{
-		auto &touchEvent = touchEventsQueue.front();
+		auto touchEvent = touchEventsQueue.front();
+		touchEventsQueue.pop(); // before the touch: it can remove bodies, which changes the queue
 		edict_t *e1 = reinterpret_cast<edict_t*>(touchEvent.first->userData);
 		edict_t *e2 = reinterpret_cast<edict_t*>(touchEvent.second->userData);
 		DispatchTouch(e1, e2);
-		touchEventsQueue.pop();
 	}
 	 
 	auto &waterContactPairs = m_eventHandler->getWaterContactPairs();

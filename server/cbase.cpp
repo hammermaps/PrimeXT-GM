@@ -891,6 +891,7 @@ void CBaseEntity :: UnlinkChild( CBaseEntity *pParent )
 
 			// clear hierarchy bits for this guy
 			pList->m_hParent = NULL;
+			Physics_MarkParented( pList->edict(), false );
 			pList->m_hNextChild = NULL;
 			return;
 		}
@@ -911,6 +912,7 @@ void CBaseEntity :: LinkChild( CBaseEntity *pParent )
 		return;
 
 	m_hParent = pParent;
+	Physics_MarkParented( edict(), true );
 	m_hNextChild = m_hParent->m_hChild;
 	m_hParent->m_hChild = this;
 }
@@ -1473,6 +1475,9 @@ int CBaseEntity::Restore( CRestore &restore )
 		m_hChild = hChild;
 		m_hNextChild = hNextChild;
 	}
+
+	// the parent itself may not be restored yet, only ask for the handle
+	Physics_MarkParented( edict(), m_hParent.Get() != NULL );
 
 	// ---------------------------------------------------------------
 	// HACKHACK: We don't know the space of these vectors until now

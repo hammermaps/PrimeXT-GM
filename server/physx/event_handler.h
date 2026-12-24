@@ -37,6 +37,7 @@ public:
 	
 	void onWorldInit();
 	void onWorldShutdown();
+	void forgetActor(const physx::PxActor *actor);	// call before an actor is released
 	TouchEventsQueue &getTouchEventsQueue();
 	std::vector<WaterContactPair> &getWaterContactPairs();
 

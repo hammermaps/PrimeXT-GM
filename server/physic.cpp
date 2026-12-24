@@ -371,8 +371,76 @@ int DispatchCreateEntity( edict_t *pent, const char *szName )
 // run custom physics for each entity
 // return 0 to use built-in engine physic
 //
+// The engine walks all edicts every frame. In large worlds nearly all of them are
+// at rest, so these are sorted out by their edict header alone: reading the entity
+// itself is a cache miss per edict.
+static edict_t *s_pEdictBase = NULL;
+static double s_flPhysicsTime = 0.0;
+static bool s_bFrameStarted = false;
+static const int PHYS_MAX_EDICTS = 32768;	// upper limit of the engine, see protocol.h
+static byte s_parented[PHYS_MAX_EDICTS / 8];
+static std::vector<int> s_mergeVisibility;	// EF_MERGE_VISIBILITY entities of the last frame
+
+void Physics_SetEdictBase( edict_t *pEdictList )
+{
+	s_pEdictBase = pEdictList;
+	s_bFrameStarted = false;
+	s_mergeVisibility.clear();
+	if( !pEdictList )
+		memset( s_parented, 0, sizeof( s_parented ));
+}
+
+void Physics_BeginFrame( void )
+{
+	s_flPhysicsTime = PHYSICS_TIME();
+	s_bFrameStarted = true;
+	s_mergeVisibility.clear();
+}
+
+void Physics_MarkParented( edict_t *pEdict, bool parented )
+{
+	const int index = ENTINDEX( pEdict );
+	if( index < 0 || index >= PHYS_MAX_EDICTS )
+		return;
+	if( parented )
+		s_parented[index >> 3] |= 1 << ( index & 7 );
+	else s_parented[index >> 3] &= ~( 1 << ( index & 7 ));
+}
+
+// NULL if no physics frame has collected them yet
+const std::vector<int> *Physics_MergeVisibilityEntities( void )
+{
+	return ( s_pEdictBase && s_bFrameStarted ) ? &s_mergeVisibility : NULL;
+}
+
+// true if RunPhysicsFrame would do nothing for this entity
+static bool Physics_IsIdle( const edict_t *pEdict )
+{
+	const entvars_t &v = pEdict->v;
+
+	if( v.movetype != MOVETYPE_NONE || FBitSet( v.flags, FL_KILLME ))
+		return false;
+	if( v.nextthink > 0.0f && v.nextthink <= s_flPhysicsTime + gpGlobals->frametime )
+		return false;
+	if( gpGlobals->force_retouch != 0.0f )
+		return false;
+
+	const ptrdiff_t index = pEdict - s_pEdictBase;
+	if( index < 0 || index >= PHYS_MAX_EDICTS )
+		return false;
+	return !( s_parented[index >> 3] & ( 1 << ( index & 7 )));
+}
+
 int DispatchPhysicsEntity( edict_t *pEdict )
 {
+	if( s_pEdictBase && s_bFrameStarted )
+	{
+		if( FBitSet( pEdict->v.effects, EF_MERGE_VISIBILITY ))
+			s_mergeVisibility.push_back( pEdict - s_pEdictBase );
+		if( pEdict->pvPrivateData && Physics_IsIdle( pEdict ))
+			return 1;
+	}
+
 	CBaseEntity *pEntity = CBaseEntity :: Instance( pEdict );
 
 	if( !pEntity )
@@ -2512,8 +2580,11 @@ void SV_Physics_Pusher( CBaseEntity *pEntity )
 			pBlocker = SV_PushMove( pEntity, movetime );
 		}
 
-		// update physics shadow for root pushers
-		WorldPhysic->MoveKinematic( pEntity );
+		// update physics shadow for root pushers, a successful push did it already for kinematic bodies
+		const bool pushed = !pBlocker && !gpGlobals->changelevel &&
+			( pEntity->GetLocalVelocity() != g_vecZero || pEntity->GetLocalAvelocity() != g_vecZero );
+		if( !pushed || pEntity->m_iActorType != ACTOR_KINEMATIC )
+			WorldPhysic->MoveKinematic( pEntity );
 	}
 
 	// if the pusher has a "blocked" function, call it

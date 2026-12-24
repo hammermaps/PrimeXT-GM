@@ -16,6 +16,9 @@
 #ifndef CLIENT_H
 #define CLIENT_H
 
+#include <vector>
+
+
 extern void respawn( CBaseEntity *pClient, BOOL fCopyCorpse );
 extern BOOL ClientConnect( edict_t *pEntity, const char *pszName, const char *pszAddress, char szRejectReason[128] );
 extern void ClientDisconnect( edict_t *pEntity );
@@ -74,5 +77,11 @@ extern void PM_Move ( struct playermove_s *ppmove, int server );
 extern void PM_Init ( struct playermove_s *ppmove  );
 
 extern int RunPhysicsFrame( CBaseEntity *pEntity );
+
+// Per frame work that only needs the edict header, see physic.cpp
+extern void Physics_SetEdictBase( edict_t *pEdictList );	// NULL disables the shortcuts
+extern void Physics_BeginFrame( void );
+extern void Physics_MarkParented( edict_t *pEdict, bool parented );
+extern const std::vector<int> *Physics_MergeVisibilityEntities( void );
 
 #endif // CLIENT_H

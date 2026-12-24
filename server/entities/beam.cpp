@@ -16,6 +16,9 @@
 #include "beam.h"
 #include "weapons.h"
 #include "customentity.h"
+#include <string>
+#include <unordered_map>
+#include <vector>
 
 LINK_ENTITY_TO_CLASS( beam, CBeam );
 
@@ -235,6 +238,33 @@ void CBeam::TriggerTouch( CBaseEntity *pOther )
 	}
 }
 
+// Entity indices by targetname. Beams that strike at random look up their ends
+// several times per second, which is too much for a search through all entities.
+// Entities renamed or created since the last rebuild are found with a short delay.
+static const std::vector<int> *BeamTargets( const char *szName )
+{
+	static constexpr float kRebuildInterval = 1.0f;
+	static std::unordered_map<std::string, std::vector<int>> s_index;
+	static float s_built = -1.0f;
+	static string_t s_map = NULL_STRING;
+
+	if( s_built < 0.0f || gpGlobals->time < s_built || gpGlobals->time > s_built + kRebuildInterval || s_map != gpGlobals->mapname )
+	{
+		s_index.clear();
+		s_built = gpGlobals->time;
+		s_map = gpGlobals->mapname;
+		for( int i = 1; i < gpGlobals->maxEntities; i++ )
+		{
+			edict_t *pEdict = INDEXENT( i );
+			if( pEdict && !pEdict->free && pEdict->v.targetname != NULL_STRING )
+				s_index[STRING( pEdict->v.targetname )].push_back( i );
+		}
+	}
+
+	auto it = s_index.find( szName );
+	return it != s_index.end() ? &it->second : NULL;
+}
+
 CBaseEntity *CBeam::RandomTargetname( const char *szName )
 {
 	int total = 0;
@@ -242,11 +272,22 @@ CBaseEntity *CBeam::RandomTargetname( const char *szName )
 	if( !szName || !*szName )
 		return NULL;
 
-	CBaseEntity *pEntity = NULL;
-	CBaseEntity *pNewEntity = NULL;
+	const std::vector<int> *targets = BeamTargets( szName );
+	if( !targets )
+		return NULL;
 
-	while(( pNewEntity = UTIL_FindEntityByTargetname( pNewEntity, szName )) != NULL )
+	CBaseEntity *pEntity = NULL;
+
+	for( int index : *targets )
 	{
+		edict_t *pEdict = INDEXENT( index );
+		if( !pEdict || pEdict->free || !FStrEq( STRING( pEdict->v.targetname ), szName ))
+			continue;
+
+		CBaseEntity *pNewEntity = CBaseEntity::Instance( pEdict );
+		if( !pNewEntity )
+			continue;
+
 		total++;
 		if( RANDOM_LONG( 0, total - 1 ) < 1 )
 			pEntity = pNewEntity;

@@ -118,6 +118,7 @@ private:
 	CBaseEntity	*EntityFromActor( physx::PxActor *pObject );
 	bool CheckCollision(physx::PxRigidActor *pActor);
 	void ToggleCollision(physx::PxRigidActor *pActor, bool enabled);
+	physx::PxShape *CreateTriggerShape(physx::PxRigidActor *pActor, CBaseEntity *pEntity);
 	void UpdateCharacterBounds( CBaseEntity *pEntity, physx::PxShape *pShape );
 	int	CheckFileTimes( const char *szFile1, const char *szFile2 );
 	void StudioCalcBoneQuaterion( mstudiobone_t *pbone, mstudioanim_t *panim, Vector4D &q );
@@ -131,6 +132,7 @@ private:
 	physx::PxPhysics *m_pPhysics;	// pointer to the PhysX engine
 	physx::PxFoundation	*m_pFoundation;
 	physx::PxDefaultCpuDispatcher *m_pDispatcher;
+	std::unique_ptr<class AdaptiveCpuDispatcher> m_adaptiveDispatcher;
 	physx::PxScene *m_pScene;	// pointer to world scene
 	model_t	*m_pWorldModel;	// pointer to worldmodel
 
