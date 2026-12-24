@@ -14,6 +14,8 @@ struct world_vertex_t;
 
 // Sorts the surfaces by place and gives each one an own range of vertices in this order.
 void Pxwm_GeometryArrange( std::vector<world_scene_surface_t> &surfaces, std::vector<uint32_t> &indices, std::vector<world_vertex_t> &vertices );
+// Describes the vertices for the bound vertex array and array buffer.
+void Pxwm_GeometrySetAttribs( void );
 // The buffers of the scene must exist, their storage is created here.
 void Pxwm_GeometryInit( world_scene_t &scene );
 void Pxwm_GeometryFree( void );

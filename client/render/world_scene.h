@@ -35,12 +35,10 @@ struct world_vertex_t
 	Vector	tangent;
 	Vector	binormal;
 	Vector	normal;
-	float	stcoord0[4];	// diffuse uv.xy + global uv.zw (water/conveyor)
+	float	stcoord0[2];	// diffuse uv
 	float	lmcoord0[4];	// lightmap uv styles 0-1
 	float	lmcoord1[4];	// lightmap uv styles 2-3
 	byte	styles[MAXLIGHTMAPS];
-	byte	lights0[4];
-	byte	lights1[4];
 };
 
 // Format-neutral per-surface render state. The BSP30 adapter fills this from

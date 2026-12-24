@@ -14,10 +14,12 @@ the same two buffers, so they can still be drawn with one call.
 #include "ref_params.h"
 #include "gl_local.h"
 #include "gl_cvars.h"
+#include "gl_shader.h"
 #include "world_scene.h"
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstddef>
 #include <map>
 #include <tuple>
 
@@ -34,6 +36,20 @@ namespace
 	constexpr float CHUNK_SIZE = 2048.0f;
 	constexpr uint32_t NO_PLACE = ~0u;
 
+	// world_vertex_t as the shaders get it, all members at multiples of 4 bytes
+	struct GpuVertex
+	{
+		float		position[3];
+		float		stcoord0[2];
+		int16_t		tangent[4];
+		int16_t		binormal[4];
+		int16_t		normal[4];
+		uint16_t	lmcoord0[4];
+		uint16_t	lmcoord1[4];
+		byte		styles[4];
+	};
+	static_assert( sizeof( GpuVertex ) == 64 && MAXLIGHTMAPS == 4, "unexpected vertex layout" );
+
 	struct Chunk
 	{
 		uint32_t	first_vertex = 0, num_vertices = 0;
@@ -44,7 +60,7 @@ namespace
 		int		last_frame = -1;
 
 		bool Resident( void ) const { return index_place != NO_PLACE; }
-		size_t Bytes( void ) const { return num_vertices * sizeof( world_vertex_t ) + num_indices * sizeof( uint32_t ); }
+		size_t Bytes( void ) const { return num_vertices * sizeof( GpuVertex ) + num_indices * sizeof( uint32_t ); }
 	};
 
 	// ranges of a buffer, first fit
@@ -116,6 +132,7 @@ namespace
 	std::vector<Chunk> g_chunks;
 	std::vector<uint32_t> g_surface_chunk;
 	std::vector<uint32_t> g_scratch;
+	std::vector<GpuVertex> g_packed;
 	Pool g_vertices, g_indices;
 	StreamStats g_stats;
 	bool g_streaming = false;	// false: the buffers are copies of the arrays of the scene
@@ -135,6 +152,38 @@ namespace
 		return size_t( Q_max( 0.0f, r_geometry_budget->value ) * 1024.0f * 1024.0f );
 	}
 
+	void PackVertices( const world_vertex_t *source, size_t count, std::vector<GpuVertex> &packed )
+	{
+		auto direction = []( const Vector &v, int16_t *out )
+		{
+			for( int a = 0; a < 3; ++a )
+				out[a] = int16_t( std::lround( bound( -1.0f, v[a], 1.0f ) * 32767.0f ));
+			out[3] = 0;
+		};
+		auto lightmap = []( const float *uv, uint16_t *out )
+		{
+			for( int a = 0; a < 4; ++a )
+				out[a] = uint16_t( std::lround( bound( 0.0f, uv[a], 1.0f ) * 65535.0f ));
+		};
+
+		packed.resize( count );
+		for( size_t i = 0; i < count; ++i )
+		{
+			const world_vertex_t &in = source[i];
+			GpuVertex &out = packed[i];
+			for( int a = 0; a < 3; ++a )
+				out.position[a] = in.position[a];
+			out.stcoord0[0] = in.stcoord0[0];
+			out.stcoord0[1] = in.stcoord0[1];
+			direction( in.tangent, out.tangent );
+			direction( in.binormal, out.binormal );
+			direction( in.normal, out.normal );
+			lightmap( in.lmcoord0, out.lmcoord0 );
+			lightmap( in.lmcoord1, out.lmcoord1 );
+			memcpy( out.styles, in.styles, sizeof( out.styles ));
+		}
+	}
+
 	// The index buffer is bound as array buffer too, the other binding belongs to the VAO.
 	void SetStorage( uint32_t buffer, size_t size, const void *data )
 	{
@@ -144,9 +193,10 @@ namespace
 
 	void UploadVertices( const Chunk &chunk )
 	{
+		PackVertices( &g_scene->vertices[chunk.first_vertex], chunk.num_vertices, g_packed );
 		pglBindBufferARB( GL_ARRAY_BUFFER_ARB, g_scene->vbo );
-		pglBufferSubDataARB( GL_ARRAY_BUFFER_ARB, GLintptrARB( chunk.vertex_place * sizeof( world_vertex_t )),
-			GLsizeiptrARB( chunk.num_vertices * sizeof( world_vertex_t )), &g_scene->vertices[chunk.first_vertex] );
+		pglBufferSubDataARB( GL_ARRAY_BUFFER_ARB, GLintptrARB( chunk.vertex_place * sizeof( GpuVertex )),
+			GLsizeiptrARB( chunk.num_vertices * sizeof( GpuVertex )), g_packed.data( ));
 	}
 
 	void UploadIndices( const Chunk &chunk )
@@ -175,7 +225,7 @@ namespace
 	{
 		pool.Grow( pool.Size() + Q_max( count, pool.Size() / 4 ));
 		if( vertices )
-			SetStorage( g_scene->vbo, pool.Size() * sizeof( world_vertex_t ), NULL );
+			SetStorage( g_scene->vbo, pool.Size() * sizeof( GpuVertex ), NULL );
 		else SetStorage( g_scene->ibo, pool.Size() * sizeof( uint32_t ), NULL );
 		for( const Chunk &chunk : g_chunks )
 		{
@@ -258,7 +308,7 @@ namespace
 
 	size_t StorageSize( void )
 	{
-		return g_streaming ? g_vertices.Size() * sizeof( world_vertex_t ) + g_indices.Size() * sizeof( uint32_t ) : g_total;
+		return g_streaming ? g_vertices.Size() * sizeof( GpuVertex ) + g_indices.Size() * sizeof( uint32_t ) : g_total;
 	}
 
 	void CreateStorage( void )
@@ -273,13 +323,15 @@ namespace
 			const double share = double( g_budget ) / g_total;
 			g_vertices.Reset( uint32_t( g_scene->vertices.size() * share ));
 			g_indices.Reset( uint32_t( g_scene->indices.size() * share ));
-			SetStorage( g_scene->vbo, g_vertices.Size() * sizeof( world_vertex_t ), NULL );
+			SetStorage( g_scene->vbo, g_vertices.Size() * sizeof( GpuVertex ), NULL );
 			SetStorage( g_scene->ibo, g_indices.Size() * sizeof( uint32_t ), NULL );
 			g_resident = 0;
 		}
 		else
 		{
-			SetStorage( g_scene->vbo, g_scene->vertices.size() * sizeof( world_vertex_t ), g_scene->vertices.data( ));
+			std::vector<GpuVertex> packed;
+			PackVertices( g_scene->vertices.data(), g_scene->vertices.size(), packed );
+			SetStorage( g_scene->vbo, packed.size() * sizeof( GpuVertex ), packed.data( ));
 			SetStorage( g_scene->ibo, g_scene->indices.size() * sizeof( uint32_t ), g_scene->indices.data( ));
 			g_resident = g_total;
 		}
@@ -328,6 +380,28 @@ void Pxwm_GeometryArrange( std::vector<world_scene_surface_t> &surfaces, std::ve
 		}
 	}
 	vertices = std::move( arranged );
+}
+
+void Pxwm_GeometrySetAttribs( void )
+{
+	const struct { int index, count; GLenum type; GLboolean normalized; size_t offset; } attribs[] =
+	{
+		{ ATTR_INDEX_POSITION, 3, GL_FLOAT, GL_FALSE, offsetof( GpuVertex, position ) },
+		{ ATTR_INDEX_TEXCOORD0, 2, GL_FLOAT, GL_FALSE, offsetof( GpuVertex, stcoord0 ) },
+		{ ATTR_INDEX_TANGENT, 3, GL_SHORT, GL_TRUE, offsetof( GpuVertex, tangent ) },
+		{ ATTR_INDEX_BINORMAL, 3, GL_SHORT, GL_TRUE, offsetof( GpuVertex, binormal ) },
+		{ ATTR_INDEX_NORMAL, 3, GL_SHORT, GL_TRUE, offsetof( GpuVertex, normal ) },
+		{ ATTR_INDEX_TEXCOORD1, 4, GL_UNSIGNED_SHORT, GL_TRUE, offsetof( GpuVertex, lmcoord0 ) },
+		{ ATTR_INDEX_TEXCOORD2, 4, GL_UNSIGNED_SHORT, GL_TRUE, offsetof( GpuVertex, lmcoord1 ) },
+		{ ATTR_INDEX_LIGHT_STYLES, 4, GL_UNSIGNED_BYTE, GL_FALSE, offsetof( GpuVertex, styles ) },
+	};
+
+	for( const auto &attrib : attribs )
+	{
+		pglVertexAttribPointerARB( attrib.index, attrib.count, attrib.type, attrib.normalized, sizeof( GpuVertex ),
+			reinterpret_cast<const void *>( attrib.offset ));
+		pglEnableVertexAttribArrayARB( attrib.index );
+	}
 }
 
 void Pxwm_GeometryInit( world_scene_t &scene )

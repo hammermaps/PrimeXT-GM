@@ -1043,39 +1043,7 @@ namespace
 		pglGenBuffersARB( 1, &scene.ibo );
 		pglBindBufferARB( GL_ELEMENT_ARRAY_BUFFER_ARB, scene.ibo );
 
-		const size_t stride = sizeof( world_vertex_t );
-
-		pglVertexAttribPointerARB( ATTR_INDEX_POSITION, 3, GL_FLOAT, GL_FALSE, stride,
-			reinterpret_cast<const void *>( offsetof( world_vertex_t, position )));
-		pglEnableVertexAttribArrayARB( ATTR_INDEX_POSITION );
-		pglVertexAttribPointerARB( ATTR_INDEX_TANGENT, 3, GL_FLOAT, GL_FALSE, stride,
-			reinterpret_cast<const void *>( offsetof( world_vertex_t, tangent )));
-		pglEnableVertexAttribArrayARB( ATTR_INDEX_TANGENT );
-		pglVertexAttribPointerARB( ATTR_INDEX_BINORMAL, 3, GL_FLOAT, GL_FALSE, stride,
-			reinterpret_cast<const void *>( offsetof( world_vertex_t, binormal )));
-		pglEnableVertexAttribArrayARB( ATTR_INDEX_BINORMAL );
-		pglVertexAttribPointerARB( ATTR_INDEX_NORMAL, 3, GL_FLOAT, GL_FALSE, stride,
-			reinterpret_cast<const void *>( offsetof( world_vertex_t, normal )));
-		pglEnableVertexAttribArrayARB( ATTR_INDEX_NORMAL );
-		pglVertexAttribPointerARB( ATTR_INDEX_TEXCOORD0, 4, GL_FLOAT, GL_FALSE, stride,
-			reinterpret_cast<const void *>( offsetof( world_vertex_t, stcoord0 )));
-		pglEnableVertexAttribArrayARB( ATTR_INDEX_TEXCOORD0 );
-		pglVertexAttribPointerARB( ATTR_INDEX_TEXCOORD1, 4, GL_FLOAT, GL_FALSE, stride,
-			reinterpret_cast<const void *>( offsetof( world_vertex_t, lmcoord0 )));
-		pglEnableVertexAttribArrayARB( ATTR_INDEX_TEXCOORD1 );
-		pglVertexAttribPointerARB( ATTR_INDEX_TEXCOORD2, 4, GL_FLOAT, GL_FALSE, stride,
-			reinterpret_cast<const void *>( offsetof( world_vertex_t, lmcoord1 )));
-		pglEnableVertexAttribArrayARB( ATTR_INDEX_TEXCOORD2 );
-		pglVertexAttribPointerARB( ATTR_INDEX_LIGHT_STYLES, 4, GL_UNSIGNED_BYTE, GL_FALSE, stride,
-			reinterpret_cast<const void *>( offsetof( world_vertex_t, styles )));
-		pglEnableVertexAttribArrayARB( ATTR_INDEX_LIGHT_STYLES );
-		pglVertexAttribPointerARB( ATTR_INDEX_LIGHT_NUMS0, 4, GL_UNSIGNED_BYTE, GL_FALSE, stride,
-			reinterpret_cast<const void *>( offsetof( world_vertex_t, lights0 )));
-		pglEnableVertexAttribArrayARB( ATTR_INDEX_LIGHT_NUMS0 );
-		pglVertexAttribPointerARB( ATTR_INDEX_LIGHT_NUMS1, 4, GL_UNSIGNED_BYTE, GL_FALSE, stride,
-			reinterpret_cast<const void *>( offsetof( world_vertex_t, lights1 )));
-		pglEnableVertexAttribArrayARB( ATTR_INDEX_LIGHT_NUMS1 );
-
+		Pxwm_GeometrySetAttribs();
 		pglBindVertexArray( 0 );
 	}
 
@@ -1610,8 +1578,6 @@ void Pxwm_LoadWorld( model_t *mod )
 					out.normal[a] = v.normal[a];
 				out.stcoord0[0] = v.uv[0] * inv_tex_width;
 				out.stcoord0[1] = v.uv[1] * inv_tex_height;
-				out.stcoord0[2] = 0.0f;
-				out.stcoord0[3] = 0.0f;
 				if( page && binding && std::fabs( du ) > 1e-20f && std::fabs( dv ) > 1e-20f )
 				{
 					out.lmcoord0[0] = ( v.uv[0] - binding->uv_min[0] ) / du;
@@ -1636,8 +1602,6 @@ void Pxwm_LoadWorld( model_t *mod )
 					}
 				}
 				++vertex_index;
-				memset( out.lights0, 0xff, sizeof( out.lights0 ));
-				memset( out.lights1, 0xff, sizeof( out.lights1 ));
 				World_ComputeVertexBasis( out );
 
 				AddPointToBounds( out.position, bounds_mins, bounds_maxs );
