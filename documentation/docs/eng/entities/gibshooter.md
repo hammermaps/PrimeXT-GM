@@ -2,6 +2,10 @@
 
 When activated, this entity scatters chunks of flesh.
 
+:::info Note
+Gibs close to a player are PhysX bodies: they tumble, slide off edges, float and can be kicked, but they block nobody. `sv_physics_gibs` is the largest number at once (default 48, 0 uses the classic movement). Further gibs move the classic way.
+:::
+
 ## Properties
 
 - **`Name`** - Entity name

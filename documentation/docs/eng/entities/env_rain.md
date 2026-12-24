@@ -19,10 +19,11 @@ The entity's height determines the global height from which the rain falls.
 Rain makes the surfaces of the map darker and smoother, and puddles that reflect the sky appear on level ground. Snow covers everything that isn't too steep. No settings of the materials are needed.
 
 - What is below a roof stays dry. The renderer measures from the height of the entity where drops land, so place it below the sky and above all roofs.
+- Models placed with [env_static](./env_static) keep rain and snow off as well, solid or not. Their real shape counts, so a building may be a model. Fences and leaves (masked textures), [env_model](./env_model) and models that move let everything through.
 - The strength depends on `Drips per second` of [env_rainmodify](./env_rainmodify), 1000 is the full effect. Surfaces get wet within 30 seconds and dry within 120 seconds. Weather that is already active when the map starts has its full effect at once.
 - Snow stays when it stops snowing.
 - `m_flWetness` and `m_flSnow` are for a map that is wet or snowy without rain. When rain or snow falls, the values follow the weather.
-- Models, grass and plants are not changed.
+- Models, grass and plants get wet or white, too. Players, monsters and what they carry keep less snow than things that lie still. The weapon in the hands of the player is not changed.
 - Puddles reflect only the sky, not buildings.
 
 ## Mist
@@ -31,8 +32,9 @@ While it rains, light mist lies on the low ground around the player, not on roof
 
 ## Rain, snow and drops on the camera
 
-- The graphics card moves the drops and flakes, so their number costs hardly anything on the processor. They have the brightness of the sky, are slanted by the wind of [env_rainmodify](./env_rainmodify) with gusts, and disappear in fog.
+- The graphics card moves the drops and flakes, so their number costs hardly anything on the processor. They have the brightness of the sky, lamps of the map, dynamic lights and the flashlight brighten the ones around them. They are slanted by the wind of [env_rainmodify](./env_rainmodify) with gusts, and disappear in fog.
 - Nothing falls below a roof. The renderer uses the same heights as for the wet surfaces.
+- The eight strongest lamps around the player are used, and only lamps that rain can reach. A lamp may hang below a small cover, but not inside of a building.
 - Rain splashes and leaves rings on level ground and on `func_water`.
 - Drops of water collect on the camera when the player looks up in the rain. They blur the picture, run down and dry when the player looks down or goes below a roof. Snow leaves fewer drops.
 - `Drips per second` 1000 is the full density. `Rain Distance` is only used by the classic drawing.
