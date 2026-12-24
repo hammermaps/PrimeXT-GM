@@ -29,6 +29,7 @@ The console command `r_quality <low|medium|high|ultra>` does the same as the sli
 | `r_grass_shadows` | 0 | 1 | 1 | 1 |
 | `r_grass_fade_start` | 512 | 1024 | 1024 | 2048 |
 | `r_grass_fade_dist` | 1024 | 2048 | 2048 | 4096 |
+| `r_grass_far_density` | 0.2 | 0.35 | 0.5 | 1 |
 
 The command only sets these values, the level isn't stored itself. Single settings can be changed afterwards and are saved as usual.
 
@@ -44,6 +45,7 @@ The command only sets these values, the level isn't stored itself. Single settin
 - `gl_shadow_cache` (default 1): keeps the shadow maps of point and spot lights until the light or an object in its range moves. 0 redraws all of them in each frame and exists for comparison. The swaying of grass isn't followed.
 - `gl_parallax`: 2 stops at the first hit and is faster than 1, which always takes all steps.
 - `gl_light_batch` (default 1): draws up to four point lights in one pass. 0 draws each light separately and exists for comparison.
+- `r_grass_far_density` (default 0.5): share of the bushes that is left in the distance, 1 draws all of them. The grass gets thinner from 512 units on and reaches this share `r_grass_fade_start` units later; single bushes shrink, so nothing pops up. Works for PXWM maps. On a dense meadow (ten times the usual density, 1280x720) 1 / 0.5 / 0.2 took 2.6 / 1.7 / 1.0 ms on an RTX 5060 and 16.7 / 11.6 / 7.2 ms on an Iris Xe.
 - `r_grass`: 0 is off, 1 uses the plain light map, 2 also uses the light direction of maps compiled with directional light.
 - `sv_far_movers` (default 0.1, server): seconds between two steps of trains, doors and other brush movers that the player can't see and that are more than 1024 units away. No time is lost, they arrive on schedule. Fast movers take shorter steps. 0 moves them in each frame. It works on PXWM maps with visibility data in single player.
 
