@@ -15,6 +15,18 @@
 #include <string>
 #include <vector>
 
+// ALERT is silent with "developer 0", but these commands exist for their output
+static void EntityPrint( const char *format, ... )
+{
+	char text[1024];
+	va_list args;
+
+	va_start( args, format );
+	Q_vsnprintf( text, sizeof( text ), format, args );
+	va_end( args );
+	g_engfuncs.pfnServerPrint( text );
+}
+
 // entity_show: 0 off, 1 icons, 2 icons and names, 3 icons, names and boxes
 static cvar_t entity_show = { "entity_show", "0", 0 };
 static cvar_t entity_show_range = { "entity_show_range", "1024", 0 };
@@ -136,14 +148,14 @@ static std::vector<CBaseEntity *> SelectEntities( const char *selector )
 		}
 	}
 	if( found.empty( ))
-		ALERT( at_console, "no entity found for \"%s\"\n", ( selector && *selector ) ? selector : "!aim" );
+		EntityPrint( "no entity found for \"%s\"\n", ( selector && *selector ) ? selector : "!aim" );
 	return found;
 }
 
 static void PrintEntityLine( CBaseEntity *ent )
 {
 	const Vector center = EntityCenter( ent );
-	ALERT( at_console, "%5i %-24s name=\"%s\" target=\"%s\" pos=%.0f %.0f %.0f\n", ent->entindex(), ent->GetClassname(),
+	EntityPrint( "%5i %-24s name=\"%s\" target=\"%s\" pos=%.0f %.0f %.0f\n", ent->entindex(), ent->GetClassname(),
 		ent->GetTargetname(), STRING( ent->pev->target ), center.x, center.y, center.z );
 }
 
@@ -169,9 +181,9 @@ static void Cmd_EntList_f( void )
 	if( CMD_ARGC() <= 1 )
 	{
 		for( const auto &entry : classes )
-			ALERT( at_console, "%5i %s\n", entry.second, entry.first.c_str( ));
+			EntityPrint( "%5i %s\n", entry.second, entry.first.c_str( ));
 	}
-	ALERT( at_console, "entity_list: %i of %i entities, limit %i\n", count, total, gpGlobals->maxEntities );
+	EntityPrint( "entity_list: %i of %i entities, limit %i\n", count, total, gpGlobals->maxEntities );
 }
 
 static void Cmd_EntInfo_f( void )
@@ -181,18 +193,18 @@ static void Cmd_EntInfo_f( void )
 		const entvars_t *pev = ent->pev;
 		const Vector origin = ent->GetAbsOrigin(), angles = ent->GetAbsAngles();
 		PrintEntityLine( ent );
-		ALERT( at_console, "      origin=%.2f %.2f %.2f angles=%.2f %.2f %.2f velocity=%.1f %.1f %.1f\n", origin.x, origin.y, origin.z,
+		EntityPrint( "      origin=%.2f %.2f %.2f angles=%.2f %.2f %.2f velocity=%.1f %.1f %.1f\n", origin.x, origin.y, origin.z,
 			angles.x, angles.y, angles.z, pev->velocity.x, pev->velocity.y, pev->velocity.z );
-		ALERT( at_console, "      absmin=%.1f %.1f %.1f absmax=%.1f %.1f %.1f\n", pev->absmin.x, pev->absmin.y, pev->absmin.z,
+		EntityPrint( "      absmin=%.1f %.1f %.1f absmax=%.1f %.1f %.1f\n", pev->absmin.x, pev->absmin.y, pev->absmin.z,
 			pev->absmax.x, pev->absmax.y, pev->absmax.z );
-		ALERT( at_console, "      model=\"%s\" index=%i sequence=%i frame=%.1f body=%i skin=%i scale=%.2f\n", STRING( pev->model ),
+		EntityPrint( "      model=\"%s\" index=%i sequence=%i frame=%.1f body=%i skin=%i scale=%.2f\n", STRING( pev->model ),
 			pev->modelindex, pev->sequence, pev->frame, pev->body, pev->skin, pev->scale );
-		ALERT( at_console, "      solid=%i movetype=%i spawnflags=0x%x flags=0x%x effects=0x%x\n", pev->solid, pev->movetype,
+		EntityPrint( "      solid=%i movetype=%i spawnflags=0x%x flags=0x%x effects=0x%x\n", pev->solid, pev->movetype,
 			pev->spawnflags, pev->flags, pev->effects );
-		ALERT( at_console, "      rendermode=%i renderamt=%.0f renderfx=%i color=%.0f %.0f %.0f health=%.1f nextthink=%.2f (now %.2f)\n",
+		EntityPrint( "      rendermode=%i renderamt=%.0f renderfx=%i color=%.0f %.0f %.0f health=%.1f nextthink=%.2f (now %.2f)\n",
 			pev->rendermode, pev->renderamt, pev->renderfx, pev->rendercolor.x, pev->rendercolor.y, pev->rendercolor.z,
 			pev->health, pev->nextthink, gpGlobals->time );
-		ALERT( at_console, "      state=%s style=%i parent=\"%s\" message=\"%s\"\n", GetStringForState( ent->GetState( )),
+		EntityPrint( "      state=%s style=%i parent=\"%s\" message=\"%s\"\n", GetStringForState( ent->GetState( )),
 			ent->m_iStyle, STRING( ent->m_iParent ), ent->GetMessage( ));
 	}
 }
@@ -201,7 +213,7 @@ static void Cmd_EntFire_f( void )
 {
 	if( CMD_ARGC() < 2 )
 	{
-		ALERT( at_console, "usage: entity_fire <index|name|class|!aim> [toggle|on|off|set|reset] [value]\n" );
+		EntityPrint( "usage: entity_fire <index|name|class|!aim> [toggle|on|off|set|reset] [value]\n" );
 		return;
 	}
 
@@ -213,7 +225,7 @@ static void Cmd_EntFire_f( void )
 	else if( !Q_stricmp( name, "reset" )) type = USE_RESET;
 	else if( Q_stricmp( name, "toggle" ))
 	{
-		ALERT( at_console, "entity_fire: unknown use type \"%s\"\n", name );
+		EntityPrint( "entity_fire: unknown use type \"%s\"\n", name );
 		return;
 	}
 	const float value = CMD_ARGC() > 3 ? Q_atof( CMD_ARGV( 3 )) : 0.0f;
@@ -230,7 +242,7 @@ static void Cmd_EntFire_f( void )
 			continue;
 		const STATE before = ent->GetState();
 		ent->Use( player, player, type, value );
-		ALERT( at_console, "entity_fire: %i %s \"%s\" %s, state %s -> %s\n", ent->entindex(), ent->GetClassname(), ent->GetTargetname(),
+		EntityPrint( "entity_fire: %i %s \"%s\" %s, state %s -> %s\n", ent->entindex(), ent->GetClassname(), ent->GetTargetname(),
 			name, GetStringForState( before ), GetStringForState( ent->GetState( )));
 	}
 }
@@ -240,7 +252,7 @@ static void Cmd_EntGoto_f( void )
 	CBaseEntity *player = DebugPlayer();
 	if( !player || CMD_ARGC() < 2 )
 	{
-		ALERT( at_console, "usage: entity_goto <index|name|class> [number of the match]\n" );
+		EntityPrint( "usage: entity_goto <index|name|class> [number of the match]\n" );
 		return;
 	}
 
@@ -284,7 +296,7 @@ static void Cmd_EntGoto_f( void )
 	player->pev->fixangle = TRUE;
 
 	PrintEntityLine( ent );
-	ALERT( at_console, "entity_goto: match %i of %i%s\n", int(( number - 1 ) % found.size( )) + 1, int( found.size( )),
+	EntityPrint( "entity_goto: match %i of %i%s\n", int(( number - 1 ) % found.size( )) + 1, int( found.size( )),
 		free ? "" : ", no free place around it, use noclip" );
 }
 
@@ -300,14 +312,14 @@ static void SetKeyValue( CBaseEntity *ent, const char *key, const char *value )
 	data.szValue = keyValue;
 	DispatchKeyValue( ent->edict(), &data );
 	if( !data.fHandled )
-		ALERT( at_console, "%s does not know the key \"%s\"\n", ent->GetClassname(), key );
+		EntityPrint( "%s does not know the key \"%s\"\n", ent->GetClassname(), key );
 }
 
 static void Cmd_EntSet_f( void )
 {
 	if( CMD_ARGC() < 4 )
 	{
-		ALERT( at_console, "usage: entity_set <index|name|class|!aim> <key> <value>\n" );
+		EntityPrint( "usage: entity_set <index|name|class|!aim> <key> <value>\n" );
 		return;
 	}
 	for( CBaseEntity *ent : SelectEntities( CMD_ARGV( 1 )))
@@ -324,14 +336,14 @@ static void Cmd_EntCreate_f( void )
 	CBaseEntity *player = DebugPlayer();
 	if( !player || CMD_ARGC() < 2 || CMD_ARGC() % 2 )
 	{
-		ALERT( at_console, "usage: entity_create <class> [<key> <value>]...\n" );
+		EntityPrint( "usage: entity_create <class> [<key> <value>]...\n" );
 		return;
 	}
 
 	CBaseEntity *ent = CreateEntityByName( STRING( ALLOC_STRING( CMD_ARGV( 1 ))));
 	if( !ent )
 	{
-		ALERT( at_console, "entity_create: unknown class \"%s\"\n", CMD_ARGV( 1 ));
+		EntityPrint( "entity_create: unknown class \"%s\"\n", CMD_ARGV( 1 ));
 		return;
 	}
 
@@ -347,7 +359,7 @@ static void Cmd_EntCreate_f( void )
 	const int index = ent->entindex();
 	if( DispatchSpawn( ent->edict( )) < 0 || !( ent = EntityAt( index )) || FBitSet( ent->pev->flags, FL_KILLME ))
 	{
-		ALERT( at_console, "entity_create: %s removed itself while spawning\n", CMD_ARGV( 1 ));
+		EntityPrint( "entity_create: %s removed itself while spawning\n", CMD_ARGV( 1 ));
 		return;
 	}
 	ent->Activate();
@@ -358,7 +370,7 @@ static void Cmd_EntRemove_f( void )
 {
 	if( CMD_ARGC() < 2 )
 	{
-		ALERT( at_console, "usage: entity_remove <index|name|class|!aim>\n" );
+		EntityPrint( "usage: entity_remove <index|name|class|!aim>\n" );
 		return;
 	}
 	int count = 0;
@@ -369,7 +381,7 @@ static void Cmd_EntRemove_f( void )
 		UTIL_Remove( ent );
 		count++;
 	}
-	ALERT( at_console, "entity_remove: %i entities removed\n", count );
+	EntityPrint( "entity_remove: %i entities removed\n", count );
 }
 
 // problems which are usually mistakes of the map or of its conversion
@@ -380,7 +392,7 @@ static void Cmd_EntCheck_f( void )
 	{
 		problems++;
 		PrintEntityLine( ent );
-		ALERT( at_console, "      ^ %s%s\n", text, detail );
+		EntityPrint( "      ^ %s%s\n", text, detail );
 	};
 
 	for( int i = 1; i < gpGlobals->maxEntities; i++ )
@@ -409,7 +421,7 @@ static void Cmd_EntCheck_f( void )
 			&& ent->pev->movetype != MOVETYPE_FOLLOW && UTIL_PointContents( ent->Center( )) == CONTENTS_SOLID )
 			report( ent, "is inside of a wall", "" );
 	}
-	ALERT( at_console, "entity_check: %i problems\n", problems );
+	EntityPrint( "entity_check: %i problems\n", problems );
 }
 
 void EntityDebug_Init( void )
