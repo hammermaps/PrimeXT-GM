@@ -25,6 +25,7 @@ list(APPEND DIR_SOURCES
 	"map.cpp"
 	"patch.cpp"
 	"qcsg.cpp"
+	"roundbrush.cpp"
 	"textures.cpp"
 )
 

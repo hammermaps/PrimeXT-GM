@@ -15,9 +15,13 @@
 #define MAX_EXPANDED_AXIS		128
 #define MAX_PATCH_SIZE		32
 #define PATCH_SUBDIVISION		8
+#define PATCH_ERROR_PXWM		1	// greatest distance to the curve in units
+#define PATCH_THICKNESS		4.0	// solid part behind a curve
 #define PLANAR_EPSILON		0.01
 #define STITCH_TOLERANCE		0.01
 #define STITCH_ERROR		0.1
+
+static bool g_solidpatch = false;	// current patch blocks the player and bullets
 
 typedef struct
 {
@@ -305,6 +309,57 @@ void CreatePatchBackplane( brush_t *brush, plane_t *plane )
 
 /*
 =====================
+MakePatchSolid
+
+The brush of a facet only holds its face. This one is invisible and solid. The
+higher detail level keeps it from cutting the faces of the curve.
+=====================
+*/
+static void MakePatchSolid( mapent_t *mapent, short entindex, plane_t *plane, const vec3_t *points, int numpoints )
+{
+	brush_t	*brush = AllocBrush( mapent );
+	side_t	*side;
+	int	i;
+
+	brush->originalentitynum = g_numparsedentities;
+	brush->originalbrushnum = g_numparsedbrushes;
+	brush->entitynum = entindex;
+	brush->contents = CONTENTS_SOLID;
+	brush->detaillevel = 3;
+	SetBits( brush->flags, FBRUSH_PATCH );
+
+	for( i = 0; i < 2; i++ ) // front and back
+	{
+		side = AllocSide( brush );
+		VectorCopy( points[i ? 2 : 0], side->planepts[0] );
+		VectorCopy( points[1], side->planepts[1] );
+		VectorCopy( points[i ? 0 : 2], side->planepts[2] );
+		if( !i ) continue;
+		for( int j = 0; j < 3; j++ )
+			VectorMA( side->planepts[j], -PATCH_THICKNESS, plane->normal, side->planepts[j] );
+	}
+
+	for( i = 0; i < numpoints; i++ )
+	{
+		vec3_t	a, b;
+
+		VectorCopy( points[i], a );
+		VectorCopy( points[(i + 1) % numpoints], b );
+		CreatePatchBevel( brush, plane, a, b );
+	}
+
+	for( i = 0; i < brush->sides.Count(); i++ )
+	{
+		side = &brush->sides[i];
+		Q_strncpy( side->name, "NULL", sizeof( side->name ));
+		side->flags = FSIDE_NODRAW;
+		side->contents = CONTENTS_SOLID;
+		side->faceinfo = -1;
+	}
+}
+
+/*
+=====================
 MakeBrushFor3Points
 =====================
 */
@@ -349,6 +404,16 @@ bool MakeBrushFor3Points( mapent_t *mapent, side_t *mainSide, short entindex, tr
 
 	// determine contents
 	brush->contents = BrushContents( mapent, brush );
+
+	if( g_solidpatch && !FBitSet( brush->flags, FBRUSH_NOCLIP ))
+	{
+		vec3_t	points[3];
+
+		VectorCopy( a->point, points[0] );
+		VectorCopy( b->point, points[1] );
+		VectorCopy( c->point, points[2] );
+		MakePatchSolid( mapent, entindex, &plane, points, 3 );
+	}
 
 	return true;
 }
@@ -426,6 +491,9 @@ bool MakeBrushFor4Points( mapent_t *mapent, side_t *mainSide, short entindex, tr
 
 	// determine contents
 	brush->contents = BrushContents( mapent, brush );
+
+	if( g_solidpatch && !FBitSet( brush->flags, FBRUSH_NOCLIP ))
+		MakePatchSolid( mapent, entindex, &plane, verts, 4 );
 
 	return true;
 }
@@ -1000,12 +1068,22 @@ void ParsePatch( mapent_t *mapent, short entindex, short faceinfo, short &brush_
 	longestCurve = 0.0f;
 	maxIterations = 0;
 
+	// BSP30 has a limited number of faces and planes, PXWM can follow the curve closer
+	entity_t		*world = (entity_t *)&g_mapentities[0];
+	const bool	pxwm = g_mapformat == MAPFORMAT_PXWM || ( g_mapformat == MAPFORMAT_AUTO && !Q_stricmp( ValueForKey( world, "_format" ), "pxwm" ));
+	int		maxError = IntForKey( world, "_patch_error" );
+	if( maxError <= 0 )
+		maxError = pxwm ? PATCH_ERROR_PXWM : PATCH_SUBDIVISION;
+
+	// liquids stay passable, in BSP30 curves never were solid
+	g_solidpatch = pxwm && patchSide.name[0] != '!' && patchSide.name[0] != '*' && Q_strnicmp( patchSide.name, "water", 5 );
+
 	// find longest curve on the mesh
 	for( j = 0; j + 2 < patchMesh->width; j += 2 )
 	{
 		for( i = 0; i + 2 < patchMesh->height; i += 2 )
 		{
-			ExpandLongestCurveAndMaxIterations( PATCH_SUBDIVISION, patchMesh, i, j, &longestCurve, &maxIterations );
+			ExpandLongestCurveAndMaxIterations( maxError, patchMesh, i, j, &longestCurve, &maxIterations );
 		}
 	}
 

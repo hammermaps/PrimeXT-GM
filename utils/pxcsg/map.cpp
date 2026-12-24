@@ -117,7 +117,7 @@ DeleteBrush
 delete brush from local array
 =================
 */
-static void DeleteBrush( mapent_t *entity, const brush_t *brush )
+void DeleteBrush( mapent_t *entity, const brush_t *brush )
 {
 	int	brushidx = brush - entity->brushes.Base();
 
@@ -1070,6 +1070,9 @@ bool ParseMapEntity( CUtlArray<mapent_t> *entities, bool external = false )
 	GetVectorForKey( (entity_t *)mapent, "origin", mapent->origin );
 
 	const char *classname = ValueForKey( (entity_t *)mapent, "classname" );
+
+	if( mapent->brushes.Count( ))
+		RoundEntityBrushes( mapent, classname );
 
 	// group entities are just for editor convenience toss all brushes into the world entity
 	if( !Q_strcmp( "func_group", classname ) || !Q_strcmp( "func_landscape", classname ) || !Q_strncmp( "func_detail", classname, 11 ))

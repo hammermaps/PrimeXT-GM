@@ -211,6 +211,7 @@ int PlaneTypeForNormal( const vec3_t normal );
 void CreateBrush( int brushnum, int threadnum = -1 );
 brush_t *AllocBrush( mapent_t *entity );
 side_t *AllocSide( brush_t *brush );
+void DeleteBrush( mapent_t *entity, const brush_t *brush );
 void CreateBrushFaces( brush_t *b );
 void DeleteBrushFaces( brush_t *b );
 void ProcessAutoOrigins( void );
@@ -231,6 +232,9 @@ typedef struct
 
 bool MakeBrushFor3Points(mapent_t *mapent, side_t *mainSide, short entindex, trivert_t *a, trivert_t *b, trivert_t *c);
 bool MakeBrushFor4Points(mapent_t *mapent, side_t *mainSide, short entindex, trivert_t *a, trivert_t *b, trivert_t *c, trivert_t *d);
+
+// roundbrush.cpp
+void RoundEntityBrushes( mapent_t *mapent, const char *classname );
 
 // map.c
 
