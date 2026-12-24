@@ -33,7 +33,7 @@ VISUAL = {
 	"env_sprite", "env_glow", "cycler_sprite", "env_cubemap", "env_dynlight",
 }
 # compile time entities do not take an edict in the running game
-COMPILE_ONLY = {"info_null", "light", "light_spot", "light_environment", "func_detail", "func_group", "env_cubemap", "info_node", "info_node_air"}
+COMPILE_ONLY = {"info_null", "light", "light_spot", "light_environment", "func_detail", "func_group", "infodecal", "env_cubemap", "info_node", "info_node_air"}
 # --static turns the opaque ones into world geometry and keeps only these entities
 CELL = 256		# grid used to interlock maps
 SOLID = {"func_wall", "func_breakable", "func_door", "func_door_rotating", "func_button", "func_pushable",
@@ -44,7 +44,13 @@ STATIC = {"func_wall", "func_illusionary", "func_water", "func_detail", "func_gr
 INTERACTIVE = {"func_door", "func_door_rotating", "func_button", "func_rot_button", "momentary_rot_button",
 	"momentary_door", "func_healthcharger", "func_recharge", "func_wall_toggle", "multi_manager", "multisource",
 	"trigger_relay", "trigger_once", "trigger_multiple", "trigger_auto", "trigger_counter", "trigger_changetarget",
-	"env_global", "button_target"}
+	"env_global", "button_target", "func_train", "func_tracktrain", "func_trackchange", "func_trackautochange", "func_traincontrols",
+	"func_plat", "func_platrot", "func_rotating", "func_pendulum", "path_corner", "path_track", "env_render", "env_shooter", "env_spark", "env_beam",
+	"env_laser", "env_explosion", "env_shake", "env_beverage", "env_bubbles", "ambient_generic", "info_target", "trigger_push",
+	"trigger_teleport", "info_teleport_destination", "trigger_hurt", "infodecal"}
+# ... and these if something can switch them
+INTERACTIVE_NAMED = {"env_sprite", "env_glow", "cycler_sprite", "func_breakable", "func_wall", "func_conveyor", "func_pushable",
+	"env_funnel", "gibshooter"}
 # one per world, or useless without the neighbour maps
 SINGLE = {"light_environment", "info_player_start"}
 DROPPED = {"trigger_changelevel", "info_landmark", "info_player_deathmatch", "info_player_coop", "trigger_autosave"}
@@ -378,9 +384,11 @@ def main():
 				pairs = [(k, v) for k, v in pairs if k != "origin"]
 			if name == "info_texlights":
 				continue	# valid for the whole map, the lists of several maps would replace each other
-			if not args.all_entities and name not in VISUAL and name not in SINGLE and name != "info_null":
-				continue
 			kept = INTERACTIVE if args.interactive else set()
+			if args.interactive and "targetname" in keys:
+				kept = kept | INTERACTIVE_NAMED
+			if not args.all_entities and name not in VISUAL | kept and name not in SINGLE and name != "info_null":
+				continue
 			if args.static and brushes and name not in kept:
 				if name in SOLID and keys.get("rendermode", "0") in ("0", ""):
 					pairs, keys, name = [("classname", "func_detail")], {"classname": "func_detail"}, "func_detail"

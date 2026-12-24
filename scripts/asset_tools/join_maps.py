@@ -36,6 +36,9 @@ THICKNESS = 0.25		# thinner overlaps are the same wall in both maps
 SAMPLE = 48			# smallest grid of the overlap test
 MAX_GRID = 200000		# points of this grid per map, larger maps get a coarser grid
 BUCKET = 256			# grid to find the cells near a brush
+# ordinary keys, everything else in a multi_manager is the name of a target
+KEYWORDS = {"classname", "targetname", "target", "origin", "angles", "angle", "wait", "delay", "speed", "health", "style", "spawnflags",
+	"model", "message", "master", "sounds", "volume", "scale", "damage", "height", "width", "map", "pattern", "count", "mode"}
 NULL_AXES = [1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0]
 
 
@@ -344,6 +347,28 @@ def move_entity(pairs, brushes, offset, prefix, names):
 	return out, "".join("{\n" + "".join(write_face(face, offset) for face in brush) + "}\n" for brush in brushes)
 
 
+def adopt(key, value, names, owners):
+	"""Add the prefix to a reference to an entity of exactly one other map."""
+	base = key.split("#")[0]
+	if base not in names and len(owners.get(base, ())) == 1 and key not in KEYWORDS:
+		key = owners[base][0] + "_" + key
+	if key.lower() in ("target", "killtarget", "triggertarget", "master") and value not in names and len(owners.get(value, ())) == 1:
+		value = owners[value][0] + "_" + value
+	return key, value
+
+
+def relink(key, value, prefix, twins):
+	"""Replace references to an entity which was left out by the name of its copy."""
+	if key == "targetname":
+		return key, value
+	base, mark, number = key.partition("#")
+	if base.startswith(prefix) and base[len(prefix):] in twins:
+		key = twins[base[len(prefix):]] + mark + number
+	if value.startswith(prefix) and value[len(prefix):] in twins:
+		value = twins[value[len(prefix):]]
+	return key, value
+
+
 def place_of(pairs, brushes, offset):
 	"""Class and position, to find entities which exist in both maps."""
 	keys = dict(pairs)
@@ -389,26 +414,44 @@ def main():
 
 	args.output.mkdir(parents=True, exist_ok=True)
 	for group in groups:
-		seen, entities, start = set(), [], next(iter(group))
+		# place -> name of the entity that is kept
+		seen, entities, start = {}, [], next(iter(group))
 		path = args.output / (start + (f"_{len(group)}" if len(group) > 1 else "") + ".map")
 		with open(path, "w", encoding="latin-1", newline="\n") as out:
 			source = {name: parse(maps[name][0]) for name in group}
 			out.write("{\n" + "".join(f'"{k}" "{v}"\n' for k, v in source[start][0][0]))
+			owners = collections.defaultdict(list)
+			for name in group:
+				for target in {v for pairs, _ in source[name] for k, v in pairs if k == "targetname"}:
+					owners[target].append(name)
 			for name, offset in group.items():
 				for brush in worlds[name]:
 					out.write("{\n" + "".join(write_face(face, offset) for face in brush) + "}\n")
 				names = {v for pairs, _ in source[name] for k, v in pairs if k == "targetname"}
-				own = set()
+				own, kept, twins = {}, [], {}
 				for pairs, brushes in source[name][1:]:
 					if dict(pairs).get("classname") in ("info_texlights", "trigger_changelevel") and len(group) > 1:
 						continue
-					place = place_of(pairs, brushes, offset)
+					place, target = place_of(pairs, brushes, offset), dict(pairs).get("targetname")
 					if place in seen:
+						if target and seen[place]:
+							twins[target] = seen[place]
 						continue
-					own.add(place)
+					own[place] = target and name + "_" + target
+					kept.append((pairs, brushes, target))
+				# the logic of this map has to find the copy in the neighbour map
+				present = {target for _, _, target in kept}
+				twins = {old: new for old, new in twins.items() if old not in present}
+				for pairs, brushes, _ in kept:
 					keys, text = move_entity(pairs, brushes, offset, name + "_", names)
+					# a name which only another map of the group has: the original game carries
+					# the entity over at the level change
+					keys = [adopt(key, value, names, owners) for key, value in keys]
+					if twins:
+						keys = [relink(key, value, name + "_", twins) for key, value in keys]
 					entities.append("{\n" + "".join(f'"{k}" "{v}"\n' for k, v in keys) + text + "}\n")
-				seen |= own - {None}
+				own.pop(None, None)
+				seen.update(own)
 			out.write("}\n")
 			out.writelines(entities)
 		print(f"{path}: {', '.join(group)}")
