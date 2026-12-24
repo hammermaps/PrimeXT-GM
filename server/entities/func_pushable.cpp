@@ -21,9 +21,16 @@
 */
 #include "func_pushable.h"
 
+extern cvar_t g_physics_pushables;
+
+// like a wooden box with something in it, floats half out of the water
+constexpr float k_PushableDensity = MetricDensityToEngine( 500.0f );
+
 BEGIN_DATADESC( CPushable )
 	DEFINE_FIELD( m_maxSpeed, FIELD_FLOAT ),
 	DEFINE_FIELD( m_soundTime, FIELD_TIME ),
+	DEFINE_FIELD( m_fPhysics, FIELD_BOOLEAN ),
+	DEFINE_FIELD( m_flDensity, FIELD_FLOAT ),
 END_DATADESC()
 
 LINK_ENTITY_TO_CLASS( func_pushable, CPushable );
@@ -57,11 +64,50 @@ void CPushable :: Spawn( void )
 	origin.z += 1; // Pick up off of the floor
 	UTIL_SetOrigin( this, origin );
 
+	if( SpawnBody( ))
+		return;
+
 	// Multiply by area of the box's cross-section (assume 1000 units^3 standard volume)
 	pev->skin = ( pev->skin * (pev->maxs.x - pev->mins.x) * (pev->maxs.y - pev->mins.y) ) * 0.0005;
 	m_soundTime = 0;
 
 	m_pUserData = WorldPhysic->CreateKinematicBodyFromEntity( this );
+}
+
+
+// the classic movement stays if this fails
+bool CPushable :: SpawnBody( void )
+{
+	const bool wanted = m_fPhysics;
+
+	m_soundTime = 0;
+	m_flBodyPushTime = 0;
+	m_fPhysics = FALSE;
+	if(( !wanted && g_physics_pushables.value <= 0.0f ) || !WorldPhysic->Initialized( ) || m_hParent != NULL )
+		return false;
+
+	if( !UTIL_CanRotate( this ))
+	{
+		// it would turn around the origin of the map
+		if( wanted )
+			ALERT( at_error, "func_pushable %s at %.f %.f %.f needs an origin brush for physics\n", GetTargetname(), Center().x, Center().y, Center().z );
+		return false;
+	}
+
+	if( m_flDensity <= 0.0f )
+		m_flDensity = k_PushableDensity;
+
+	m_pUserData = WorldPhysic->CreateBodyFromEntity( this );
+	if( !m_pUserData )
+		return false;
+
+	m_fPhysics = TRUE;
+	pev->movetype = MOVETYPE_PHYSIC;
+	pev->solid = SOLID_CUSTOM;
+	pev->skin = 0;	// the density decides if it floats
+	ClearBits( pev->flags, FL_FLOAT );
+	RelinkEntity( TRUE );
+	return true;
 }
 
 
@@ -103,6 +149,16 @@ void CPushable :: KeyValue( KeyValueData *pkvd )
 		}
 
 	}
+	else if ( FStrEq(pkvd->szKeyName, "physics") )
+	{
+		m_fPhysics = atoi(pkvd->szValue) != 0;
+		pkvd->fHandled = TRUE;
+	}
+	else if ( FStrEq(pkvd->szKeyName, "density") )
+	{
+		m_flDensity = MetricDensityToEngine( atof(pkvd->szValue) );
+		pkvd->fHandled = TRUE;
+	}
 	else if ( FStrEq(pkvd->szKeyName, "buoyancy") )
 	{
 		pev->skin = atof(pkvd->szValue);
@@ -137,6 +193,9 @@ int CPushable :: ObjectCaps( void )
 	else
 		flags |= FCAP_CONTINUOUS_USE;
 
+	if( IsBody( ))
+		flags |= FCAP_HOLD_ANGLES;
+
 	return flags;
 }
 
@@ -162,6 +221,12 @@ void CPushable :: Move( CBaseEntity *pOther, int push )
 	// Now crossbow bolts, grenades roaches and other stuff with null size can't moving pushables anyway
 	if( pOther->IsPointSized( ))
 		return;
+
+	if( IsBody( ))
+	{
+		MoveBody( pOther, push != 0 );
+		return;
+	}
 
 	// Is entity standing on this pushable ?
 	if( FBitSet( pevToucher->flags, FL_ONGROUND ) && pOther->GetGroundEntity() == this )
@@ -229,18 +294,108 @@ void CPushable :: Move( CBaseEntity *pOther, int push )
 		vecToucherVelocity.y = vecAbsVelocity.y;
 		pOther->SetAbsVelocity( vecToucherVelocity );
 
-		if(( gpGlobals->time - m_soundTime ) > 0.7f )
-		{
-			m_soundTime = gpGlobals->time;
-			if( length > 0 && FBitSet( pev->flags, FL_ONGROUND ))
-			{
-				m_lastSound = RANDOM_LONG(0,2);
-				EMIT_SOUND(ENT(pev), CHAN_WEAPON, m_soundNames[m_lastSound], 0.5, ATTN_NORM);
-			}
-			else
-				STOP_SOUND( ENT(pev), CHAN_WEAPON, m_soundNames[m_lastSound] );
-		}
+		PushSound( length > 0 && FBitSet( pev->flags, FL_ONGROUND ));
 	}
+}
+
+void CPushable :: PushSound( bool moving )
+{
+	if(( gpGlobals->time - m_soundTime ) <= 0.7f )
+		return;
+
+	m_soundTime = gpGlobals->time;
+	if( moving )
+	{
+		m_lastSound = RANDOM_LONG(0,2);
+		EMIT_SOUND(ENT(pev), CHAN_WEAPON, m_soundNames[m_lastSound], 0.5, ATTN_NORM);
+	}
+	else
+		STOP_SOUND( ENT(pev), CHAN_WEAPON, m_soundNames[m_lastSound] );
+}
+
+// The body gets the speed of whoever moves it. Weight only matters between
+// bodies, the friction of the entity limits the speed as in the classic movement.
+void CPushable :: MoveBody( CBaseEntity *pOther, bool push )
+{
+	// other bodies push by themselves
+	if( m_flBodyPushTime == gpGlobals->time || ( !pOther->IsPlayer() && !pOther->IsMonster( )))
+		return;
+
+	if( FBitSet( pOther->pev->flags, FL_ONGROUND ) && pOther->GetGroundEntity() == this )
+		return;
+
+	Vector dir = pOther->GetAbsVelocity();
+	float speed = dir.Length2D() * 0.25f;
+
+	if( pOther->IsPlayer( ))
+	{
+		const int buttons = pOther->pev->button;
+		if( !FBitSet( pOther->pev->flags, FL_ONGROUND ) && pOther->pev->waterlevel < 1 )
+			return;
+		if( !push && !FBitSet( buttons, IN_BACK ))
+			return;
+
+		// the box has stopped the player, so the velocity says little
+		Vector forward, right;
+		UTIL_MakeVectorsPrivate( Vector( 0.0f, pOther->pev->v_angle.y, 0.0f ), forward, right, NULL );
+		dir = g_vecZero;
+		if( FBitSet( buttons, IN_FORWARD )) dir += forward;
+		if( FBitSet( buttons, IN_BACK )) dir -= forward;
+		if( FBitSet( buttons, IN_MOVERIGHT )) dir += right;
+		if( FBitSet( buttons, IN_MOVELEFT )) dir -= right;
+		speed = CVAR_GET_FLOAT( "sv_maxspeed" ) * ( FBitSet( pOther->pev->flags, FL_DUCKING ) ? 0.33f : 0.6f );
+	}
+
+	dir.z = 0.0f;
+	if( dir.Length() < 0.1f )
+		return;
+	dir = dir.Normalize();
+
+	Vector toBody = Center() - pOther->Center();
+	toBody.z = 0.0f;
+	if( push && DotProduct( dir, toBody.Normalize( )) < 0.3f )
+		return; // it was only touched
+
+	speed = Q_min( speed, MaxSpeed( ));
+	const Vector velocity = GetAbsVelocity();
+	const float missing = speed - DotProduct( velocity, dir );
+	if( missing > 0.0f )
+	{
+		// commands of players come between the steps, nothing may add up
+		WorldPhysic->SetVelocity( this, velocity + dir * Q_min( missing, 60.0f ));
+
+		// it should slide and not roll, gravity still tilts it at edges
+		const Vector spin = GetAbsAvelocity();
+		WorldPhysic->SetAvelocity( this, Vector( spin.x * 0.2f, spin.y * 0.2f, spin.z ));
+	}
+	m_flBodyPushTime = gpGlobals->time;
+
+	if( pOther->IsPlayer( ))
+		PushSound( speed > 0.0f );
+}
+
+void CPushable :: TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vecDir, TraceResult *ptr, int bitsDamageType )
+{
+	if( IsBody( ))
+	{
+		float factor = 0.0f;
+		if( FBitSet( bitsDamageType, DMG_CLUB ))
+			factor = 4000.0f;
+		else if( FBitSet( bitsDamageType, DMG_BULLET ))
+			factor = 1000.0f;
+		else if( FBitSet( bitsDamageType, DMG_BLAST ))
+			factor = 30000.0f;
+		if( factor > 0.0f )
+			WorldPhysic->AddImpulse( this, vecDir, ptr->vecEndPos - vecDir, factor );
+	}
+	BaseClass::TraceAttack( pevAttacker, flDamage, vecDir, ptr, bitsDamageType );
+}
+
+void CPushable :: SetObjectCollisionBox( void )
+{
+	if( IsBody( ))
+		WorldPhysic->UpdateEntityAABB( this );
+	else BaseClass::SetObjectCollisionBox();
 }
 
 int CPushable::TakeDamage( entvars_t* pevInflictor, entvars_t* pevAttacker, float flDamage, int bitsDamageType )

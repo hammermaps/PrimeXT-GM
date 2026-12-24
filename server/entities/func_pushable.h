@@ -33,6 +33,9 @@ public:
 	void	KeyValue( KeyValueData *pkvd );
 	void	Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value );
 	void	OnClearParent( void );
+	void	TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vecDir, TraceResult *ptr, int bitsDamageType );
+	void	SetObjectCollisionBox( void );
+	virtual float GetDensity( void ) const { return m_flDensity; }
 
 	virtual int ObjectCaps( void );
 
@@ -48,4 +51,14 @@ public:
 	int	m_lastSound;	// no need to save/restore, just keeps the same sound from playing twice in a row
 	float	m_maxSpeed;
 	float	m_soundTime;
+	BOOL	m_fPhysics;	// simulated by PhysX: tilts, stacks and falls from edges
+	float	m_flDensity;
+
+private:
+	bool	SpawnBody( void );
+	void	MoveBody( CBaseEntity *pOther, bool push );
+	void	PushSound( bool moving );
+	bool	IsBody( void ) const { return m_fPhysics && m_iActorType == ACTOR_DYNAMIC; }
+
+	float	m_flBodyPushTime;	// not saved, one push for each frame
 };

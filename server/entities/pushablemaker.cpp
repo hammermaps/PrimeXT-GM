@@ -172,6 +172,8 @@ void CPushableMaker :: MakePushable( void )
 	pBox->pev->health = pev->health;
 	pBox->pev->skin = pev->skin;
 	pBox->m_Explosion = m_Explosion;
+	pBox->m_fPhysics = m_fPhysics;
+	pBox->m_flDensity = m_flDensity;
 	pBox->m_Material = m_Material;
 	pBox->m_iszGibModel = m_iszGibModel;
 	pBox->m_iszSpawnObject = m_iszSpawnObject;

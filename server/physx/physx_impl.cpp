@@ -306,6 +306,7 @@ void CPhysicPhysX :: Update( float flTimeDelta )
 	{
 		m_flAccumulator -= stepSize;
 		m_holdableController->ApplyForces();
+		ApplyWaterForces();	// a force lasts for one step
 		m_pScene->simulate(stepSize);
 		m_pScene->fetchResults(true);
 
@@ -2379,7 +2380,10 @@ void CPhysicPhysX::HandleEvents()
 		edict_t *e2 = reinterpret_cast<edict_t*>(touchEvent.second->userData);
 		DispatchTouch(e1, e2);
 	}
-	 
+}
+
+void CPhysicPhysX::ApplyWaterForces()
+{
 	auto &waterContactPairs = m_eventHandler->getWaterContactPairs();
 	for (const auto &pair : waterContactPairs)
 	{
