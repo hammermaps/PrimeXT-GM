@@ -1720,7 +1720,10 @@ void R_GrassInitForWorldScene( world_scene_t &scene )
 				const Vector &v0 = scene.vertices[scene.indices[k+0]].position;
 				const Vector e1 = scene.vertices[scene.indices[k+1]].position - v0;
 				const Vector e2 = scene.vertices[scene.indices[k+2]].position - v0;
-				const Vector normal = scene.vertices[scene.indices[k+0]].normal;
+				// plane of the triangle, the normals of the vertices can be blended
+				Vector normal = CrossProduct( e2, e1 ).Normalize();
+				if( DotProduct( normal, scene.vertices[scene.indices[k+0]].normal ) < 0.0f )
+					normal = -normal;
 
 				if( normal.z < 0.40f )
 					continue; // vertical too much

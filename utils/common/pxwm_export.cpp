@@ -58,6 +58,7 @@ namespace
 		int patches = 0;
 		int lights = 0;
 		int assets = 0;
+		int smooth_vertices = 0;
 		int welded_render_vertices = 0;
 		int welded_collision_vertices = 0;
 		int duplicate_collision_tris = 0;
@@ -97,6 +98,16 @@ namespace
 	{
 		return name[0] == '!' || name[0] == '*'
 			|| !Q_strnicmp(name.c_str(), "water", 5) || !Q_strnicmp(name.c_str(), "laser", 5);
+	}
+
+	// Same names as in the renderer, these surfaces show another view on one plane.
+	bool IsPlanarTexture(const std::string &name)
+	{
+		static const char *const prefixes[] = { "movie", "mirror", "reflect", "portal", "monitor" };
+		for (const char *prefix : prefixes)
+			if (!Q_strnicmp(name.c_str(), prefix, int(std::strlen(prefix))))
+				return true;
+		return false;
 	}
 
 	void TextureCoords(int texinfo, const double p[3], float uv[2])
@@ -168,6 +179,80 @@ namespace
 		const double cy = az * bx - ax * bz;
 		const double cz = ax * by - ay * bx;
 		return 0.5 * std::sqrt(cx * cx + cy * cy + cz * cz);
+	}
+
+	// Vertex normals of pxrad, blended across the edges of round shapes. Before the
+	// lighting pass there are none and every face is flat.
+	class SmoothNormals
+	{
+	public:
+		SmoothNormals()
+		{
+			if (!g_dnormaldata || g_normaldatasize < int(sizeof(dnormallump_t)))
+				return;
+			dnormallump_t header;
+			std::memcpy(&header, g_dnormaldata, sizeof(header));
+			if (header.ident != NORMIDENT || header.numnormals <= 0)
+				return;
+			const int64_t size = int64_t(sizeof(header)) + int64_t(g_numsurfedges) * sizeof(dvertnorm_t)
+				+ int64_t(header.numnormals) * sizeof(dnormal_t);
+			if (size != g_normaldatasize)
+				return;
+			m_count = header.numnormals;
+			m_indices = g_dnormaldata + sizeof(header);
+			m_normals = m_indices + size_t(g_numsurfedges) * sizeof(dvertnorm_t);
+		}
+
+		// flat: normal of the face, used when nothing was blended
+		void Get(int surfedge, const double flat[3], double out[3]) const
+		{
+			std::copy_n(flat, 3, out);
+			if (!m_count || surfedge < 0 || surfedge >= g_numsurfedges)
+				return;
+			dvertnorm_t index;
+			std::memcpy(&index, m_indices + size_t(surfedge) * sizeof(index), sizeof(index));
+			if (index <= 0 || index >= m_count)
+				return;
+			dnormal_t stored;
+			std::memcpy(&stored, m_normals + size_t(index) * sizeof(stored), sizeof(stored));
+			const double dot = stored.normal[0] * flat[0] + stored.normal[1] * flat[1] + stored.normal[2] * flat[2];
+			// pxrad shares normals within two degrees, flat faces have to stay exact
+			if (!std::isfinite(dot) || dot <= 0.0 || dot > 0.9993)
+				return;
+			for (int a = 0; a < 3; ++a)
+				out[a] = stored.normal[a];
+		}
+
+	private:
+		int m_count = 0;
+		const byte *m_indices = nullptr;
+		const byte *m_normals = nullptr;
+	};
+
+	// blends the normals of the corners at a point of the triangle
+	void InterpolateNormal(const Tri &tri, const double corners[3][3], const double p[3], double out[3])
+	{
+		double e0[3], e1[3], d[3];
+		for (int a = 0; a < 3; ++a)
+		{
+			e0[a] = tri.p[1][a] - tri.p[0][a];
+			e1[a] = tri.p[2][a] - tri.p[0][a];
+			d[a] = p[a] - tri.p[0][a];
+		}
+		auto dot = [](const double *x, const double *y) { return x[0] * y[0] + x[1] * y[1] + x[2] * y[2]; };
+		const double d00 = dot(e0, e0), d01 = dot(e0, e1), d11 = dot(e1, e1);
+		const double det = d00 * d11 - d01 * d01;
+		double v = 0.0, w = 0.0;
+		if (std::fabs(det) > 1e-12)
+		{
+			v = (d11 * dot(d, e0) - d01 * dot(d, e1)) / det;
+			w = (d00 * dot(d, e1) - d01 * dot(d, e0)) / det;
+		}
+		for (int a = 0; a < 3; ++a)
+			out[a] = corners[0][a] * (1.0 - v - w) + corners[1][a] * v + corners[2][a] * w;
+		const double length = std::sqrt(dot(out, out));
+		for (int a = 0; a < 3; ++a)
+			out[a] = length > 1e-6 ? out[a] / length : corners[0][a];
 	}
 
 	void UpdateBounds(const float p[3], float mins[3], float maxs[3])
@@ -958,7 +1043,7 @@ namespace
 		};
 
 		auto appendTri = [&](uint64_t cid, uint64_t owner_id, const int64_t origin[3], uint32_t material_id,
-			const double tri[3][3], const double normal[3], const dface32_t &face, const FaceLight &light,
+			const double tri[3][3], const double normals[3][3], const dface32_t &face, const FaceLight &light,
 			const LightmapBuilder::Placement *place)
 		{
 			std::array<uint16_t, MAXLIGHTMAPS> styles;
@@ -994,9 +1079,9 @@ namespace
 					local[a] = float(tri[i][a] - double(origin[a]));
 					v.position[a] = local[a];
 				}
-				v.normal[0] = float(normal[0]);
-				v.normal[1] = float(normal[1]);
-				v.normal[2] = float(normal[2]);
+				v.normal[0] = float(normals[i][0]);
+				v.normal[1] = float(normals[i][1]);
+				v.normal[2] = float(normals[i][2]);
 				TextureCoords(face.texinfo, tri[i], v.uv);
 				builder.mesh.vertices.push_back(v);
 				if (place)
@@ -1128,6 +1213,7 @@ namespace
 				owner_cell[kv.second] = index;
 		}
 
+		const SmoothNormals smooth_normals;
 		for (int fi = 0; fi < g_numfaces; ++fi)
 		{
 			const dface32_t &face = g_dfaces[fi];
@@ -1154,6 +1240,13 @@ namespace
 					normal[2] = -normal[2];
 				}
 			}
+			// mirrors and screens are grouped by their plane
+			const bool keep_flat = IsLiquidTexture(texture) || IsPlanarTexture(texture);
+			std::vector<std::array<double, 3>> normals(points.size());
+			for (size_t i = 0; i < points.size(); ++i)
+				smooth_normals.Get(keep_flat ? -1 : face.firstedge + int(i), normal, normals[i].data());
+			for (const auto &n : normals)
+				stats.smooth_vertices += n[0] != normal[0] || n[1] != normal[1] || n[2] != normal[2];
 			stats.faces++;
 			const FaceLight light = lightmaps.Describe(fi, points);
 			std::map<uint64_t, LightmapBuilder::Placement> placements; // per cell
@@ -1162,6 +1255,10 @@ namespace
 				Tri tri = { { { points[0][0], points[0][1], points[0][2] },
 					{ points[i][0], points[i][1], points[i][2] },
 					{ points[i + 1][0], points[i + 1][1], points[i + 1][2] } } };
+				double corners[3][3];
+				const size_t corner_index[3] = { 0, i, i + 1 };
+				for (int v = 0; v < 3; ++v)
+					std::copy_n(normals[corner_index[v]].data(), 3, corners[v]);
 				stats.source_tris++;
 				if (TriangleArea2(tri) < kAreaEpsilon)
 				{
@@ -1218,7 +1315,10 @@ namespace
 								it = placements.emplace(cid, lightmaps.Place(cid, light)).first;
 							place = &it->second;
 						}
-						appendTri(cid, owner_id, origin, material_id, out.p, normal, face, light, place);
+						double out_normals[3][3];
+						for (int v = 0; v < 3; ++v)
+							InterpolateNormal(tri, corners, out.p[v], out_normals[v]);
+						appendTri(cid, owner_id, origin, material_id, out.p, out_normals, face, light, place);
 					}
 				}
 			}
@@ -1719,10 +1819,10 @@ bool WritePXWMFile(const char *source, std::string &error)
 		error = "PXWM backend: write failed: " + error;
 		return false;
 	}
-	Msg("PXWM: wrote %s (faces=%d source_tris=%d clipped_tris=%d cells=%d materials=%d assets=%d entities=%d patches=%d lights=%d welded_render=%d welded_collision=%d duplicate_collision_tris=%d lightmap_pages=%zu ambient_probes=%zu light_sources=%zu textures=%zu vis_cells=%zu)\n",
+	Msg("PXWM: wrote %s (faces=%d source_tris=%d clipped_tris=%d cells=%d materials=%d assets=%d entities=%d patches=%d lights=%d smooth_vertices=%d welded_render=%d welded_collision=%d duplicate_collision_tris=%d lightmap_pages=%zu ambient_probes=%zu light_sources=%zu textures=%zu vis_cells=%zu)\n",
 		output.c_str(), stats.faces, stats.source_tris, stats.clipped_tris,
 		stats.cells, stats.materials, stats.assets, stats.entities, stats.patches, stats.lights,
-		stats.welded_render_vertices, stats.welded_collision_vertices, stats.duplicate_collision_tris,
+		stats.smooth_vertices, stats.welded_render_vertices, stats.welded_collision_vertices, stats.duplicate_collision_tris,
 		world.lightmap_pages.size(), world.ambient_probes.size(), world.light_sources.size(),
 		world.textures.size(), world.visibility.size());
 	error.clear();
