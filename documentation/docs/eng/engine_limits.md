@@ -14,8 +14,8 @@ For supported asset formats and their container layouts, see [Supported Formats]
 | Limit | Value | Source and notes |
 |-------|-------|------------------|
 | Connected clients | 32 | `MAX_CLIENTS = 1 << 5` (`xash3d/common/xash3d_types.h`); multiplayer `maxclients` is clamped to 4-32 |
-| Runtime entity slots (edicts) | 2048 in PrimeXT | `max_edicts` in `game_dir/gameinfo.txt`; engine default is 1200 (`DEFAULT_MAX_EDICTS`), parser clamps to 64-8192 |
-| Engine protocol edicts | 8192 | `MAX_EDICTS = 1 << 13` (`xash3d/engine/common/protocol.h`) |
+| Runtime entity slots (edicts) | 32768 in PrimeXT | `max_edicts` in `game_dir/gameinfo.txt`; engine default is 1200 (`DEFAULT_MAX_EDICTS`), parser clamps to 64-32768 |
+| Engine protocol edicts | 32768 | `MAX_EDICTS = 1 << 15`, protocol version 50 (`xash3d/engine/common/protocol.h`). Game messages send entity numbers as signed 16-bit values, which is why 32768 is the ceiling |
 | Visible entities per frame | 2048 | `MAX_VISIBLE_PACKET = 1 << 11` (11 bits; Half-Life used 256) |
 | Precached models | 4096 | `MAX_MODELS = 1 << 12` |
 | Precached sounds | 2048 | `MAX_SOUNDS = 1 << 11` |
@@ -23,7 +23,7 @@ For supported asset formats and their container layouts, see [Supported Formats]
 | Engine events | 1024 | `MAX_EVENTS = 1 << 10` |
 | Predictable weapons | 64 | `MAX_WEAPONS = 1 << 6` |
 | User messages | 197 | `MAX_USER_MESSAGES`; engine reserves the remaining protocol message IDs |
-| Light styles | 256 | `MAX_LIGHTSTYLES`; renderer supports 256 lightmaps (`MAX_LIGHTMAPS`) |
+| Light styles | 4096 | `MAX_LIGHTSTYLES`; BSP30 maps can only use styles 0-254 because a face stores them as bytes. Style 255 marks a free slot and is never assigned. The renderer supports 256 lightmaps (`MAX_LIGHTMAPS`) |
 | Light styles per BSP face | 4 | `MAXLIGHTMAPS` / `LM_STYLES` |
 | Dynamic lights (engine protocol) | 32 dlights + 128 entity lights | `MAX_DLIGHTS`, `MAX_ELIGHTS`; renderer processes up to 64 dynamic lights per frame (`MAX_DLIGHTS` in `client/render/gl_local.h`) |
 | Decals rendered per level | 4096 | `MAX_RENDER_DECALS` |
@@ -66,6 +66,8 @@ When the engine is built with `--low-memory-mode 1` or `2` (`XASH_LOW_MEMORY`), 
 
 GoldSrc compatibility clients use smaller legacy protocol field widths (for example 11-bit entity numbers and 10-bit model indices); the table above is for native Xash3D/PrimeXT clients and servers.
 
+Protocol 50 is not compatible with older engine builds: client and server must be updated together, and game libraries built against the older `entity_state_t` (16-bit `skin`) have to be rebuilt. Beams saved by an older build lose their attached entities.
+
 ## Map and BSP limits
 
 PrimeXT maps use the Half-Life BSP v30 layout with the XASH extra header v4 and the `PXED` extension container. Geometry is limited by the map compilers to ±32768 units per axis (`WORLD_MINS = -32768`, `WORLD_MAXS = 32768`, span 65536; `BOGUS_RANGE = WORLD_SIZE * 1.74 = 114032.64`) — `pxcsg` rejects geometry and entities outside that box. The engine reader also accepts Quake BSP v29 and the `QBSP2` variant; see [Supported Formats](./supported_formats.md#maps-and-bsp-containers).
@@ -96,9 +98,15 @@ Engine-side BSP constants (`xash3d/common/bspfile.h`, `XASH_ENGINE` view):
 | Faceinfo (`MAX_MAP_FACEINFO`) | 8192 |
 | Light styles per face (`MAXLIGHTMAPS` / `LM_STYLES`) | 4 |
 
+The compilers check the BSP30 limits only when they write a `.bsp`. PXWM maps (`pxbsp -format pxwm`) use 32-bit indices through the whole pipeline and are not bound to the face, node, texinfo and texture counts above. These limits remain for PXWM: the ±32768 units world size, `max_edicts`, and 4063 switchable lights per map (styles 32-4095 without 255). BSP30 maps keep their limit of 32 switchable lights (styles 32-63); `pxcsg` and `pxbsp` stop with an error above it.
+
 The engine enforces structural limits while loading (for example the clipnode limits, leaf data buffer and lighting/visibility sizes). Several `MAX_MAP_*` constants are also used for `mapstats` reporting, and the XASH extra lumps listed in `bspfile.h` are limited by the 32-bit lump lengths in the file format.
 
-Runtime entity slots are still bounded by the game's `max_edicts` setting (2048 in PrimeXT), regardless of the engine map constants.
+Runtime entity slots are still bounded by the game's `max_edicts` setting (32768 in PrimeXT), regardless of the engine map constants.
+
+Beams and entity lights pack the entity number (16 bits) and the attachment (4 bits) into one 32-bit value, see `BEAMENT_INDEX` in `xash3d/engine/customentity.h`. Temp entity messages (`TE_BEAMENTS`, `TE_BEAMENTPOINT`, `TE_BEAMRING`, `TE_BEAMFOLLOW`, `TE_ELIGHT`) write it with `WRITE_LONG`; `TE_KILLBEAM` still takes a short.
+
+PXWM maps have no BSP leaf PVS; the game filters entities and surfaces by the visibility cells of the map instead.
 
 ## Models and sprites
 
@@ -151,7 +159,7 @@ PrimeXT's GL renderer defines these capacities (`client/render/gl_local.h`, `gl_
 | Subview faces (`MAX_SUBVIEW_FACES`) / occluded faces (`MAX_OCCLUDED_FACES`) | 1024 / 1024 |
 | Sorted studio meshes (`MAX_SORTED_MESHES`) | 2048 |
 | Movies / video textures per level | 16 / 64 |
-| Light styles / lightmaps | 256 / 256 |
+| Light styles / lightmaps | 4096 / 256 |
 | Dynamic lights per frame (renderer) | 64 |
 | Instanced vertex-light cache entries (`MAX_LIGHTCACHE`) | 8196 |
 | Subview textures / framebuffers | 64 / 64 |

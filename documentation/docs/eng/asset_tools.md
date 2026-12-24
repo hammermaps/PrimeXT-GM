@@ -30,6 +30,74 @@ ffprobe -version
 
 `convert_textures.py` needs a Pillow build that can write compressed DDS (DXT/BC5). Pillow 13.0 is tested; if the script prints `this Pillow build lacks compressed DDS writing`, upgrade Pillow. The audio and video scripts require ffmpeg builds that include `libmp3lame`, `libvorbis`, `libopus`, `libvpx-vp9` and `libx264`; check with `ffmpeg -encoders` if a conversion fails with an encoder error.
 
+### Converting RMF maps
+
+`rmf2map.py` converts a Worldcraft/Hammer 3.x `.rmf` file (version 1.8 or 2.2) to a Valve 220 `.map` for `pxcsg`:
+
+```sh
+python3 scripts/asset_tools/rmf2map.py c1a0.rmf c1a0.map
+```
+
+### Building large test worlds from Half-Life maps
+
+Half-Life maps are good tests for the cell based [PXWM](./supported_formats.md#building-and-converting-pxwm-maps) worlds. They belong to Valve: use them only if you own the game, and do not commit or redistribute the sources, the textures or the compiled results.
+
+| Source | Contents |
+|--------|----------|
+| Half-Life SDK | A few original `.rmf` files, convert them with `rmf2map.py` |
+| [Complete Half-Life map sources (ModDB)](https://www.moddb.com/addons/complete-half-life-map-sources) | `.map`, `.rmf` and `.jmf` files of most chapters |
+| [Half-Life Unified SDK Map Decompiler](https://developer.valvesoftware.com/wiki/Half-Life_Unified_SDK_Map_Decompiler) | Creates a `.map` from the `.bsp` files of the game, for the maps without a source |
+
+`join_maps.py` joins maps at their level changes. `trigger_changelevel` names the next map and an `info_landmark` which marks the same place in both maps, so the maps can be aligned exactly. Both maps contain a copy of the passage and close it behind the trigger; the script removes what stands in the open space of the neighbour. It needs a compiled BSP30 file of every map without leaks to know this space:
+
+```sh
+pxcsg -noclip c1a0 && pxbsp -noclip c1a0      # for every map
+python3 scripts/asset_tools/join_maps.py --bsp maps/ -o joined/ c1a0.map c1a0d.map c1a0a.map c1a0b.map
+```
+
+- Many maps occupy the same space as a map further along the story, Half-Life never loads them together. Such a map starts a new group and every group becomes one `.map` file.
+- Level changes and `info_texlights` entities are left out of joined maps. Names get the map name as prefix.
+- Logic that runs at map start (`trigger_auto`, intro sequences) starts for all maps of the group at once.
+
+`merge_maps.py` places maps or joined groups in one world, side by side or, if that needs too much space, interlocked:
+
+```sh
+python3 scripts/asset_tools/merge_maps.py -o world.map --static --dynlights 2 --shell-only none joined/*.map
+```
+
+- `--dynlights N` turns up to N lights of every map into `env_dynlight`.
+- `--static` turns doors and other opaque brush entities into world geometry. Very large worlds need it, the game has 32768 entity slots (`max_edicts` in `gameinfo.txt`).
+- `--interactive` works like `--static`, but keeps doors, buttons, chargers, their trigger logic and switchable lights. Monsters, sounds, path nodes and decoration are removed. Keeping every entity (`--all-entities`) is only possible for a few maps: all of Half-Life together needs about 23,700 entity slots of the 32768 the engine allows, and performance with that many entities is untested.
+- `--shell-only MAPS` puts a closed shell only around the listed maps. Use it for maps that leak. Without the option every map gets a shell.
+
+Build the result with `pxcsg -format pxwm`, it exceeds the BSP30 limits quickly:
+
+```sh
+pxcsg -format pxwm world && pxbsp world && pxvis -fast world && pxrad world
+```
+
+`merge_maps.py` writes `"_format" "pxwm"` into the worldspawn of the result, so the option can also be left out. Check the finished map in the game with [`entity_check`](./debugging_utils.md#entity-tools).
+
+### Texture lights of the Half-Life textures
+
+`game_dir/devkit/lights.rad` (staged as `mod/sdk/lights.rad`) lists the lamp textures of Half-Life with color and brightness. `pxrad` reads `lights.rad` from the directory it is started in, and `maps/<map>.rad` for a single map:
+
+```sh
+cp game_dir/devkit/lights.rad mod/primext/maps/
+```
+
+The colors are measured from the lightmaps on the lamps of the original maps, the brightness is adjusted until the light around the lamps matches the original. `info_texlights` entities in a map replace the values of the list. Many of the published sources contain such an entity with values for other compilers, remove it to use the list.
+
+### Extracting WAD textures for upscaling
+
+`extract_wad.py` writes the textures of WAD3 files as PNG and adds a wrapped border, so an upscaler keeps them tileable. After upscaling, `--finish` removes the border and writes `.tga` files with first versions of the normal and gloss maps for the `textures/` folder of the mod, see [Working with textures](./working_with_textures.md):
+
+```sh
+python3 scripts/asset_tools/extract_wad.py -o work halflife.wad xeno.wad liquids.wad
+# upscale work/upscale_in/ to work/upscale_out/ with a tool of your choice
+python3 scripts/asset_tools/extract_wad.py -o work --finish
+```
+
 ### External authoring tools
 
 For features the bundled scripts do not encode, use one of the standard DDS tools:

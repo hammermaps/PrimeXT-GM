@@ -93,6 +93,9 @@ With the classic lighting algorithm, the texture defines surface smoothness and 
 The PBR pipeline is not yet complete, so future changes may significantly affect the appearance of content created for it. If stability matters and you want to avoid reworking all your content later, it is best not to use PBR for now.
 :::
 
+A complete converted test texture set and a step-by-step test map are
+documented in [PBR Test Textures and Test Map](./pbr_test_map.md).
+
 With the physically based lighting algorithm, the texture stores several parameters that directly affect its final appearance in-game.
 - **`Smoothness`** - Surface smoothness (0 = very rough and uneven, 1 = perfectly smooth). It is the inverse of *roughness* and can be created by inverting a *roughness* texture in an image editor.
 - **`Metalness`** - How metallic the surface is (0 = dielectric, 1 = pure metal). Intermediate values are also possible, but may produce artifacts such as a bright outline at metal-dielectric transitions (*due to the metalness workflow*).

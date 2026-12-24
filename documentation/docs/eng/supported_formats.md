@@ -41,6 +41,46 @@ The listed names are the PrimeXT/tool view of `xash3d/common/bspfile.h`; slot in
 
 Geometry rebuilds discard the extension lump; `pxvis` and `pxcsg -onlyents` preserve it. A full `pxrad` rebake without `-hdr` removes stale HDR chunks, while `-onlylights` preserves them (combining `-onlylights` with `-hdr` is an error).
 
+### Building and converting PXWM maps
+
+```sh
+pxcsg -format pxwm mymap     # writes the bake file mymap.pxb
+pxbsp mymap                  # writes mymap.pxwm and updates mymap.pxb
+pxvis mymap
+pxrad mymap                  # add -hdr for HDR lightmaps
+```
+
+Only `pxcsg` has to know the format. Instead of the option, the map can choose it with the worldspawn key `"_format" "pxwm"` (or `"bsp30"`); the command line wins over the key. The other tools detect the format from the newest file of the map (`mymap.pxb` or `mymap.bsp`), print it as `map format`, and apply the matching limits. A file extension or `-format pxwm|bsp30` selects it explicitly. Without any choice `pxcsg` builds a BSP30 map, and `pxbsp -format pxwm mymap` still converts its result.
+
+`pxvis` and `pxrad` need the bake file `mymap.pxb` for the full visibility and radiosity run. The game does not use it, so do not ship it. Without it `pxrad` refuses to change a map that is already lit.
+
+If the map leaks, `pxbsp` reports it and keeps the outside of the map: the map is larger and slower, but complete.
+
+`pxcsg -onlyents mymap` replaces only the entities of a finished map and keeps its lighting.
+
+Delete an old `mymap.bsp` before starting the map: the engine prefers a `.bsp` of the same name.
+
+An existing BSP map can be converted without its source. Lighting and embedded textures are kept:
+
+```sh
+pxbsp -convert mymap.bsp     # writes mymap.pxwm
+```
+
+Optional PXWM chunks written by these tools:
+
+| Chunk | Contents |
+|-------|----------|
+| `HULL` | Clipping hulls for player and monster movement |
+| `FACE` | Source faces with texture names, used for footstep and impact materials |
+| `LMAP`, `LMUV` | Lightmap pages and lightmap coordinates. `LMUV` version 2 stores 16-bit light styles and is only written when a map uses styles above 255 |
+| `AMBP` | Ambient light samples for models |
+| `LSRC` | Light sources of the radiosity run |
+| `MTEX` | Embedded textures |
+
+Not transferred to PXWM yet: HDR light probes, baked lighting of static models and landscapes.
+
+The server command `dump_entities` writes the state of all entities, including the texture and material below each one, to `entities_<map>.txt` in the game directory. It is useful for comparing two builds of a map.
+
 ### `PXED` extension container and HDR chunks
 
 `PXED` is an explicitly serialized little-endian container stored in XASH extra lump 6:

@@ -26,3 +26,7 @@ A static light source. Use an **info_null** or **info_target** entity to specify
 ## Spawnflags
 
 - **`Initially dark`** - Initially off
+
+## Switchable lights
+
+A light with a **`Name`** can be switched during the game. All lights with the same name share one light style, and a surface can be lit by at most 4 styles. A BSP30 map can have 32 switchable names, a [PXWM map](../supported_formats.md#building-and-converting-pxwm-maps) 4063.
