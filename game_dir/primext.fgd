@@ -75,7 +75,32 @@
 	sequence(integer) : "Animation Sequence (editor)"
 ]
 
-@BaseClass = ZHLT
+@BaseClass = Round
+[
+	// The compiler turns every box of the entity into a round solid of the same size
+	_round(choices) : "Round shape" : "" =
+	[
+		"": "No (keep the box)"
+		"cylinder": "Column"
+		"pipe": "Pipe (hollow)"
+		"arch": "Arch (half pipe)"
+		"gate": "Wall with round opening"
+		"ball": "Ball"
+		"dome": "Dome (half ball)"
+	]
+	_round_axis(choices) : "Round: direction" : "" =
+	[
+		"": "Automatic"
+		"x": "X"
+		"y": "Y"
+		"z": "Z (up)"
+	]
+	_round_segments(integer) : "Round: segments (0 = automatic)" : 0
+	_round_wall(string) : "Round: wall thickness (pipe, arch, gate)" : "16"
+	_round_taper(string) : "Round: size of the top (column, 0 = cone, 1 = straight)" : "1"
+]
+
+@BaseClass base(Round) = ZHLT
 [
 	zhlt_lightflags(choices) : "ZHLT Lightflags" : 0 =
 	[
@@ -2034,6 +2059,19 @@
 	[
 		"": "No"
 		1: "Yes"
+	]
+]
+
+@SolidClass base(Round) = func_detail_round : "Column, pipe, arch or ball made from boxes"
+[
+	_round(choices) : "Round shape" : "cylinder" =
+	[
+		"cylinder": "Column"
+		"pipe": "Pipe (hollow)"
+		"arch": "Arch (half pipe)"
+		"gate": "Wall with round opening"
+		"ball": "Ball"
+		"dome": "Dome (half ball)"
 	]
 ]
 
