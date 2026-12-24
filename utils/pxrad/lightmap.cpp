@@ -13,6 +13,8 @@
 #include "bsp_extdata.h"
 #include "photometry.h"
 #include <limits.h>
+#include <algorithm>
+#include <atomic>
 #include <vector>
 
 typedef struct facelist_s
@@ -2599,6 +2601,34 @@ vec_t GetLightDenominator( const directlight_t *dl, vec_t dist )
 	}
 }
 
+// Light per style on the face that is being lit, including the styles that got no slot.
+struct facestyle_t
+{
+	int	style;
+	double	sum;	// over all luxels
+	vec_t	peak;	// brightest single contribution
+};
+
+static thread_local std::vector<facestyle_t> *t_facestyles = NULL;
+static std::atomic<int> g_facesreduced( 0 );	// faces lit by more styles than they can store
+static std::atomic<int> g_facesvisibleloss( 0 );	// ... where a dropped style is bright enough to be seen
+
+static void RecordFaceStyle( int style, const vec3_t add )
+{
+	vec_t light = VectorMaximum( add );
+
+	for( facestyle_t &fs : *t_facestyles )
+	{
+		if( fs.style == style )
+		{
+			fs.sum += light;
+			fs.peak = Q_max( fs.peak, light );
+			return;
+		}
+	}
+	t_facestyles->push_back( { style, light, light } );
+}
+
 //this was a part of GatherSampleLight
 _forceinline void AddSampleLight( int threadnum, bool topatch, vec3_t add, vec3_t add_direction, int lightstyle, vec3_t *s_light, vec3_t *s_dir, vec_t *s_occ, lstyle_t *styles )
 {
@@ -2617,6 +2647,9 @@ _forceinline void AddSampleLight( int threadnum, bool topatch, vec3_t add, vec3_
 		styles[1] = STYLE_BUMPED_LIGHT; // used
 	}
 #else
+	if( t_facestyles && !topatch )
+		RecordFaceStyle( lightstyle, add );
+
 	for( style_index = 0; style_index < MAXLIGHTMAPS; style_index++ )
 	{
 		if( styles[style_index] == lightstyle || styles[style_index] == 255 )
@@ -3625,6 +3658,58 @@ void InitLightinfo( lightinfo_t *l, int facenum )
 
 /*
 =============
+LightFace
+
+A face stores MAXLIGHTMAPS styles. If more styles reach it, light it again
+with the strongest ones instead of those that happened to come first.
+=============
+*/
+static void LightFace( int facenum, int thread, lightinfo_t *l, facelight_t *fl, dface32_t *f )
+{
+	std::vector<facestyle_t> found;
+	const int emitstyle = f->styles[0];	// 255 if the face emits no styled light
+	const int overflowed = g_overflowed_styles_onface[thread];
+
+	t_facestyles = &found;
+	if( g_aa ) CalcLightmapAA( thread, l, fl );
+	else CalcLightmap( thread, l, fl );
+	t_facestyles = NULL;
+
+	if( g_overflowed_styles_onface[thread] == overflowed )
+		return;
+
+	// the own light and the constant light always stay
+	std::stable_sort( found.begin(), found.end(), [emitstyle]( const facestyle_t &a, const facestyle_t &b )
+	{
+		const int ka = a.style == emitstyle ? 2 : ( a.style == 0 ? 1 : 0 );
+		const int kb = b.style == emitstyle ? 2 : ( b.style == 0 ? 1 : 0 );
+		return ka != kb ? ka > kb : a.sum > b.sum;
+	});
+
+	int count = 0;
+	if( emitstyle != 255 && found[0].style != emitstyle )
+		f->styles[count++] = emitstyle;
+	size_t used = 0;
+	while( count < MAXLIGHTMAPS && used < found.size( ))
+		f->styles[count++] = found[used++].style;
+
+	vec_t lost = 0.0f;
+	for( size_t i = used; i < found.size(); i++ )
+		lost = Q_max( lost, found[i].peak );
+	g_facesreduced++;
+	if( lost >= 4.0f )
+		g_facesvisibleloss++;
+
+	Mem_Free( fl->samples );
+	Mem_Free( l->surfpt );
+	InitLightinfo( l, facenum );
+	CalcPoints( l );
+	if( g_aa ) CalcLightmapAA( thread, l, fl );
+	else CalcLightmap( thread, l, fl );
+}
+
+/*
+=============
 BuildFaceLights
 =============
 */
@@ -3660,11 +3745,7 @@ void BuildFaceLights( int facenum, int thread )
 		g_hdrfaces[facenum].height = l.texsize[1] + 1;
 	}
 
-	//lazy
-	if( g_aa )
-		CalcLightmapAA( thread, &l, fl );
-	else
-		CalcLightmap( thread, &l, fl );
+	LightFace( facenum, thread, &l, fl, f );
 
 	VectorCopy( l.plane->normal, normal );
 
@@ -3802,7 +3883,6 @@ void PrecompLightmapOffsets( void )
 void PrecompLightmapOffsets( void )
 {
 	int		overflow_styles_onpatch = 0;
-	int		overflow_styles_onface = 0;
 	int		i, e, facenum;
 	int		lightstyles;
 	patch_t		*patch;
@@ -4050,11 +4130,11 @@ void PrecompLightmapOffsets( void )
 	for( i = 0; i < MAX_THREADS; i++ )
 	{
 		overflow_styles_onpatch += g_overflowed_styles_onpatch[i];
-		overflow_styles_onface += g_overflowed_styles_onface[i];
 	}
 
-	if( overflow_styles_onface > 0 )
-		Msg( "^3Warning:^7 too many light styles on a face (%i faces overflowed)\n", overflow_styles_onface ); 
+	if( g_facesreduced > 0 )
+		Msg( "^3Warning:^7 %i faces are lit by more than %i light styles, %i of them visibly lose light\n",
+			(int)g_facesreduced, MAXLIGHTMAPS, (int)g_facesvisibleloss );
 
 	if( overflow_styles_onpatch > 0 )
 		Msg( "^3Warning:^7 too many light styles on a patch (%i patches overflowed)\n", overflow_styles_onpatch ); 
