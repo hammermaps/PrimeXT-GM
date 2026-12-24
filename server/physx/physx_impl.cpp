@@ -1889,6 +1889,10 @@ void *CPhysicPhysX :: RestoreBody( CBaseEntity *pEntity )
 	if (!m_pScene)
 		return NULL;
 
+	// the world body belongs to the map and is made by SetupWorld
+	if (pEntity->edict() == INDEXENT(0))
+		return m_pSceneActor;
+
 	PxShape *pShape;
 	PxRigidActor *pActor;
 	PxTransform pose;
@@ -1931,6 +1935,7 @@ void *CPhysicPhysX :: RestoreBody( CBaseEntity *pEntity )
 			PxConvexMesh *convexMesh = ConvexMeshFromEntity(pEntity);
 			if (!convexMesh) {
 				ALERT(at_error, "RestoreBody: failed to create convex mesh\n");
+				pActor->release();
 				return NULL;
 			}
 
@@ -1950,6 +1955,7 @@ void *CPhysicPhysX :: RestoreBody( CBaseEntity *pEntity )
 			PxTriangleMesh *triangleMesh = TriangleMeshFromEntity(pEntity);
 			if (!triangleMesh) {
 				ALERT(at_error, "RestoreBody: failed to create triangle mesh\n");
+				pActor->release();
 				return NULL;
 			}
 
@@ -1968,12 +1974,14 @@ void *CPhysicPhysX :: RestoreBody( CBaseEntity *pEntity )
 		default:
 		{
 			ALERT(at_error, "RestoreBody: invalid actor type %i\n", pEntity->m_iActorType);
+			pActor->release();
 			return NULL;
 		}
 	}
 
 	if (!pShape) {
 		ALERT(at_error, "RestoreBody: failed to create shape\n");
+		pActor->release();
 		return NULL;
 	}
 
@@ -1997,8 +2005,11 @@ void *CPhysicPhysX :: RestoreBody( CBaseEntity *pEntity )
 		pRigidBody->setMass(pEntity->m_flBodyMass);
 		pRigidBody->setSolverIterationCounts(k_SolverIterationCount);
 
-		pRigidBody->setLinearVelocity(pEntity->GetAbsVelocity());
-		pRigidBody->setAngularVelocity(pEntity->GetAbsAvelocity());
+		if (!(pRigidBody->getRigidBodyFlags() & PxRigidBodyFlag::eKINEMATIC))
+		{
+			pRigidBody->setLinearVelocity(pEntity->GetAbsVelocity());
+			pRigidBody->setAngularVelocity(pEntity->GetAbsAvelocity());
+		}
 
 		float density = pEntity->GetDensity();
 		if (density <= 0.0f)
