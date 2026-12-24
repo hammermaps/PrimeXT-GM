@@ -120,7 +120,7 @@ uint32_t MemoryWriteBuffer::write(const void *inputBuf, uint32_t size)
 
 size_t MemoryWriteBuffer::getSize() const
 {
-	return m_dataBuffer.size();
+	return m_currentSize; // the buffer itself is larger
 }
 
 const uint8_t *MemoryWriteBuffer::getData() const

@@ -2250,6 +2250,11 @@ int CPhysicPhysX :: CheckBINFile( char *szMapName )
 	if( !szMapName || !*szMapName || !m_pPhysics )
 		return FALSE;
 
+	// PXWM worlds need their entity meshes too, BuildPxwmCollisionTree has its own cache
+	const model_t *world = (const model_t *)MODEL_HANDLE( 1 );
+	if( world && world->type == mod_pxwm )
+		return FALSE;
+
 	char szBspFilename[MAX_PATH];
 	char szHullFilename[MAX_PATH];
 
@@ -2399,6 +2404,41 @@ int CPhysicPhysX :: ConvertEdgeToIndex( model_t *model, int edge )
 	return (e > 0) ? model->edges[e].v[0] : model->edges[-e].v[1];
 }
 
+// Cooked meshes of a PXWM world. The key is a hash of the geometry, so the file
+// is still valid when only lights or entities of the map have changed.
+struct pxwm_cook_header_t
+{
+	uint32_t	magic;
+	uint32_t	version;
+	uint64_t	hash;
+	uint64_t	fileSize;	// a file that wasn't written completely is rejected
+	uint32_t	meshCount;	// the first mesh is the world
+	uint32_t	reserved;
+};
+
+struct pxwm_cook_mesh_t
+{
+	uint64_t	owner;		// 0 - world
+	uint64_t	size;
+};
+
+constexpr uint32_t k_PxwmCookMagic = 0x4B435850; // PXCK
+constexpr uint32_t k_PxwmCookVersion = 1;
+
+static uint64_t HashPxwmGeometry( uint64_t hash, const void *data, size_t size )
+{
+	const uint8_t *bytes = static_cast<const uint8_t *>( data );
+	hash = ( hash ^ size ) * 0x9E3779B97F4A7C15ull;
+	for( size_t pos = 0; pos < size; pos += 8 )
+	{
+		uint64_t word = 0;
+		memcpy( &word, bytes + pos, Q_min( size - pos, (size_t)8 ));
+		hash = ( hash ^ word ) * 0x9E3779B97F4A7C15ull;
+		hash ^= hash >> 32;
+	}
+	return hash;
+}
+
 int CPhysicPhysX :: BuildPxwmCollisionTree( model_t *model, char *szMapName )
 {
 	if( !m_pPhysics || !model )
@@ -2508,54 +2548,103 @@ int CPhysicPhysX :: BuildPxwmCollisionTree( model_t *model, char *szMapName )
 		return FALSE;
 	}
 
-	PxTriangleMeshDesc levelDesc;
-	levelDesc.points.count = (PxU32)points.size();
-	levelDesc.points.data = points.data();
-	levelDesc.points.stride = sizeof( PxVec3 );
-	levelDesc.triangles.count = (PxU32)(indices.size() / 3);
-	levelDesc.triangles.data = indices.data();
-	levelDesc.triangles.stride = 3 * sizeof( PxU32 );
-	levelDesc.flags = (PxMeshFlags)0;
+	uint64_t hash = HashPxwmGeometry( PX_PHYSICS_VERSION, points.data(), points.size() * sizeof( PxVec3 ));
+	hash = HashPxwmGeometry( hash, indices.data(), indices.size() * sizeof( PxU32 ));
+	for( const auto &kv : owner_meshes )
+	{
+		hash = HashPxwmGeometry( hash, &kv.first, sizeof( kv.first ));
+		hash = HashPxwmGeometry( hash, kv.second.points.data(), kv.second.points.size() * sizeof( PxVec3 ));
+		hash = HashPxwmGeometry( hash, kv.second.indices.data(), kv.second.indices.size() * sizeof( PxU32 ));
+	}
 
 	char szHullFilename[MAX_PATH];
-	Q_snprintf( szHullFilename, sizeof( szHullFilename ), "cache/maps/%s.bin", szMapName );
-	if( m_pCooking )
+	Q_snprintf( szHullFilename, sizeof( szHullFilename ), "cache/maps/%s.pxwm.bin", szMapName );
+
+	auto createMeshes = [&]( const std::vector<uint8_t> &data ) -> bool
 	{
+		pxwm_cook_header_t header;
+		if( data.size() < sizeof( header ))
+			return false;
+		memcpy( &header, data.data(), sizeof( header ));
+		if( header.magic != k_PxwmCookMagic || header.version != k_PxwmCookVersion || header.hash != hash || header.fileSize != data.size() )
+			return false;
+
+		size_t pos = sizeof( header );
+		for( uint32_t i = 0; i < header.meshCount; i++ )
+		{
+			pxwm_cook_mesh_t mesh;
+			if( data.size() - pos < sizeof( mesh ))
+				return false;
+			memcpy( &mesh, data.data() + pos, sizeof( mesh ));
+			pos += sizeof( mesh );
+			if( mesh.size > data.size() - pos )
+				return false;
+
+			MemoryReadBuffer input( data.data() + pos, (size_t)mesh.size );
+			pos += (size_t)mesh.size;
+			PxTriangleMesh *created = m_pPhysics->createTriangleMesh( input );
+			if( !created )
+				continue;
+			if( mesh.owner )
+				m_pxwmOwnerMeshes[mesh.owner] = created;
+			else
+				m_pSceneMesh = created;
+		}
+		return m_pSceneMesh != NULL;
+	};
+
+	std::vector<uint8_t> cooked;
+	bool cached = fs::LoadFileToBuffer( szHullFilename, cooked ) && createMeshes( cooked );
+	if( !cached && m_pCooking )
+	{
+		for( auto &kv : m_pxwmOwnerMeshes )
+			kv.second->release();
+		m_pxwmOwnerMeshes.clear();
+		if( m_pSceneMesh )
+			m_pSceneMesh->release();
+		m_pSceneMesh = NULL;
+		pxwm_cook_header_t header = { k_PxwmCookMagic, k_PxwmCookVersion, hash, 0, 0, 0 };
+		cooked.assign( sizeof( header ), 0 );
+
+		auto cook = [&]( uint64_t owner, const std::vector<PxVec3> &meshPoints, const std::vector<PxU32> &meshIndices )
+		{
+			if( meshPoints.empty() || meshIndices.size() < 3 )
+				return;
+			PxTriangleMeshDesc desc;
+			desc.points.count = (PxU32)meshPoints.size();
+			desc.points.data = meshPoints.data();
+			desc.points.stride = sizeof( PxVec3 );
+			desc.triangles.count = (PxU32)( meshIndices.size() / 3 );
+			desc.triangles.data = meshIndices.data();
+			desc.triangles.stride = 3 * sizeof( PxU32 );
+			desc.flags = (PxMeshFlags)0;
+
+			MemoryWriteBuffer output;
+			if( !m_pCooking->cookTriangleMesh( desc, output ) || output.getSize() == 0 )
+				return;
+			const pxwm_cook_mesh_t mesh = { owner, output.getSize() };
+			const uint8_t *meshBytes = reinterpret_cast<const uint8_t *>( &mesh );
+			cooked.insert( cooked.end(), meshBytes, meshBytes + sizeof( mesh ));
+			cooked.insert( cooked.end(), output.getData(), output.getData() + output.getSize() );
+			header.meshCount++;
+		};
+
+		cook( 0, points, indices );
+		for( const auto &kv : owner_meshes )
+			cook( kv.first, kv.second.points, kv.second.indices );
+
+		header.fileSize = cooked.size();
+		memcpy( cooked.data(), &header, sizeof( header ));
+		createMeshes( cooked );
+
 		UserStream outputFileStream( szHullFilename, false );
-		m_pCooking->cookTriangleMesh( levelDesc, outputFileStream );
+		outputFileStream.write( cooked.data(), (uint32_t)cooked.size() );
 	}
-	UserStream inputFileStream( szHullFilename, true );
-	m_pSceneMesh = m_pPhysics->createTriangleMesh( inputFileStream );
 	m_fWorldChanged = TRUE;
 
-	if( m_pCooking )
-	{
-		for( auto &kv : owner_meshes )
-		{
-			OwnerMeshBuild &build = kv.second;
-			if( build.points.empty() || build.indices.size() < 3 )
-				continue;
-			PxTriangleMeshDesc ownerDesc;
-			ownerDesc.points.count = (PxU32)build.points.size();
-			ownerDesc.points.data = build.points.data();
-			ownerDesc.points.stride = sizeof( PxVec3 );
-			ownerDesc.triangles.count = (PxU32)( build.indices.size() / 3 );
-			ownerDesc.triangles.data = build.indices.data();
-			ownerDesc.triangles.stride = 3 * sizeof( PxU32 );
-			ownerDesc.flags = (PxMeshFlags)0;
-
-			MemoryWriteBuffer cooked;
-			if( !m_pCooking->cookTriangleMesh( ownerDesc, cooked ) || cooked.getSize() == 0 )
-				continue;
-			MemoryReadBuffer cookedInput( cooked.getData(), cooked.getSize() );
-			if( PxTriangleMesh *ownerMesh = m_pPhysics->createTriangleMesh( cookedInput ))
-				m_pxwmOwnerMeshes[kv.first] = ownerMesh;
-		}
-	}
-
-	ALERT( at_console, "PXWM collision: %u triangles, %u vertices from %u shapes (%u entity owner meshes)\n",
+	ALERT( at_console, "PXWM collision: %u triangles, %u vertices from %u shapes (%u entity owner meshes%s)\n",
 		(unsigned)(indices.size() / 3), (unsigned)points.size(), (unsigned)shape_count,
-		(unsigned)m_pxwmOwnerMeshes.size() );
+		(unsigned)m_pxwmOwnerMeshes.size(), cached ? ", cached" : "" );
 	return (m_pSceneMesh != NULL) ? TRUE : FALSE;
 }
 
