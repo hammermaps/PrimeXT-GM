@@ -9,24 +9,28 @@ The cost of a frame is mostly decided by the number of shaded pixels. On slow GP
 
 ## Quality levels
 
-The console command `r_quality <low|medium|high>` sets the most expensive options at once:
+The main menu has a quality slider under **Configuration → Video → Graphics quality**. The page also offers the render resolution, shadows, dynamic lights, grass distance and the single effects. Changes apply at once; when they no longer fit to a level, the slider shows *Custom*.
 
-| Setting | low | medium | high |
-| --- | --- | --- | --- |
-| `r_render_scale` | 0.67 | 0.85 | 1 |
-| `r_shadows` | 1 | 4 | 4 |
-| `gl_shadowmap_size` | 512 | 512 | 1024 |
-| `gl_parallax` | 0 | 2 | 2 |
-| `r_lighting_brdf` | 0 | 1 | 1 |
-| `r_bloom` | 0 | 1 | 1 |
-| `r_dof` | 0 | 0 | 1 |
-| `gl_sunshafts` | 0 | 1 | 1 |
-| `gl_realtime_puddles` | 0 | 0 | 1 |
-| `r_grass_shadows` | 0 | 1 | 1 |
-| `r_grass_fade_start` | 512 | 1024 | 1024 |
-| `r_grass_fade_dist` | 1024 | 2048 | 2048 |
+The console command `r_quality <low|medium|high|ultra>` does the same as the slider:
 
-The command only sets these values, it isn't stored itself. Single settings can be changed afterwards and are saved as usual.
+| Setting | low | medium | high | ultra |
+| --- | --- | --- | --- | --- |
+| `r_render_scale` | 0.65 | 0.85 | 1 | 1 |
+| `r_shadows` | 1 | 4 | 4 | 4 |
+| `r_light_budget` | 4 | 8 | 16 | 0 |
+| `r_shadow_budget` | 1 | 2 | 2 | 0 |
+| `gl_shadowmap_size` | 512 | 512 | 1024 | 2048 |
+| `gl_parallax` | 0 | 2 | 2 | 2 |
+| `r_lighting_brdf` | 0 | 1 | 1 | 1 |
+| `r_bloom` | 0 | 1 | 1 | 1 |
+| `r_dof` | 0 | 0 | 1 | 1 |
+| `gl_sunshafts` | 0 | 1 | 1 | 1 |
+| `gl_realtime_puddles` | 0 | 0 | 0 | 1 |
+| `r_grass_shadows` | 0 | 1 | 1 | 1 |
+| `r_grass_fade_start` | 512 | 1024 | 1024 | 2048 |
+| `r_grass_fade_dist` | 1024 | 2048 | 2048 | 4096 |
+
+The command only sets these values, the level isn't stored itself. Single settings can be changed afterwards and are saved as usual.
 
 ## Render resolution
 
@@ -35,6 +39,9 @@ The command only sets these values, it isn't stored itself. Single settings can 
 ## Settings worth knowing
 
 - `r_shadows`: 0 is off, 1 has hard edges. The soft filter 4 is faster and smoother than 2 and 3.
+- `r_light_budget` (default 16): how many dynamic lights are drawn at most. The renderer keeps those that are bright and large on the screen, the others fade out within a quarter of a second. The own flashlight always stays, sunlight isn't counted. 0 removes the limit.
+- `r_shadow_budget` (default 2): how many shadow maps of resting lights are redrawn per frame because something moved in their range. The others keep the last map until it's their turn, so shadows of moving objects can lag a few frames behind. New and moving lights are always drawn at once. 0 removes the limit.
+- `gl_shadow_cache` (default 1): keeps the shadow maps of point and spot lights until the light or an object in its range moves. 0 redraws all of them in each frame and exists for comparison. The swaying of grass isn't followed.
 - `gl_parallax`: 2 stops at the first hit and is faster than 1, which always takes all steps.
 - `gl_light_batch` (default 1): draws up to four point lights in one pass. 0 draws each light separately and exists for comparison.
 - `r_grass`: 0 is off, 1 uses the plain light map, 2 also uses the light direction of maps compiled with directional light.
