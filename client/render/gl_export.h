@@ -1277,6 +1277,7 @@ EXTERN void ( APIENTRY *pglPointParameterfvEXT)( GLenum param, const GLfloat *va
 EXTERN void ( APIENTRY *pglLockArraysEXT) (int , int);
 EXTERN void ( APIENTRY *pglUnlockArraysEXT) (void);
 EXTERN void ( APIENTRY *pglGetCompressedTexImage)( GLenum target, GLint lod, const void* data );
+EXTERN void ( APIENTRY *pglMultiDrawElements)( GLenum mode, const GLsizei *count, GLenum type, const void *const *indices, GLsizei drawcount );
 EXTERN void ( APIENTRY *pglDrawRangeElements)( GLenum mode, GLuint start, GLuint end, GLsizei count, GLenum type, const void *indices );
 EXTERN void ( APIENTRY *pglDrawElements)(GLenum mode, GLsizei count, GLenum type, const void *indices);
 EXTERN void ( APIENTRY *pglVertexPointer)(GLint size, GLenum type, GLsizei stride, const void *ptr);

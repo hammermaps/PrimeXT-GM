@@ -17,7 +17,9 @@ void Pxwm_FreeWorld( void );
 bool Pxwm_IsWorldLoaded( void );
 void Pxwm_AddWorldDrawLists( void );
 void Pxwm_InvalidateBindCache( void );
-void Pxwm_DrawSolidEntry( CSolidEntry *entry );
+int Pxwm_CompareSolidEntries( const CSolidEntry *a, const CSolidEntry *b );
+void Pxwm_DrawSolidEntry( CSolidEntry *entry );	// collects the surface, has to be finished with
+void Pxwm_FlushSolidEntries( void );		// this before anything else is drawn
 void Pxwm_DrawTransEntry( CTransEntry *entry );
 void Pxwm_SetupSkyView( void );
 struct world_scene_t *Pxwm_GetRenderScene( void );

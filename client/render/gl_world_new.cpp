@@ -2362,22 +2362,7 @@ static int R_SortSolidBrushFaces( const CSolidEntry *a, const CSolidEntry *b )
 		if( a_world != b_world )
 			return a_world ? 1 : -1;
 
-		if( a->m_hProgram != b->m_hProgram )
-			return ( a->m_hProgram > b->m_hProgram ) ? 1 : -1;
-
-		const world_surface_t *sa = &a->m_pWorldSurf->render;
-		const world_surface_t *sb = &b->m_pWorldSurf->render;
-
-		if( sa->diffuse.ToInt() != sb->diffuse.ToInt())
-			return ( sa->diffuse.ToInt() > sb->diffuse.ToInt()) ? 1 : -1;
-
-		if( sa->lightmap.ToInt() != sb->lightmap.ToInt())
-			return ( sa->lightmap.ToInt() > sb->lightmap.ToInt()) ? 1 : -1;
-
-		if( sa->entity != sb->entity )
-			return ( sa->entity > sb->entity ) ? 1 : -1;
-
-		return 0;
+		return Pxwm_CompareSolidEntries( a, b );
 	}
 
 	surf1 = a->m_pSurf;
@@ -2568,6 +2553,8 @@ void R_DrawLightForSurfList( CDynLight *pl )
 	bool		flush_buffer = false;
 	int		startv, endv;
 
+	if( Pxwm_IsWorldLoaded( ))
+		RI->frame.light_faces.Sort( R_SortSolidBrushFaces );
 	pglBindVertexArray( world->vertex_array_object );
 	pglBlendFunc( GL_ONE, GL_ONE );
 	numTempElems = 0;
@@ -2591,13 +2578,13 @@ void R_DrawLightForSurfList( CDynLight *pl )
 			cached_entity = NULL;
 			cached_material = NULL;
 			Pxwm_DrawSolidEntry( entry );
-			pglBindVertexArray( world->vertex_array_object );
 			continue;
 		}
 
 		if( entry->m_bDrawType != DRAWTYPE_SURFACE )
 			continue;
 
+		Pxwm_FlushSolidEntries();
 		mextrasurf_t *es = entry->m_pSurf->info;
 		cl_entity_t *e = RI->currententity = es->parent;
 		RI->currentmodel = e->model;
@@ -2642,6 +2629,7 @@ void R_DrawLightForSurfList( CDynLight *pl )
 
 		R_DrawSurface( es );
 	}
+	Pxwm_FlushSolidEntries();
 
 	if( numTempElems )
 	{
@@ -2801,10 +2789,10 @@ void R_RenderSolidBrushList( void )
 			cached_lightmap = -1;
 			cached_mirror = -1;
 			Pxwm_DrawSolidEntry( entry );
-			pglBindVertexArray( world->vertex_array_object );
 			continue;
 		}
 
+		Pxwm_FlushSolidEntries();
 		mextrasurf_t *es = entry->m_pSurf->info;
 		cl_entity_t *e = RI->currententity = es->parent;
 		RI->currentmodel = e->model;
@@ -2875,6 +2863,7 @@ void R_RenderSolidBrushList( void )
 
 		R_DrawSurface( es );
 	}
+	Pxwm_FlushSolidEntries();
 
 	if( numTempElems )
 	{
@@ -2967,6 +2956,8 @@ void R_RenderShadowBrushList( void )
 	if( !RI->frame.solid_faces.Count() )
 		return;
 
+	if( Pxwm_IsWorldLoaded( ))
+		RI->frame.solid_faces.Sort( R_SortSolidBrushFaces );
 	GL_DEBUG_SCOPE();
 	pglBindVertexArray( world->vertex_array_object );
 	pglAlphaFunc( GL_GREATER, 0.25f );
@@ -2989,13 +2980,13 @@ void R_RenderShadowBrushList( void )
 			cached_matrix = -1;
 			cached_material = NULL;
 			Pxwm_DrawSolidEntry( entry );
-			pglBindVertexArray( world->vertex_array_object );
 			continue;
 		}
 
 		if (entry->m_bDrawType != DRAWTYPE_SURFACE)
 			continue;
 
+		Pxwm_FlushSolidEntries();
 		msurface_t *surf = entry->m_pSurf;
 		mextrasurf_t *esurf = surf->info;
 		cl_entity_t *entity = RI->currententity = esurf->parent;
@@ -3041,6 +3032,7 @@ void R_RenderShadowBrushList( void )
 
 		R_DrawSurface( esurf );
 	}
+	Pxwm_FlushSolidEntries();
 
 	if( numTempElems )
 	{

@@ -195,6 +195,7 @@ static dllfunc_t opengl_200funcs[] =
 { "glTexSubImage3D"				, (void **)&pglTexSubImage3D },
 { "glCopyTexSubImage3D"			, (void **)&pglCopyTexSubImage3D },
 { "glDrawRangeElements"			, (void **)&pglDrawRangeElements },
+{ "glMultiDrawElements"			, (void **)&pglMultiDrawElements },
 { "glDrawBuffers"				, (void **)&pglDrawBuffersARB },
 { "glMultiTexCoord1f"			, (void **)&pglMultiTexCoord1f },
 { "glMultiTexCoord2f"			, (void **)&pglMultiTexCoord2f },

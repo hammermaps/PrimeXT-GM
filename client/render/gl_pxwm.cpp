@@ -103,20 +103,19 @@ namespace
 	static PxwmState g_pxwm;
 	static word g_pxwm_depth_shader = 0;
 
-	// Per-frame cache for the shared surface binder: PXWM draw lists are sorted
-	// by program/material/diffuse/lightmap, so consecutive entries with the same
-	// binding can skip the per-batch uniform loop.
+	// The surface whose uniforms are bound and the index ranges which are
+	// waiting to be drawn with them. The lists are sorted, so many surfaces
+	// can be drawn with one call.
 	struct PxwmSurfaceBindCache
 	{
 		bool valid = false;
+		bool vao_bound = false;
 		word program = 0;
-		material_t *material = nullptr;
-		int diffuse_id = 0;
-		int lightmap_id = 0;
-		const float *model_matrix = nullptr;
-		cl_entity_t *entity = nullptr;
+		const world_scene_surface_t *surface = nullptr;
 		CDynLight *light = nullptr;
-		uint16_t styles[MAXLIGHTMAPS] = {};
+		std::vector<GLsizei> counts;
+		std::vector<const void *> offsets;
+		uint32_t next_index = 0;	// end of the last range
 	};
 	static PxwmSurfaceBindCache g_pxwm_bind_cache;
 
@@ -1900,8 +1899,7 @@ static void Pxwm_DrawSurfaceRange( const world_scene_surface_t &surface )
 {
 	if( surface.index_count < 3 )
 		return;
-	pglDrawRangeElements( GL_TRIANGLES, surface.first_index, surface.first_index + surface.index_count - 1,
-		GLsizei( surface.index_count ), GL_UNSIGNED_INT,
+	pglDrawElements( GL_TRIANGLES, GLsizei( surface.index_count ), GL_UNSIGNED_INT,
 		reinterpret_cast<const void *>( uintptr_t( surface.first_index ) * sizeof( uint32_t )));
 }
 
@@ -2368,45 +2366,206 @@ void Pxwm_AddShadowDrawList( void )
 	}
 }
 
-void Pxwm_DrawSolidEntry( CSolidEntry *entry )
+// what the current program makes of a surface, the rest doesn't need to be compared
+struct PxwmProgramInputs
 {
-	if( !entry || !entry->m_pWorldSurf || !entry->m_hProgram )
+	bool colormap = true;	// always read, but in the shadow maps it only matters for alpha-testing
+	bool lightmap = false;
+	bool styles = false;
+	bool cubemap = false;
+};
+
+static PxwmProgramInputs Pxwm_GetProgramInputs( word program )
+{
+	static word last = 0;
+	static PxwmProgramInputs inputs;
+
+	if( program == last && RI->currentshader == &glsl_programs[program] )
+		return inputs;
+
+	last = program;
+	inputs = PxwmProgramInputs();
+	for( int i = 0; i < glsl_programs[program].numUniforms; i++ )
+	{
+		switch( glsl_programs[program].uniforms[i].type )
+		{
+		case UT_LIGHTMAP:
+		case UT_DELUXEMAP:
+			inputs.lightmap = true;
+			break;
+		case UT_LIGHTSTYLES:
+			inputs.styles = true;
+			break;
+		case UT_ENVMAP:
+		case UT_ENVMAP0:
+		case UT_ENVMAP1:
+		case UT_SPECULARMAPIBL0:
+		case UT_SPECULARMAPIBL1:
+		case UT_BOXMINS:
+		case UT_BOXMAXS:
+		case UT_CUBEORIGIN:
+		case UT_CUBEMIPCOUNT:
+			inputs.cubemap = true;
+			break;
+		default:
+			break;
+		}
+	}
+	inputs.colormap = ( program != g_pxwm_depth_shader );
+	return inputs;
+}
+
+static float Pxwm_StyleValue( const world_surface_t &state, int map )
+{
+	return state.styles[map] != LS_NONE ? tr.lightstyle[state.styles[map]] : 0.0f;
+}
+
+// the entity is only needed for the render color
+static const cl_entity_t *Pxwm_ColorEntity( const world_surface_t &state )
+{
+	return ( state.entity && state.entity->curstate.rendermode != kRenderNormal ) ? state.entity : nullptr;
+}
+
+static int Pxwm_CompareMatrix( const world_surface_t &a, const world_surface_t &b )
+{
+	if( a.model_matrix == b.model_matrix )
+		return 0;
+	return memcmp( a.model_matrix, b.model_matrix, sizeof( float ) * 16 );
+}
+
+/*
+=================
+Pxwm_CompareSolidEntries
+
+brings surfaces together that can be drawn with one call
+=================
+*/
+int Pxwm_CompareSolidEntries( const CSolidEntry *a, const CSolidEntry *b )
+{
+#define COMPARE( x, y )	if(( x ) != ( y )) return (( x ) > ( y )) ? 1 : -1
+	const world_surface_t &sa = a->m_pWorldSurf->render;
+	const world_surface_t &sb = b->m_pWorldSurf->render;
+
+	COMPARE( a->m_hProgram, b->m_hProgram );
+	COMPARE( FBitSet( sa.material->flags, BRUSH_TRANSPARENT|BRUSH_HAS_ALPHA ) != 0, FBitSet( sb.material->flags, BRUSH_TRANSPARENT|BRUSH_HAS_ALPHA ) != 0 );
+	if( const int result = Pxwm_CompareMatrix( sa, sb ))
+		return result;
+	COMPARE( sa.diffuse.ToInt(), sb.diffuse.ToInt( ));
+	COMPARE( sa.material, sb.material );
+	COMPARE( sa.lightmap.ToInt(), sb.lightmap.ToInt( ));
+	COMPARE( sa.cubemap[0], sb.cubemap[0] );
+	COMPARE( sa.cubemap[1], sb.cubemap[1] );
+	for( int map = 0; map < MAXLIGHTMAPS; map++ )
+	{
+		COMPARE( Pxwm_StyleValue( sa, map ), Pxwm_StyleValue( sb, map ));
+	}
+	COMPARE( a->m_pWorldSurf->first_index, b->m_pWorldSurf->first_index );
+	return 0;
+#undef COMPARE
+}
+
+static bool Pxwm_SameBinding( const world_scene_surface_t &a, const world_scene_surface_t &b, const PxwmProgramInputs &inputs )
+{
+	const world_surface_t &sa = a.render;
+	const world_surface_t &sb = b.render;
+	const int special_flags = SURF_DRAWTURB|SURF_CONVEYOR;
+
+	// the texture of a mirror or movie differs per view
+	if( a.special || b.special || Pxwm_CompareMatrix( sa, sb ))
+		return false;
+
+	const bool alpha = FBitSet( sa.material->flags, BRUSH_TRANSPARENT|BRUSH_HAS_ALPHA ) != 0;
+	if( !inputs.colormap && !alpha && !FBitSet( sb.material->flags, BRUSH_TRANSPARENT|BRUSH_HAS_ALPHA ))
+		return true;
+
+	if( sa.material != sb.material || sa.diffuse != sb.diffuse || sa.terrain != sb.terrain )
+		return false;
+	if( sa.texofs[0] != sb.texofs[0] || sa.texofs[1] != sb.texofs[1] || (( sa.surfflags ^ sb.surfflags ) & special_flags ))
+		return false;
+	if( !inputs.colormap )
+		return true;
+
+	if( Pxwm_ColorEntity( sa ) != Pxwm_ColorEntity( sb ))
+		return false;
+	if( inputs.lightmap && ( sa.lightmap != sb.lightmap || sa.deluxemap != sb.deluxemap ))
+		return false;
+	if( inputs.cubemap && ( sa.cubemap[0] != sb.cubemap[0] || sa.cubemap[1] != sb.cubemap[1] || sa.lerp_factor != sb.lerp_factor ))
+		return false;
+	for( int map = 0; inputs.styles && map < MAXLIGHTMAPS; map++ )
+	{
+		if( Pxwm_StyleValue( sa, map ) != Pxwm_StyleValue( sb, map ))
+			return false;
+	}
+	return true;
+}
+
+static void Pxwm_DrawPendingRanges( void )
+{
+	PxwmSurfaceBindCache &cache = g_pxwm_bind_cache;
+	if( cache.counts.empty( ))
 		return;
 
+	if( cache.counts.size() == 1 )
+		pglDrawElements( GL_TRIANGLES, cache.counts[0], GL_UNSIGNED_INT, cache.offsets[0] );
+	else pglMultiDrawElements( GL_TRIANGLES, cache.counts.data(), GL_UNSIGNED_INT, cache.offsets.data(), GLsizei( cache.counts.size( )));
+
+	for( GLsizei count : cache.counts )
+		r_stats.c_total_tris += count / 3;
+	r_stats.num_flushes_total++;
+	cache.counts.clear();
+	cache.offsets.clear();
+}
+
+void Pxwm_FlushSolidEntries( void )
+{
+	Pxwm_DrawPendingRanges();
+	g_pxwm_bind_cache.valid = false; // others change textures and uniforms
+
+	if( g_pxwm_bind_cache.vao_bound )
+	{
+		pglBindVertexArray( world->vertex_array_object );
+		g_pxwm_bind_cache.vao_bound = false;
+	}
+}
+
+void Pxwm_DrawSolidEntry( CSolidEntry *entry )
+{
+	if( !entry || !entry->m_pWorldSurf || !entry->m_hProgram || entry->m_pWorldSurf->index_count < 3 )
+		return;
+
+	PxwmSurfaceBindCache &cache = g_pxwm_bind_cache;
 	world_scene_surface_t *surface = entry->m_pWorldSurf;
 	const world_surface_t &state = surface->render;
 	if( !FBitSet( RI->params, RP_SHADOWVIEW ))
 		Pxwm_UpdateViewState( *surface );
-	if( surface->special )
-		g_pxwm_bind_cache.valid = false; // the texture differs per view
 	CDynLight *light = RI->currentlight ? RI->currentlight : state.light;
-	const int diffuse_id = state.diffuse.Initialized() ? state.diffuse.ToInt() : 0;
-	const int lightmap_id = state.lightmap.Initialized() ? state.lightmap.ToInt() : 0;
 
-	pglBindVertexArray( g_pxwm.scene.vao );
-
-	if( !g_pxwm_bind_cache.valid || g_pxwm_bind_cache.program != entry->m_hProgram
-		|| g_pxwm_bind_cache.material != state.material
-		|| g_pxwm_bind_cache.diffuse_id != diffuse_id
-		|| g_pxwm_bind_cache.lightmap_id != lightmap_id
-		|| g_pxwm_bind_cache.model_matrix != state.model_matrix
-		|| g_pxwm_bind_cache.entity != state.entity
-		|| g_pxwm_bind_cache.light != light
-		|| memcmp( g_pxwm_bind_cache.styles, state.styles, sizeof( state.styles )))
+	if( !cache.valid || cache.program != entry->m_hProgram || cache.light != light
+		|| !Pxwm_SameBinding( *cache.surface, *surface, Pxwm_GetProgramInputs( entry->m_hProgram )))
 	{
+		Pxwm_DrawPendingRanges();
+		if( !cache.vao_bound )
+		{
+			pglBindVertexArray( g_pxwm.scene.vao );
+			cache.vao_bound = true;
+		}
 		World_BindSurfaceUniforms( entry->m_hProgram, state, false );
-		g_pxwm_bind_cache.valid = true;
-		g_pxwm_bind_cache.program = entry->m_hProgram;
-		g_pxwm_bind_cache.material = state.material;
-		g_pxwm_bind_cache.diffuse_id = diffuse_id;
-		g_pxwm_bind_cache.lightmap_id = lightmap_id;
-		g_pxwm_bind_cache.model_matrix = state.model_matrix;
-		g_pxwm_bind_cache.entity = state.entity;
-		g_pxwm_bind_cache.light = light;
-		memcpy( g_pxwm_bind_cache.styles, state.styles, sizeof( state.styles ));
+		cache.valid = true;
+		cache.program = entry->m_hProgram;
+		cache.surface = surface;
+		cache.light = light;
 	}
 
-	Pxwm_DrawSurfaceRange( *surface );
+	if( !cache.counts.empty() && cache.next_index == surface->first_index )
+	{
+		cache.counts.back() += GLsizei( surface->index_count );
+	}
+	else
+	{
+		cache.counts.push_back( GLsizei( surface->index_count ));
+		cache.offsets.push_back( reinterpret_cast<const void *>( uintptr_t( surface->first_index ) * sizeof( uint32_t )));
+	}
+	cache.next_index = surface->first_index + surface->index_count;
 }
 
 void Pxwm_DrawTransEntry( CTransEntry *entry )
