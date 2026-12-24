@@ -641,6 +641,7 @@ void R_PointAmbientFromLeaf(const Vector &point, mstudiolight_t *light)
 		return;
 	memset(light->ambient, 0, sizeof(light->ambient));
 
+	light->ambientsource = AMBIENT_PROBE;
 	if( Pxwm_SampleAmbient( point, light->ambient ))
 		return;
 
@@ -650,12 +651,18 @@ void R_PointAmbientFromLeaf(const Vector &point, mstudiolight_t *light)
 		if (r_lighting_extended->value > 1.0f)
 		{
 			if (R_PointAmbientFromSphericalSamples(point, light))
+			{
+				light->ambientsource = AMBIENT_TRACED;
 				return;
+			}
 		}
 		else
 		{
 			if (R_PointAmbientFromAxisAlignedSamples(point, light))
+			{
+				light->ambientsource = AMBIENT_TRACED;
 				return;
+			}
 		}
 	}
 
@@ -695,6 +702,42 @@ void R_PointAmbientFromLeaf(const Vector &point, mstudiolight_t *light)
 			light->ambient[i] *= (1.0f / totalFactor) * AMBIENT_CUBE_SCALE;
 		}
 	}
+}
+
+/*
+=================
+R_FinishStudioLight
+
+Converts the ambient cube to the units of the lightmap and separates the direct light.
+The probes contain no direct light, but the lightmap on the ground has both:
+a surface of the model that faces upwards gets as bright as the ground below it.
+=================
+*/
+void R_FinishStudioLight( mstudiolight_t *light )
+{
+	if( light->ambientsource == AMBIENT_FINAL )
+		return;
+
+	const float scale = tr.lightstyle[0] * ( 1.0f / 128.0f );
+	for( Vector &side : light->ambient )
+	{
+		for( int i = 0; i < 3; i++ )
+		{
+			if( light->ambientsource == AMBIENT_PROBE )
+				side[i] = Q_min( powf( side[i], 1.0f / tr.light_gamma ) * scale, 1.0f );
+			else side[i] *= 0.5f; // surfaces swallow about half of the light
+		}
+	}
+	light->ambientsource = AMBIENT_FINAL;
+
+	if( light->normal.Length() < 0.01f )
+		light->normal = Vector( 0.0f, 0.0f, 1.0f );
+	light->normal = light->normal.Normalize();
+
+	const Vector ground = light->diffuse * (( light->ambientlight + light->shadelight ) * ( 1.0f / 255.0f ));
+	const float slope = Q_max( light->normal.z, 0.25f );
+	for( int i = 0; i < 3; i++ )
+		light->direct[i] = Q_max( ground[i] - light->ambient[4][i], 0.0f ) / slope;
 }
 
 /*

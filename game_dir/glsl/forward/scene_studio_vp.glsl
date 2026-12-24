@@ -42,7 +42,6 @@ uniform vec3	u_ViewOrigin;
 uniform vec3	u_ViewRight;
 uniform float	u_Smoothness;
 uniform vec3	u_LightDiffuse;
-uniform vec2	u_LightShade; // x is ambientlight, y is shadelight
 uniform vec3	u_LightDir;
 uniform float	u_SwayHeight;
 uniform float	u_RealTime;
@@ -129,7 +128,6 @@ void main( void )
 	var_TexLight3.z = u_LightStyleValues[int( attr_LightStyles[3] )];
 #endif
 #else 
-#if defined( LIGHTING_FALLBACK ) || !defined ( APPLY_PBS ) || defined( VERTEX_LIGHTING )
 #if defined( VERTEX_LIGHTING )
 	// vertex lighting
 	vec3 lightmap = vec3( 0.0 );
@@ -163,18 +161,10 @@ void main( void )
 	var_DiffuseLight = lightmap * LIGHTMAP_SHIFT * LIGHT_SCALE;
 	srcL = deluxmap * LIGHTMAP_SHIFT; // get lightvector	//is it necessary? it will be normalized anyway
 #else 
-	// virtual light source
-	vec3 N = normalize( srcN );
-	vec3 L = normalize( srcL );
-	vec3 V = normalize( srcV );
-
+	// direct light and light probes
 	var_DiffuseLight = u_LightDiffuse * LIGHT_SCALE;
-	var_AmbientLight = SampleAmbientCube( normalize( srcN ) ) * u_LightShade.x;
+	var_AmbientLight = SampleAmbientCube( normalize( srcN ) );
 #endif // VERTEX_LIGHTING
-#else
-	// sampling light probes
-	var_AmbientLight = SampleAmbientCube( normalize( srcN ) ) * u_LightShade.x;
-#endif // LIGHTING_FALLBACK
 #endif // SURFACE_LIGHTING
 #endif // !LIGHTING_FULLBRIGHT 
 

@@ -1776,6 +1776,7 @@ void CStudioModelRenderer :: StudioStaticLight( cl_entity_t *ent, mstudiolight_t
 		{
 			R_LightForStudio( ent->origin, &m_pModelInstance->newlight, ambient_light );
 		}
+		R_FinishStudioLight( &m_pModelInstance->newlight );
 		m_pModelInstance->light_update = false;
 
 		// init state if was not in frustum
@@ -1789,6 +1790,7 @@ void CStudioModelRenderer :: StudioStaticLight( cl_entity_t *ent, mstudiolight_t
 	memset( light, 0, sizeof( *light ));
 	InterpolateOrigin( m_pModelInstance->oldlight.diffuse, m_pModelInstance->newlight.diffuse, light->diffuse, frac );
 	InterpolateOrigin( m_pModelInstance->oldlight.normal, m_pModelInstance->newlight.normal, light->normal, frac );
+	InterpolateOrigin( m_pModelInstance->oldlight.direct, m_pModelInstance->newlight.direct, light->direct, frac );
 	light->ambientlight = Lerp( frac, m_pModelInstance->oldlight.ambientlight, m_pModelInstance->newlight.ambientlight );
 	light->shadelight = Lerp( frac, m_pModelInstance->oldlight.shadelight, m_pModelInstance->newlight.shadelight );
 
@@ -3574,10 +3576,7 @@ void CStudioModelRenderer :: DrawSingleMesh( CSolidEntry *entry, bool force, boo
 				const Vector color = pl->RenderColor();
 				u->SetValue( color.x, color.y, color.z );
 			}
-			else u->SetValue( light->diffuse.x, light->diffuse.y, light->diffuse.z );
-			break;
-		case UT_LIGHTSHADE:
-			u->SetValue( (float)light->ambientlight / 255.0f, (float)light->shadelight / 255.0f );
+			else u->SetValue( light->direct.x, light->direct.y, light->direct.z );
 			break;
 		case UT_LIGHTORIGIN:
 			if( pl ) u->SetValue( pl->origin.x, pl->origin.y, pl->origin.z, ( 1.0f / pl->radius )); 

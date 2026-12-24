@@ -31,7 +31,6 @@ uniform sampler2D	u_GlossMap;
 uniform float	u_Smoothness;
 uniform float	u_RenderAlpha;
 uniform float	u_AmbientFactor;
-uniform vec2	u_LightShade;
 uniform vec4	u_FogParams;
 uniform vec3	u_ViewOrigin;
 
@@ -130,8 +129,6 @@ void main( void )
 		lighting.diffuse += ComputeIndirectDiffuse(N, V, albedo.rgb, var_AmbientLight, mat);
 #else
 		lighting = ComputeLighting( N, V, L, albedo.rgb, var_DiffuseLight, mat );
-		lighting.specular *= u_LightShade.y;
-		lighting.diffuse *= u_LightShade.y;
 		lighting.diffuse += ComputeIndirectDiffuse(N, V, albedo.rgb, var_AmbientLight, mat);
 #endif
 #else // !HAS_NORMALMAP

@@ -1832,7 +1832,7 @@ bool Pxwm_SampleLight( const Vector &point, mstudiolight_t *light )
 		for( int a = 0; a < 3; ++a )
 		{
 			// linear-space irradiance for the studio path; the ambient cube
-			// feeds SampleAmbientCube() * u_LightShade.x directly, and linear
+			// feeds SampleAmbientCube() directly, and linear
 			// output needs ~1.0 lighting to match the BSP30 studio brightness
 			// (the placeholder probe bake produces small SH irradiance values).
 			const float lm = bound( 0.0f, irr[a], 1.0f );

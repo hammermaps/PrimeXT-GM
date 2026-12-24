@@ -298,6 +298,13 @@ typedef struct
 	CFrameBuffer	shadowmap;
 } gl_shadowmap_t;
 
+enum ambientsource_t
+{
+	AMBIENT_FINAL = 0,	// can be used as it is
+	AMBIENT_PROBE,	// of the light compiler, with gamma
+	AMBIENT_TRACED,	// light on the surfaces around
+};
+
 typedef struct
 {
 	Vector		diffuse;		// direct light color
@@ -305,6 +312,8 @@ typedef struct
 	int		ambientlight;	// clip at 128
 	int		shadelight;	// clip at 192 - ambientlight
 	Vector		ambient[6];	// cubemap 1x1 (single pixel per side)
+	Vector		direct;		// light from "normal" in units of the lightmap, see R_FinishStudioLight
+	ambientsource_t	ambientsource;
 	Vector		hdrProbeSH[9]; // world-space incoming radiance, signed SH9 RGB
 	bool		hasHdrProbes;
 	bool		nointerp;		// flickering light force nointerp
@@ -868,6 +877,7 @@ void Pxwm_AddShadowDrawList( void );
 bool Pxwm_HasLightProbes( void );
 bool Pxwm_SampleLight( const Vector &point, mstudiolight_t *light );
 void R_PointAmbientFromLeaf( const Vector &point, mstudiolight_t *light );
+void R_FinishStudioLight( mstudiolight_t *light );
 namespace HdrProbes
 {
 	struct Query;

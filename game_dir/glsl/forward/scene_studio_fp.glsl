@@ -43,10 +43,6 @@ uniform float	u_Smoothness;
 uniform float	u_ReflectScale;
 uniform vec4	u_FogParams;
 uniform vec3	u_ViewOrigin;
-uniform vec2	u_LightShade;
-#if defined( APPLY_WEATHER )
-uniform vec3	u_LightDiffuse;
-#endif
 
 varying vec2	var_TexDiffuse;
 varying vec2	var_TexDetail;
@@ -150,7 +146,7 @@ void main( void )
 	vec3 worldNormal = N;
 #endif
 #if defined( APPLY_WEATHER )
-	vec2 weather = ApplyWeatherModel( var_Position, worldNormal, u_ViewOrigin, vec_TexDiffuse, result.rgb, mat );
+	float weatherReflection = ApplyWeatherModel( var_Position, worldNormal, u_ViewOrigin, vec_TexDiffuse, result.rgb, mat );
 	albedo.rgb = result.rgb;
 #endif
 #if defined( HDR_VERTEX_LIGHTING )
@@ -191,37 +187,14 @@ void main( void )
 		lighting.specular = min(( lighting.specular * LIGHTMAP_SHIFT ), 1.0 );
 #endif
 #else // !SURFACE_LIGHTING
-#if defined( LIGHTING_FALLBACK ) || !defined( APPLY_PBS ) || defined( VERTEX_LIGHTING )
-#if defined( VERTEX_LIGHTING ) 
-		// vertex lighting
+		// vertex lighting or the direct light around the model
 		lighting = ComputeLighting( N, V, L, albedo.rgb, var_DiffuseLight, mat );
-		lighting.diffuse += ComputeIndirectDiffuse(N, V, albedo.rgb, var_AmbientLight, mat);
-#if defined( APPLY_PBS ) && !defined( LIGHTING_FALLBACK )
+		lighting.diffuse += ComputeIndirectDiffuse( N, V, albedo.rgb, var_AmbientLight, mat ) * mat.ambientOcclusion;
+#if defined( APPLY_PBS )
 		// baked light has no reflections, take them from the cubemaps
 		vec3 prefilteredColor = CubemapSpecularIBLProbe( var_Position, u_ViewOrigin, worldNormal, mat.smoothness );
 		lighting.specular += ComputeSpecularIBL( N, V, albedo.rgb, prefilteredColor, mat ) * mat.ambientOcclusion;
 #endif
-///
-#else 
-		// virtual light source
-		lighting = ComputeLighting( N, V, L, albedo.rgb, var_DiffuseLight, mat );
-		lighting.specular *= u_LightShade.y;
-		lighting.diffuse *= u_LightShade.y;
-		lighting.diffuse += ComputeIndirectDiffuse(N, V, albedo.rgb, var_AmbientLight, mat);
-///
-#endif
-#else // !LIGHTING_FALLBACK
-		// sampling specular IBL and light probes
-		vec3 prefilteredColor = CubemapSpecularIBLProbe( var_Position, u_ViewOrigin, worldNormal, mat.smoothness );
-		lighting.specular = ComputeSpecularIBL( N, V, albedo.rgb, prefilteredColor, mat ) * mat.ambientOcclusion;
-		lighting.diffuse = ComputeIndirectDiffuse( N, V, albedo.rgb, var_AmbientLight, mat ) * mat.ambientOcclusion;
-///
-#endif
-#if defined( APPLY_WEATHER ) && !defined( VERTEX_LIGHTING )
-		// snow is as bright as on the ground below, the light probes contain no direct light
-		lighting.diffuse = mix( lighting.diffuse, u_LightDiffuse * ( u_LightShade.x + u_LightShade.y ), weather.y );
-#endif
-
 #endif // SURFACE_LIGHTING
 	}
 #endif // HDR_VERTEX_LIGHTING
@@ -230,7 +203,7 @@ void main( void )
 	result.rgb += lighting.specular; // apply specular lighting
 #if defined( APPLY_WEATHER )
 	// the light of the surroundings in the film of water
-	result.rgb += lighting.diffuse / M_PI * weather.x * GetFresnel( V, N, WET_F0_VALUE, FRESNEL_FACTOR );
+	result.rgb += lighting.diffuse / M_PI * weatherReflection * GetFresnel( V, N, WET_F0_VALUE, FRESNEL_FACTOR );
 #endif
 
 #if defined( LIGHTVEC_DEBUG ) && !defined (SURFACE_LIGHTING)

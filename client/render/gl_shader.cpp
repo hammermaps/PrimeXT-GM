@@ -279,7 +279,6 @@ static uniformTable_t glsl_uniformTable[] =
 { "u_GammaTable",		UT_GAMMATABLE,		UFL_GLOBAL_PARM },
 { "u_LightDir",		UT_LIGHTDIR,		0 },
 { "u_LightDiffuse",		UT_LIGHTDIFFUSE,		0 },
-{ "u_LightShade",		UT_LIGHTSHADE,		0 },
 { "u_LightOrigin",		UT_LIGHTORIGIN,		0 },
 { "u_LightViewProjMatrix",	UT_LIGHTVIEWPROJMATRIX,	0 },
 { "u_AmbientFactor",	UT_AMBIENTFACTOR,		UFL_GLOBAL_PARM },

@@ -33,7 +33,6 @@ uniform float	u_AmbientFactor;
 uniform vec3	u_ViewOrigin;
 uniform float	u_Smoothness;
 uniform vec3	u_LightDiffuse;
-uniform vec2	u_LightShade;
 uniform vec3	u_LightDir;
 
 #if defined (VERTEX_LIGHTING)
@@ -121,11 +120,11 @@ void main( void )
 	vec3 L = normalize( srcL );
 	vec3 V = normalize( srcV );
 #if !defined( HAS_NORMALMAP )
-	var_DiffuseLight = u_LightDiffuse * u_LightShade.y * LIGHT_SCALE;
+	var_DiffuseLight = u_LightDiffuse * max( dot( N, L ), 0.0 ) * LIGHT_SCALE;
 #else
 	var_DiffuseLight = u_LightDiffuse * LIGHT_SCALE;
 #endif
-	var_AmbientLight = SampleAmbientCube( normalize( srcN ) ) * u_LightShade.x;
+	var_AmbientLight = SampleAmbientCube( normalize( srcN ) );
 #endif
 #endif//LIGHTING_FULLBRIGHT 
 	var_TexDiffuse = attr_TexCoord0;
