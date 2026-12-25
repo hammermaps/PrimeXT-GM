@@ -866,6 +866,7 @@ void R_DrawWeather( void )
 		return;
 
 	GL_DEBUG_SCOPE();
+	R_DrawPrecipVolumes();
 	if( R_DrawPrecipitation( ))
 		return;
 

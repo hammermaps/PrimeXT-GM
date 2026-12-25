@@ -1,8 +1,23 @@
 # env_rain
 
-Creates rain or snow. Always use it together with [env_rainmodify](./env_rainmodify).
+Creates rain. There are two ways to use it:
 
-## Properties
+- **Controlled by [env_rainmodify](./env_rainmodify):** `Drops for each period` is 0. It fades between amounts and has wind. This kind can also snow.
+- **On its own:** `Drops for each period` is set. It is turned on and off with its name and can be limited to an area. For snow there is [env_snow](env_snow.md), for an area with the shape of a brush [func_rainvolume](func_rainvolume.md) and [func_snowvolume](func_snowvolume.md).
+
+## Properties for rain on its own
+
+- **`Name`** - Entity name. Without one, it is active from the start
+- **`Drops for each period`** (`intensity`) and **`Period`** (`update_period`) - Together they are the amount: 150 every 0.3 seconds is normal, 0 stands for `env_rainmodify`
+- **`Color`** (`rendercolor`) - Without a color it has the color of the sky. Only for a limited area
+- **`Visibility`** (`renderamt`) - Only for a limited area
+- **`Distance from the center`** (`distance`), **`Lowest start`**, **`Highest start`** (`min_height`, `max_height`) - The area with `Localized`. The drops begin in the middle between both heights and fall to the ground or the water
+- **`Place`** (`position`) - Center as [map value](../map_values.md), it may move
+- Flags: **`Start active`**, **`Localized`** (only around the entity, also below a roof), **`Distance is a radius`**, **`No splashes`**
+
+Without `Localized` it rains everywhere below the sky, no matter where the entity is. If several are active, the newest one counts. The keys for the size, speed and sprites of single drops of other projects have no effect, the drops are drawn by the renderer.
+
+## Properties for `env_rainmodify`
 
 - **`Rain Distance`** - Radius around the player in which rain or snow falls
 - **`Weather Type`** - Precipitation type
@@ -11,14 +26,14 @@ Creates rain or snow. Always use it together with [env_rainmodify](./env_rainmod
 - **`Mist on the ground while it rains`** (`m_flMist`) - Factor for the density, 0 is off, default 1
 
 :::info Note
-The entity's height determines the global height from which the rain falls.
+With `env_rainmodify`, the entity's height determines the global height from which the rain falls.
 :::
 
 ## Wet and snowy surfaces
 
 Rain makes the surfaces of the map darker and smoother, and puddles that reflect the sky appear on level ground. Snow covers everything that isn't too steep. No settings of the materials are needed.
 
-- What is below a roof stays dry. The renderer measures from the height of the entity where drops land, so place it below the sky and above all roofs.
+- What is below a roof stays dry. The renderer measures from the height of the entity where drops land, so place it below the sky and above all roofs. Rain on its own always falls from the sky.
 - Models placed with [env_static](./env_static) keep rain and snow off as well, solid or not. Their real shape counts, so a building may be a model. Fences and leaves (masked textures), [env_model](./env_model) and models that move let everything through.
 - The strength depends on `Drips per second` of [env_rainmodify](./env_rainmodify), 1000 is the full effect. Surfaces get wet within 30 seconds and dry within 120 seconds. Weather that is already active when the map starts has its full effect at once.
 - Snow stays when it stops snowing.

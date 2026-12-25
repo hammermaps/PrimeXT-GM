@@ -13,6 +13,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 #include "studio.h"
 #include "effect_messages.h"
 #include "fx_flags.h"
+#include "render_api/renderer_public.h"
 #include <algorithm>
 
 static Vector ReadCoords( void )
@@ -192,8 +193,62 @@ static int __MsgFunc_BreakModel( const char *pszName, int iSize, void *pbuf )
 	return 1;
 }
 
+static Vector ReadColor( void )
+{
+	Vector color;
+	color.x = READ_BYTE();
+	color.y = READ_BYTE();
+	color.z = READ_BYTE();
+	return color * ( 1.0f / 255.0f );
+}
+
+static int __MsgFunc_Fog( const char *pszName, int iSize, void *pbuf )
+{
+	BEGIN_READ( pszName, pbuf, iSize );
+
+	fog_params_t fog;
+	const int flags = READ_BYTE();
+	fog.active = FBitSet( flags, FOG_FL_ACTIVE ) != 0;
+	fog.sky = FBitSet( flags, FOG_FL_SKY ) != 0;
+	fog.color = ReadColor();
+	fog.density = READ_LONG() / FOG_DENSITY_UNIT;
+	fog.start = READ_LONG();
+	fog.height = READ_LONG();
+	fog.fadeTime = READ_LONG() * 0.001f;
+
+	if( RendererAPI().IsInitialized( ))
+		RendererAPI().SetFog( fog );
+	return 1;
+}
+
+static int __MsgFunc_WeatherVolume( const char *pszName, int iSize, void *pbuf )
+{
+	BEGIN_READ( pszName, pbuf, iSize );
+
+	precip_volume_t volume = {};
+	volume.key = READ_SHORT();
+	volume.flags = READ_BYTE();
+	if( FBitSet( volume.flags, PRECIP_VOL_ACTIVE ))
+	{
+		volume.center = ReadCoords();
+		volume.size = ReadCoords();
+		if( !FBitSet( volume.flags, PRECIP_VOL_MOVED ))
+		{
+			volume.dripsPerSecond = READ_SHORT();
+			volume.color = ReadColor();
+			volume.alpha = READ_BYTE() / 255.0f;
+		}
+	}
+
+	if( RendererAPI().IsInitialized( ))
+		RendererAPI().SetPrecipVolume( volume );
+	return 1;
+}
+
 void EffectMessages_Init( void )
 {
+	HOOK_MESSAGE( Fog );
+	HOOK_MESSAGE( WeatherVolume );
 	HOOK_MESSAGE( Smoke );
 	HOOK_MESSAGE( BreakModel );
 }

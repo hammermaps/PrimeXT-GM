@@ -12,5 +12,17 @@ SPDX-License-Identifier: GPL-3.0-or-later
 #define SMOKE_FL_SCALE_SPEED	(1<<2)	// the growth follows
 #define SMOKE_SCALE_UNIT		100.0f
 
+// message "WeatherVolume"
+#define PRECIP_VOL_ACTIVE		(1<<0)
+#define PRECIP_VOL_SNOW		(1<<1)
+#define PRECIP_VOL_ROUND		(1<<2)
+#define PRECIP_VOL_NO_SPLASHES	(1<<3)
+#define PRECIP_VOL_MOVED		(1<<4)	// only the place has changed
+
+// message "Fog"
+#define FOG_FL_ACTIVE		(1<<0)
+#define FOG_FL_SKY			(1<<1)
+#define FOG_DENSITY_UNIT	10000000.0f
+
 // message "BreakModel"
 #define BREAKMODEL_SCALE_UNIT	100.0f

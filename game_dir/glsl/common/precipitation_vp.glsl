@@ -19,6 +19,10 @@ uniform vec4	u_WeatherParams;
 uniform vec3	u_ViewOrigin;
 uniform vec4	u_FogParams;
 
+#if defined( PRECIP_VOLUME )
+uniform vec4	u_PrecipVolume[3];	// corner and 1 if it is round, size, color and alpha
+#endif
+
 #if defined( WEATHER_SKY )
 uniform samplerCube	u_WeatherSky;
 #endif
@@ -75,6 +79,9 @@ float LandingHeight( vec2 position )
 // brings a place into the box around the viewer
 vec3 Wrap( vec3 position, vec3 size )
 {
+#if defined( PRECIP_VOLUME )
+	return u_PrecipVolume[0].xyz + mod( position, size );
+#endif
 	return u_ViewOrigin + mod( position - u_ViewOrigin + size * 0.5, size ) - size * 0.5;
 }
 
@@ -84,9 +91,25 @@ float Fit( float speed, float size )
 	return floor( speed * PERIOD / size + 0.5 ) * size / PERIOD;
 }
 
+// 0 outside of the volume, it has soft borders
+float VolumeAlpha( vec3 position )
+{
+#if defined( PRECIP_VOLUME )
+	vec2 place = abs(( position.xy - u_PrecipVolume[0].xy ) / u_PrecipVolume[1].xy * 2.0 - 1.0 );
+	float border = u_PrecipVolume[0].w > 0.0 ? length( place ) : max( place.x, place.y );
+	return u_PrecipVolume[2].a * ( 1.0 - smoothstep( 0.94, 1.0, border ));
+#else
+	return 1.0;
+#endif
+}
+
 void main( void )
 {
+#if defined( PRECIP_VOLUME )
+	vec3 size = u_PrecipVolume[1].xyz;
+#else
 	vec3 size = vec3( u_PrecipParams[0].xx, u_PrecipParams[0].y );
+#endif
 	float pixel = u_PrecipParams[0].w;
 	float time = u_PrecipParams[1].z;
 	float side = ( attr_Position.w == 1.0 || attr_Position.w == 2.0 ) ? 1.0 : -1.0;
@@ -108,6 +131,9 @@ void main( void )
 	number = mod( number, turns );
 	vec2 place = fract( attr_Position.xy + vec2( 0.7548777, 0.5698403 ) * number );
 	position = Wrap( vec3( place * size.xy, 0.0 ), size );
+#if defined( PRECIP_VOLUME )
+	float ground = u_PrecipVolume[0].z;
+#else
 	float ground = LandingHeight( position.xy );
 
 	// the height belongs to a whole cell, so only level places are right
@@ -117,11 +143,16 @@ void main( void )
 	vec4 difference = abs( around - ground );
 	if( max( max( difference.x, difference.y ), max( difference.z, difference.w )) > 1.0 || ground > u_PrecipParams[1].w )
 		return;
+#endif
 
 	position.z = ground;
 	vec3 toViewer = u_ViewOrigin - position;
 	float dist = length( toViewer );
+#if defined( PRECIP_VOLUME )
+	alpha *= VolumeAlpha( position );
+#else
 	alpha *= 1.0 - smoothstep( 0.25, 0.5, dist / size.x );
+#endif
 	if( alpha <= 0.0 )
 		return;
 
@@ -148,7 +179,12 @@ void main( void )
 	float speed = Fit( u_PrecipParams[2].z * ( 0.75 + 0.5 * random.x ), size.z );
 	vec3 velocity = vec3( u_PrecipParams[2].xy + drift.xy, -speed );
 
+#if defined( PRECIP_VOLUME )
+	velocity.xy = drift.xy;	// no wind, most of them would leave the volume
+	position = attr_Position.xyz * size + vec3( drift.xy * time, -speed * time );
+#else
 	position = attr_Position.xyz * size + vec3( u_PrecipParams[1].xy + drift.xy * time, -speed * time );
+#endif
 #if defined( PRECIP_SNOW )
 	// flakes sail from side to side
 	vec2 swing = floor( vec2( 6.0 ) + 14.0 * random.zw ) * 6.2831853 / PERIOD;
@@ -157,13 +193,21 @@ void main( void )
 	velocity.xy += cos( phase ) * swing * 14.0;
 #endif
 	position = Wrap( position, size );
+#if !defined( PRECIP_VOLUME )
 	if( position.z > u_PrecipParams[1].w || position.z < LandingHeight( position.xy ))
 		return;
+#endif
 
 	vec3 toDrop = position - u_ViewOrigin;
 	float dist = length( toDrop );
+#if defined( PRECIP_VOLUME )
+	alpha *= VolumeAlpha( position );
+	if( alpha <= 0.0 )
+		return;
+#else
 	vec2 border = abs( toDrop.xy ) / size.xy;
 	alpha *= 1.0 - smoothstep( 0.3, 0.5, max( max( border.x, border.y ), abs( toDrop.z ) / size.z ));
+#endif
 
 	// the eye sees the way of a drop during a short time
 	vec3 relative = velocity - u_PrecipParams[3].xyz;
@@ -198,6 +242,9 @@ void main( void )
 	var_Color = vec4( mix( vec3( GetLuminance( light )), light, 0.4 ) * 1.4, alpha );
 #else
 	var_Color = vec4( AmbientColor() * 1.15 + LampColor( position ), alpha );
+#endif
+#if defined( PRECIP_VOLUME )
+	var_Color.rgb *= u_PrecipVolume[2].rgb;
 #endif
 	gl_Position = gl_ModelViewProjectionMatrix * vec4( position, 1.0 );
 }

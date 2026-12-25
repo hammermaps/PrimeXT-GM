@@ -24,6 +24,7 @@
 #include "util.h"
 
 #include "cbase.h"
+#include "env_weather.h"
 #include "player.h"
 #include "game_features.h"
 #include "trains.h"
@@ -4306,6 +4307,14 @@ void CBasePlayer :: UpdateClientData( void )
 		UTIL_FireTargets( "game_playerspawn", this, this, USE_TOGGLE, 0 );
 
 		InitStatusBar();
+
+		for( int i = 1; i < gpGlobals->maxEntities; i++ )
+		{
+			edict_t *pEdict = INDEXENT( i );
+			CBaseEntity *pEntity = ( pEdict && !pEdict->free ) ? CBaseEntity::Instance( pEdict ) : NULL;
+			if( pEntity )
+				pEntity->SendInitialState( this );
+		}
 	}
 
 	if ( m_iHideHUD != m_iClientHideHUD )
@@ -4490,6 +4499,24 @@ void CBasePlayer :: UpdateClientData( void )
 	{
 		// search for env_rain entity
 		CBaseEntity *pFind; 
+		weather_state_t weather;
+
+		if( Weather_GetGlobal( weather ))
+		{
+			MESSAGE_BEGIN( MSG_ONE, gmsgRainData, NULL, pev );
+				WRITE_SHORT( weather.dripsPerSecond );
+				WRITE_COORD( weather.distance );
+				WRITE_COORD( 0 );
+				WRITE_COORD( 0 );
+				WRITE_COORD( 0 );
+				WRITE_COORD( 0 );
+				WRITE_SHORT( weather.snow ? 1 : 0 );
+				WRITE_COORD( weather.height );
+			MESSAGE_END();
+			m_bRainNeedsUpdate = false;
+			return;
+		}
+
 		pFind = UTIL_FindEntityByClassname( NULL, "env_rain" );
 		if( !FNullEnt( pFind ))
 		{

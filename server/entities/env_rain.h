@@ -17,10 +17,19 @@ GNU General Public License for more details.
 #include "extdll.h"
 #include "util.h"
 #include "cbase.h"
+#include "env_weather.h"
 
-class CEnvRain : public CPointEntity
+// Without the keys of Paranoia or with an intensity, it is a rain that can be turned on and off.
+// Otherwise, it only allows the rain of env_rainmodify.
+class CEnvRain : public CBaseWeather
 {
-	DECLARE_CLASS(CEnvRain, CPointEntity);
+	DECLARE_CLASS(CEnvRain, CBaseWeather);
 public:
 	void KeyValue(KeyValueData *pkvd);
+	bool IsWeather( void ) override;
+
+	DECLARE_DATADESC();
+
+private:
+	bool	m_bAllowsRain;
 };

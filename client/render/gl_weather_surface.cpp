@@ -33,6 +33,7 @@ namespace
 	constexpr int GRID_MASK = GRID_SIZE - 1;
 	constexpr float CELL_SIZE = 32.0f;
 	constexpr float SHELTERED = 1e6f;
+	constexpr float SKY_HEIGHT = 16384.0f;	// same value in env_weather.cpp
 	constexpr int REBUILD_STEP = 4;			// cells that the player moves until new ones are searched
 	constexpr int REFRESH_RADIUS = 24;		// cells around the player that are measured again, roofs may move
 	constexpr int REFRESH_COUNT = 8;		// in each frame
@@ -64,6 +65,7 @@ namespace
 		bool	present = false;
 		bool	snow_mode = false;
 		float	height = 0.0f;
+		bool	from_sky = false;	// it falls from every sky, height is far above the map
 		float	wet = 0.0f, snow = 0.0f;
 		float	wet_target = 0.0f, snow_target = 0.0f;
 		double	map_start = 0.0, last_time = 0.0, last_upload = 0.0;
@@ -167,6 +169,16 @@ namespace
 		g_static_models.clear();
 	}
 
+	// straight up
+	bool SeesSky( const Vector &origin )
+	{
+		pmtrace_t trace;
+		Vector start = origin, end( origin.x, origin.y, SKY_HEIGHT );
+		gEngfuncs.pEventAPI->EV_SetTraceHull( 2 );
+		gEngfuncs.pEventAPI->EV_PlayerTrace( start, end, PM_STUDIO_IGNORE, -1, &trace );
+		return !trace.startsolid && ( trace.fraction >= 1.0f || POINT_CONTENTS( trace.endpos ) == CONTENTS_SKY );
+	}
+
 	void MeasureCell( int x, int y )
 	{
 		Vector start(( x + 0.5f ) * CELL_SIZE, ( y + 0.5f ) * CELL_SIZE, g_weather.height );
@@ -175,7 +187,11 @@ namespace
 
 		gEngfuncs.pEventAPI->EV_SetTraceHull( 2 );
 		gEngfuncs.pEventAPI->EV_PlayerTrace( start, end, PM_STUDIO_IGNORE, -1, &trace );
-		float height = ( trace.startsolid || trace.allsolid ) ? SHELTERED : trace.endpos.z;
+		float height = trace.endpos.z;
+		if( trace.allsolid || ( trace.startsolid && !g_weather.from_sky ))
+			height = SHELTERED;
+		else if( trace.startsolid && !SeesSky( trace.endpos + Vector( 0.0f, 0.0f, 1.0f )))
+			height = SHELTERED;	// a room below a roof
 		if( height < SHELTERED && POINT_CONTENTS( trace.endpos ) == CONTENTS_WATER )
 		{
 			// it lands on the water, not on the ground below
@@ -341,7 +357,8 @@ void R_WeatherSurfacesNewMap( void )
 		if( key[0] != '{' )
 			break;
 
-		bool rain = false, snow_mode = false, is_static = false;
+		bool rain = false, snow_mode = false, is_static = false, allows_rain = false, local = false, from_sky = false;
+		int intensity = 0;
 		StaticModel model;
 		float scale = 1.0f;
 		float height = 0.0f, wet = 0.0f, snow = 0.0f, mist = 1.0f;
@@ -349,9 +366,11 @@ void R_WeatherSurfacesNewMap( void )
 		{
 			if(( data = COM_ParseFile( data, value )) == NULL )
 				break;
+			allows_rain |= !Q_strncmp( key, "m_", 2 );
 			if( !Q_strcmp( key, "classname" ))
 			{
-				rain = !Q_strcmp( value, "env_rain" );
+				snow_mode |= !Q_strcmp( value, "env_snow" );
+				rain = snow_mode || !Q_strcmp( value, "env_rain" );
 				is_static = !Q_strcmp( value, "env_static" );
 			}
 			else if( !Q_strcmp( key, "model" ))
@@ -367,7 +386,10 @@ void R_WeatherSurfacesNewMap( void )
 			else if( !Q_strcmp( key, "body" ))
 				model.body = Q_max( Q_atoi( value ), 0 );
 			else if( !Q_strcmp( key, "spawnflags" ))
+			{
 				model.drop = FBitSet( Q_atoi( value ), 2 );	// SF_STATIC_DROPTOFLOOR
+				local = FBitSet( Q_atoi( value ), 8 );	// SF_WEATHER_LOCALIZED
+			}
 			else if( !Q_strcmp( key, "origin" ))
 			{
 				Vector origin = g_vecZero;
@@ -375,6 +397,8 @@ void R_WeatherSurfacesNewMap( void )
 				height = origin.z;
 				model.origin = origin;
 			}
+			else if( !Q_strcmp( key, "intensity" ))
+				intensity = Q_atoi( value );
 			else if( !Q_strcmp( key, "m_iMode" ))
 				snow_mode = Q_atoi( value ) == MODE_SNOW;
 			else if( !Q_strcmp( key, "m_flWetness" ))
@@ -393,11 +417,19 @@ void R_WeatherSurfacesNewMap( void )
 				model.scale[i] = model.scale[i] < 0.01f ? 1.0f : Q_min( model.scale[i], 16.0f );
 			g_static_models.push_back( model );
 		}
+		if( rain && ( !allows_rain || intensity > 0 ))
+		{
+			// it can be turned on and off, see env_weather.cpp. The place of the entity means nothing
+			height = SKY_HEIGHT;
+			from_sky = true;
+			rain = !local;
+		}
 		if( rain && !g_weather.present )
 		{
 			g_weather.present = true;
 			g_weather.snow_mode = snow_mode;
 			g_weather.height = height;
+			g_weather.from_sky = from_sky;
 			g_weather.mist_scale = mist;
 			g_weather.wet = g_weather.wet_target = wet;
 			g_weather.snow = g_weather.snow_target = snow;
@@ -517,6 +549,12 @@ bool R_WeatherReaches( const Vector &origin )
 			}
 			if( ModelHeight( int( std::floor( side.x / CELL_SIZE )), int( std::floor( side.y / CELL_SIZE ))) > side.z )
 				continue;
+			if( g_weather.from_sky )
+			{
+				if( SeesSky( side ))
+					return true;
+				continue;
+			}
 			start = Vector( side.x, side.y, g_weather.height );
 			end = side;
 			gEngfuncs.pEventAPI->EV_PlayerTrace( start, end, PM_STUDIO_IGNORE, -1, &trace );

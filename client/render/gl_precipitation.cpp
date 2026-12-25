@@ -21,6 +21,7 @@ hides everything that is below a roof.
 #include "gl_world.h"
 #include "gl_weather_surface.h"
 #include "r_weather.h"
+#include "fx_flags.h"
 #include <algorithm>
 #include <cmath>
 #include <map>
@@ -33,6 +34,7 @@ namespace
 	constexpr int NUM_LAYERS = 3;
 	constexpr int NUM_SPLASHES = 3000;
 	constexpr float PERIOD = 64.0f;		// all movements repeat after this time, same value in precipitation_vp.glsl
+	constexpr float SNOW_SPEED = 75.0f;
 	constexpr float FULL_DRIPS = 1000.0f;		// drips per second for the full amount
 	constexpr float FADE_TIME = 2.0f;
 	constexpr float SPLASH_BOX = 900.0f;
@@ -92,7 +94,20 @@ namespace
 	bool g_has_lamps;
 	float g_lamp_values[MAX_LAMPS * 3][4];
 	int g_num_lamps;
-	word g_shaders[2][2][2];	// [snow][splash][sky]
+	word g_shaders[2][2][2][2];	// [snow][splash][sky][volume]
+
+	constexpr float VOLUME_MOVE_TIME = 0.12f;	// a little more than the time between two messages
+	constexpr float VOLUME_FADE_TIME = 1.0f;
+	constexpr float VOLUME_DROPS = 3.0f;		// the drops are smaller than the sprites of the original
+
+	struct Volume
+	{
+		precip_volume_t	params = {};
+		Vector	from = g_vecZero;		// center before the last movement
+		double	moved = 0.0, begin = 0.0, end = 0.0;	// end is set as soon as it is turned off
+	};
+	std::map<int, Volume> g_volumes;
+	float g_volume_values[3][4];
 
 	float Amount( const rain_params_t &params )
 	{
@@ -137,9 +152,9 @@ namespace
 		pglBindBufferARB( GL_ARRAY_BUFFER_ARB, 0 );
 	}
 
-	word FindShader( bool snow, bool splash, bool sky )
+	word FindShader( bool snow, bool splash, bool sky, bool volume = false )
 	{
-		word &shader = g_shaders[snow][splash][sky];
+		word &shader = g_shaders[snow][splash][sky][volume];
 		static int sequence = -1;
 		if( sequence != tr.glsl_valid_sequence )
 		{
@@ -152,6 +167,7 @@ namespace
 			if( snow ) GL_AddShaderDirective( options, "PRECIP_SNOW" );
 			if( splash ) GL_AddShaderDirective( options, "PRECIP_SPLASH" );
 			if( sky ) GL_AddShaderDirective( options, "WEATHER_SKY" );
+			if( volume ) GL_AddShaderDirective( options, "PRECIP_VOLUME" );
 			shader = GL_FindShader( "common/precipitation", "common/precipitation", "common/precipitation", options );
 		}
 		return shader;
@@ -275,15 +291,42 @@ namespace
 		}
 	}
 
-	void DrawLayer( const Layer &layer, int count )
+	Vector VolumeCenter( const Volume &volume )
+	{
+		const float part = bound( 0.0f, float( tr.time - volume.moved ) / VOLUME_MOVE_TIME, 1.0f );
+		return volume.from + ( volume.params.center - volume.from ) * part;
+	}
+
+	void BeginDrawing( void )
+	{
+		GL_Blend( GL_TRUE );
+		pglBlendFunc( GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA );
+		GL_DepthMask( GL_FALSE );
+		GL_DepthTest( GL_TRUE );
+		GL_AlphaTest( GL_FALSE );
+		GL_Cull( GL_NONE );
+		pglBindVertexArray( g_vao );
+	}
+
+	void EndDrawing( void )
+	{
+		pglBindVertexArray( GL_FALSE );
+		GL_CleanupAllTextureUnits();
+		GL_BindShader( NULL );
+		GL_Cull( GL_FRONT );
+		GL_Blend( GL_FALSE );
+		GL_DepthMask( GL_TRUE );
+	}
+
+	void DrawLayer( const Layer &layer, int count, bool snow, float time )
 	{
 		const float *weather = R_WeatherSurfaceParams();
 		const float pixel = 2.0f * tanf( DEG2RAD( RI->view.fov_y * 0.5f )) / Q_max( glState.height, 1 );
-		const float speed = g_precip.snow ? 75.0f : DRIPSPEED;
+		const float speed = snow ? SNOW_SPEED : DRIPSPEED;
 		const float values[5][4] =
 		{
 			{ layer.width, layer.height, layer.alpha, pixel },
-			{ float( fmod( g_precip.offset[0], layer.width )), float( fmod( g_precip.offset[1], layer.width )), g_precip.time, g_precip.height },
+			{ float( fmod( g_precip.offset[0], layer.width )), float( fmod( g_precip.offset[1], layer.width )), time, g_precip.height },
 			{ g_precip.wind.x, g_precip.wind.y, speed, g_precip.amount },
 			{ g_precip.velocity.x, g_precip.velocity.y, g_precip.velocity.z, 0.0f },
 			{ Q_max( fabsf( g_precip.params.randX ), 12.0f ), Q_max( fabsf( g_precip.params.randY ), 12.0f ), float( g_num_lamps ), 0.0f },
@@ -300,6 +343,9 @@ namespace
 				break;
 			case UT_PRECIPLIGHTS:
 				u->SetValue( g_lamp_values, MAX_LAMPS * 3 );
+				break;
+			case UT_PRECIPVOLUME:
+				u->SetValue( g_volume_values, 3 );
 				break;
 			case UT_WEATHERMAP:
 				u->SetValue( R_WeatherMap().ToInt( ));
@@ -358,6 +404,7 @@ void R_InitPrecipitation( void )
 void R_PrecipitationNewMap( void )
 {
 	g_precip = PrecipState();
+	g_volumes.clear();
 	g_lamps.clear();
 	g_has_lamps = false;
 }
@@ -423,20 +470,14 @@ bool R_DrawPrecipitation( void )
 	const bool sky = R_SkyCube().Initialized();
 	const float density = bound( 0.0f, r_weather_particles->value, 1.0f ) * g_precip.amount;
 
-	GL_Blend( GL_TRUE );
-	pglBlendFunc( GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA );
-	GL_DepthMask( GL_FALSE );
-	GL_DepthTest( GL_TRUE );
-	GL_AlphaTest( GL_FALSE );
-	GL_Cull( GL_NONE );
-	pglBindVertexArray( g_vao );
+	BeginDrawing();
 
 	const word shader = FindShader( g_precip.snow, false, sky );
 	if( shader > 0 )
 	{
 		GL_BindShader( &glsl_programs[shader] );
 		for( const Layer &layer : g_precip.snow ? g_snow_layers : g_rain_layers )
-			DrawLayer( layer, int( layer.count * density ));
+			DrawLayer( layer, int( layer.count * density ), g_precip.snow, g_precip.time );
 	}
 	if( !g_precip.snow )
 	{
@@ -444,17 +485,112 @@ bool R_DrawPrecipitation( void )
 		if( splash > 0 )
 		{
 			GL_BindShader( &glsl_programs[splash] );
-			DrawLayer( { SPLASH_BOX, SPLASH_BOX, NUM_SPLASHES, 0.6f }, int( NUM_SPLASHES * density ));
+			DrawLayer( { SPLASH_BOX, SPLASH_BOX, NUM_SPLASHES, 0.6f }, int( NUM_SPLASHES * density ), false, g_precip.time );
 		}
 	}
 
-	pglBindVertexArray( GL_FALSE );
-	GL_CleanupAllTextureUnits();
-	GL_BindShader( NULL );
-	GL_Cull( GL_FRONT );
-	GL_Blend( GL_FALSE );
-	GL_DepthMask( GL_TRUE );
+	EndDrawing();
 	return true;
+}
+
+void R_SetPrecipVolume( const precip_volume_t &params )
+{
+	auto it = g_volumes.find( params.key );
+	if( !FBitSet( params.flags, PRECIP_VOL_ACTIVE ))
+	{
+		if( it != g_volumes.end() && it->second.end == 0.0 )
+			it->second.end = tr.time;
+		return;
+	}
+
+	if( FBitSet( params.flags, PRECIP_VOL_MOVED ))
+	{
+		if( it == g_volumes.end( ))
+			return;
+		Volume &volume = it->second;
+		volume.from = VolumeCenter( volume );
+		volume.moved = tr.time;
+		volume.params.center = params.center;
+		volume.params.size = params.size;
+		return;
+	}
+
+	Volume &volume = g_volumes[params.key];
+	volume = Volume();
+	volume.params = params;
+	volume.from = params.center;
+	volume.begin = tr.time;
+}
+
+// Rain and snow in a box. Without the map of the heights, they end at the bottom of it.
+void R_DrawPrecipVolumes( void )
+{
+	if( g_volumes.empty() || r_weather_particles->value <= 0.0f || !RP_NORMALPASS() || tr.waterlevel >= 3 )
+		return;
+
+	CGpuTimerScope gpuTimer( "weather" );
+	if( !g_vao )
+		CreateBuffer();
+	if( R_WeatherMapReady( ))
+		SelectLamps();
+	else g_num_lamps = 0;
+
+	const bool sky = R_SkyCube().Initialized();
+	const float time = float( fmod( tr.time, PERIOD ));
+	BeginDrawing();
+
+	for( auto it = g_volumes.begin(); it != g_volumes.end( ); )
+	{
+		const Volume &volume = it->second;
+		const precip_volume_t &params = volume.params;
+		float amount = bound( 0.0f, float( tr.time - volume.begin ) / VOLUME_FADE_TIME, 1.0f );
+		if( volume.end > 0.0 )
+		{
+			amount *= 1.0f - float( tr.time - volume.end ) / VOLUME_FADE_TIME;
+			if( amount <= 0.0f )
+			{
+				it = g_volumes.erase( it );
+				continue;
+			}
+		}
+		++it;
+
+		const Vector center = VolumeCenter( volume );
+		const Vector mins = center - params.size * 0.5f, maxs = center + params.size * 0.5f;
+		if( params.size.x < 1.0f || params.size.y < 1.0f || params.size.z < 1.0f || R_CullBox( mins, maxs ))
+			continue;
+
+		const bool snow = FBitSet( params.flags, PRECIP_VOL_SNOW );
+		const bool colored = params.color.MaxCoord() > 0.0f;
+		const float values[3][4] =
+		{
+			{ mins.x, mins.y, mins.z, FBitSet( params.flags, PRECIP_VOL_ROUND ) ? 1.0f : 0.0f },
+			{ params.size.x, params.size.y, params.size.z, 0.0f },
+			{ colored ? params.color.x : 1.0f, colored ? params.color.y : 1.0f, colored ? params.color.z : 1.0f, params.alpha > 0.0f ? params.alpha : 1.0f },
+		};
+		memcpy( g_volume_values, values, sizeof( values ));
+
+		// as many as are in the air at the same time
+		const float speed = snow ? SNOW_SPEED : DRIPSPEED;
+		const float density = bound( 0.0f, r_weather_particles->value, 1.0f ) * amount * VOLUME_DROPS;
+		const int count = bound( 1, int( params.dripsPerSecond * params.size.z / speed * density ), BufferSize( ));
+		const Layer layer = { params.size.x, params.size.z, 0, 0.9f };
+
+		const word shader = FindShader( snow, false, sky, true );
+		if( shader > 0 )
+		{
+			GL_BindShader( &glsl_programs[shader] );
+			DrawLayer( layer, count, snow, time );
+		}
+		const word splash = FBitSet( params.flags, PRECIP_VOL_NO_SPLASHES ) ? 0 : FindShader( false, true, sky, true );
+		if( splash > 0 )
+		{
+			// each of them is there for less than half a second
+			GL_BindShader( &glsl_programs[splash] );
+			DrawLayer( layer, bound( 1, int( params.dripsPerSecond * 0.4f * density ), NUM_SPLASHES ), false, time );
+		}
+	}
+	EndDrawing();
 }
 
 const float *R_LensDropParams( void )

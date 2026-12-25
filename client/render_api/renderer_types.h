@@ -28,6 +28,28 @@ typedef struct rain_params_s
 	float	globalHeight;
 } rain_params_t;
 
+// fog of env_fog, it replaces that of the map
+typedef struct fog_params_s
+{
+	bool	active;
+	bool	sky;		// covers the sky, too
+	Vector	color;		// sRGB, 0 - 1
+	float	density;		// half of the light is lost after 1 / density units
+	float	start, height;	// like fog_start and fog_height of the map
+	float	fadeTime;
+} fog_params_t;
+
+// rain or snow in a box
+typedef struct precip_volume_s
+{
+	int		key;		// entity
+	int		flags;		// PRECIP_VOL_*
+	Vector	center, size;
+	float	dripsPerSecond;
+	Vector	color;		// 0 - 1
+	float	alpha;
+} precip_volume_t;
+
 // light types
 #define LIGHT_SPOT	0	// standard projection light
 #define LIGHT_OMNI	1	// omnidirectional light

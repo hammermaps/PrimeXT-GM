@@ -598,6 +598,7 @@ typedef struct
 	float		fogHeight;	// the fog on the sky fades out above this height, 0 covers it evenly
 	float		worldFogStart;	// from worldspawn
 	float		worldFogHeight;
+	float		fogSky;		// part of the fog that covers the sky
 
 	// sky params
 	bool		ignore_2d_skybox;	// we already draw 3d skybox, so don't overwrite it in current pass
@@ -946,6 +947,7 @@ bool R_LightIsBright( const CDynLight *pl );
 void R_FreeLandscapes( void );
 byte R_LightToTexGamma( byte input );
 void R_UpdateFogParameters();
+void R_SetFog( const struct fog_params_s &params );
 
 //
 // gl_rsurf.cpp

@@ -1916,7 +1916,7 @@
 	]
 ]
 
-@PointClass iconsprite("sprites/env.spr") size(16 16 16) iconsprite("sprites/fgd/env_rain.spr") = env_rain : "Constant map settings" 
+@PointClass base(Targetname) iconsprite("sprites/env.spr") size(16 16 16) iconsprite("sprites/fgd/env_rain.spr") = env_rain : "Rain" 
 [
 	m_flDistance(integer) : "Rain Distance" : 1000
 	m_iMode(choices) : "Weather Type" : 0 =
@@ -1927,6 +1927,21 @@
 	m_flWetness(string) : "Wet surfaces at the start (0-1)" : "0"
 	m_flSnow(string) : "Snow on surfaces at the start (0-1)" : "0"
 	m_flMist(string) : "Mist on the ground while it rains (0 = off)" : "1"
+	intensity(integer) : "Drops for each period (0 = use env_rainmodify)" : 0
+	update_period(string) : "Period (seconds)" : "0.3"
+	rendercolor(color255) : "Color (0 0 0 = that of the sky)" : "0 0 0"
+	renderamt(integer) : "Visibility (0 or 255 = full)" : 0
+	distance(integer) : "Distance from the center" : 400
+	min_height(integer) : "Lowest start above the entity" : 100
+	max_height(integer) : "Highest start above the entity" : 300
+	position(string) : "Place" : "" : "Map value, the entity itself if empty"
+	spawnflags(flags) =
+	[
+		1: "Start active" : 0
+		8: "Localized" : 0
+		16: "Distance is a radius" : 0
+		64: "No splashes" : 0
+	]
 ]
 @PointClass base(Targetname) iconsprite("sprites/env.spr") size(16 16 16) iconsprite("sprites/fgd/rainmodify.spr") = env_rainmodify : "Modify rain settings" 
 [
@@ -1939,6 +1954,71 @@
 	spawnflags(flags) =
 	[
 		1: "Constant" : 0
+	]
+]
+@PointClass base(Targetname) iconsprite("sprites/env.spr") size(16 16 16) iconsprite("sprites/fgd/env_rain.spr") = env_snow : "Snow"
+[
+	intensity(integer) : "Drops for each period" : 150
+	update_period(string) : "Period (seconds)" : "0.5"
+	rendercolor(color255) : "Color (0 0 0 = that of the sky)" : "0 0 0"
+	renderamt(integer) : "Visibility (0 or 255 = full)" : 0
+	distance(integer) : "Distance from the center" : 300
+	min_height(integer) : "Lowest start above the entity" : 100
+	max_height(integer) : "Highest start above the entity" : 300
+	position(string) : "Place" : "" : "Map value, the entity itself if empty"
+	spawnflags(flags) =
+	[
+		1: "Start active" : 0
+		8: "Localized" : 0
+		16: "Distance is a radius" : 0
+	]
+]
+@SolidClass base(Targetname) = func_rainvolume : "Rain inside of a brush"
+[
+	intensity(integer) : "Drops for each period" : 150
+	update_period(string) : "Period (seconds)" : "0.3"
+	rendercolor(color255) : "Color (0 0 0 = that of the sky)" : "0 0 0"
+	renderamt(integer) : "Visibility (0 or 255 = full)" : 0
+	position(string) : "Place" : "" : "Map value, the brush itself if empty"
+	spawnflags(flags) =
+	[
+		1: "Start active" : 0
+		64: "No splashes" : 0
+	]
+]
+@SolidClass base(Targetname) = func_snowvolume : "Snow inside of a brush"
+[
+	intensity(integer) : "Drops for each period" : 150
+	update_period(string) : "Period (seconds)" : "0.5"
+	rendercolor(color255) : "Color (0 0 0 = that of the sky)" : "0 0 0"
+	renderamt(integer) : "Visibility (0 or 255 = full)" : 0
+	position(string) : "Place" : "" : "Map value, the brush itself if empty"
+	spawnflags(flags) =
+	[
+		1: "Start active" : 0
+	]
+]
+@PointClass base(Targetname) iconsprite("sprites/env.spr") size(16 16 16) = env_fog : "Fog that can be turned on and off"
+[
+	rendercolor(color255) : "Color" : "200 200 200"
+	fogtype(choices) : "Type" : 0 =
+	[
+		0 : "Default (like Exponential 2)"
+		1 : "Exponential"
+		2 : "Exponential 2"
+		3 : "Linear"
+	]
+	density(string) : "Density (not for linear)" : "0.001"
+	startdist(integer) : "Fog starts at this distance" : 0
+	enddist(integer) : "End of linear fog" : 1000
+	fog_height(integer) : "Fog height on the sky (0 = everywhere)" : 0
+	fadein(string) : "Fade in time" : "0"
+	holdtime(string) : "Hold time (0 = until it is turned off)" : "0"
+	fadeout(string) : "Fade out time" : "0"
+	spawnflags(flags) =
+	[
+		1: "Start active" : 0
+		2: "Affect the sky" : 0
 	]
 ]
 

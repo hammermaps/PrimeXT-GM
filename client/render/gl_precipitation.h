@@ -16,5 +16,7 @@ void R_PrecipitationFrame( float height );
 bool R_HasPrecipitation( void );
 // false if the classic sprites have to be drawn
 bool R_DrawPrecipitation( void );
+void R_SetPrecipVolume( const precip_volume_t &volume );
+void R_DrawPrecipVolumes( void );
 // strength (0 is none), way that the drops ran down, seconds, aspect ratio
 const float *R_LensDropParams( void );

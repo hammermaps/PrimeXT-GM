@@ -17,8 +17,20 @@ GNU General Public License for more details.
 
 LINK_ENTITY_TO_CLASS( env_rain, CEnvRain );
 
+BEGIN_DATADESC( CEnvRain )
+	DEFINE_FIELD( m_bAllowsRain, FIELD_BOOLEAN ),
+END_DATADESC()
+
+bool CEnvRain::IsWeather( void )
+{
+	return !m_bAllowsRain || m_iIntensity > 0;
+}
+
 void CEnvRain::KeyValue( KeyValueData *pkvd )
 {
+	if( !Q_strncmp( pkvd->szKeyName, "m_", 2 ))
+		m_bAllowsRain = true;
+
 	if( FStrEq( pkvd->szKeyName, "m_flDistance" ))
 	{
 		pev->frags = Q_atof( pkvd->szValue );
@@ -36,6 +48,6 @@ void CEnvRain::KeyValue( KeyValueData *pkvd )
 	}
 	else
 	{
-		CPointEntity::KeyValue( pkvd );
+		BaseClass::KeyValue( pkvd );
 	}
 }

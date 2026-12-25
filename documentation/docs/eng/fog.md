@@ -25,3 +25,5 @@ The fog also weakens dynamic lights and the sun in the distance. Particles and s
 To change only these values in a compiled map, run `pxcsg` with `-onlyents` and the same `-format` as before. PXWM maps also need the `.pxb` file of the last compilation next to the map.
 
 Under water, the color and density of the water entity (`rendercolor`, `renderamt`) are used instead.
+
+Fog that is turned on and off while the map runs is made with [env_fog](entities/env_fog.md).

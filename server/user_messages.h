@@ -55,5 +55,7 @@ extern int gmsgEntDebug;
 extern int gmsgCaption;
 extern int gmsgSmoke;
 extern int gmsgBreakModel;
+extern int gmsgFog;
+extern int gmsgWeatherVolume;
 
 void LinkUserMessages();

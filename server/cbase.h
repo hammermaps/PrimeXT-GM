@@ -376,6 +376,8 @@ public:
 	virtual int	Restore( CRestore &restore );
 	virtual int	ObjectCaps( void ) { return FCAP_ACROSS_TRANSITION; }
 	virtual void	Activate( void ) {}
+	// for effects that only exist on the client: a player joined or loaded a game
+	virtual void	SendInitialState( CBaseEntity *pPlayer ) {}
 	virtual void	OnChangeLevel( void ) {}
 	virtual void	OnTeleport( void ) {}
 	virtual void	PortalSleep( float seconds ) {}

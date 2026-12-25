@@ -15,6 +15,7 @@ GNU General Public License for more details.
 
 #include "gl_local.h"
 #include "gl_cvars.h"
+#include "gl_precipitation.h"
 #include "r_weather.h"
 #include "render_api/renderer_public.h"
 #include "render_api/renderer_callbacks.h"
@@ -56,6 +57,8 @@ static const client_renderer_api_t g_ClientRendererAPI =
 	UTIL_RemoveAurora,
 	R_GunSmoke,
 	R_SetupRain,
+	R_SetFog,
+	R_SetPrecipVolume,
 	R_GetPostFxEnabled,
 	R_SetPostFxEnabled,
 	R_ImGuiBackendInit,

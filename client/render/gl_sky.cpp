@@ -460,7 +460,7 @@ static void GL_DrawSkySide( word hProgram, int skyside )
 			u->SetValue( GetVieworg().x, GetVieworg().y, GetVieworg().z );
 			break;
 		case UT_FOGPARAMS:
-			u->SetValue( tr.fogColor[0], tr.fogColor[1], tr.fogColor[2], tr.fogHeight > 0.0f ? tr.fogDensity : tr.fogDensity * 0.5f );
+			u->SetValue( tr.fogColor[0], tr.fogColor[1], tr.fogColor[2], tr.fogSky * ( tr.fogHeight > 0.0f ? tr.fogDensity : tr.fogDensity * 0.5f ));
 			break;
 		case UT_FOGRANGE:
 			u->SetValue( tr.fogStart, tr.fogHeight );

@@ -906,6 +906,8 @@ byte R_LightToTexGamma(byte input)
 	return static_cast<byte>(pow(a, 1.0f / tr.light_gamma) * 255.f);
 }
 
+static void R_ResetFog( void );
+
 // the server only sends color and density
 static void R_ReadWorldFog( void )
 {
@@ -963,6 +965,7 @@ void R_NewMap( void )
 		world->loading_cubemaps = true;
 
 	R_ReadWorldFog();
+	R_ResetFog();
 	R_WeatherSurfacesNewMap();
 
 	// reset light settings
@@ -1051,6 +1054,97 @@ void GL_MapChanged( void )
 	GL_InitModelLightCache();
 }
 
+namespace
+{
+	struct FogState
+	{
+		Vector	color = g_vecZero;	// linear
+		float	density = 0.0f, start = 0.0f, height = 0.0f;
+		float	sky = 1.0f;
+	};
+
+	// of env_fog
+	struct FogChange
+	{
+		bool	active = false;		// otherwise the fog of the map
+		FogState	target, from;
+		double	begin = 0.0;
+		float	time = 0.0f;
+	} g_fogChange;
+
+	Vector FogColor( const Vector &srgb )
+	{
+		// the color is set in sRGB space, the scene is drawn in linear space
+		Vector linear;
+		for( int i = 0; i < 3; i++ )
+			linear[i] = srgb[i] > 0.04045f ? powf(( srgb[i] + 0.055f ) / 1.055f, 2.4f ) : srgb[i] / 12.92f;
+		return linear;
+	}
+
+	FogState MapFog( void )
+	{
+		FogState fog;
+		const uint32_t settings = (uint32_t)tr.movevars->fog_settings;
+		if( settings != 0 )
+		{
+			fog.color = FogColor( Vector( settings >> 24, ( settings >> 16 ) & 0xFF, ( settings >> 8 ) & 0xFF ) * ( 1.0f / 255.0f ));
+			fog.density = ( settings & 0xFF ) * SKY_FOG_DENSITY_FACTOR;
+			fog.start = tr.worldFogStart;
+			fog.height = tr.worldFogHeight;
+		}
+		return fog;
+	}
+
+	FogState CurrentFog( void )
+	{
+		FogState to = g_fogChange.active ? g_fogChange.target : MapFog();
+		const float part = g_fogChange.time > 0.0f ? bound( 0.0f, float( tr.time - g_fogChange.begin ) / g_fogChange.time, 1.0f ) : 1.0f;
+		if( part >= 1.0f )
+			return to;
+
+		// no fog has no color, so only the density changes
+		FogState from = g_fogChange.from;
+		if( from.density <= 0.0f )
+		{
+			from = to;
+			from.density = 0.0f;
+		}
+		else if( to.density <= 0.0f )
+		{
+			to = from;
+			to.density = 0.0f;
+		}
+
+		FogState fog;
+		fog.color = from.color + ( to.color - from.color ) * part;
+		fog.density = from.density + ( to.density - from.density ) * part;
+		fog.start = from.start + ( to.start - from.start ) * part;
+		fog.height = from.height + ( to.height - from.height ) * part;
+		fog.sky = from.sky + ( to.sky - from.sky ) * part;
+		return fog;
+	}
+}
+
+void R_SetFog( const fog_params_t &params )
+{
+	g_fogChange.from = CurrentFog();
+	g_fogChange.active = params.active;
+	g_fogChange.begin = tr.time;
+	g_fogChange.time = params.fadeTime;
+
+	FogState &target = g_fogChange.target;
+	target.color = FogColor( params.color );
+	target.density = params.density;
+	target.start = params.start;
+	target.height = params.height;
+	target.sky = params.sky ? 1.0f : 0.0f;
+}
+
+static void R_ResetFog( void )
+{
+	g_fogChange = FogChange();
+}
+
 void R_UpdateFogParameters()
 {
 	cl_entity_t *waterEntity = nullptr;
@@ -1073,32 +1167,20 @@ void R_UpdateFogParameters()
 			tr.fogColor[2] = state->rendercolor.b / 255.0f;
 			tr.fogDensity = state->renderamt * WATER_FOG_DENSITY_FACTOR;
 			tr.fogStart = tr.fogHeight = 0.0f;
+			tr.fogSky = 1.0f;
 			tr.fogEnabled = true;
 		}
 	}
-	else if (tr.movevars->fog_settings != 0)
-	{
-		// enable global exponential color fog
-		// the color is set in sRGB space, the scene is drawn in linear space
-		for( int i = 0; i < 3; i++ )
-		{
-			const float color = (( (uint32_t)tr.movevars->fog_settings >> ( 24 - i * 8 )) & 0xFF ) / 255.0f;
-			tr.fogColor[i] = color > 0.04045f ? powf(( color + 0.055f ) / 1.055f, 2.4f ) : color / 12.92f;
-		}
-
-		const float skyScaleMultiplier = FBitSet(RI->params, RP_SKYPORTALVIEW) ? tr.sky_camera->curstate.scale : 1.0f;
-		tr.fogDensity = (tr.movevars->fog_settings & 0xFF) * SKY_FOG_DENSITY_FACTOR * skyScaleMultiplier;
-		tr.fogStart = tr.worldFogStart / Q_max( skyScaleMultiplier, 0.001f );
-		tr.fogHeight = tr.worldFogHeight;
-		tr.fogEnabled = true;
-	}
 	else
 	{
-		tr.fogColor[0] = 0.0f;
-		tr.fogColor[1] = 0.0f;
-		tr.fogColor[2] = 0.0f;
-		tr.fogDensity = 0.0f;
-		tr.fogStart = tr.fogHeight = 0.0f;
-		tr.fogEnabled = false;
+		const float skyScale = FBitSet( RI->params, RP_SKYPORTALVIEW ) ? tr.sky_camera->curstate.scale : 1.0f;
+		const FogState fog = CurrentFog();
+
+		tr.fogColor = fog.color;
+		tr.fogDensity = fog.density * skyScale;
+		tr.fogStart = fog.start / Q_max( skyScale, 0.001f );
+		tr.fogHeight = fog.height;
+		tr.fogSky = fog.sky;
+		tr.fogEnabled = fog.density > 0.0f;
 	}
 }
