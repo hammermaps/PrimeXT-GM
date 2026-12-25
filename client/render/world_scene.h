@@ -103,6 +103,10 @@ void World_CaptureScreencopy( int x, int y, int w, int h, bool copy_color, bool 
 
 // Helpers shared with the loaders.
 cl_entity_t *World_SurfaceEntity( const world_surface_t &surface );
+
+// entity 0, or an empty stand-in while the client has no entities yet: a server that starts with
+// another number of players loads the map and its models before that
+cl_entity_t *R_WorldEntity( void );
 void World_MapPxwmMaterial( material_t *mat, const char *name, const uint32_t pxwm_flags, const uint32_t pxwm_surface_flags, bool *flags_reported );
 void World_ApplyMaterialDesc( material_t *mat, const matdesc_t *desc );
 void World_ComputeVertexBasis( world_vertex_t &vertex );

@@ -24,6 +24,14 @@ contract. Format checks stay in the loaders.
 #include <cmath>
 #include <cstring>
 
+cl_entity_t *R_WorldEntity( void )
+{
+	static cl_entity_t empty;
+	cl_entity_t *world = GET_ENTITY( 0 );
+
+	return world ? world : &empty;
+}
+
 /*
 =================
 World_SurfaceEntity
@@ -35,7 +43,7 @@ cl_entity_t *World_SurfaceEntity( const world_surface_t &surface )
 {
 	if( surface.entity )
 		return surface.entity;
-	return GET_ENTITY( 0 );
+	return R_WorldEntity();
 }
 
 static bool UseWeatherSurface( const world_surface_t &surface )

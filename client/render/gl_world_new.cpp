@@ -819,7 +819,7 @@ compute albedo with static lighting
 static word Mod_ShaderSceneForward( msurface_t *s )
 {
 	mextrasurf_t *es = s->info;
-	cl_entity_t *e = es->parent ? es->parent : GET_ENTITY( 0 );
+	cl_entity_t *e = es->parent ? es->parent : R_WorldEntity();
 
 	// don't cache shader for skyfaces!
 	if( FBitSet( s->flags, SURF_DRAWSKY ))
@@ -866,7 +866,7 @@ world_surface_t render contract. No format checks happen past this point.
 static void R_FillBspRenderSurface( msurface_t *s, world_surface_t &state )
 {
 	mextrasurf_t *es = s->info;
-	cl_entity_t *e = es->parent ? es->parent : GET_ENTITY( 0 );
+	cl_entity_t *e = es->parent ? es->parent : R_WorldEntity();
 	material_t *mat = R_TextureAnimation( s )->material;
 	mfaceinfo_t *land = s->texinfo ? s->texinfo->faceinfo : NULL;
 	gl_state_t *glm = NULL;

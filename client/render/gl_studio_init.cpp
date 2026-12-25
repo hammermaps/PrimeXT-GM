@@ -15,6 +15,7 @@ GNU General Public License for more details.
 
 #include "gl_common.h"
 #include "gl_local.h"
+#include "world_scene.h"
 #include "com_model.h"
 #include "r_studioint.h"
 #include "pm_movevars.h"
@@ -2203,7 +2204,7 @@ void CStudioModelRenderer :: FreeStudioCacheFL( void )
 void CStudioModelRenderer :: ProcessUserData( model_t *mod, qboolean create, const byte *buffer )
 {
 	// to get something valid here
-	RI->currententity = GET_ENTITY( 0 );
+	RI->currententity = R_WorldEntity();
 	RI->currentmodel = mod;
 
 	if( !( m_pStudioHeader = (studiohdr_t *)IEngineStudio.Mod_Extradata( RI->currentmodel )))

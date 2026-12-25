@@ -15,6 +15,7 @@ GNU General Public License for more details.
 
 #include "gl_common.h"
 #include "gl_local.h"
+#include "world_scene.h"
 #include "gl_weather_surface.h"
 #include "gl_studio.h"
 #include "gl_aurora.h"
@@ -723,7 +724,7 @@ void GL_InitModelLightCache( void )
 
 	world->ignore_restart_check = false;
 	Q_strncpy( worldname, world->name, sizeof( worldname ));
-	RI->currententity = GET_ENTITY( 0 ); // to have something valid here
+	RI->currententity = R_WorldEntity(); // to have something valid here
 
 	// parse ents to find vertex light cache
 	while(( entities = COM_ParseFile( entities, token )) != NULL )
