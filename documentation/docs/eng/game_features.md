@@ -27,6 +27,7 @@ Every line has a name and a value. Text after `//` is ignored. Switches accept `
 | `racex_dislike_alien_military` | `true` | Race X and alien grunts and slaves fight each other. |
 | `racex_dislike_gargs` | `true` | Race X and gargantuas (class 22) fight each other. |
 | `racex_dislike_alien_monsters` | `false` | Race X and other aliens fight each other. |
+| `blackops_classify` | `false` | Human and male assassins are of the class of the black ops, not of the military. |
 | `monsters_eat_for_health` | `true` | Gonomes and pit drones regain health when they eat. |
 | `scientist_random_heads` | 4 | Number of heads (1 to 4) a scientist can get if the map sets none. |
 

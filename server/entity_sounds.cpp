@@ -17,6 +17,7 @@ static config::ErrorList g_soundScriptErrors;
 
 const sound_script_default_t SOUND_NPC_9MM = { "NPC.9MM", CHAN_WEAPON, { "hgrunt/gr_mgun1.wav", "hgrunt/gr_mgun2.wav" } };
 const sound_script_default_t SOUND_NPC_9MM_SINGLE = { "NPC.9MMSingle", CHAN_WEAPON, { "weapons/hks1.wav", "weapons/hks2.wav", "weapons/hks3.wav" } };
+const sound_script_default_t SOUND_NPC_SNIPER = { "NPC.Sniper", CHAN_WEAPON, { "weapons/sniper_fire.wav" }, PITCH_NORM, 1.0f, 0.6f };
 const sound_script_default_t SOUND_NPC_SHOTGUN = { "NPC.Shotgun", CHAN_WEAPON, { "weapons/sbarrel1.wav" } };
 const sound_script_default_t SOUND_NPC_GRENADE_LAUNCH = { "NPC.GrenadeLaunch", CHAN_WEAPON, { "weapons/glauncher.wav" }, PITCH_NORM, 0.8f };
 const sound_script_default_t SOUND_NPC_RELOAD = { "NPC.Reload", CHAN_WEAPON, { "hgrunt/gr_reload1.wav" } };

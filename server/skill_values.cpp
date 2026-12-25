@@ -74,6 +74,22 @@ static const skill_default_t g_skillDefaults[] =
 	{ "shockroach_health", { 10, 10, 20 } },
 	{ "shockroach_dmg_bite", { 5, 10, 10 } },
 	{ "shockroach_lifespan", { 10, 10, 10 } },	// seconds, less than 0: does not die by itself
+	{ "762_bullet", { 35, 35, 40 } },	// sniper rifle of a monster
+	{ "massassin_health", { 50, 50, 80 } },
+	{ "massassin_kick", { 15, 25, 25 } },
+	{ "massassin_gspeed", { 400, 600, 800 } },
+	{ "shocktrooper_health", { 50, 50, 80 } },
+	{ "shocktrooper_health_factor", { 2.5f, 2.5f, 2.5f } },
+	{ "shocktrooper_kick", { 5, 10, 10 } },
+	{ "shocktrooper_gspeed", { 400, 600, 800 } },
+	{ "shocktrooper_maxcharge", { 8, 8, 8 } },	// shots of the shock rifle
+	{ "shocktrooper_rchgspeed", { 1, 1, 1 } },	// seconds for a new shot
+	{ "voltigore_health", { 320, 320, 450 } },
+	{ "voltigore_dmg_punch", { 30, 40, 50 } },
+	{ "voltigore_dmg_beam", { 40, 50, 60 } },
+	{ "voltigore_dmg_explode", { 40, 50, 60 } },	// while it dies, ten times a second
+	{ "babyvoltigore_health", { 60, 60, 120 } },
+	{ "babyvoltigore_dmg_punch", { 10, 15, 20 } },
 	{ "eyescanner_sentence_delay", { 0, 0, 0 } },	// seconds between the sound and the sentence
 };
 

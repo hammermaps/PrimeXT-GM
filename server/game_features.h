@@ -20,6 +20,7 @@ struct game_features_t
 	bool	racex_dislike_gargs = true;
 	bool	racex_dislike_alien_monsters = false;
 	bool	monsters_eat_for_health = true;		// corpses heal the monsters that eat them
+	bool	blackops_classify = false;		// assassins are of the class of the black ops, not of the military
 	int	handle_tiny_creatures = 0;		// that block a door: 0 nothing special, 1 crush, 2 ignore
 };
 

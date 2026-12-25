@@ -3539,6 +3539,7 @@
 		"squidspit" : "Bullsquid spit"
 		"gonomeguts" : "Gonome guts"
 		"pitdronespike" : "Pit drone spike"
+		"charged_bolt" : "Voltigore charged bolt"
 		"bmortar" : "Big Momma mortar"
 		"controller_energy_ball" : "Controller energy ball"
 		"hvr_rocket" : "Apache rocket"
@@ -7042,6 +7043,70 @@
 	initammo(integer) : "Spikes" : 0 : "1 to 6 at the start, 0 is six, -1: never has any"
 ]
 @PointClass base(Monster, Sequence) size(-12 -12 0, 12 12 4) studio("models/w_shock_rifle.mdl") = monster_shockroach : "Shock Roach" []
+@PointClass base(Monster, Sequence) size(-24 -24 0, 24 24 72) studio("models/strooper.mdl") = monster_shocktrooper : "Shock Trooper"
+[
+	spawnflags(Flags) =
+	[
+		32 : "SquadLeader" : 0
+		1024 : "Don't drop the shock roach" : 0
+	]
+	netname(string) : "Squad Name"
+	weapons(Choices) : "Weapons" : 3 =
+	[
+		1 : "Shock rifle"
+		3 : "Shock rifle + spores"
+	]
+]
+@PointClass base(Monster, Sequence) size(-80 -80 0, 80 80 90) studio("models/voltigore.mdl") = monster_alien_voltigore : "Voltigore"
+[
+	spawnflags(Flags) =
+	[
+		32 : "SquadLeader" : 0
+	]
+	netname(string) : "Squad Name"
+]
+@PointClass base(Monster, Sequence) size(-16 -16 0, 16 16 32) studio("models/baby_voltigore.mdl") = monster_alien_babyvoltigore : "Baby Voltigore"
+[
+	spawnflags(Flags) =
+	[
+		32 : "SquadLeader" : 0
+	]
+	netname(string) : "Squad Name"
+]
+@PointClass base(Monster, Sequence) size(-16 -16 0, 16 16 72) studio("models/massn.mdl") = monster_male_assassin : "Male Assassin"
+[
+	spawnflags(Flags) =
+	[
+		32 : "SquadLeader" : 0
+		1024 : "Don't drop the gun" : 0
+	]
+	netname(string) : "Squad Name"
+	weapons(Choices) : "Weapons" : 3 =
+	[
+		1 : "9mmAR"
+		3 : "9mmAR + HG"
+		5 : "9mmAR + GL"
+		8 : "Sniper rifle"
+		10 : "Sniper rifle + HG"
+	]
+	head(choices) : "Head" : -1 =
+	[
+		-1 : "Random"
+		0 : "White"
+		1 : "Black"
+		2 : "Goggles"
+	]
+]
+@PointClass base(Monster, Sequence) size(-16 -16 0, 16 16 72) studio("models/massn.mdl") = monster_assassin_repel : "Male Assassin (Repel)"
+[
+	head(choices) : "Head" : -1 =
+	[
+		-1 : "Random"
+		0 : "White"
+		1 : "Black"
+		2 : "Goggles"
+	]
+]
 @PointClass base(Targetname, Parent, Reflection, Angles) size(-16 -16 -16, 16 16 16) iconsprite("sprites/fgd/monstermaker.spr") = monstermaker : "Monster Maker"
 [
 	ent_template(string) : "Template of the monsters (templates/entities.json)"
@@ -7604,6 +7669,7 @@
 		"squidspit" : "Bullsquid spit"
 		"gonomeguts" : "Gonome guts"
 		"pitdronespike" : "Pit drone spike"
+		"charged_bolt" : "Voltigore charged bolt"
 		"bmortar" : "Big Momma mortar"
 		"controller_energy_ball" : "Controller energy ball"
 		"hvr_rocket" : "Apache rocket"

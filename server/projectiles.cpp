@@ -27,6 +27,7 @@
 #include "entities/op4mortar.h"
 #include "entities/gonome_guts.h"
 #include "entities/pitdrone_spike.h"
+#include "entities/charged_bolt.h"
 
 namespace
 {
@@ -165,6 +166,7 @@ namespace
 		{ "squidspit", "squidspit", 900.0f, LaunchSpit },
 		{ "gonomeguts", "gonomeguts", CGonomeGuts::SPEED, LaunchGuts },
 		{ "pitdronespike", "pitdronespike", CPitdroneSpike::SPEED, LaunchBall<CPitdroneSpike> },
+		{ "charged_bolt", "charged_bolt", CChargedBolt::SPEED, LaunchBall<CChargedBolt> },
 		{ "bmortar", "bmortar", 800.0f, LaunchMortar },
 		{ "controller_energy_ball", "controller_energy_ball", 0.0f, LaunchClass<CLASS_ENERGY_BALL> },
 		{ "spore", "spore", 800.0f, LaunchSpore<CSpore::THROWN> },

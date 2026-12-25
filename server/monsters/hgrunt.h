@@ -144,7 +144,7 @@ public:
 	void IdleSound ( void );
 	Vector GetGunPosition( void );
 	void Shoot ( void );
-	void Shotgun ( void );
+	virtual void Shotgun ( void );
 	void PrescheduleThink ( void );
 	void GibMonster( void );
 	void SpeakSentence( void );
@@ -157,12 +157,34 @@ public:
 
 	int IRelationship ( CBaseEntity *pTarget );
 
-	BOOL FOkToSpeak( void );
+	virtual BOOL FOkToSpeak( void );
 	void JustSpoke( void );
 
 	CUSTOM_SCHEDULES;
 	DECLARE_DATADESC();
 
+protected:
+	// What differs for the soldiers that are derived from the grunt. DefaultModel is also used when the map has no model.
+	enum Sound { SOUND_OF_RELOAD, SOUND_OF_BURST, SOUND_OF_LAUNCHER, SOUND_OF_SHOT };
+
+	virtual const char *DefaultModel( void ) { return "models/hgrunt.mdl"; }
+	virtual float DefaultHealth( void );
+	virtual float GrenadeSpeed( void );
+	virtual float KickDamage( void );
+	virtual void SetHull( void );
+	virtual void Equip( void );			// clip and bodies of the model, for the weapons it has
+	virtual void PrecacheSounds( void );
+	virtual const char *SoundName( Sound sound );
+	virtual const char *SentenceGroup( int sentence );	// NULL is silent
+	virtual int &Question( void );			// sentence that waits for the answer of another one: 1 check, 2 question
+	virtual const char *ShootSequence( void );
+	virtual Schedule_t *RangeAttackSchedule( void );
+	virtual void DropGuns( bool gibbed );
+	virtual const char *GunToDrop( void );
+
+	void Speak( int sentence );
+
+public:
 	// checking the feasibility of a grenade toss is kind of costly, so we do it every couple of seconds,
 	// not every server frame.
 	float m_flNextGrenadeCheck;
@@ -182,7 +204,6 @@ public:
 	int	m_iShotgunShell;
 	int	m_iSentence;
 
-	static const char *pGruntSentences[];
 };
 
 enum
@@ -195,7 +216,12 @@ enum
 	HGRUNT_SENT_THROW,
 	HGRUNT_SENT_CHARGE,
 	HGRUNT_SENT_TAUNT,
-} HGRUNT_SENTENCE_TYPES;
+	HGRUNT_SENT_CHECK,
+	HGRUNT_SENT_QUEST,
+	HGRUNT_SENT_IDLE,
+	HGRUNT_SENT_CLEAR,
+	HGRUNT_SENT_ANSWER,
+};
 
 //=========================================================
 // CHGruntRepel - when triggered, spawns a monster_human_grunt
@@ -209,5 +235,7 @@ public:
 	void Spawn( void );
 	void Precache( void );
 	void Use ( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value );
+	virtual char *TrooperName( void ) { return "monster_human_grunt"; }
+	virtual void PrepareTrooper( CBaseMonster *pTrooper ) {}	// after its spawn
 	int m_iSpriteTexture;	// Don't save, precache
 };

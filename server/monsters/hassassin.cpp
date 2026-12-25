@@ -20,6 +20,7 @@
 #include	"hassassin.h"
 #include "entity_sounds.h"
 #include "scripted_sequence.h"
+#include "game_features.h"
 
 #define SCRIPT_JUMP_HEIGHT	72	// jump of a script without a target
 
@@ -79,7 +80,9 @@ int CHAssassin :: ISoundMask ( void)
 //=========================================================
 int	CHAssassin :: Classify ( void )
 {
-	return m_iClass ? m_iClass : CLASS_HUMAN_MILITARY;
+	if( m_iClass )
+		return m_iClass;
+	return g_features.blackops_classify ? CLASS_HUMAN_BLACKOPS : CLASS_HUMAN_MILITARY;
 }
 
 //=========================================================

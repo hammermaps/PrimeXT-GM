@@ -264,7 +264,11 @@ const corpse_type_t *CDeadMonster::Type( void )
 
 int CDeadMonster::Classify( void )
 {
-	return m_iClass ? m_iClass : Type()->classify;
+	if( m_iClass )
+		return m_iClass;
+	if( g_features.blackops_classify && Type()->dress == DressMaleAssassin )
+		return CLASS_HUMAN_BLACKOPS;
+	return Type()->classify;
 }
 
 void CDeadMonster::KeyValue( KeyValueData *pkvd )

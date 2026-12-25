@@ -56,16 +56,52 @@ END_DATADESC()
 
 extern DLL_GLOBAL int		g_iSkillLevel;
 
-const char *CHGrunt::pGruntSentences[] = 
+// in the order of HGRUNT_SENT_*
+const char *CHGrunt::SentenceGroup( int sentence )
 {
-	"HG_GREN", // grenade scared grunt
-	"HG_ALERT", // sees player
-	"HG_MONSTER", // sees monster
-	"HG_COVER", // running to cover
-	"HG_THROW", // about to throw grenade
-	"HG_CHARGE",  // running out to get the enemy
-	"HG_TAUNT", // say rude things
-};
+	static const char *const groups[] =
+	{
+		"HG_GREN", // grenade scared grunt
+		"HG_ALERT", // sees player
+		"HG_MONST", // sees monster
+		"HG_COVER", // running to cover
+		"HG_THROW", // about to throw grenade
+		"HG_CHARGE",  // running out to get the enemy
+		"HG_TAUNT", // say rude things
+		"HG_CHECK",
+		"HG_QUEST",
+		"HG_IDLE",
+		"HG_CLEAR",
+		"HG_ANSWER",
+	};
+	return groups[sentence];
+}
+
+void CHGrunt::Speak( int sentence )
+{
+	if( const char *group = SentenceGroup( sentence ))
+		SENTENCEG_PlayRndSz( edict(), group, HGRUNT_SENTENCE_VOLUME, GRUNT_ATTN, 0, m_voicePitch );
+}
+
+float CHGrunt::DefaultHealth( void ) { return gSkillData.hgruntHealth; }
+float CHGrunt::GrenadeSpeed( void ) { return gSkillData.hgruntGrenadeSpeed; }
+float CHGrunt::KickDamage( void ) { return gSkillData.hgruntDmgKick; }
+void CHGrunt::SetHull( void ) { UTIL_SetSize( pev, VEC_HUMAN_HULL_MIN, VEC_HUMAN_HULL_MAX ); }
+int &CHGrunt::Question( void ) { return g_fGruntQuestion; }
+const char *CHGrunt::GunToDrop( void ) { return HasWeapon( HGRUNT_SHOTGUN ) ? "weapon_shotgun" : "weapon_9mmAR"; }
+
+const char *CHGrunt::SoundName( Sound sound )
+{
+	static const char *const names[] = { "HGrunt.Reload", "HGrunt.9MM", "HGrunt.GrenadeLaunch", "HGrunt.Shotgun" };
+	return names[sound];
+}
+
+const char *CHGrunt::ShootSequence( void )
+{
+	if( HasWeapon( HGRUNT_9MMAR ))
+		return m_fStanding ? "standing_mp5" : "crouching_mp5";
+	return m_fStanding ? "standing_shotgun" : "crouching_shotgun";
+}
 
 //=========================================================
 // Speak Sentence - say your cued up sentence.
@@ -89,7 +125,7 @@ void CHGrunt :: SpeakSentence( void )
 
 	if (FOkToSpeak())
 	{
-		SENTENCEG_PlayRndSz( ENT(pev), pGruntSentences[ m_iSentence ], HGRUNT_SENTENCE_VOLUME, GRUNT_ATTN, 0, m_voicePitch);
+		Speak( m_iSentence );
 		JustSpoke();
 	}
 }
@@ -114,41 +150,33 @@ int CHGrunt::IRelationship ( CBaseEntity *pTarget )
 //=========================================================
 void CHGrunt :: GibMonster ( void )
 {
+	DropGuns( true );
+	CBaseMonster :: GibMonster();
+}
+
+void CHGrunt::DropGuns( bool gibbed )
+{
+	if( GetBodygroup( GUN_GROUP ) == GUN_NONE || FBitSet( pev->spawnflags, SF_MONSTER_NO_WPN_DROP ))
+		return;
+
 	Vector	vecGunPos;
 	Vector	vecGunAngles;
+	GetAttachment( 0, vecGunPos, vecGunAngles );
 
-	if ( GetBodygroup( 2 ) != 2 && !( pev->spawnflags & SF_MONSTER_NO_WPN_DROP ))
+	// switch to body group with no gun.
+	SetBodygroup( GUN_GROUP, GUN_NONE );
+
+	CBaseEntity *items[2] = { DropItem( (char *)GunToDrop(), vecGunPos, vecGunAngles ), NULL };
+	if( HasWeapon( HGRUNT_GRENADELAUNCHER ))
+		items[1] = DropItem( "ammo_ARgrenades", gibbed ? vecGunPos : BodyTarget( GetAbsOrigin( )), vecGunAngles );
+
+	for( CBaseEntity *item : items )
 	{
-		// throw a gun if the grunt has one
-		GetAttachment( 0, vecGunPos, vecGunAngles );
-		
-		CBaseEntity *pGun;
-		if( HasWeapon( HGRUNT_SHOTGUN ))
-		{
-			pGun = DropItem( "weapon_shotgun", vecGunPos, vecGunAngles );
-		}
-		else
-		{
-			pGun = DropItem( "weapon_9mmAR", vecGunPos, vecGunAngles );
-		}
-		if ( pGun )
-		{
-			pGun->SetLocalVelocity( Vector( RANDOM_FLOAT( -100, 100 ), RANDOM_FLOAT( -100, 100 ), RANDOM_FLOAT( 200, 300 )));
-			pGun->SetLocalAvelocity( Vector( 0, RANDOM_FLOAT( 200, 400 ), 0 ));
-		}
-	
-		if( HasWeapon( HGRUNT_GRENADELAUNCHER ))
-		{
-			pGun = DropItem( "ammo_ARgrenades", vecGunPos, vecGunAngles );
-			if ( pGun )
-			{
-				pGun->SetLocalVelocity( Vector( RANDOM_FLOAT( -100, 100 ), RANDOM_FLOAT( -100, 100 ), RANDOM_FLOAT( 200, 300 )));
-				pGun->SetLocalAvelocity( Vector( 0, RANDOM_FLOAT( 200, 400 ), 0 ));
-			}
-		}
+		if( !item || !gibbed )
+			continue;
+		item->SetLocalVelocity( Vector( RANDOM_FLOAT( -100, 100 ), RANDOM_FLOAT( -100, 100 ), RANDOM_FLOAT( 200, 300 )));
+		item->SetLocalAvelocity( Vector( 0, RANDOM_FLOAT( 200, 400 ), 0 ));
 	}
-
-	CBaseMonster :: GibMonster();
 }
 
 //=========================================================
@@ -361,7 +389,7 @@ BOOL CHGrunt :: CheckRangeAttack2 ( float flDot, float flDist )
 		vecTarget = m_vecEnemyLKP + (m_hEnemy->BodyTarget( GetAbsOrigin() ) - m_hEnemy->GetAbsOrigin());
 		// estimate position
 		if (HasConditions( bits_COND_SEE_ENEMY))
-			vecTarget = vecTarget + ((vecTarget - GetAbsOrigin()).Length() / gSkillData.hgruntGrenadeSpeed) * m_hEnemy->GetAbsVelocity();
+			vecTarget = vecTarget + ((vecTarget - GetAbsOrigin()).Length() / GrenadeSpeed()) * m_hEnemy->GetAbsVelocity();
 	}
 
 	// are any of my squad members near the intended grenade impact area?
@@ -407,7 +435,7 @@ BOOL CHGrunt :: CheckRangeAttack2 ( float flDot, float flDist )
 	}
 	else
 	{
-		Vector vecToss = VecCheckThrow( pev, GetGunPosition(), vecTarget, gSkillData.hgruntGrenadeSpeed, 0.5 );
+		Vector vecToss = VecCheckThrow( pev, GetGunPosition(), vecTarget, GrenadeSpeed(), 0.5 );
 
 		if ( vecToss != g_vecZero )
 		{
@@ -520,38 +548,38 @@ void CHGrunt :: SetYawSpeed ( void )
 
 void CHGrunt :: IdleSound( void )
 {
-	if (FOkToSpeak() && (g_fGruntQuestion || RANDOM_LONG(0,1)))
+	if (FOkToSpeak() && (Question() || RANDOM_LONG(0,1)))
 	{
-		if (!g_fGruntQuestion)
+		if (!Question())
 		{
 			// ask question or make statement
 			switch (RANDOM_LONG(0,2))
 			{
 			case 0: // check in
-				SENTENCEG_PlayRndSz(ENT(pev), "HG_CHECK", HGRUNT_SENTENCE_VOLUME, ATTN_NORM, 0, m_voicePitch);
-				g_fGruntQuestion = 1;
+				Speak( HGRUNT_SENT_CHECK );
+				Question() = 1;
 				break;
 			case 1: // question
-				SENTENCEG_PlayRndSz(ENT(pev), "HG_QUEST", HGRUNT_SENTENCE_VOLUME, ATTN_NORM, 0, m_voicePitch);
-				g_fGruntQuestion = 2;
+				Speak( HGRUNT_SENT_QUEST );
+				Question() = 2;
 				break;
 			case 2: // statement
-				SENTENCEG_PlayRndSz(ENT(pev), "HG_IDLE", HGRUNT_SENTENCE_VOLUME, ATTN_NORM, 0, m_voicePitch);
+				Speak( HGRUNT_SENT_IDLE );
 				break;
 			}
 		}
 		else
 		{
-			switch (g_fGruntQuestion)
+			switch (Question())
 			{
 			case 1: // check in
-				SENTENCEG_PlayRndSz(ENT(pev), "HG_CLEAR", HGRUNT_SENTENCE_VOLUME, ATTN_NORM, 0, m_voicePitch);
+				Speak( HGRUNT_SENT_CLEAR );
 				break;
 			case 2: // question 
-				SENTENCEG_PlayRndSz(ENT(pev), "HG_ANSWER", HGRUNT_SENTENCE_VOLUME, ATTN_NORM, 0, m_voicePitch);
+				Speak( HGRUNT_SENT_ANSWER );
 				break;
 			}
-			g_fGruntQuestion = 0;
+			Question() = 0;
 		}
 		JustSpoke();
 	}
@@ -681,41 +709,11 @@ void CHGrunt :: HandleAnimEvent( MonsterEvent_t *pEvent )
 	switch( pEvent->event )
 	{
 		case HGRUNT_AE_DROP_GUN:
-			{
-
-			if( pev->spawnflags & SF_MONSTER_NO_WPN_DROP )
-				break; //LRC
-
-			if( GetBodygroup( GUN_GROUP ) == GUN_NONE )
-				break; // dropped before the game was saved
-
-			Vector	vecGunPos;
-			Vector	vecGunAngles;
-
-			GetAttachment( 0, vecGunPos, vecGunAngles );
-
-			// switch to body group with no gun.
-			SetBodygroup( GUN_GROUP, GUN_NONE );
-
-			// now spawn a gun.
-			if (HasWeapon( HGRUNT_SHOTGUN ))
-			{
-				 DropItem( "weapon_shotgun", vecGunPos, vecGunAngles );
-			}
-			else
-			{
-				 DropItem( "weapon_9mmAR", vecGunPos, vecGunAngles );
-			}
-			if (HasWeapon( HGRUNT_GRENADELAUNCHER ))
-			{
-				DropItem( "ammo_ARgrenades", BodyTarget( GetAbsOrigin() ), vecGunAngles );
-			}
-
-			}
+			DropGuns( false );	// does nothing if dropped before the game was saved
 			break;
 
 		case HGRUNT_AE_RELOAD:
-			EmitSoundScript( "HGrunt.Reload" );
+			EmitSoundScript( SoundName( SOUND_OF_RELOAD ));
 			m_cAmmoLoaded = m_cClipSize;
 			ClearConditions(bits_COND_NO_AMMO_LOADED);
 			break;
@@ -725,7 +723,7 @@ void CHGrunt :: HandleAnimEvent( MonsterEvent_t *pEvent )
 			UTIL_MakeVectors( GetAbsAngles() );
 			// CGrenade::ShootTimed( pev, GetAbsOrigin() + gpGlobals->v_forward * 34 + Vector (0, 0, 32), m_vecTossVelocity, 3.5 );
 			if ( InScriptedAction() )
-				m_vecTossVelocity = ScriptToss( GetGunPosition(), gSkillData.hgruntGrenadeSpeed, false );
+				m_vecTossVelocity = ScriptToss( GetGunPosition(), GrenadeSpeed(), false );
 			CGrenade::ShootTimed( pev, GetGunPosition(), m_vecTossVelocity, 3.5 );
 
 			m_fThrowGrenade = FALSE;
@@ -736,9 +734,9 @@ void CHGrunt :: HandleAnimEvent( MonsterEvent_t *pEvent )
 
 		case HGRUNT_AE_GREN_LAUNCH:
 		{
-			EmitSoundScript( "HGrunt.GrenadeLaunch" );
+			EmitSoundScript( SoundName( SOUND_OF_LAUNCHER ));
 			if ( InScriptedAction() )
-				m_vecTossVelocity = ScriptToss( GetGunPosition(), gSkillData.hgruntGrenadeSpeed, true );
+				m_vecTossVelocity = ScriptToss( GetGunPosition(), GrenadeSpeed(), true );
 			CGrenade::ShootContact( pev, GetGunPosition(), m_vecTossVelocity );
 			m_fThrowGrenade = FALSE;
 			if (g_iSkillLevel == SKILL_HARD)
@@ -762,13 +760,13 @@ void CHGrunt :: HandleAnimEvent( MonsterEvent_t *pEvent )
 				Shoot();
 
 				// the first round of the three round burst plays the sound and puts a sound in the world sound list.
-				EmitSoundScript( "HGrunt.9MM" );
+				EmitSoundScript( SoundName( SOUND_OF_BURST ));
 			}
 			else
 			{
 				Shotgun( );
 
-				EmitSoundScript( "HGrunt.Shotgun" );
+				EmitSoundScript( SoundName( SOUND_OF_SHOT ));
 			}
 		
 			CSoundEnt::InsertSound ( bits_SOUND_COMBAT, GetAbsOrigin(), 384, 0.3 );
@@ -790,7 +788,7 @@ void CHGrunt :: HandleAnimEvent( MonsterEvent_t *pEvent )
 				UTIL_MakeVectors( GetAbsAngles() );
 				pHurt->pev->punchangle.x = 15;
 				pHurt->SetAbsVelocity( pHurt->GetAbsVelocity() + gpGlobals->v_forward * 100 + gpGlobals->v_up * 50 );
-				pHurt->TakeDamage( pev, pev, gSkillData.hgruntDmgKick, DMG_CLUB );
+				pHurt->TakeDamage( pev, pev, KickDamage(), DMG_CLUB );
 			}
 		}
 		break;
@@ -799,11 +797,12 @@ void CHGrunt :: HandleAnimEvent( MonsterEvent_t *pEvent )
 		{
 			if ( FOkToSpeak() )
 			{
-				SENTENCEG_PlayRndSz(ENT(pev), "HG_ALERT", HGRUNT_SENTENCE_VOLUME, GRUNT_ATTN, 0, m_voicePitch);
+				Speak( HGRUNT_SENT_ALERT );
 				 JustSpoke();
 			}
 
 		}
+		break;
 
 		default:
 			CSquadMonster::HandleAnimEvent( pEvent );
@@ -818,12 +817,8 @@ void CHGrunt :: Spawn()
 {
 	Precache( );
 
-	if (pev->model)
-		SET_MODEL(ENT(pev), STRING(pev->model)); //LRC
-	else
-		SET_MODEL(ENT(pev), "models/hgrunt.mdl");
-
-	UTIL_SetSize(pev, VEC_HUMAN_HULL_MIN, VEC_HUMAN_HULL_MAX);
+	SET_MODEL( edict(), pev->model ? STRING( pev->model ) : DefaultModel( ));
+	SetHull();
 
 	pev->solid			= SOLID_SLIDEBOX;
 	pev->movetype		= MOVETYPE_STEP;
@@ -831,7 +826,7 @@ void CHGrunt :: Spawn()
 	pev->effects		= 0;
 
 	if (!pev->health) 
-		pev->health	= gSkillData.hgruntHealth;
+		pev->health	= DefaultHealth();
 
 	m_flFieldOfView		= 0.2;// indicates the width of this monster's forward view cone ( as a dotproduct result )
 	m_MonsterState		= MONSTERSTATE_NONE;
@@ -856,6 +851,15 @@ void CHGrunt :: Spawn()
 		// AddWeapon( HGRUNT_GRENADELAUNCHER );
 	}
 
+	Equip();
+
+	CTalkMonster::g_talkWaitTime = 0;
+
+	MonsterInit();
+}
+
+void CHGrunt::Equip( void )
+{
 	if (HasWeapon( HGRUNT_SHOTGUN ))
 	{
 		SetBodygroup( GUN_GROUP, GUN_SHOTGUN );
@@ -875,10 +879,6 @@ void CHGrunt :: Spawn()
 	{
 		SetBodygroup( HEAD_GROUP, HEAD_M203 );
 	}
-
-	CTalkMonster::g_talkWaitTime = 0;
-
-	MonsterInit();
 }
 
 //=========================================================
@@ -886,10 +886,7 @@ void CHGrunt :: Spawn()
 //=========================================================
 void CHGrunt :: Precache()
 {
-	if (pev->model)
-		PRECACHE_MODEL((char*)STRING(pev->model)); //LRC
-	else
-		PRECACHE_MODEL("models/hgrunt.mdl");
+	PRECACHE_MODEL( pev->model ? STRING( pev->model ) : DefaultModel( ));
 
 	
 
@@ -908,6 +905,11 @@ void CHGrunt :: Precache()
 	m_iBrassShell = PRECACHE_MODEL ("models/shell.mdl");// brass shell
 	m_iShotgunShell = PRECACHE_MODEL ("models/shotgunshell.mdl");
 
+	PrecacheSounds();
+}
+
+void CHGrunt::PrecacheSounds( void )
+{
 	PrecacheSoundScript( SOUND_PAIN );
 	PrecacheSoundScript( SOUND_DIE );
 	PrecacheSoundScript( "HGrunt.Reload", SOUND_NPC_RELOAD );
@@ -1683,32 +1685,7 @@ void CHGrunt :: SetActivity ( Activity NewActivity )
 	{
 	case ACT_RANGE_ATTACK1:
 		// grunt is either shooting standing or shooting crouched
-		if (HasWeapon( HGRUNT_9MMAR ))
-		{
-			if ( m_fStanding )
-			{
-				// get aimable sequence
-				iSequence = LookupSequence( "standing_mp5" );
-			}
-			else
-			{
-				// get crouching shoot
-				iSequence = LookupSequence( "crouching_mp5" );
-			}
-		}
-		else
-		{
-			if ( m_fStanding )
-			{
-				// get aimable sequence
-				iSequence = LookupSequence( "standing_shotgun" );
-			}
-			else
-			{
-				// get crouching shoot
-				iSequence = LookupSequence( "crouching_shotgun" );
-			}
-		}
+		iSequence = LookupSequence( ShootSequence( ));
 		break;
 	case ACT_RANGE_ATTACK2:
 		// grunt is going to a secondary long range attack. This may be a thrown 
@@ -1780,6 +1757,38 @@ void CHGrunt :: SetActivity ( Activity NewActivity )
 	}
 }
 
+// the enemy can be shot at
+Schedule_t *CHGrunt::RangeAttackSchedule( void )
+{
+	if ( InSquad() )
+	{
+		// if the enemy has eluded the squad and a squad member has just located the enemy
+		// and the enemy does not see the squad member, issue a call to the squad to waste a 
+		// little time and give the player a chance to turn.
+		if ( MySquadLeader()->m_fEnemyEluded && !HasConditions ( bits_COND_ENEMY_FACING_ME ) )
+		{
+			MySquadLeader()->m_fEnemyEluded = FALSE;
+			return GetScheduleOfType ( SCHED_GRUNT_FOUND_ENEMY );
+		}
+	}
+
+	if ( OccupySlot ( bits_SLOTS_HGRUNT_ENGAGE ) )
+	{
+		// try to take an available ENGAGE slot
+		return GetScheduleOfType( SCHED_RANGE_ATTACK1 );
+	}
+	else if ( HasConditions ( bits_COND_CAN_RANGE_ATTACK2 ) && OccupySlot( bits_SLOTS_HGRUNT_GRENADE ) )
+	{
+		// throw a grenade if can and no engage slots are available
+		return GetScheduleOfType( SCHED_RANGE_ATTACK2 );
+	}
+	else
+	{
+		// hide!
+		return GetScheduleOfType( SCHED_TAKE_COVER_FROM_ENEMY );
+	}
+}
+
 //=========================================================
 // Get Schedule!
 //=========================================================
@@ -1829,7 +1838,7 @@ Schedule_t *CHGrunt :: GetSchedule( void )
 				
 				if (FOkToSpeak())
 				{
-					SENTENCEG_PlayRndSz( ENT(pev), "HG_GREN", HGRUNT_SENTENCE_VOLUME, GRUNT_ATTN, 0, m_voicePitch);
+					Speak( HGRUNT_SENT_GREN );
 					JustSpoke();
 				}
 				return GetScheduleOfType( SCHED_TAKE_COVER_FROM_BEST_SOUND );
@@ -1878,13 +1887,13 @@ Schedule_t *CHGrunt :: GetSchedule( void )
 						{
 							if ((m_hEnemy != NULL) && m_hEnemy->IsPlayer())
 								// player
-								SENTENCEG_PlayRndSz( ENT(pev), "HG_ALERT", HGRUNT_SENTENCE_VOLUME, GRUNT_ATTN, 0, m_voicePitch);
+								Speak( HGRUNT_SENT_ALERT );
 							else if ((m_hEnemy != NULL) &&
 									(m_hEnemy->Classify() != CLASS_PLAYER_ALLY) && 
 									(m_hEnemy->Classify() != CLASS_HUMAN_PASSIVE) && 
 									(m_hEnemy->Classify() != CLASS_MACHINE))
 								// monster
-								SENTENCEG_PlayRndSz( ENT(pev), "HG_MONST", HGRUNT_SENTENCE_VOLUME, GRUNT_ATTN, 0, m_voicePitch);
+								Speak( HGRUNT_SENT_MONSTER );
 
 							JustSpoke();
 						}
@@ -1950,33 +1959,7 @@ Schedule_t *CHGrunt :: GetSchedule( void )
 // can shoot
 			else if ( HasConditions ( bits_COND_CAN_RANGE_ATTACK1 ) )
 			{
-				if ( InSquad() )
-				{
-					// if the enemy has eluded the squad and a squad member has just located the enemy
-					// and the enemy does not see the squad member, issue a call to the squad to waste a 
-					// little time and give the player a chance to turn.
-					if ( MySquadLeader()->m_fEnemyEluded && !HasConditions ( bits_COND_ENEMY_FACING_ME ) )
-					{
-						MySquadLeader()->m_fEnemyEluded = FALSE;
-						return GetScheduleOfType ( SCHED_GRUNT_FOUND_ENEMY );
-					}
-				}
-
-				if ( OccupySlot ( bits_SLOTS_HGRUNT_ENGAGE ) )
-				{
-					// try to take an available ENGAGE slot
-					return GetScheduleOfType( SCHED_RANGE_ATTACK1 );
-				}
-				else if ( HasConditions ( bits_COND_CAN_RANGE_ATTACK2 ) && OccupySlot( bits_SLOTS_HGRUNT_GRENADE ) )
-				{
-					// throw a grenade if can and no engage slots are available
-					return GetScheduleOfType( SCHED_RANGE_ATTACK2 );
-				}
-				else
-				{
-					// hide!
-					return GetScheduleOfType( SCHED_TAKE_COVER_FROM_ENEMY );
-				}
+				return RangeAttackSchedule();
 			}
 // can't see enemy
 			else if ( HasConditions( bits_COND_ENEMY_OCCLUDED ) )
@@ -1986,7 +1969,7 @@ Schedule_t *CHGrunt :: GetSchedule( void )
 					//!!!KELLY - this grunt is about to throw or fire a grenade at the player. Great place for "fire in the hole"  "frag out" etc
 					if (FOkToSpeak())
 					{
-						SENTENCEG_PlayRndSz( ENT(pev), "HG_THROW", HGRUNT_SENTENCE_VOLUME, GRUNT_ATTN, 0, m_voicePitch);
+						Speak( HGRUNT_SENT_THROW );
 						JustSpoke();
 					}
 					return GetScheduleOfType( SCHED_RANGE_ATTACK2 );
@@ -2011,7 +1994,7 @@ Schedule_t *CHGrunt :: GetSchedule( void )
 					// grunt's covered position. Good place for a taunt, I guess?
 					if (FOkToSpeak() && RANDOM_LONG(0,1))
 					{
-						SENTENCEG_PlayRndSz( ENT(pev), "HG_TAUNT", HGRUNT_SENTENCE_VOLUME, GRUNT_ATTN, 0, m_voicePitch);
+						Speak( HGRUNT_SENT_TAUNT );
 						JustSpoke();
 					}
 					return GetScheduleOfType( SCHED_STANDOFF );
@@ -2043,7 +2026,7 @@ Schedule_t* CHGrunt :: GetScheduleOfType ( int Type )
 				{
 					if (FOkToSpeak())
 					{
-						SENTENCEG_PlayRndSz( ENT(pev), "HG_THROW", HGRUNT_SENTENCE_VOLUME, GRUNT_ATTN, 0, m_voicePitch);
+						Speak( HGRUNT_SENT_THROW );
 						JustSpoke();
 					}
 					return slGruntTossGrenadeCover;
@@ -2206,7 +2189,7 @@ void CHGruntRepel::Spawn( void )
 
 void CHGruntRepel::Precache( void )
 {
-	UTIL_PrecacheOther( "monster_human_grunt" );
+	UTIL_PrecacheOther( TrooperName( ));
 	m_iSpriteTexture = PRECACHE_MODEL( "sprites/rope.spr" );
 }
 
@@ -2219,8 +2202,11 @@ void CHGruntRepel::Use ( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE
 		return NULL;
 	*/
 
-	CBaseEntity *pEntity = Create( "monster_human_grunt", GetAbsOrigin(), GetAbsAngles() );
-	CBaseMonster *pGrunt = pEntity->MyMonsterPointer( );
+	CBaseEntity *pEntity = Create( TrooperName(), GetAbsOrigin(), GetAbsAngles() );
+	CBaseMonster *pGrunt = pEntity ? pEntity->MyMonsterPointer( ) : NULL;
+	if ( !pGrunt )
+		return;
+	PrepareTrooper( pGrunt );
 	pGrunt->pev->movetype = MOVETYPE_FLY;
 	pGrunt->SetAbsVelocity( Vector( 0, 0, RANDOM_FLOAT( -196, -128 ) ));
 	pGrunt->SetActivity( ACT_GLIDE );

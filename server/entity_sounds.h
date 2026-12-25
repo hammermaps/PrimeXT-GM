@@ -13,6 +13,7 @@ extern const sound_script_default_t SOUND_NPC_SHOTGUN;
 extern const sound_script_default_t SOUND_NPC_GRENADE_LAUNCH;
 extern const sound_script_default_t SOUND_NPC_RELOAD;
 extern const sound_script_default_t SOUND_NPC_9MM_SINGLE;
+extern const sound_script_default_t SOUND_NPC_SNIPER;
 extern const sound_script_default_t SOUND_NPC_CRASH;
 extern const sound_script_default_t SOUND_NPC_SPIT_TOUCH;
 extern const sound_script_default_t SOUND_NPC_SPIT_HIT;

@@ -49,3 +49,6 @@ The console command `dump_visuals [beginning of the name]` shows all visuals of 
 | `Gonome.Guts` | `gonomeguts` |
 | `Pitdrone.Spike`, `.SpikeTrail` | `pitdronespike` |
 | `Pitdrone.TinySpit` | `monster_pitdrone` |
+| `ShockTrooper.MuzzleFlash` | `monster_shocktrooper` |
+| `Voltigore.ChargeBeam`, `.DeathBeam` | `monster_alien_voltigore` |
+| `ChargedBolt.Sprite`, `.Beam`, `.HitBeam` | `charged_bolt` |

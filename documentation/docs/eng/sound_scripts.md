@@ -40,7 +40,7 @@ Sounds in the column "Based on" pass on their changes: `NPC.AttackHit` changes t
 
 | Entity | Names | Based on |
 | --- | --- | --- |
-| Several | `NPC.AttackHit`, `NPC.AttackMiss`, `NPC.9MM`, `NPC.9MMSingle`, `NPC.Shotgun`, `NPC.GrenadeLaunch`, `NPC.Reload`, `NPC.Crash` (helicopters), `NPC.SpitTouch`, `NPC.SpitHit` | |
+| Several | `NPC.AttackHit`, `NPC.AttackMiss`, `NPC.9MM`, `NPC.9MMSingle`, `NPC.Shotgun`, `NPC.Sniper`, `NPC.GrenadeLaunch`, `NPC.Reload`, `NPC.Crash` (helicopters), `NPC.SpitTouch`, `NPC.SpitHit` | |
 | monster_alien_grunt | `AlienGrunt.` `Idle`, `Alert`, `Attack`, `Pain`, `Die`, `LeftFoot`, `RightFoot` | |
 | | `AlienGrunt.AttackHit`, `AlienGrunt.AttackMiss` | `NPC.*` |
 | monster_alien_slave | `Vortigaunt.` `Idle`, `Alert`, `Pain`, `Die`, `ZapPowerup`, `ZapShoot` | |
@@ -79,6 +79,14 @@ Sounds in the column "Based on" pass on their changes: `NPC.AttackHit` changes t
 | monster_tentacle | `Tentacle.` `Flies`, `Squirm`, `Sing`, `Roar`, `Search`, `Swing`, `HitSilo`, `HitDirt`, `HitWater` | |
 | monster_turret, monster_miniturret, monster_sentry | `Turret.` `Alert`, `Deploy`, `Undeploy`, `Ping`, `SpinUpCall`, `Spinup` (loop), `SpinDownCall`, `Shoot`, `Die` | |
 | | `MiniTurret.Shoot`, `Sentry.Shoot` | `NPC.9MMSingle` |
+| monster_male_assassin | `Massn.` `Pain`, `Die` (both empty) | |
+| | `Massn.` `9MM`, `Sniper`, `GrenadeLaunch`, `Reload` | `NPC.*` |
+| monster_shocktrooper | `ShockTrooper.` `Fire`, `Pain`, `Die` | |
+| monster_alien_voltigore | `Voltigore.` `Idle`, `Alert`, `Pain`, `Die`, `BeamAttack` | |
+| | `Voltigore.AttackHit`, `Voltigore.AttackMiss` | `NPC.*` |
+| monster_alien_babyvoltigore | `BabyVoltigore.` `Attack`, `Footstep` | |
+| | `BabyVoltigore.` `Idle`, `Alert`, `Pain`, `Die` | `Voltigore.*` |
+| | `BabyVoltigore.AttackHit`, `BabyVoltigore.AttackMiss` | `NPC.*` |
 | xen_tree | `XenTree.AttackHit`, `XenTree.AttackMiss` | `NPC.*` |
 | monster_zombie | `Zombie.` `Idle`, `Alert`, `Attack`, `Pain` | |
 | | `Zombie.AttackHit`, `Zombie.AttackMiss` | `NPC.*` |
