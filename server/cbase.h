@@ -502,7 +502,7 @@ public:
 		::operator delete(pMem);
 	};
 
-	void UpdateOnRemove( void );
+	virtual void UpdateOnRemove( void );
 
 	// common member functions
 	void SUB_Remove( void );

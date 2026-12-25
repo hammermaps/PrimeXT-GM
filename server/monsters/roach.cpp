@@ -152,6 +152,7 @@ void CRoach :: Killed( entvars_t *pevAttacker, int iGib )
 	CBaseEntity *pOwner = CBaseEntity::Instance(pev->owner);
 	if ( pOwner )
 	{
+		Remember( bits_MEMORY_KILLED );
 		pOwner->DeathNotice( pev );
 	}
 	UTIL_Remove( this );

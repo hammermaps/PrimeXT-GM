@@ -641,6 +641,23 @@ const char *CBaseMonster::DamageDecal( int bitsDamageType )
 	return "shot";
 }
 
+//=========================================================
+// a monster that is removed alive counts as dead for its maker
+//=========================================================
+void CBaseMonster :: UpdateOnRemove( void )
+{
+	if ( !HasMemory( bits_MEMORY_KILLED ) && !FNullEnt( pev->owner ))
+	{
+		CBaseEntity *pOwner = CBaseEntity::Instance( pev->owner );
+
+		Remember( bits_MEMORY_KILLED ); // called again when the memory is freed
+		if ( pOwner )
+			pOwner->DeathNotice( pev );
+	}
+
+	BaseClass::UpdateOnRemove();
+}
+
 /*
 ============
 Killed

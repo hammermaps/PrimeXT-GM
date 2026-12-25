@@ -616,7 +616,10 @@ void CLeech::Killed(entvars_t *pevAttacker, int iGib)
 	// tell owner ( if any ) that we're dead.This is mostly for MonsterMaker functionality.
 	CBaseEntity *pOwner = CBaseEntity::Instance(pev->owner);
 	if (pOwner)
+	{
+		Remember( bits_MEMORY_KILLED );
 		pOwner->DeathNotice(pev);
+	}
 
 	// When we hit the ground, play the "death_end" activity
 	if ( pev->waterlevel )

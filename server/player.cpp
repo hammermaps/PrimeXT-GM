@@ -656,6 +656,16 @@ void CBasePlayer::PackDeadPlayerItems( void )
 		}
 	}
 
+	// no box for nothing, or for satchels that are all thrown
+	if ( iWeaponRules == GR_PLR_DROP_GUN_ACTIVE && iAmmoRules == GR_PLR_DROP_AMMO_ACTIVE )
+	{
+		if ( !rgpPackWeapons[0] || ( FClassnameIs( rgpPackWeapons[0]->pev, "weapon_satchel" ) && iPackAmmo[0] == -1 ))
+		{
+			RemoveAllItems( TRUE );
+			return;
+		}
+	}
+
 	// create a box to pack the stuff into.
 	CWeaponBox *pWeaponBox = (CWeaponBox *)CBaseEntity::Create( "weaponbox", GetAbsOrigin(), GetAbsAngles(), edict() );
 
