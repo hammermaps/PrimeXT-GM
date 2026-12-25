@@ -33,6 +33,7 @@ class CBMortar : public CBaseEntity
 	DECLARE_CLASS( CBMortar, CBaseEntity );
 public:
 	void Spawn( void );
+	void Precache( void );
 
 	static CBMortar *Shoot( edict_t *pOwner, Vector vecStart, Vector vecVelocity );
 	void Touch( CBaseEntity *pOther );

@@ -28,6 +28,7 @@ list(APPEND SVDLL_SOURCES
 	"monsterstate.cpp"
 	"nodes.cpp"
 	"physic.cpp"
+	"projectiles.cpp"
 	"plats.cpp"
 	"player.cpp"
 	"ropes/CElectrifiedWire.cpp"

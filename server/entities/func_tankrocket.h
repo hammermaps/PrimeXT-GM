@@ -22,5 +22,15 @@ class CFuncTankRocket : public CBaseTank
 	DECLARE_CLASS( CFuncTankRocket, CBaseTank );
 public:
 	void Precache( void );
+	void KeyValue( KeyValueData *pkvd );
 	void Fire( const Vector &barrelEnd, const Vector &forward, entvars_t *pevAttacker );
+
+	DECLARE_DATADESC();
+
+private:
+	const char *ProjectileName( void ) const { return FStringNull( m_iszProjectile ) ? "rpg_rocket" : STRING( m_iszProjectile ); }
+
+	string_t	m_iszProjectile;
+	float	m_flDetonationDelay;
+	float	m_flProjectileSpeed;
 };

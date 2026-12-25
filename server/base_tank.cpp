@@ -15,7 +15,11 @@
 #include "base_tank.h"
 #include "env_sprite.h"
 
-class CFuncTankControls;
+#include "entity_sounds.h"
+#include "key_reader.h"
+#include "entities/scripted_tanksequence.h"
+
+static const sound_script_default_t SOUND_EMPTY = { "Weapon.Empty", CHAN_WEAPON, { "weapons/357_cock1.wav" }, PITCH_NORM, 0.8f };
 
 BEGIN_DATADESC( CBaseTank )
 	DEFINE_KEYFIELD( m_yawRate, FIELD_FLOAT, "yawrate" ),
@@ -41,7 +45,17 @@ BEGIN_DATADESC( CBaseTank )
 	DEFINE_FIELD( m_pitchCenter, FIELD_FLOAT ),
 	DEFINE_FIELD( m_fireLast, FIELD_TIME ),
 	DEFINE_FIELD( m_lastSightTime, FIELD_TIME ),
-	DEFINE_FIELD( m_pControls, FIELD_CLASSPTR ),
+	DEFINE_KEYFIELD( m_iszMaster, FIELD_STRING, "master" ),
+	DEFINE_KEYFIELD( m_iBulletCount, FIELD_INTEGER, "bulletCount" ),
+	DEFINE_KEYFIELD( m_iSmokeRenderMode, FIELD_INTEGER, "smokerendermode" ),
+	DEFINE_KEYFIELD( m_iPlayerWeaponVolume, FIELD_INTEGER, "player_weapon_volume" ),
+	DEFINE_KEYFIELD( m_iszLocusFire, FIELD_STRING, "m_iszLocusFire" ),
+	DEFINE_KEYFIELD( m_iszExtraBarrels, FIELD_STRING, "extra_barrels" ),
+	DEFINE_FIELD( m_hControls, FIELD_EHANDLE ),
+	DEFINE_FIELD( m_hSequence, FIELD_EHANDLE ),
+	DEFINE_FIELD( m_hSequenceEnemy, FIELD_EHANDLE ),
+	DEFINE_FIELD( m_fSequenceFire, FIELD_BOOLEAN ),
+	DEFINE_FIELD( m_hFireProxy, FIELD_EHANDLE ),
 	DEFINE_FIELD( m_flNextAttack, FIELD_TIME ),
 	DEFINE_FIELD( m_sightOrigin, FIELD_VECTOR ),
 	DEFINE_FIELD( m_barrelPos, FIELD_VECTOR ),
@@ -66,9 +80,11 @@ void CBaseTank :: Spawn( void )
 
 	m_sightOrigin = BarrelPosition(); // Point at the end of the barrel
 
+	if ( m_iBulletCount <= 0 )
+		m_iBulletCount = -1;
 	if ( m_fireRate <= 0 )
 		m_fireRate = 1;
-	if ( m_spread > MAX_FIRING_SPREADS )
+	if ( m_spread < 0 || m_spread >= MAX_FIRING_SPREADS )
 		m_spread = 0;
 
 	UTIL_SetOrigin( this, GetLocalOrigin());
@@ -90,6 +106,9 @@ void CBaseTank :: Precache( void )
 
 	if ( pev->noise )
 		PRECACHE_SOUND( (char *)STRING(pev->noise) );
+
+	UTIL_PrecacheOther( "laser_spot" );	// a sequence can turn it on
+	PrecacheSoundScript( SOUND_EMPTY );
 }
 
 void CBaseTank :: KeyValue( KeyValueData *pkvd )
@@ -211,13 +230,17 @@ void CBaseTank :: KeyValue( KeyValueData *pkvd )
 		m_iTankClass = Q_atoi( pkvd->szValue );
 		pkvd->fHandled = TRUE;
 	}
+	else if( ReadStringKey( pkvd, "master", m_iszMaster ) || ReadKey( pkvd, "bulletCount", m_iBulletCount )
+		|| ReadKey( pkvd, "smokerendermode", m_iSmokeRenderMode ) || ReadKey( pkvd, "player_weapon_volume", m_iPlayerWeaponVolume )
+		|| ReadStringKey( pkvd, "m_iszLocusFire", m_iszLocusFire ) || ReadStringKey( pkvd, "extra_barrels", m_iszExtraBarrels ))
+		return;
 	else
 		BaseClass::KeyValue( pkvd );
 }
 
 BOOL CBaseTank :: StartControl( CBasePlayer *pController, CFuncTankControls *pControls )
 {
-	if ( m_pControls != NULL )
+	if ( Controls() != NULL || Sequence() != NULL )
 		return FALSE;
 
 	// Team only or disabled?
@@ -230,8 +253,9 @@ BOOL CBaseTank :: StartControl( CBasePlayer *pController, CFuncTankControls *pCo
 	ALERT( at_aiconsole, "using TANK!\n");
 
 	m_iState = STATE_ON;
-	m_pControls = pControls;
-	
+	m_hControls = pControls;
+	ShowSpot( true );
+
 	SetNextThink( 0.3 );
 	
 	return TRUE;
@@ -239,7 +263,7 @@ BOOL CBaseTank :: StartControl( CBasePlayer *pController, CFuncTankControls *pCo
 
 void CBaseTank :: StopControl( CFuncTankControls *pControls )
 {
-	if( !m_pControls || m_pControls != pControls )
+	if( !pControls || Controls() != pControls )
 	{
 		return;
 	}
@@ -248,10 +272,12 @@ void CBaseTank :: StopControl( CFuncTankControls *pControls )
 
           m_iState = STATE_OFF;
 	StopRotSound();
+	StopFireAll();
+	ShowSpot( false );
 
 	DontThink();
 	SetLocalAvelocity( g_vecZero );
-	m_pControls = NULL;
+	m_hControls = NULL;
 
 	if( IsActive( ))
 	{
@@ -274,6 +300,7 @@ void CBaseTank :: Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE u
 		if( !ShouldToggle( useType, IsActive() ))
 			return;
 
+		ShowSpot( !IsActive( ));
 		if( IsActive() )
 			TankDeactivate();
 		else TankActivate();
@@ -418,7 +445,7 @@ int CBaseTank :: IRelationship( CBaseEntity* pTarget )
 		}
 	}
 
-	return R_NO;
+	return CBaseMonster::DefaultRelationship( m_iTankClass, iOtherClass );
 }
 
 BOOL CBaseTank :: InRange( float range )
@@ -434,6 +461,8 @@ BOOL CBaseTank :: InRange( float range )
 
 void CBaseTank :: Think( void )
 {
+	SpecialThink();
+	ForBarrels( []( CBaseTank *barrel ) { barrel->SpecialThink(); } );
 	SetLocalAvelocity( g_vecZero );
 	TrackTarget();
 
@@ -449,14 +478,44 @@ void CBaseTank :: TrackTarget( void )
 	TraceResult tr;
 	BOOL updateTime = FALSE, lineOfSight;
 	Vector angles, direction, targetPosition, barrelEnd;
-	CBasePlayer *pController = NULL;
-	CBaseEntity *pTarget;
+	CBasePlayer *pController = Controls() ? Controls()->Controller() : NULL;
+	CBaseEntity *pTarget = NULL;
+	CTankSequence *pSequence = Sequence();
 
 	// Get a position to aim for
-	if( m_pControls && m_pControls->m_pController )
+	if( pSequence )
+	{
+		UpdateSpot();
+		SetNextThink( 0.05 );
+		m_iState = STATE_ON;
+
+		angles = GetAbsAngles();	// holds the direction if there is nothing to aim at
+		if( pSequence->TurnsTo() == CTankSequence::TURN_ANGLE )
+		{
+			angles = pSequence->GetAbsAngles();
+			angles.x = -angles.x;	// maps made for Spirit and featureful: positive is up
+		}
+		else if( pSequence->TurnsTo() == CTankSequence::TURN_FACE || pSequence->TurnsTo() == CTankSequence::TURN_ENEMY )
+		{
+			CBaseEntity *pAim = pSequence;
+			if( pSequence->TurnsTo() == CTankSequence::TURN_ENEMY )
+			{
+				pAim = m_hSequenceEnemy;
+				if( !pAim || ( pAim->MyMonsterPointer() && !pAim->IsAlive( )))
+					pSequence->DeadEnemyNotify();
+			}
+			if( pAim )
+			{
+				direction = ( pAim == pSequence ? pAim->GetAbsOrigin() : pAim->EyePosition( )) - GetAbsOrigin();
+				angles = UTIL_VecToAngles( direction );
+				AdjustAnglesForBarrel( angles, direction.Length( ));
+			}
+		}
+	}
+	else if( pController )
 	{
 		// Tanks attempt to mirror the player's angles
-		pController = m_pControls->m_pController;
+		UpdateSpot();
 		pController->pev->viewmodel = 0;
 		SetNextThink( 0.05 );
 
@@ -501,11 +560,13 @@ void CBaseTank :: TrackTarget( void )
 		}
 		else
 		{
+			StopFireAll();
 			SetLocalAvelocity( g_vecZero );
 			m_iState = STATE_OFF;
 			DontThink();
 			return;
 		}
+		UpdateSpot();
 
 		pTarget = FindTarget();
 
@@ -608,6 +669,31 @@ void CBaseTank :: TrackTarget( void )
 	SetLocalAvelocity( avelocity );
 	SetMoveDoneTime( 0.05 );
 
+	// close enough to the target
+	if( pSequence && fabs( distY ) < 0.1f && fabs( distX ) < 0.1f )
+		pSequence->FacingNotify();
+
+	ForBarrels( [this]( CBaseTank *barrel )
+	{
+		barrel->SetAbsAngles( GetAbsAngles( ));
+		SetNextThink( 0.01 );	// they turn only when this tank thinks
+	} );
+
+	// firing in a sequence, which can have ended a few lines above
+	if( pSequence )
+	{
+		if( Sequence() && m_fSequenceFire && gpGlobals->time >= m_flNextAttack )
+		{
+			Vector forward;
+			UTIL_MakeVectorsPrivate( GetAbsAngles(), forward, NULL, NULL );
+			OneShotTime();
+			TryFire( BarrelPosition(), forward, pev );
+			FireBarrels( true, forward, pev );
+			m_flNextAttack = gpGlobals->time + (1.0f / m_fireRate);
+		}
+		return;
+	}
+
 	// firing with player-controlled tanks:
 	if( pController )
 	{
@@ -620,12 +706,13 @@ void CBaseTank :: TrackTarget( void )
 			UTIL_MakeVectorsPrivate( GetAbsAngles(), forward, NULL, NULL );
 
 			// to make sure the gun doesn't fire too many bullets
-			m_fireLast = gpGlobals->time - (1.0f / m_fireRate ) - 0.01f;
+			OneShotTime();
 
 			TryFire( BarrelPosition(), forward, pController->pev );
-		
-			if( pController->IsPlayer() )
-				((CBasePlayer *)pController)->m_iWeaponVolume = LOUD_GUN_VOLUME;
+			FireBarrels( true, forward, pController->pev );
+
+			if( m_iPlayerWeaponVolume >= 0 )
+				pController->m_iWeaponVolume = m_iPlayerWeaponVolume > 0 ? m_iPlayerWeaponVolume : LOUD_GUN_VOLUME;
 
 			m_flNextAttack = gpGlobals->time + (1.0f / m_fireRate);
 		}
@@ -655,15 +742,18 @@ void CBaseTank :: TrackTarget( void )
 		if( fire )
 		{
 			TryFire( BarrelPosition(), forward, pev );
+			FireBarrels( false, forward, pev );
 		}
 		else
 		{
 			m_fireLast = 0;
+			ForBarrels( []( CBaseTank *barrel ) { barrel->m_fireLast = 0; } );
 		}
 	}
 	else
 	{
 		m_fireLast = 0;
+		ForBarrels( []( CBaseTank *barrel ) { barrel->m_fireLast = 0; } );
 	}
 }
 
@@ -692,6 +782,164 @@ void CBaseTank :: AdjustAnglesForBarrel( Vector &angles, float distance )
 	}
 }
 
+template <typename Function>
+void CBaseTank :: ForBarrels( Function function )
+{
+	if( FStringNull( m_iszExtraBarrels ))
+		return;
+
+	CBaseEntity *pEntity = NULL;
+	while(( pEntity = UTIL_FindEntityByTargetname( pEntity, STRING( m_iszExtraBarrels ))) != NULL )
+	{
+		if( pEntity != this && pEntity->IsTank( ))
+			function( (CBaseTank *)pEntity );
+	}
+}
+
+void CBaseTank :: StopFireAll( void )
+{
+	StopFire();
+	ForBarrels( []( CBaseTank *barrel ) { barrel->StopFire(); } );
+}
+
+void CBaseTank :: FireBarrels( bool controlled, const Vector &forward, entvars_t *pevAttacker )
+{
+	ForBarrels( [&]( CBaseTank *barrel )
+	{
+		if( controlled )
+		{
+			if( gpGlobals->time < barrel->m_flNextAttack )
+				return;
+			barrel->OneShotTime();
+			barrel->m_flNextAttack = gpGlobals->time + ( 1.0f / barrel->m_fireRate );
+		}
+		barrel->TryFire( barrel->BarrelPosition(), forward, pevAttacker == pev ? barrel->pev : pevAttacker );
+	} );
+}
+
+bool CBaseTank :: TakeBullet( void )
+{
+	if( m_iBulletCount == 0 )
+		return false;
+
+	if( m_iBulletCount > 0 && --m_iBulletCount == 0 && FBitSet( pev->spawnflags, SF_TANK_SMOKE_ON_EMPTY ))
+	{
+		Vector place = FBitSet( pev->spawnflags, SF_TANK_SMOKE_IN_ORIGIN ) ? GetAbsOrigin() : BarrelPosition();
+		MESSAGE_BEGIN( MSG_PVS, SVC_TEMPENTITY, place );
+			WRITE_BYTE( TE_SMOKE );
+			WRITE_COORD( place.x );
+			WRITE_COORD( place.y );
+			WRITE_COORD( place.z );
+			WRITE_SHORT( g_sModelIndexSmoke );
+			WRITE_BYTE( 20 );	// scale * 10
+			WRITE_BYTE( 5 );	// framerate
+		MESSAGE_END();
+	}
+	return true;
+}
+
+void CBaseTank :: OnEmptyGun( void )
+{
+	if( m_flEmptySoundTime < gpGlobals->time )
+	{
+		EmitSoundScript( "Weapon.Empty" );
+		m_flEmptySoundTime = gpGlobals->time + 0.5f;
+	}
+}
+
+void CBaseTank :: ShowSpot( bool show )
+{
+	CBaseEntity *pSpot = m_hSpot;
+	if( pSpot && !show )
+		SetBits( pSpot->pev->effects, EF_NODRAW );
+	else if( pSpot )
+		((CLaserSpot *)pSpot)->Revive();
+}
+
+void CBaseTank :: UpdateSpot( void )
+{
+	if( !FBitSet( pev->spawnflags, SF_TANK_LASERSPOT ))
+	{
+		if( m_hSpot != NULL )
+			UTIL_Remove( m_hSpot );
+		return;
+	}
+
+	if( m_hSpot == NULL )
+		m_hSpot = CLaserSpot::CreateSpot();
+
+	TraceResult tr;
+	Vector forward, start = BarrelPosition();
+	UTIL_MakeVectorsPrivate( GetAbsAngles(), forward, NULL, NULL );
+	UTIL_TraceLine( start, start + forward * 8192, dont_ignore_monsters, edict(), &tr );
+	UTIL_SetOrigin( m_hSpot, tr.vecEndPos );
+}
+
+// The target gets the barrel as activator: "*locus" is its position and its direction.
+void CBaseTank :: FireLocusTarget( void )
+{
+	if( FStringNull( m_iszLocusFire ))
+		return;
+
+	if( m_hFireProxy == NULL )
+		m_hFireProxy = CBaseEntity::Create( "info_target", BarrelPosition(), g_vecZero, edict( ));
+	if( m_hFireProxy == NULL )
+		return;
+
+	Vector forward;
+	UTIL_MakeVectorsPrivate( GetAbsAngles(), forward, NULL, NULL );
+	UTIL_SetOrigin( m_hFireProxy, BarrelPosition( ));
+	m_hFireProxy->SetAbsAngles( GetAbsAngles( ));
+	m_hFireProxy->SetAbsVelocity( forward );
+	UTIL_FireTargets( m_iszLocusFire, m_hFireProxy, this, USE_TOGGLE );
+}
+
+void CBaseTank :: FireOnce( void )
+{
+	Vector forward;
+	UTIL_MakeVectorsPrivate( GetAbsAngles(), forward, NULL, NULL );
+	OneShotTime();
+	TryFire( BarrelPosition(), forward, pev );
+	FireBarrels( true, forward, pev );
+}
+
+void CBaseTank :: StartSequence( CTankSequence *pSequence, CBaseEntity *pEnemy )
+{
+	m_hSequence = pSequence;
+	m_hSequenceEnemy = pEnemy;
+	m_fSequenceFire = FALSE;
+	ShowSpot( true );
+	SetNextThink( 0.1 );
+}
+
+void CBaseTank :: StopSequence( void )
+{
+	StopRotSound();
+	SetLocalAvelocity( g_vecZero );
+	m_hSequence = NULL;
+	m_hSequenceEnemy = NULL;
+	m_fSequenceFire = FALSE;
+	ShowSpot( IsActive( ));
+	SetNextThink( 0.1 );	// turns off by itself if the tank isn't active, ends the ray of a laser
+	m_iState = IsActive() ? STATE_ON : STATE_OFF;
+}
+
+void CBaseTank :: UpdateOnRemove( void )
+{
+	CFuncTankControls *pControls = Controls();
+	if( pControls )
+	{
+		StopControl( pControls );
+		pControls->TankLost();
+	}
+	StopFire();
+	if( m_hSpot != NULL )
+		UTIL_Remove( m_hSpot );
+	if( m_hFireProxy != NULL )
+		UTIL_Remove( m_hFireProxy );
+	BaseClass::UpdateOnRemove();
+}
+
 // Check the FireMaster before actually firing
 void CBaseTank :: TryFire( const Vector &barrelEnd, const Vector &forward, entvars_t *pevAttacker )
 {
@@ -700,8 +948,14 @@ void CBaseTank :: TryFire( const Vector &barrelEnd, const Vector &forward, entva
 	// e.g. barrel spinning up before fire
 	m_iState = STATE_IN_USE;
 
-	if( UTIL_IsMasterTriggered( m_iszFireMaster, NULL ))
+	CBaseEntity *pAttacker = CBaseEntity::Instance( pevAttacker );
+	if( UTIL_IsMasterTriggered( m_iszFireMaster, pAttacker && pAttacker->IsPlayer() ? pAttacker : NULL ))
 	{
+		if( m_iBulletCount == 0 )
+		{
+			OnEmptyGun();
+			return;
+		}
 		Fire( barrelEnd, forward, pevAttacker );
 	}
 }
@@ -715,7 +969,7 @@ void CBaseTank :: Fire( const Vector &barrelEnd, const Vector &forward, entvars_
 		{
 			CSprite *pSprite = CSprite::SpriteCreate( STRING( m_iszSpriteSmoke ), barrelEnd, TRUE );
 			pSprite->AnimateAndDie( RANDOM_FLOAT( 15.0, 20.0 ) );
-			pSprite->SetTransparency( kRenderTransAlpha, pev->rendercolor.x, pev->rendercolor.y, pev->rendercolor.z, 255, kRenderFxNone );
+			pSprite->SetTransparency( m_iSmokeRenderMode ? m_iSmokeRenderMode : kRenderTransAlpha, pev->rendercolor.x, pev->rendercolor.y, pev->rendercolor.z, 255, kRenderFxNone );
 			pSprite->SetLocalVelocity( Vector( 0.0f, 0.0f, RANDOM_FLOAT( 40, 80 )));
 			pSprite->SetScale( m_spriteScale );
 		}
@@ -729,6 +983,7 @@ void CBaseTank :: Fire( const Vector &barrelEnd, const Vector &forward, entvars_
 			pSprite->SetParent( this );
 		}
 
+		FireLocusTarget();
 		SUB_UseTargets( this, USE_TOGGLE, 0 );
 	}
 

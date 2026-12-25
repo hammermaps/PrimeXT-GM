@@ -36,8 +36,9 @@ class CSquidSpit : public CBaseEntity
 	DECLARE_CLASS( CSquidSpit, CBaseEntity );
 public:
 	void Spawn( void );
+	void Precache( void );
 
-	static void Shoot( entvars_t *pevOwner, Vector vecStart, Vector vecVelocity );
+	static CSquidSpit *Shoot( entvars_t *pevOwner, Vector vecStart, Vector vecVelocity );
 	void Touch( CBaseEntity *pOther );
 	void Animate( void );
 

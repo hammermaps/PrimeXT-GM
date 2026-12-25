@@ -27,9 +27,12 @@
 
 #define SF_TANK_LINEOFSIGHT		0x0010
 #define SF_TANK_CANCONTROL		0x0020	// g-cont. can't activate tank if set for now
+#define SF_TANK_LASERSPOT		0x0040
 
 // g-cont. reserve 1 bit for me
 #define SF_TANK_MATCHTARGET		0x0080
+#define SF_TANK_SMOKE_ON_EMPTY	0x0100
+#define SF_TANK_SMOKE_IN_ORIGIN	0x0200
 #define SF_TANK_SOUNDON		0x8000
 
 #define MAX_FIRING_SPREADS		ARRAYSIZE( gTankSpread )
@@ -52,6 +55,8 @@ enum TANKBULLET
 	TANK_BULLET_OTHER = 4,	// just for difference between pacific and armed tanks
 };
 
+class CTankSequence;
+
 class CBaseTank : public CBaseDelay
 {
 	DECLARE_CLASS( CBaseTank, CBaseDelay );
@@ -62,6 +67,9 @@ public:
 	void	Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value );
 	void	Think( void );
 	void	TrackTarget( void );
+	void	UpdateOnRemove( void );
+	virtual void SpecialThink( void ) {}	// also runs for extra barrels, which don't think
+	virtual void StopFire( void ) {}	// ends an effect that lasts longer than a shot
 
 	void TryFire( const Vector &barrelEnd, const Vector &forward, entvars_t *pevAttacker );
 	virtual void Fire( const Vector &barrelEnd, const Vector &forward, entvars_t *pevAttacker );
@@ -104,11 +112,45 @@ public:
 	BOOL StartControl( CBasePlayer* pController, CFuncTankControls* pControls );
 	void StopControl( CFuncTankControls* pControls );
 
-	CFuncTankControls	*m_pControls;	// tankcontrols is used as a go-between.
+	// tankcontrols is used as a go-between.
+	CFuncTankControls *Controls( void ) { return (CFuncTankControls *)(CBaseEntity *)m_hControls; }
+
+	// scripted_tanksequence
+	CTankSequence *Sequence( void ) { return (CTankSequence *)(CBaseEntity *)m_hSequence; }
+	void StartSequence( CTankSequence *pSequence, CBaseEntity *pEnemy );
+	void StopSequence( void );
+	void SetSequenceFire( BOOL fire ) { m_fSequenceFire = fire; }
+	void FireOnce( void );
+	float MaxRange( void ) const { return m_maxRange; }
+	void ShowSpot( bool show );
 
 	virtual BOOL IsTank( void ) { return TRUE; }
 
 protected:
+	bool TakeBullet( void );	// false if the tank is empty
+	void OnEmptyGun( void );
+	void UpdateSpot( void );
+	void FireLocusTarget( void );
+	void OneShotTime( void ) { m_fireLast = gpGlobals->time - ( 1.0f / m_fireRate ) - 0.01f; }
+
+	// extra_barrels: other tanks that turn and fire with this one
+	template <typename Function> void ForBarrels( Function function );
+	void StopFireAll( void );
+	void FireBarrels( bool controlled, const Vector &forward, entvars_t *pevAttacker );
+
+	EHANDLE		m_hControls;
+	EHANDLE		m_hSequence;
+	EHANDLE		m_hSequenceEnemy;
+	BOOL		m_fSequenceFire;
+	EHANDLE		m_hSpot;		// isn't saved, comes back by itself
+	EHANDLE		m_hFireProxy;	// position and direction of the barrel for m_iszLocusFire
+	int		m_iBulletCount;	// -1 is unlimited
+	int		m_iSmokeRenderMode;
+	int		m_iPlayerWeaponVolume;	// 0 is the usual, -1 silent
+	string_t		m_iszLocusFire;
+	string_t		m_iszExtraBarrels;
+	float		m_flEmptySoundTime;
+
 	float		m_flNextAttack;
 	
 	float		m_yawCenter;	// "Center" yaw

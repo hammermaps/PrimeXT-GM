@@ -80,15 +80,20 @@ CLaser *CFuncTankLaser :: GetLaser( void )
 	return NULL;
 }
 
-void CFuncTankLaser :: Think( void )
+void CFuncTankLaser :: StopFire( void )
+{
+	ClearBits( pev->flags, FL_ALWAYSTHINK );
+	if( m_hLaser != NULL )
+		GetLaser()->TurnOff();
+}
+
+void CFuncTankLaser :: SpecialThink( void )
 {
 	if( m_hLaser != NULL && gpGlobals->time > m_laserTime && GetLaser()->GetState() == STATE_ON )
 	{
 		ClearBits( pev->flags, FL_ALWAYSTHINK );
 		GetLaser()->TurnOff();
 	}
-
-	CBaseTank::Think();
 }
 
 void CFuncTankLaser :: Fire( const Vector &barrelEnd, const Vector &forward, entvars_t *pevAttacker )
@@ -105,12 +110,12 @@ void CFuncTankLaser :: Fire( const Vector &barrelEnd, const Vector &forward, ent
 		int bulletCount = (gpGlobals->time - m_fireLast) * m_fireRate;
 		if( bulletCount )
 		{
-			for( int i = 0; i < bulletCount; i++ )
+			for( int i = 0; i < bulletCount && TakeBullet(); i++ )
 			{
 				pLaser->SetAbsOrigin( barrelEnd );
 				TankTrace( barrelEnd, forward, gTankSpread[m_spread], tr );
 				
-				m_laserTime = gpGlobals->time;
+				m_laserTime = gpGlobals->time + 0.05f;	// long enough to be seen
 				pLaser->TurnOn();
 				// a blocked tank does not think, the laser would stay on
 				if( pev->solid != SOLID_NOT )

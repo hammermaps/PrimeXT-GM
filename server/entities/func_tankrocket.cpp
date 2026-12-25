@@ -13,12 +13,28 @@
 *
 ****/
 #include "func_tankrocket.h"
+#include "key_reader.h"
+#include "projectiles.h"
 
 LINK_ENTITY_TO_CLASS( func_tankrocket, CFuncTankRocket );
 
+BEGIN_DATADESC( CFuncTankRocket )
+	DEFINE_KEYFIELD( m_iszProjectile, FIELD_STRING, "projectile_name" ),
+	DEFINE_KEYFIELD( m_flDetonationDelay, FIELD_FLOAT, "detonation_delay" ),
+	DEFINE_KEYFIELD( m_flProjectileSpeed, FIELD_FLOAT, "projectile_speed" ),
+END_DATADESC()
+
+void CFuncTankRocket :: KeyValue( KeyValueData *pkvd )
+{
+	if( ReadStringKey( pkvd, "projectile_name", m_iszProjectile ) || ReadKey( pkvd, "detonation_delay", m_flDetonationDelay )
+		|| ReadKey( pkvd, "projectile_speed", m_flProjectileSpeed ))
+		return;
+	BaseClass::KeyValue( pkvd );
+}
+
 void CFuncTankRocket :: Precache( void )
 {
-	UTIL_PrecacheOther( "rpg_rocket" );
+	PrecacheProjectile( this, ProjectileName( ));
 	BaseClass::Precache();
 
 	m_bulletType = TANK_BULLET_OTHER;
@@ -32,10 +48,19 @@ void CFuncTankRocket :: Fire( const Vector &barrelEnd, const Vector &forward, en
 
 		if( bulletCount > 0 )
 		{
-			for( int i = 0; i < bulletCount; i++ )
-			{
-				CBaseEntity *pRocket = CBaseEntity::Create( "rpg_rocket", barrelEnd, GetAbsAngles(), edict() );
-			}
+			// the player who fires gets the kills
+			CBaseEntity *pAttacker = CBaseEntity::Instance( pevAttacker );
+			projectile_launch_t launch;
+			launch.name = ProjectileName();
+			launch.origin = barrelEnd;
+			launch.angles = GetAbsAngles();
+			launch.direction = forward;
+			launch.owner = pAttacker ? pAttacker : this;
+			launch.speed = m_flProjectileSpeed;
+			launch.time = m_flDetonationDelay;
+
+			for( int i = 0; i < bulletCount && TakeBullet(); i++ )
+				LaunchProjectile( launch );
 			BaseClass::Fire( barrelEnd, forward, pev );
 		}
 	}

@@ -37,7 +37,11 @@ public:
 
 	BOOL OnControls( CBaseEntity *pTest );
 
-	CBasePlayer	*m_pController;
+	CBasePlayer *Controller( void ) { return (CBasePlayer *)(CBaseEntity *)m_hController; }
+	void TankLost( void );	// frees the player if no tank is left
+	void UpdateOnRemove( void );
+
+	EHANDLE		m_hController;
 	Vector		m_vecControllerUsePos; // where was the player standing when he used me?
 	int		m_iTankName[MAX_CONTROLLED_TANKS]; // list if indexes into global string array
 	int		m_cTanks; // the total number of targets in this manager's fire list.

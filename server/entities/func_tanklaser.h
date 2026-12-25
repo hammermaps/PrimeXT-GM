@@ -25,7 +25,8 @@ public:
 	void	Activate( void );
 	void	KeyValue( KeyValueData *pkvd );
 	void	Fire( const Vector &barrelEnd, const Vector &forward, entvars_t *pevAttacker );
-	void	Think( void );
+	void	SpecialThink( void );
+	void	StopFire( void );
 	CLaser	*GetLaser( void );
 
 	DECLARE_DATADESC();

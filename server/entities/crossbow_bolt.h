@@ -24,6 +24,8 @@
 #include "gamerules.h"
 #include "user_messages.h"
 
+#define SF_CROSSBOW_BOLT_EXPLOSIVE	1
+
 class CCrossbowBolt : public CBaseEntity
 {
 	DECLARE_CLASS( CCrossbowBolt, CBaseEntity );

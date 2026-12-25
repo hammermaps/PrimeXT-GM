@@ -43,7 +43,7 @@ void CFuncTankMortar::Fire( const Vector &barrelEnd, const Vector &forward, entv
 		int bulletCount = (gpGlobals->time - m_fireLast) * m_fireRate;
 
 		// Only create 1 explosion
-		if( bulletCount > 0 )
+		if( bulletCount > 0 && TakeBullet( ))
 		{
 			TraceResult tr;
 

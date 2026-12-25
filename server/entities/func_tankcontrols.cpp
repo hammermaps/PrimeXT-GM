@@ -18,7 +18,7 @@
 LINK_ENTITY_TO_CLASS( func_tankcontrols, CFuncTankControls );
 
 BEGIN_DATADESC( CFuncTankControls )
-	DEFINE_FIELD( m_pController, FIELD_CLASSPTR ),
+	DEFINE_FIELD( m_hController, FIELD_EHANDLE ),
 	DEFINE_FIELD( m_vecControllerUsePos, FIELD_VECTOR ),
 	DEFINE_AUTO_ARRAY( m_iTankName, FIELD_STRING ),
 	DEFINE_FIELD( m_cTanks, FIELD_INTEGER ),
@@ -105,7 +105,7 @@ void CFuncTankControls :: HandleTank ( CBaseEntity *pActivator, CBaseEntity *m_p
 
 void CFuncTankControls :: Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
 { 
-	if( !m_pController && useType != USE_OFF )
+	if( !Controller() && useType != USE_OFF )
 	{
 		if( !pActivator || !( pActivator->IsPlayer( )))
 			return;
@@ -128,28 +128,28 @@ void CFuncTankControls :: Use( CBaseEntity *pActivator, CBaseEntity *pCaller, US
 		if( m_iState == STATE_ON )
 		{
 			// we found at least one tank to use, so holster player's weapon
-			m_pController = (CBasePlayer *)pActivator;
-			m_pController->m_pTank = this;
+			m_hController = pActivator;
+			Controller()->m_pTank = this;
 
-			if( m_pController->m_pActiveItem )
+			if( Controller()->m_pActiveItem )
 			{
-				m_pController->m_pActiveItem->Holster();
-				m_pController->pev->weaponmodel = 0;
+				Controller()->m_pActiveItem->Holster();
+				Controller()->pev->weaponmodel = 0;
 				// viewmodel reset in tank
 			}
 
-			m_pController->m_iHideHUD |= HIDEHUD_WEAPONS;
+			Controller()->m_iHideHUD |= HIDEHUD_WEAPONS;
 
 			// remember where the player's standing, so we can tell when he walks away
 			if( m_hParent != NULL && FClassnameIs( m_hParent->pev, "func_tracktrain" ))
 			{
 				// transform controller pos into local space because parent can be moving
-				m_vecControllerUsePos = m_pController->EntityToWorldTransform().VectorITransform( m_pController->GetAbsOrigin() );
+				m_vecControllerUsePos = Controller()->EntityToWorldTransform().VectorITransform( Controller()->GetAbsOrigin() );
 			}
-			else m_vecControllerUsePos = m_pController->GetAbsOrigin();
+			else m_vecControllerUsePos = Controller()->GetAbsOrigin();
 		}
 	}
-	else if( m_pController && useType != USE_ON )
+	else if( Controller() && useType != USE_ON )
 	{
 		// find all specified tanks
 		for( int i = 0; i < m_cTanks; i++ )
@@ -164,13 +164,37 @@ void CFuncTankControls :: Use( CBaseEntity *pActivator, CBaseEntity *pCaller, US
 		}
 
 		// bring back player's weapons
-		if( m_pController->m_pActiveItem )
-			m_pController->m_pActiveItem->Deploy();
+		if( Controller()->m_pActiveItem )
+			Controller()->m_pActiveItem->Deploy();
 
-		m_pController->m_iHideHUD &= ~HIDEHUD_WEAPONS;
-		m_pController->m_pTank = NULL;				
+		Controller()->m_iHideHUD &= ~HIDEHUD_WEAPONS;
+		Controller()->m_pTank = NULL;				
 
-		m_pController = NULL;
+		m_hController = NULL;
 		m_iState = STATE_OFF;
 	}
+}
+
+void CFuncTankControls :: TankLost( void )
+{
+	if( !Controller( ))
+		return;
+
+	for( int i = 0; i < m_cTanks; i++ )
+	{
+		CBaseEntity *pTank = NULL;
+		while(( pTank = UTIL_FindEntityByTargetname( pTank, STRING( m_iTankName[i] ))) != NULL )
+		{
+			if( pTank->IsTank() && ((CBaseTank *)pTank)->Controls() == this )
+				return;
+		}
+	}
+	Use( Controller(), this, USE_OFF, 0 );
+}
+
+void CFuncTankControls :: UpdateOnRemove( void )
+{
+	if( Controller( ))
+		Use( Controller(), this, USE_OFF, 0 );
+	BaseClass::UpdateOnRemove();
 }

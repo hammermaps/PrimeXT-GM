@@ -16,6 +16,7 @@
 // bullsquid - big, spotty tentacle-mouthed meanie.
 //=========================================================
 
+#include "entity_sounds.h"
 #include	"bullsquid_split.h"
 
 extern int			   iSquidSpitSprite;
@@ -26,6 +27,14 @@ BEGIN_DATADESC( CSquidSpit )
 	DEFINE_FIELD( m_maxFrame, FIELD_INTEGER ),
 	DEFINE_FUNCTION( Animate ),
 END_DATADESC()
+
+void CSquidSpit::Precache( void )
+{
+	PRECACHE_MODEL( "sprites/bigspit.spr" );
+	iSquidSpitSprite = PRECACHE_MODEL( "sprites/tinyspit.spr" );
+	PrecacheSoundScript( "Bullsquid.SpitTouch", SOUND_NPC_SPIT_TOUCH );
+	PrecacheSoundScript( "Bullsquid.SpitHit", SOUND_NPC_SPIT_HIT );
+}
 
 void CSquidSpit:: Spawn( void )
 {
@@ -58,7 +67,7 @@ void CSquidSpit::Animate( void )
 	}
 }
 
-void CSquidSpit::Shoot( entvars_t *pevOwner, Vector vecStart, Vector vecVelocity )
+CSquidSpit *CSquidSpit::Shoot( entvars_t *pevOwner, Vector vecStart, Vector vecVelocity )
 {
 	CSquidSpit *pSpit = GetClassPtr( (CSquidSpit *)NULL );
 	pSpit->Spawn();
@@ -69,6 +78,7 @@ void CSquidSpit::Shoot( entvars_t *pevOwner, Vector vecStart, Vector vecVelocity
 
 	pSpit->SetThink( &CSquidSpit::Animate );
 	pSpit->pev->nextthink = gpGlobals->time + 0.1;
+	return pSpit;
 }
 
 void CSquidSpit :: Touch ( CBaseEntity *pOther )

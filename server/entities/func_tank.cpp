@@ -29,7 +29,7 @@ void CFuncTankGun::Fire( const Vector &barrelEnd, const Vector &forward, entvars
 
 		if( bulletCount > 0 )
 		{
-			for( i = 0; i < bulletCount; i++ )
+			for( i = 0; i < bulletCount && m_bulletType != TANK_BULLET_NONE && TakeBullet(); i++ )
 			{
 				switch( m_bulletType )
 				{

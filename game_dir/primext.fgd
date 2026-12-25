@@ -788,12 +788,19 @@
 		1 : "Active" : 0
 		16: "Only Direct Vis" : 0
 		32: "Controllable" : 0
+		64: "Laser Spot" : 0
 		128: "Match Crosshair" : 0
+		256: "Smoke when empty" : 0
+		512: "Smoke at origin" : 0
 	]
 
 	// Mainly for use with 1009 team settings (game_team_master)
 	master(target_destination) : "(Team) Master" 
 	firemaster(target_destination) : "Fire Master"
+	extra_barrels(target_destination) : "Extra barrels" : "" : "Other tanks that turn and fire with this one"
+	m_iszLocusFire(target_destination) : "Trigger when firing [barrel = locus]" : "" : "*locus is the end of the barrel and its direction"
+	bulletCount(integer) : "Bullet count (0 = unlimited)" : 0
+	player_weapon_volume(integer) : "Loudness for monsters" : 0 : "When a player fires. 0 is the usual, -1 is silent"
 	firetarget(string) : "Fire Target (classname or targetname)"
 	yawrate(string) : "Yaw rate" : "30"
 	yawrange(string) : "Yaw range" : "180"
@@ -805,6 +812,13 @@
 	barrely(string) : "Barrel Horizontal" : "0"
 	barrelz(string) : "Barrel Vertical" : "0"
 	spritesmoke(string) : "Smoke Sprite" : ""
+	smokerendermode(choices) : "Render mode of the smoke" : 0 =
+	[
+		0 : "Default (texture)"
+		3 : "Glow"
+		4 : "Solid"
+		5 : "Additive"
+	]
 	spriteflash(string) : "Flash Sprite" : ""
 	spritescale(string) : "Sprite scale" : "1"
 	rotatesound(sound) : "Rotate Sound" : ""
@@ -3240,7 +3254,27 @@
 	laserentity(target_source) : "env_laser Entity"
 ]
 
-@SolidClass base(BaseTank, ZHLT) = func_tankrocket : "Brush Rocket Turret" []
+@SolidClass base(BaseTank, ZHLT) = func_tankrocket : "Brush Rocket Turret"
+[
+	projectile_name(choices) : "Projectile" : "rpg_rocket" =
+	[
+		"rpg_rocket" : "Rocket"
+		"rpg_rocket straight" : "Rocket, straight"
+		"grenade" : "Grenade that explodes on contact"
+		"hand grenade" : "Hand grenade"
+		"grenaderound" : "Bouncing grenade"
+		"crossbow_bolt" : "Crossbow bolt"
+		"crossbow_bolt explosive" : "Crossbow bolt, explosive"
+		"hornet" : "Hornet"
+		"hornet dart" : "Hornet, straight"
+		"squidspit" : "Bullsquid spit"
+		"bmortar" : "Big Momma mortar"
+		"controller_energy_ball" : "Controller energy ball"
+		"hvr_rocket" : "Apache rocket"
+	]
+	detonation_delay(string) : "Time until a grenade explodes" : "0"
+	projectile_speed(string) : "Speed (0 = usual)" : "0"
+]
 
 
 @SolidClass base(BaseTank, ZHLT) = func_tankmortar : "Brush Mortar Turret" 
@@ -6389,6 +6423,98 @@
 		6 : "Reload"
 		7 : "Jump"
 		8 : "No action"
+	]
+]
+
+@PointClass base(Targetname, Angles) size(-16 -16 -16, 16 16 16) color(255 0 255) iconsprite("sprites/fgd/scripted_sequence.spr") = scripted_tanksequence : "Scripted Tank Sequence"
+[
+	m_iszEntity(target_destination) : "Tank to affect"
+	m_iTurn(choices) : "Turn to" : 2 =
+	[
+		0: "Don't turn"
+		1: "Match sequence angle"
+		2: "Face sequence"
+		3: "Face enemy"
+	]
+	m_iszEnemy(string) : "Enemy to face"
+	m_iShoot(choices) : "Fire gun" : 1 =
+	[
+		0: "Don't fire"
+		1: "Once (at end)"
+		2: "Constantly"
+		3: "While facing target"
+	]
+	m_iUntil(choices) : "Halt condition" : 1 =
+	[
+		0: "None"
+		1: "Tank faces target"
+		2: "Enemy dies"
+	]
+	target(target_destination) : "Trigger on halt"
+	m_fDuration(string) : "Time limit (0 = no limit)" : "0"
+	netname(target_destination) : "Trigger on timeout"
+	m_iActive(choices) : "Tank state afterwards" : 0 =
+	[
+		0: "No change"
+		1: "Active"
+		2: "Inactive"
+		3: "Toggle"
+	]
+	m_iControllable(choices) : "Control afterwards" : 0 =
+	[
+		0: "No change"
+		1: "Controllable"
+		2: "Not Controllable"
+		3: "Toggle"
+	]
+	m_iLaserSpot(choices) : "Laser Spot afterwards" : 0 =
+	[
+		0: "No change"
+		1: "Turn on"
+		2: "Turn off"
+		3: "Toggle"
+	]
+	spawnflags(flags) =
+	[
+		1: "Dump player" : 0
+		2: "Repeatable" : 0
+	]
+]
+
+@PointClass base(Targetname, Angles) size(-16 -16 -16, 16 16 16) = env_blowercannon : "Fires projectiles"
+[
+	position(string) : "Position (blank = here) [LP]"
+	direction(string) : "Direction (blank = at the target or the angles) [LV]"
+	target(target_destination) : "Target to shoot at"
+	zoffset(integer) : "Z offset" : 0
+	projectile_owner(target_destination) : "Owner" : "" : "The projectile doesn't collide with it and it gets the kills"
+	delay(string) : "Delay between shots" : "1"
+	projectile_name(choices) : "Projectile" : "grenade" =
+	[
+		"rpg_rocket" : "Rocket"
+		"rpg_rocket straight" : "Rocket, straight"
+		"grenade" : "Grenade that explodes on contact"
+		"hand grenade" : "Hand grenade"
+		"grenaderound" : "Bouncing grenade"
+		"crossbow_bolt" : "Crossbow bolt"
+		"crossbow_bolt explosive" : "Crossbow bolt, explosive"
+		"hornet" : "Hornet"
+		"hornet dart" : "Hornet, straight"
+		"squidspit" : "Bullsquid spit"
+		"bmortar" : "Big Momma mortar"
+		"controller_energy_ball" : "Controller energy ball"
+		"hvr_rocket" : "Apache rocket"
+	]
+	detonation_delay(string) : "Time until a grenade explodes" : "0"
+	speed(string) : "Speed (0 = usual)" : "0"
+	firetype(choices) : "Fire type" : 1 =
+	[
+		1 : "On and off"
+		2 : "One shot"
+	]
+	spawnflags(flags) =
+	[
+		32 : "No delay before the first shot" : 0
 	]
 ]
 

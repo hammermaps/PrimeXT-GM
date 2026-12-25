@@ -16,6 +16,7 @@
 //=========================================================
 // Mortar shot entity
 //=========================================================
+#include "entity_sounds.h"
 #include	"bigmomma_mortar.h"
 
 extern int			   gSpitSprite;
@@ -51,6 +52,14 @@ void MortarSpray(const Vector &position, const Vector &direction, int spriteMode
 // ---------------------------------
 
 // UNDONE: right now this is pretty much a copy of the squid spit with minor changes to the way it does damage
+void CBMortar::Precache( void )
+{
+	PRECACHE_MODEL( "sprites/mommaspit.spr" );
+	gSpitSprite = PRECACHE_MODEL( "sprites/mommaspout.spr" );
+	PrecacheSoundScript( "BigMomma.SpitTouch", SOUND_NPC_SPIT_TOUCH );
+	PrecacheSoundScript( "BigMomma.SpitHit", SOUND_NPC_SPIT_HIT );
+}
+
 void CBMortar:: Spawn( void )
 {
 	pev->movetype = MOVETYPE_TOSS;

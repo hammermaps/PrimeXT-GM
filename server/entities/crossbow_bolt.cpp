@@ -113,6 +113,8 @@ void CCrossbowBolt :: TransferReset( void )
 
 void CCrossbowBolt::BoltTouch( CBaseEntity *pOther )
 {
+	const bool explosive = g_pGameRules->IsMultiplayer() || FBitSet( pev->spawnflags, SF_CROSSBOW_BOLT_EXPLOSIVE );
+
 	SetTouch( NULL );
 	SetThink( NULL );
 
@@ -140,7 +142,7 @@ void CCrossbowBolt::BoltTouch( CBaseEntity *pOther )
 		// play body "thwack" sound
 		EmitSoundScript( "Crossbow.BoltHitBody" );
 
-		if ( !g_pGameRules->IsMultiplayer() )
+		if ( !explosive )
 		{
 			if( pOther->IsRigidBody( ))
 			{
@@ -197,7 +199,7 @@ void CCrossbowBolt::BoltTouch( CBaseEntity *pOther )
 		}
 	}
 
-	if ( g_pGameRules->IsMultiplayer() )
+	if ( explosive )
 	{
 		SetThink( &CCrossbowBolt::ExplodeThink );
 		pev->nextthink = gpGlobals->time + 0.1;

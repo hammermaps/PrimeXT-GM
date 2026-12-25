@@ -427,6 +427,8 @@ static void Cmd_EntCheck_f( void )
 			continue;
 
 		const char *target = STRING( ent->pev->target );
+		if( FStrEq( target, "!activator" ) || FStrEq( target, "!caller" ) || FStrEq( target, "!player" ))
+			continue;
 		if( *target == '+' || *target == '-' || *target == '<' || *target == '>' || *target == '!' )
 			target++;
 		// trigger_jump and other entities take a position here
