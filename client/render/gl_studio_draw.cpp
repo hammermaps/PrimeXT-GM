@@ -1777,6 +1777,16 @@ void CStudioModelRenderer :: StudioStaticLight( cl_entity_t *ent, mstudiolight_t
 			R_LightForStudio( ent->origin, &m_pModelInstance->newlight, ambient_light );
 		}
 		R_FinishStudioLight( &m_pModelInstance->newlight );
+		if( world->num_cubemaps <= 0 )
+		{
+			const Vector center = ( m_pModelInstance->absmin + m_pModelInstance->absmax ) * 0.5f;
+			if( m_pModelInstance->sky < 0.0f || ( center - m_pModelInstance->skyorigin ).Length() > 24.0f )
+			{
+				m_pModelInstance->sky = R_MeasureSky( center );
+				m_pModelInstance->skyorigin = center;
+			}
+			m_pModelInstance->newlight.sky = m_pModelInstance->sky;
+		}
 		m_pModelInstance->light_update = false;
 
 		// init state if was not in frustum
@@ -1791,6 +1801,7 @@ void CStudioModelRenderer :: StudioStaticLight( cl_entity_t *ent, mstudiolight_t
 	InterpolateOrigin( m_pModelInstance->oldlight.diffuse, m_pModelInstance->newlight.diffuse, light->diffuse, frac );
 	InterpolateOrigin( m_pModelInstance->oldlight.normal, m_pModelInstance->newlight.normal, light->normal, frac );
 	InterpolateOrigin( m_pModelInstance->oldlight.direct, m_pModelInstance->newlight.direct, light->direct, frac );
+	light->sky = Lerp( frac, m_pModelInstance->oldlight.sky, m_pModelInstance->newlight.sky );
 	light->ambientlight = Lerp( frac, m_pModelInstance->oldlight.ambientlight, m_pModelInstance->newlight.ambientlight );
 	light->shadelight = Lerp( frac, m_pModelInstance->oldlight.shadelight, m_pModelInstance->newlight.shadelight );
 
@@ -3596,6 +3607,9 @@ void CStudioModelRenderer :: DrawSingleMesh( CSolidEntry *entry, bool force, boo
 			break;
 		case UT_SUNREFRACT:
 			u->SetValue( tr.sun_refract );
+			break;
+		case UT_SKYHIDDEN:
+			u->SetValue( world->num_cubemaps > 0 ? 0.0f : 1.0f - light->sky );
 			break;
 		case UT_AMBIENTCUBE:
 			u->SetValue( &light->ambient[0][0], 6 );

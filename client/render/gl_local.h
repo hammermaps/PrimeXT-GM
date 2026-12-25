@@ -314,6 +314,7 @@ typedef struct
 	Vector		ambient[6];	// cubemap 1x1 (single pixel per side)
 	Vector		direct;		// light from "normal" in units of the lightmap, see R_FinishStudioLight
 	ambientsource_t	ambientsource;
+	float		sky;		// how much of the sky is in sight, 0 - 1
 	Vector		hdrProbeSH[9]; // world-space incoming radiance, signed SH9 RGB
 	bool		hasHdrProbes;
 	bool		nointerp;		// flickering light force nointerp
@@ -878,6 +879,7 @@ bool Pxwm_HasLightProbes( void );
 bool Pxwm_SampleLight( const Vector &point, mstudiolight_t *light );
 void R_PointAmbientFromLeaf( const Vector &point, mstudiolight_t *light );
 void R_FinishStudioLight( mstudiolight_t *light );
+float R_MeasureSky( const Vector &point );
 namespace HdrProbes
 {
 	struct Query;

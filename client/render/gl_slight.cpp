@@ -742,6 +742,43 @@ void R_FinishStudioLight( mstudiolight_t *light )
 
 /*
 =================
+R_MeasureSky
+
+Without cubemaps on the map models reflect the sky. Below a roof there is nothing to see of it.
+=================
+*/
+float R_MeasureSky( const Vector &point )
+{
+	if( !FBitSet( world->features, WORLD_HAS_SKYBOX ))
+		return 0.0f;
+
+	// straight up, then two rings
+	static const struct { int count; float up; } rings[] = {{ 1, 1.0f }, { 6, 0.8f }, { 6, 0.35f }};
+	int hits = 0, rays = 0;
+	gEngfuncs.pEventAPI->EV_SetTraceHull( 2 );
+	for( const auto &ring : rings )
+	{
+		const float side = sqrtf( 1.0f - ring.up * ring.up );
+		for( int i = 0; i < ring.count; i++, rays++ )
+		{
+			const float angle = i * ( 2.0f * M_PI / ring.count );
+			const Vector dir( cosf( angle ) * side, sinf( angle ) * side, ring.up );
+			pmtrace_t trace;
+			Vector start = point, end = point + dir * 16384.0f;
+			gEngfuncs.pEventAPI->EV_PlayerTrace( start, end, PM_STUDIO_IGNORE|PM_GLASS_IGNORE, -1, &trace );
+			if( trace.startsolid || trace.allsolid )
+				continue;
+			// the point hull passes through the sky and ends at its back
+			if( trace.fraction >= 1.0f || POINT_CONTENTS( trace.endpos ) == CONTENTS_SKY )
+				hits++;
+		}
+	}
+	// outside buildings and hills always hide a part of it
+	return Q_min( hits * 1.6f / rays, 1.0f );
+}
+
+/*
+=================
 R_LightIdentity
 =================
 */

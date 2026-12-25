@@ -19,6 +19,7 @@ GNU General Public License for more details.
 #include "lightmodel.h"
 #include "deluxemap.h"	// directional lightmap routine
 #include "cubemap.h"
+#include "indirect.h"
 #include "screen.h"
 #include "material.h"
 #include "parallax.h"
@@ -68,6 +69,21 @@ varying vec3	var_LightDir;
 varying vec3	var_ViewDir;
 varying vec3	var_Normal;
 varying vec3	var_Position;
+
+#if defined( APPLY_PBS )
+uniform float	u_SkyHidden;	// 1 = the sky of the cubemap isn't in sight
+
+// the light of the surroundings takes the place of the sky below a roof
+vec3 ReflectedSurroundings( const vec3 worldNormal, const float smoothness )
+{
+	vec3 color = CubemapSpecularIBLProbe( var_Position, u_ViewOrigin, worldNormal, smoothness );
+	if( u_SkyHidden <= 0.0 )
+		return color;
+	vec3 R = reflect( normalize( var_Position - u_ViewOrigin ), worldNormal );
+	vec3 irradiance = ( u_HdrProbeEnabled != 0 ) ? HdrProbeIrradiance( R ) : SampleAmbientCube( R );
+	return mix( color, irradiance / M_PI, u_SkyHidden );
+}
+#endif
 
 void main( void )
 {
@@ -152,7 +168,7 @@ void main( void )
 #if defined( HDR_VERTEX_LIGHTING )
 	lighting = HdrVertexLighting(worldNormal, u_ViewOrigin - var_Position, albedo.rgb, mat);
 #if defined( APPLY_PBS )
-	vec3 hdrPrefiltered = CubemapSpecularIBLProbe(var_Position, u_ViewOrigin, worldNormal, mat.smoothness);
+	vec3 hdrPrefiltered = ReflectedSurroundings( worldNormal, mat.smoothness );
 	lighting.specular += ComputeSpecularIBL(N, V, albedo.rgb, hdrPrefiltered, mat) * mat.ambientOcclusion;
 #endif
 #else
@@ -161,7 +177,7 @@ void main( void )
 		vec3 irradiance = HdrProbeIrradiance(worldNormal);
 		lighting.diffuse = ComputeIndirectDiffuse(N, V, albedo.rgb, irradiance, mat) * mat.ambientOcclusion;
 #if defined( APPLY_PBS )
-		vec3 prefilteredColor = CubemapSpecularIBLProbe(var_Position, u_ViewOrigin, worldNormal, mat.smoothness);
+		vec3 prefilteredColor = ReflectedSurroundings( worldNormal, mat.smoothness );
 		lighting.specular = ComputeSpecularIBL(N, V, albedo.rgb, prefilteredColor, mat) * mat.ambientOcclusion;
 #endif
 	}
@@ -192,7 +208,7 @@ void main( void )
 		lighting.diffuse += ComputeIndirectDiffuse( N, V, albedo.rgb, var_AmbientLight, mat ) * mat.ambientOcclusion;
 #if defined( APPLY_PBS )
 		// baked light has no reflections, take them from the cubemaps
-		vec3 prefilteredColor = CubemapSpecularIBLProbe( var_Position, u_ViewOrigin, worldNormal, mat.smoothness );
+		vec3 prefilteredColor = ReflectedSurroundings( worldNormal, mat.smoothness );
 		lighting.specular += ComputeSpecularIBL( N, V, albedo.rgb, prefilteredColor, mat ) * mat.ambientOcclusion;
 #endif
 #endif // SURFACE_LIGHTING

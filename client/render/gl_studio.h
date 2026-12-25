@@ -387,6 +387,8 @@ private:
 		mstudiolight_t		oldlight;
 		mstudiolight_t		newlight;
 		mstudiolight_t		light;		// cached light values
+		float			sky;		// how much of the sky is in sight at skyorigin, < 0 = unknown
+		Vector			skyorigin;
 		HdrProbes::Query *hdrProbeQuery;
 
 		float			lighttimecheck;
