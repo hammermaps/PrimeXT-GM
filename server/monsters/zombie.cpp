@@ -17,48 +17,18 @@
 //=========================================================
 
 #include	"zombie.h"
+#include "entity_sounds.h"
 
 LINK_ENTITY_TO_CLASS( monster_zombie, CZombie );
 
-const char *CZombie::pAttackHitSounds[] = 
-{
-	"zombie/claw_strike1.wav",
-	"zombie/claw_strike2.wav",
-	"zombie/claw_strike3.wav",
-};
-
-const char *CZombie::pAttackMissSounds[] = 
-{
-	"zombie/claw_miss1.wav",
-	"zombie/claw_miss2.wav",
-};
-
-const char *CZombie::pAttackSounds[] = 
-{
-	"zombie/zo_attack1.wav",
-	"zombie/zo_attack2.wav",
-};
-
-const char *CZombie::pIdleSounds[] = 
-{
-	"zombie/zo_idle1.wav",
-	"zombie/zo_idle2.wav",
-	"zombie/zo_idle3.wav",
-	"zombie/zo_idle4.wav",
-};
-
-const char *CZombie::pAlertSounds[] = 
-{
-	"zombie/zo_alert10.wav",
-	"zombie/zo_alert20.wav",
-	"zombie/zo_alert30.wav",
-};
-
-const char *CZombie::pPainSounds[] = 
-{
-	"zombie/zo_pain1.wav",
-	"zombie/zo_pain2.wav",
-};
+static const sound_script_default_t SOUND_ATTACK = { "Zombie.Attack", CHAN_VOICE,
+	{ "zombie/zo_attack1.wav", "zombie/zo_attack2.wav" }, { 95, 105 } };
+static const sound_script_default_t SOUND_IDLE = { "Zombie.Idle", CHAN_VOICE,
+	{ "zombie/zo_idle1.wav", "zombie/zo_idle2.wav", "zombie/zo_idle3.wav", "zombie/zo_idle4.wav" }, { 95, 105 } };
+static const sound_script_default_t SOUND_ALERT = { "Zombie.Alert", CHAN_VOICE,
+	{ "zombie/zo_alert10.wav", "zombie/zo_alert20.wav", "zombie/zo_alert30.wav" }, { 95, 104 } };
+static const sound_script_default_t SOUND_PAIN = { "Zombie.Pain", CHAN_VOICE,
+	{ "zombie/zo_pain1.wav", "zombie/zo_pain2.wav" }, { 95, 104 } };
 
 //=========================================================
 // Classify - indicates this monster's place in the 
@@ -108,31 +78,25 @@ int CZombie :: TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, floa
 
 void CZombie :: PainSound( void )
 {
-	int pitch = 95 + RANDOM_LONG(0,9);
-
 	if (RANDOM_LONG(0,5) < 2)
-		EMIT_SOUND_DYN ( ENT(pev), CHAN_VOICE, pPainSounds[ RANDOM_LONG(0,ARRAYSIZE(pPainSounds)-1) ], 1.0, ATTN_NORM, 0, pitch );
+		EmitSoundScript( "Zombie.Pain" );
 }
 
 void CZombie :: AlertSound( void )
 {
-	int pitch = 95 + RANDOM_LONG(0,9);
-
-	EMIT_SOUND_DYN ( ENT(pev), CHAN_VOICE, pAlertSounds[ RANDOM_LONG(0,ARRAYSIZE(pAlertSounds)-1) ], 1.0, ATTN_NORM, 0, pitch );
+	EmitSoundScript( "Zombie.Alert" );
 }
 
 void CZombie :: IdleSound( void )
 {
-	int pitch = 95 + RANDOM_LONG(0,9);
-
 	// Play a random idle sound
-	EMIT_SOUND_DYN ( ENT(pev), CHAN_VOICE, pIdleSounds[ RANDOM_LONG(0,ARRAYSIZE(pIdleSounds)-1) ], 1.0, ATTN_NORM, 0, 100 + RANDOM_LONG(-5,5) );
+	EmitSoundScript( "Zombie.Idle" );
 }
 
 void CZombie :: AttackSound( void )
 {
 	// Play a random attack sound
-	EMIT_SOUND_DYN ( ENT(pev), CHAN_VOICE, pAttackSounds[ RANDOM_LONG(0,ARRAYSIZE(pAttackSounds)-1) ], 1.0, ATTN_NORM, 0, 100 + RANDOM_LONG(-5,5) );
+	EmitSoundScript( "Zombie.Attack" );
 }
 
 
@@ -158,10 +122,10 @@ void CZombie :: HandleAnimEvent( MonsterEvent_t *pEvent )
 					pHurt->SetAbsVelocity( pHurt->GetAbsVelocity() - gpGlobals->v_right * 100 );
 				}
 				// Play a random attack hit sound
-				EMIT_SOUND_DYN ( ENT(pev), CHAN_WEAPON, pAttackHitSounds[ RANDOM_LONG(0,ARRAYSIZE(pAttackHitSounds)-1) ], 1.0, ATTN_NORM, 0, 100 + RANDOM_LONG(-5,5) );
+				EmitSoundScript( "Zombie.AttackHit" );
 			}
 			else // Play a random attack miss sound
-				EMIT_SOUND_DYN ( ENT(pev), CHAN_WEAPON, pAttackMissSounds[ RANDOM_LONG(0,ARRAYSIZE(pAttackMissSounds)-1) ], 1.0, ATTN_NORM, 0, 100 + RANDOM_LONG(-5,5) );
+				EmitSoundScript( "Zombie.AttackMiss" );
 
 			if (RANDOM_LONG(0,1))
 				AttackSound();
@@ -181,10 +145,10 @@ void CZombie :: HandleAnimEvent( MonsterEvent_t *pEvent )
 					pHurt->pev->punchangle.x = 5;
 					pHurt->SetAbsVelocity( pHurt->GetAbsVelocity() + gpGlobals->v_right * 100 );
 				}
-				EMIT_SOUND_DYN ( ENT(pev), CHAN_WEAPON, pAttackHitSounds[ RANDOM_LONG(0,ARRAYSIZE(pAttackHitSounds)-1) ], 1.0, ATTN_NORM, 0, 100 + RANDOM_LONG(-5,5) );
+				EmitSoundScript( "Zombie.AttackHit" );
 			}
 			else
-				EMIT_SOUND_DYN ( ENT(pev), CHAN_WEAPON, pAttackMissSounds[ RANDOM_LONG(0,ARRAYSIZE(pAttackMissSounds)-1) ], 1.0, ATTN_NORM, 0, 100 + RANDOM_LONG(-5,5) );
+				EmitSoundScript( "Zombie.AttackMiss" );
 
 			if (RANDOM_LONG(0,1))
 				AttackSound();
@@ -202,10 +166,10 @@ void CZombie :: HandleAnimEvent( MonsterEvent_t *pEvent )
 					pHurt->pev->punchangle.x = 5;
 					pHurt->SetAbsVelocity( pHurt->GetAbsVelocity() + gpGlobals->v_forward * -100 );
 				}
-				EMIT_SOUND_DYN ( ENT(pev), CHAN_WEAPON, pAttackHitSounds[ RANDOM_LONG(0,ARRAYSIZE(pAttackHitSounds)-1) ], 1.0, ATTN_NORM, 0, 100 + RANDOM_LONG(-5,5) );
+				EmitSoundScript( "Zombie.AttackHit" );
 			}
 			else
-				EMIT_SOUND_DYN ( ENT(pev), CHAN_WEAPON, pAttackMissSounds[ RANDOM_LONG(0,ARRAYSIZE(pAttackMissSounds)-1) ], 1.0, ATTN_NORM, 0, 100 + RANDOM_LONG(-5,5) );
+				EmitSoundScript( "Zombie.AttackMiss" );
 
 			if (RANDOM_LONG(0,1))
 				AttackSound();
@@ -248,30 +212,17 @@ void CZombie :: Spawn()
 //=========================================================
 void CZombie :: Precache()
 {
-	int i;
-
 	if (pev->model)
 		PRECACHE_MODEL((char*)STRING(pev->model)); //LRC
 	else
 		PRECACHE_MODEL("models/zombie.mdl");
 
-	for ( i = 0; i < ARRAYSIZE( pAttackHitSounds ); i++ )
-		PRECACHE_SOUND((char *)pAttackHitSounds[i]);
-
-	for ( i = 0; i < ARRAYSIZE( pAttackMissSounds ); i++ )
-		PRECACHE_SOUND((char *)pAttackMissSounds[i]);
-
-	for ( i = 0; i < ARRAYSIZE( pAttackSounds ); i++ )
-		PRECACHE_SOUND((char *)pAttackSounds[i]);
-
-	for ( i = 0; i < ARRAYSIZE( pIdleSounds ); i++ )
-		PRECACHE_SOUND((char *)pIdleSounds[i]);
-
-	for ( i = 0; i < ARRAYSIZE( pAlertSounds ); i++ )
-		PRECACHE_SOUND((char *)pAlertSounds[i]);
-
-	for ( i = 0; i < ARRAYSIZE( pPainSounds ); i++ )
-		PRECACHE_SOUND((char *)pPainSounds[i]);
+	PrecacheSoundScript( "Zombie.AttackHit", SOUND_NPC_ATTACK_HIT );
+	PrecacheSoundScript( "Zombie.AttackMiss", SOUND_NPC_ATTACK_MISS );
+	PrecacheSoundScript( SOUND_ATTACK );
+	PrecacheSoundScript( SOUND_IDLE );
+	PrecacheSoundScript( SOUND_ALERT );
+	PrecacheSoundScript( SOUND_PAIN );
 }	
 
 //=========================================================

@@ -10,6 +10,7 @@
 #include "config_file.h"
 #include "filesystem_utils.h"
 #include "game_features.h"
+#include "entity_sounds.h"
 #include "monsters/scientist.h"
 
 game_features_t g_features;
@@ -106,10 +107,13 @@ void GameFeatures_Init( void )
 void GameFeatures_ReportErrors( entvars_t *pevPlayer )
 {
 	// only the host can correct the files
-	if( g_configErrors.Empty() || ENTINDEX( ENT( pevPlayer )) != 1 )
+	std::vector<std::string> messages = g_configErrors.Messages();
+	const std::vector<std::string> &soundMessages = SoundScripts_Errors().Messages();
+	messages.insert( messages.end(), soundMessages.begin(), soundMessages.end( ));
+	if( messages.empty() || ENTINDEX( ENT( pevPlayer )) != 1 )
 		return;
 
-	ClientPrint( pevPlayer, HUD_PRINTCENTER, UTIL_VarArgs( "%d error(s) in configuration files, see the console\n", (int)g_configErrors.Messages().size( )));
-	for( const std::string &message : g_configErrors.Messages( ))
+	ClientPrint( pevPlayer, HUD_PRINTCENTER, UTIL_VarArgs( "%d error(s) in configuration files, see the console\n", (int)messages.size( )));
+	for( const std::string &message : messages )
 		ClientPrint( pevPlayer, HUD_PRINTCONSOLE, UTIL_VarArgs( "%.180s\n", message.c_str( )));
 }

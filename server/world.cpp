@@ -38,6 +38,7 @@
 #include "sv_materials.h"
 #include "env_message.h"
 #include "env_static.h"
+#include "entity_sounds.h"
 
 extern CGraph WorldGraph;
 extern CSoundEnt *pSoundEnt;
@@ -663,6 +664,7 @@ void CWorld :: Precache( void )
 {
 	g_pLastSpawn = NULL;
 	g_pWorld = this;	
+	SoundScripts_Load();
 
 	if ( pev->gravity > 0.0f )
 		CVAR_SET_FLOAT( "sv_gravity", pev->gravity );

@@ -18,9 +18,25 @@
 
 #include	"bullsquid.h"
 #include	"bullsquid_split.h"
+#include "entity_sounds.h"
 
 LINK_ENTITY_TO_CLASS( monster_bullchicken, CBullsquid );
 LINK_ENTITY_TO_CLASS( monster_bullsquid, CBullsquid ); //LRC - let's get the right name...
+
+static const sound_script_default_t SOUND_IDLE = { "Bullsquid.Idle", CHAN_VOICE,
+	{ "bullchicken/bc_idle1.wav", "bullchicken/bc_idle2.wav", "bullchicken/bc_idle3.wav", "bullchicken/bc_idle4.wav", "bullchicken/bc_idle5.wav" }, PITCH_NORM, 1.0f, 1.5f };
+static const sound_script_default_t SOUND_PAIN = { "Bullsquid.Pain", CHAN_VOICE,
+	{ "bullchicken/bc_pain1.wav", "bullchicken/bc_pain2.wav", "bullchicken/bc_pain3.wav", "bullchicken/bc_pain4.wav" }, { 85, 120 } };
+static const sound_script_default_t SOUND_ALERT = { "Bullsquid.Alert", CHAN_VOICE,
+	{ "bullchicken/bc_idle1.wav", "bullchicken/bc_idle2.wav" }, { 140, 160 } };
+static const sound_script_default_t SOUND_DIE = { "Bullsquid.Die", CHAN_VOICE,
+	{ "bullchicken/bc_die1.wav", "bullchicken/bc_die2.wav", "bullchicken/bc_die3.wav" } };
+static const sound_script_default_t SOUND_ATTACK = { "Bullsquid.Attack", CHAN_WEAPON,
+	{ "bullchicken/bc_attack2.wav", "bullchicken/bc_attack3.wav" } };
+static const sound_script_default_t SOUND_GROWL = { "Bullsquid.Growl", CHAN_VOICE,
+	{ "bullchicken/bc_attackgrowl.wav", "bullchicken/bc_attackgrowl2.wav", "bullchicken/bc_attackgrowl3.wav" } };
+static const sound_script_default_t SOUND_BITE = { "Bullsquid.Bite", CHAN_WEAPON,
+	{ "bullchicken/bc_bite2.wav", "bullchicken/bc_bite3.wav" }, { 90, 110 } };
 
 BEGIN_DATADESC( CBullsquid )
 	DEFINE_FIELD( m_fCanThreatDisplay, FIELD_BOOLEAN ),
@@ -225,27 +241,9 @@ int	CBullsquid :: Classify ( void )
 //=========================================================
 // IdleSound 
 //=========================================================
-#define SQUID_ATTN_IDLE	(float)1.5
 void CBullsquid :: IdleSound ( void )
 {
-	switch ( RANDOM_LONG(0,4) )
-	{
-	case 0:	
-		EMIT_SOUND( ENT(pev), CHAN_VOICE, "bullchicken/bc_idle1.wav", 1, SQUID_ATTN_IDLE );	
-		break;
-	case 1:	
-		EMIT_SOUND( ENT(pev), CHAN_VOICE, "bullchicken/bc_idle2.wav", 1, SQUID_ATTN_IDLE );	
-		break;
-	case 2:	
-		EMIT_SOUND( ENT(pev), CHAN_VOICE, "bullchicken/bc_idle3.wav", 1, SQUID_ATTN_IDLE );	
-		break;
-	case 3:	
-		EMIT_SOUND( ENT(pev), CHAN_VOICE, "bullchicken/bc_idle4.wav", 1, SQUID_ATTN_IDLE );	
-		break;
-	case 4:	
-		EMIT_SOUND( ENT(pev), CHAN_VOICE, "bullchicken/bc_idle5.wav", 1, SQUID_ATTN_IDLE );	
-		break;
-	}
+	EmitSoundScript( "Bullsquid.Idle" );
 }
 
 //=========================================================
@@ -253,23 +251,7 @@ void CBullsquid :: IdleSound ( void )
 //=========================================================
 void CBullsquid :: PainSound ( void )
 {
-	int iPitch = RANDOM_LONG( 85, 120 );
-
-	switch ( RANDOM_LONG(0,3) )
-	{
-	case 0:	
-		EMIT_SOUND_DYN( ENT(pev), CHAN_VOICE, "bullchicken/bc_pain1.wav", 1, ATTN_NORM, 0, iPitch );	
-		break;
-	case 1:	
-		EMIT_SOUND_DYN( ENT(pev), CHAN_VOICE, "bullchicken/bc_pain2.wav", 1, ATTN_NORM, 0, iPitch );	
-		break;
-	case 2:	
-		EMIT_SOUND_DYN( ENT(pev), CHAN_VOICE, "bullchicken/bc_pain3.wav", 1, ATTN_NORM, 0, iPitch );	
-		break;
-	case 3:	
-		EMIT_SOUND_DYN( ENT(pev), CHAN_VOICE, "bullchicken/bc_pain4.wav", 1, ATTN_NORM, 0, iPitch );	
-		break;
-	}
+	EmitSoundScript( "Bullsquid.Pain" );
 }
 
 //=========================================================
@@ -277,17 +259,7 @@ void CBullsquid :: PainSound ( void )
 //=========================================================
 void CBullsquid :: AlertSound ( void )
 {
-	int iPitch = RANDOM_LONG( 140, 160 );
-
-	switch ( RANDOM_LONG ( 0, 1  ) )
-	{
-	case 0:
-		EMIT_SOUND_DYN( ENT(pev), CHAN_VOICE, "bullchicken/bc_idle1.wav", 1, ATTN_NORM, 0, iPitch );	
-		break;
-	case 1:
-		EMIT_SOUND_DYN( ENT(pev), CHAN_VOICE, "bullchicken/bc_idle2.wav", 1, ATTN_NORM, 0, iPitch );	
-		break;
-	}
+	EmitSoundScript( "Bullsquid.Alert" );
 }
 
 //=========================================================
@@ -419,7 +391,6 @@ void CBullsquid :: HandleAnimEvent( MonsterEvent_t *pEvent )
 
 		case BSQUID_AE_THROW:
 			{
-				int iPitch;
 
 				// squid throws its prey IF the prey is a client. 
 				CBaseEntity *pHurt = CheckTraceHullAttack( 70, 0, 0 );
@@ -428,16 +399,7 @@ void CBullsquid :: HandleAnimEvent( MonsterEvent_t *pEvent )
 				if ( pHurt )
 				{
 					// croonchy bite sound
-					iPitch = RANDOM_FLOAT( 90, 110 );
-					switch ( RANDOM_LONG( 0, 1 ) )
-					{
-					case 0:
-						EMIT_SOUND_DYN( ENT(pev), CHAN_WEAPON, "bullchicken/bc_bite2.wav", 1, ATTN_NORM, 0, iPitch );	
-						break;
-					case 1:
-						EMIT_SOUND_DYN( ENT(pev), CHAN_WEAPON, "bullchicken/bc_bite3.wav", 1, ATTN_NORM, 0, iPitch );	
-						break;
-					}
+					EmitSoundScript( "Bullsquid.Bite" );
 
 					// screeshake transforms the viewmodel as well as the viewangle. No problems with seeing the ends of the viewmodels.
 					UTIL_ScreenShake( pHurt->GetAbsOrigin(), 25.0, 1.5, 0.7, 2 );
@@ -499,36 +461,24 @@ void CBullsquid :: Precache()
 
 	PRECACHE_SOUND("zombie/claw_miss2.wav");// because we use the basemonster SWIPE animation event
 
-	PRECACHE_SOUND("bullchicken/bc_attack2.wav");
-	PRECACHE_SOUND("bullchicken/bc_attack3.wav");
 	
-	PRECACHE_SOUND("bullchicken/bc_die1.wav");
-	PRECACHE_SOUND("bullchicken/bc_die2.wav");
-	PRECACHE_SOUND("bullchicken/bc_die3.wav");
 	
-	PRECACHE_SOUND("bullchicken/bc_idle1.wav");
-	PRECACHE_SOUND("bullchicken/bc_idle2.wav");
-	PRECACHE_SOUND("bullchicken/bc_idle3.wav");
-	PRECACHE_SOUND("bullchicken/bc_idle4.wav");
-	PRECACHE_SOUND("bullchicken/bc_idle5.wav");
 	
-	PRECACHE_SOUND("bullchicken/bc_pain1.wav");
-	PRECACHE_SOUND("bullchicken/bc_pain2.wav");
-	PRECACHE_SOUND("bullchicken/bc_pain3.wav");
-	PRECACHE_SOUND("bullchicken/bc_pain4.wav");
 	
-	PRECACHE_SOUND("bullchicken/bc_attackgrowl.wav");
-	PRECACHE_SOUND("bullchicken/bc_attackgrowl2.wav");
-	PRECACHE_SOUND("bullchicken/bc_attackgrowl3.wav");
 
 	PRECACHE_SOUND("bullchicken/bc_acid1.wav");
 
-	PRECACHE_SOUND("bullchicken/bc_bite2.wav");
-	PRECACHE_SOUND("bullchicken/bc_bite3.wav");
 
 	PRECACHE_SOUND("bullchicken/bc_spithit1.wav");
 	PRECACHE_SOUND("bullchicken/bc_spithit2.wav");
 
+	PrecacheSoundScript( SOUND_IDLE );
+	PrecacheSoundScript( SOUND_PAIN );
+	PrecacheSoundScript( SOUND_ALERT );
+	PrecacheSoundScript( SOUND_DIE );
+	PrecacheSoundScript( SOUND_ATTACK );
+	PrecacheSoundScript( SOUND_GROWL );
+	PrecacheSoundScript( SOUND_BITE );
 }	
 
 //=========================================================
@@ -536,18 +486,7 @@ void CBullsquid :: Precache()
 //=========================================================
 void CBullsquid :: DeathSound ( void )
 {
-	switch ( RANDOM_LONG(0,2) )
-	{
-	case 0:	
-		EMIT_SOUND( ENT(pev), CHAN_VOICE, "bullchicken/bc_die1.wav", 1, ATTN_NORM );	
-		break;
-	case 1:
-		EMIT_SOUND( ENT(pev), CHAN_VOICE, "bullchicken/bc_die2.wav", 1, ATTN_NORM );	
-		break;
-	case 2:
-		EMIT_SOUND( ENT(pev), CHAN_VOICE, "bullchicken/bc_die3.wav", 1, ATTN_NORM );	
-		break;
-	}
+	EmitSoundScript( "Bullsquid.Die" );
 }
 
 //=========================================================
@@ -555,15 +494,7 @@ void CBullsquid :: DeathSound ( void )
 //=========================================================
 void CBullsquid :: AttackSound ( void )
 {
-	switch ( RANDOM_LONG(0,1) )
-	{
-	case 0:
-		EMIT_SOUND( ENT(pev), CHAN_WEAPON, "bullchicken/bc_attack2.wav", 1, ATTN_NORM );	
-		break;
-	case 1:
-		EMIT_SOUND( ENT(pev), CHAN_WEAPON, "bullchicken/bc_attack3.wav", 1, ATTN_NORM );	
-		break;
-	}
+	EmitSoundScript( "Bullsquid.Attack" );
 }
 
 
@@ -968,18 +899,7 @@ void CBullsquid :: StartTask ( Task_t *pTask )
 	{
 	case TASK_MELEE_ATTACK2:
 		{
-			switch ( RANDOM_LONG ( 0, 2 ) )
-			{
-			case 0:	
-				EMIT_SOUND( ENT(pev), CHAN_VOICE, "bullchicken/bc_attackgrowl.wav", 1, ATTN_NORM );		
-				break;
-			case 1:	
-				EMIT_SOUND( ENT(pev), CHAN_VOICE, "bullchicken/bc_attackgrowl2.wav", 1, ATTN_NORM );	
-				break;
-			case 2:	
-				EMIT_SOUND( ENT(pev), CHAN_VOICE, "bullchicken/bc_attackgrowl3.wav", 1, ATTN_NORM );	
-				break;
-			}
+			EmitSoundScript( "Bullsquid.Growl" );
 
 			CBaseMonster :: StartTask ( pTask );
 			break;

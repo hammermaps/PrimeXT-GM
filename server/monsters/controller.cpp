@@ -18,6 +18,7 @@
 //=========================================================
 
 #include	"controller.h"
+#include "entity_sounds.h"
 
 LINK_ENTITY_TO_CLASS( monster_alien_controller, CController );
 
@@ -29,41 +30,16 @@ BEGIN_DATADESC( CController )
 	DEFINE_FIELD( m_vecEstVelocity, FIELD_VECTOR ),
 END_DATADESC()
 
-const char *CController::pAttackSounds[] = 
-{
-	"controller/con_attack1.wav",
-	"controller/con_attack2.wav",
-	"controller/con_attack3.wav",
-};
-
-const char *CController::pIdleSounds[] = 
-{
-	"controller/con_idle1.wav",
-	"controller/con_idle2.wav",
-	"controller/con_idle3.wav",
-	"controller/con_idle4.wav",
-	"controller/con_idle5.wav",
-};
-
-const char *CController::pAlertSounds[] = 
-{
-	"controller/con_alert1.wav",
-	"controller/con_alert2.wav",
-	"controller/con_alert3.wav",
-};
-
-const char *CController::pPainSounds[] = 
-{
-	"controller/con_pain1.wav",
-	"controller/con_pain2.wav",
-	"controller/con_pain3.wav",
-};
-
-const char *CController::pDeathSounds[] = 
-{
-	"controller/con_die1.wav",
-	"controller/con_die2.wav",
-};
+static const sound_script_default_t SOUND_ATTACK = { "Controller.Attack", CHAN_VOICE,
+	{ "controller/con_attack1.wav", "controller/con_attack2.wav", "controller/con_attack3.wav" }, { 95, 105 } };
+static const sound_script_default_t SOUND_IDLE = { "Controller.Idle", CHAN_VOICE,
+	{ "controller/con_idle1.wav", "controller/con_idle2.wav", "controller/con_idle3.wav", "controller/con_idle4.wav", "controller/con_idle5.wav" }, { 95, 105 } };
+static const sound_script_default_t SOUND_ALERT = { "Controller.Alert", CHAN_VOICE,
+	{ "controller/con_alert1.wav", "controller/con_alert2.wav", "controller/con_alert3.wav" }, { 95, 105 } };
+static const sound_script_default_t SOUND_PAIN = { "Controller.Pain", CHAN_VOICE,
+	{ "controller/con_pain1.wav", "controller/con_pain2.wav", "controller/con_pain3.wav" }, { 95, 105 } };
+static const sound_script_default_t SOUND_DIE = { "Controller.Die", CHAN_VOICE,
+	{ "controller/con_die1.wav", "controller/con_die2.wav" }, { 95, 105 } };
 
 //=========================================================
 // Classify - indicates this monster's place in the 
@@ -150,27 +126,27 @@ void CController::GibMonster( void )
 void CController :: PainSound( void )
 {
 	if (RANDOM_LONG(0,5) < 2)
-		EMIT_SOUND_ARRAY_DYN( CHAN_VOICE, pPainSounds ); 
+		EmitSoundScript( "Controller.Pain" );
 }	
 
 void CController :: AlertSound( void )
 {
-	EMIT_SOUND_ARRAY_DYN( CHAN_VOICE, pAlertSounds ); 
+	EmitSoundScript( "Controller.Alert" );
 }
 
 void CController :: IdleSound( void )
 {
-	EMIT_SOUND_ARRAY_DYN( CHAN_VOICE, pIdleSounds ); 
+	EmitSoundScript( "Controller.Idle" );
 }
 
 void CController :: AttackSound( void )
 {
-	EMIT_SOUND_ARRAY_DYN( CHAN_VOICE, pAttackSounds ); 
+	EmitSoundScript( "Controller.Attack" );
 }
 
 void CController :: DeathSound( void )
 {
-	EMIT_SOUND_ARRAY_DYN( CHAN_VOICE, pDeathSounds ); 
+	EmitSoundScript( "Controller.Die" );
 }
 
 //=========================================================
@@ -303,16 +279,17 @@ void CController :: Precache()
 	else
 		PRECACHE_MODEL("models/controller.mdl");
 
-	PRECACHE_SOUND_ARRAY( pAttackSounds );
-	PRECACHE_SOUND_ARRAY( pIdleSounds );
-	PRECACHE_SOUND_ARRAY( pAlertSounds );
-	PRECACHE_SOUND_ARRAY( pPainSounds );
-	PRECACHE_SOUND_ARRAY( pDeathSounds );
 
 	PRECACHE_MODEL( "sprites/xspark4.spr");
 
 	UTIL_PrecacheOther( "controller_energy_ball" );
 	UTIL_PrecacheOther( "controller_head_ball" );
+
+	PrecacheSoundScript( SOUND_ATTACK );
+	PrecacheSoundScript( SOUND_IDLE );
+	PrecacheSoundScript( SOUND_ALERT );
+	PrecacheSoundScript( SOUND_PAIN );
+	PrecacheSoundScript( SOUND_DIE );
 }	
 
 //=========================================================

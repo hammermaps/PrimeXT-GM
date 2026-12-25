@@ -17,8 +17,28 @@
 //=========================================================
 
 #include	"houndeye.h"
+#include "entity_sounds.h"
 
 LINK_ENTITY_TO_CLASS( monster_houndeye, CHoundeye );
+
+static const sound_script_default_t SOUND_IDLE = { "HoundEye.Idle", CHAN_VOICE,
+	{ "houndeye/he_idle1.wav", "houndeye/he_idle2.wav", "houndeye/he_idle3.wav" } };
+static const sound_script_default_t SOUND_ALERT = { "HoundEye.Alert", CHAN_VOICE,
+	{ "houndeye/he_alert1.wav", "houndeye/he_alert2.wav", "houndeye/he_alert3.wav" } };
+static const sound_script_default_t SOUND_PAIN = { "HoundEye.Pain", CHAN_VOICE,
+	{ "houndeye/he_pain3.wav", "houndeye/he_pain4.wav", "houndeye/he_pain5.wav" } };
+static const sound_script_default_t SOUND_DIE = { "HoundEye.Die", CHAN_VOICE,
+	{ "houndeye/he_die1.wav", "houndeye/he_die2.wav", "houndeye/he_die3.wav" } };
+static const sound_script_default_t SOUND_WARN = { "HoundEye.Warn", CHAN_VOICE,
+	{ "houndeye/he_hunt1.wav", "houndeye/he_hunt2.wav", "houndeye/he_hunt3.wav" } };
+static const sound_script_default_t SOUND_WARMUP = { "HoundEye.Warmup", CHAN_WEAPON,
+	{ "houndeye/he_attack1.wav", "houndeye/he_attack3.wav" }, PITCH_NORM, 0.7f };
+static const sound_script_default_t SOUND_SONIC = { "HoundEye.Sonic", CHAN_WEAPON,
+	{ "houndeye/he_blast1.wav", "houndeye/he_blast2.wav", "houndeye/he_blast3.wav" } };
+static const sound_script_default_t SOUND_ANGER1 = { "HoundEye.Anger1", CHAN_VOICE,
+	{ "houndeye/he_pain3.wav" } };
+static const sound_script_default_t SOUND_ANGER2 = { "HoundEye.Anger2", CHAN_VOICE,
+	{ "houndeye/he_pain1.wav" } };
 
 BEGIN_DATADESC( CHoundeye )
 	DEFINE_FIELD( m_iSpriteTexture, FIELD_INTEGER ),
@@ -210,11 +230,11 @@ void CHoundeye :: HandleAnimEvent( MonsterEvent_t *pEvent )
 			break;
 
 		case HOUND_AE_ANGERSOUND1:
-			EMIT_SOUND(ENT(pev), CHAN_VOICE, "houndeye/he_pain3.wav", 1, ATTN_NORM);	
+			EmitSoundScript( "HoundEye.Anger1" );
 			break;
 
 		case HOUND_AE_ANGERSOUND2:
-			EMIT_SOUND(ENT(pev), CHAN_VOICE, "houndeye/he_pain1.wav", 1, ATTN_NORM);	
+			EmitSoundScript( "HoundEye.Anger2" );
 			break;
 
 		case HOUND_AE_CLOSE_EYE:
@@ -268,35 +288,24 @@ void CHoundeye :: Precache()
 	else
 		PRECACHE_MODEL("models/houndeye.mdl");
 
-	PRECACHE_SOUND("houndeye/he_alert1.wav");
-	PRECACHE_SOUND("houndeye/he_alert2.wav");
-	PRECACHE_SOUND("houndeye/he_alert3.wav");
 
-	PRECACHE_SOUND("houndeye/he_die1.wav");
-	PRECACHE_SOUND("houndeye/he_die2.wav");
-	PRECACHE_SOUND("houndeye/he_die3.wav");
 
-	PRECACHE_SOUND("houndeye/he_idle1.wav");
-	PRECACHE_SOUND("houndeye/he_idle2.wav");
-	PRECACHE_SOUND("houndeye/he_idle3.wav");
 
-	PRECACHE_SOUND("houndeye/he_hunt1.wav");
-	PRECACHE_SOUND("houndeye/he_hunt2.wav");
-	PRECACHE_SOUND("houndeye/he_hunt3.wav");
 
-	PRECACHE_SOUND("houndeye/he_pain1.wav");
-	PRECACHE_SOUND("houndeye/he_pain3.wav");
-	PRECACHE_SOUND("houndeye/he_pain4.wav");
-	PRECACHE_SOUND("houndeye/he_pain5.wav");
 
-	PRECACHE_SOUND("houndeye/he_attack1.wav");
-	PRECACHE_SOUND("houndeye/he_attack3.wav");
 
-	PRECACHE_SOUND("houndeye/he_blast1.wav");
-	PRECACHE_SOUND("houndeye/he_blast2.wav");
-	PRECACHE_SOUND("houndeye/he_blast3.wav");
 
 	m_iSpriteTexture = PRECACHE_MODEL( "sprites/shockwave.spr" );
+
+	PrecacheSoundScript( SOUND_IDLE );
+	PrecacheSoundScript( SOUND_ALERT );
+	PrecacheSoundScript( SOUND_PAIN );
+	PrecacheSoundScript( SOUND_DIE );
+	PrecacheSoundScript( SOUND_WARN );
+	PrecacheSoundScript( SOUND_WARMUP );
+	PrecacheSoundScript( SOUND_SONIC );
+	PrecacheSoundScript( SOUND_ANGER1 );
+	PrecacheSoundScript( SOUND_ANGER2 );
 }	
 
 //=========================================================
@@ -304,18 +313,7 @@ void CHoundeye :: Precache()
 //=========================================================
 void CHoundeye :: IdleSound ( void )
 {
-	switch ( RANDOM_LONG(0,2) )
-	{
-	case 0:
-		EMIT_SOUND( ENT(pev), CHAN_VOICE, "houndeye/he_idle1.wav", 1, ATTN_NORM );	
-		break;
-	case 1:
-		EMIT_SOUND( ENT(pev), CHAN_VOICE, "houndeye/he_idle2.wav", 1, ATTN_NORM );	
-		break;
-	case 2:
-		EMIT_SOUND( ENT(pev), CHAN_VOICE, "houndeye/he_idle3.wav", 1, ATTN_NORM );	
-		break;
-	}
+	EmitSoundScript( "HoundEye.Idle" );
 }
 
 //=========================================================
@@ -323,15 +321,7 @@ void CHoundeye :: IdleSound ( void )
 //=========================================================
 void CHoundeye :: WarmUpSound ( void )
 {
-	switch ( RANDOM_LONG(0,1) )
-	{
-	case 0:
-		EMIT_SOUND( ENT(pev), CHAN_WEAPON, "houndeye/he_attack1.wav", 0.7, ATTN_NORM );	
-		break;
-	case 1:
-		EMIT_SOUND( ENT(pev), CHAN_WEAPON, "houndeye/he_attack3.wav", 0.7, ATTN_NORM );	
-		break;
-	}
+	EmitSoundScript( "HoundEye.Warmup" );
 }
 
 //=========================================================
@@ -339,18 +329,7 @@ void CHoundeye :: WarmUpSound ( void )
 //=========================================================
 void CHoundeye :: WarnSound ( void )
 {
-	switch ( RANDOM_LONG(0,2) )
-	{
-	case 0:
-		EMIT_SOUND( ENT(pev), CHAN_VOICE, "houndeye/he_hunt1.wav", 1, ATTN_NORM );	
-		break;
-	case 1:
-		EMIT_SOUND( ENT(pev), CHAN_VOICE, "houndeye/he_hunt2.wav", 1, ATTN_NORM );	
-		break;
-	case 2:
-		EMIT_SOUND( ENT(pev), CHAN_VOICE, "houndeye/he_hunt3.wav", 1, ATTN_NORM );	
-		break;
-	}
+	EmitSoundScript( "HoundEye.Warn" );
 }
 
 //=========================================================
@@ -364,18 +343,7 @@ void CHoundeye :: AlertSound ( void )
 		return; // only leader makes ALERT sound.
 	}
 
-	switch ( RANDOM_LONG(0,2) )
-	{
-	case 0:	
-		EMIT_SOUND( ENT(pev), CHAN_VOICE, "houndeye/he_alert1.wav", 1, ATTN_NORM );	
-		break;
-	case 1:	
-		EMIT_SOUND( ENT(pev), CHAN_VOICE, "houndeye/he_alert2.wav", 1, ATTN_NORM );	
-		break;
-	case 2:	
-		EMIT_SOUND( ENT(pev), CHAN_VOICE, "houndeye/he_alert3.wav", 1, ATTN_NORM );	
-		break;
-	}
+	EmitSoundScript( "HoundEye.Alert" );
 }
 
 //=========================================================
@@ -383,18 +351,7 @@ void CHoundeye :: AlertSound ( void )
 //=========================================================
 void CHoundeye :: DeathSound ( void )
 {
-	switch ( RANDOM_LONG(0,2) )
-	{
-	case 0:	
-		EMIT_SOUND( ENT(pev), CHAN_VOICE, "houndeye/he_die1.wav", 1, ATTN_NORM );	
-		break;
-	case 1:
-		EMIT_SOUND( ENT(pev), CHAN_VOICE, "houndeye/he_die2.wav", 1, ATTN_NORM );	
-		break;
-	case 2:
-		EMIT_SOUND( ENT(pev), CHAN_VOICE, "houndeye/he_die3.wav", 1, ATTN_NORM );	
-		break;
-	}
+	EmitSoundScript( "HoundEye.Die" );
 }
 
 //=========================================================
@@ -402,18 +359,7 @@ void CHoundeye :: DeathSound ( void )
 //=========================================================
 void CHoundeye :: PainSound ( void )
 {
-	switch ( RANDOM_LONG(0,2) )
-	{
-	case 0:	
-		EMIT_SOUND( ENT(pev), CHAN_VOICE, "houndeye/he_pain3.wav", 1, ATTN_NORM );	
-		break;
-	case 1:	
-		EMIT_SOUND( ENT(pev), CHAN_VOICE, "houndeye/he_pain4.wav", 1, ATTN_NORM );	
-		break;
-	case 2:	
-		EMIT_SOUND( ENT(pev), CHAN_VOICE, "houndeye/he_pain5.wav", 1, ATTN_NORM );	
-		break;
-	}
+	EmitSoundScript( "HoundEye.Pain" );
 }
 
 //=========================================================
@@ -474,12 +420,7 @@ void CHoundeye :: SonicAttack ( void )
 	float		flAdjustedDamage;
 	float		flDist;
 
-	switch ( RANDOM_LONG( 0, 2 ) )
-	{
-	case 0:	EMIT_SOUND(ENT(pev), CHAN_WEAPON, "houndeye/he_blast1.wav", 1, ATTN_NORM);	break;
-	case 1:	EMIT_SOUND(ENT(pev), CHAN_WEAPON, "houndeye/he_blast2.wav", 1, ATTN_NORM);	break;
-	case 2:	EMIT_SOUND(ENT(pev), CHAN_WEAPON, "houndeye/he_blast3.wav", 1, ATTN_NORM);	break;
-	}
+	EmitSoundScript( "HoundEye.Sonic" );
 
 	Vector vecOrigin = GetAbsOrigin();
 

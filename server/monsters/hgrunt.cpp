@@ -29,8 +29,14 @@
 
 #include "hgrunt.h"
 #include "env_beam.h"
+#include "entity_sounds.h"
 
 LINK_ENTITY_TO_CLASS( monster_human_grunt, CHGrunt );
+
+static const sound_script_default_t SOUND_PAIN = { "HGrunt.Pain", CHAN_VOICE,
+	{ "hgrunt/gr_pain1.wav", "hgrunt/gr_pain2.wav", "hgrunt/gr_pain3.wav", "hgrunt/gr_pain4.wav", "hgrunt/gr_pain5.wav" } };
+static const sound_script_default_t SOUND_DIE = { "HGrunt.Die", CHAN_VOICE,
+	{ "hgrunt/gr_die1.wav", "hgrunt/gr_die2.wav", "hgrunt/gr_die3.wav" }, PITCH_NORM, 1.0f, ATTN_IDLE };
 
 BEGIN_DATADESC( CHGrunt )
 	DEFINE_FIELD( m_flNextGrenadeCheck, FIELD_TIME ),
@@ -706,7 +712,7 @@ void CHGrunt :: HandleAnimEvent( MonsterEvent_t *pEvent )
 			break;
 
 		case HGRUNT_AE_RELOAD:
-			EMIT_SOUND( ENT(pev), CHAN_WEAPON, "hgrunt/gr_reload1.wav", 1, ATTN_NORM );
+			EmitSoundScript( "HGrunt.Reload" );
 			m_cAmmoLoaded = m_cClipSize;
 			ClearConditions(bits_COND_NO_AMMO_LOADED);
 			break;
@@ -725,7 +731,7 @@ void CHGrunt :: HandleAnimEvent( MonsterEvent_t *pEvent )
 
 		case HGRUNT_AE_GREN_LAUNCH:
 		{
-			EMIT_SOUND(ENT(pev), CHAN_WEAPON, "weapons/glauncher.wav", 0.8, ATTN_NORM);
+			EmitSoundScript( "HGrunt.GrenadeLaunch" );
 			CGrenade::ShootContact( pev, GetGunPosition(), m_vecTossVelocity );
 			m_fThrowGrenade = FALSE;
 			if (g_iSkillLevel == SKILL_HARD)
@@ -749,20 +755,13 @@ void CHGrunt :: HandleAnimEvent( MonsterEvent_t *pEvent )
 				Shoot();
 
 				// the first round of the three round burst plays the sound and puts a sound in the world sound list.
-				if ( RANDOM_LONG(0,1) )
-				{
-					EMIT_SOUND( ENT(pev), CHAN_WEAPON, "hgrunt/gr_mgun1.wav", 1, ATTN_NORM );
-				}
-				else
-				{
-					EMIT_SOUND( ENT(pev), CHAN_WEAPON, "hgrunt/gr_mgun2.wav", 1, ATTN_NORM );
-				}
+				EmitSoundScript( "HGrunt.9MM" );
 			}
 			else
 			{
 				Shotgun( );
 
-				EMIT_SOUND(ENT(pev), CHAN_WEAPON, "weapons/sbarrel1.wav", 1, ATTN_NORM );
+				EmitSoundScript( "HGrunt.Shotgun" );
 			}
 		
 			CSoundEnt::InsertSound ( bits_SOUND_COMBAT, GetAbsOrigin(), 384, 0.3 );
@@ -885,24 +884,11 @@ void CHGrunt :: Precache()
 	else
 		PRECACHE_MODEL("models/hgrunt.mdl");
 
-	PRECACHE_SOUND( "hgrunt/gr_mgun1.wav" );
-	PRECACHE_SOUND( "hgrunt/gr_mgun2.wav" );
 	
-	PRECACHE_SOUND( "hgrunt/gr_die1.wav" );
-	PRECACHE_SOUND( "hgrunt/gr_die2.wav" );
-	PRECACHE_SOUND( "hgrunt/gr_die3.wav" );
 
-	PRECACHE_SOUND( "hgrunt/gr_pain1.wav" );
-	PRECACHE_SOUND( "hgrunt/gr_pain2.wav" );
-	PRECACHE_SOUND( "hgrunt/gr_pain3.wav" );
-	PRECACHE_SOUND( "hgrunt/gr_pain4.wav" );
-	PRECACHE_SOUND( "hgrunt/gr_pain5.wav" );
 
-	PRECACHE_SOUND( "hgrunt/gr_reload1.wav" );
 
-	PRECACHE_SOUND( "weapons/glauncher.wav" );
 
-	PRECACHE_SOUND( "weapons/sbarrel1.wav" );
 
 	PRECACHE_SOUND("zombie/claw_miss2.wav");// because we use the basemonster SWIPE animation event
 
@@ -914,6 +900,13 @@ void CHGrunt :: Precache()
 
 	m_iBrassShell = PRECACHE_MODEL ("models/shell.mdl");// brass shell
 	m_iShotgunShell = PRECACHE_MODEL ("models/shotgunshell.mdl");
+
+	PrecacheSoundScript( SOUND_PAIN );
+	PrecacheSoundScript( SOUND_DIE );
+	PrecacheSoundScript( "HGrunt.Reload", SOUND_NPC_RELOAD );
+	PrecacheSoundScript( "HGrunt.9MM", SOUND_NPC_9MM );
+	PrecacheSoundScript( "HGrunt.GrenadeLaunch", SOUND_NPC_GRENADE_LAUNCH );
+	PrecacheSoundScript( "HGrunt.Shotgun", SOUND_NPC_SHOTGUN );
 }	
 
 //=========================================================
@@ -1013,24 +1006,8 @@ void CHGrunt :: PainSound ( void )
 			}
 		}
 #endif 
-		switch ( RANDOM_LONG(0,6) )
-		{
-		case 0:	
-			EMIT_SOUND( ENT(pev), CHAN_VOICE, "hgrunt/gr_pain3.wav", 1, ATTN_NORM );	
-			break;
-		case 1:
-			EMIT_SOUND( ENT(pev), CHAN_VOICE, "hgrunt/gr_pain4.wav", 1, ATTN_NORM );	
-			break;
-		case 2:
-			EMIT_SOUND( ENT(pev), CHAN_VOICE, "hgrunt/gr_pain5.wav", 1, ATTN_NORM );	
-			break;
-		case 3:
-			EMIT_SOUND( ENT(pev), CHAN_VOICE, "hgrunt/gr_pain1.wav", 1, ATTN_NORM );	
-			break;
-		case 4:
-			EMIT_SOUND( ENT(pev), CHAN_VOICE, "hgrunt/gr_pain2.wav", 1, ATTN_NORM );	
-			break;
-		}
+		if ( RANDOM_LONG(0,6) < 5 )
+			EmitSoundScript( "HGrunt.Pain" );
 
 		m_flNextPainTime = gpGlobals->time + 1;
 	}
@@ -1041,18 +1018,7 @@ void CHGrunt :: PainSound ( void )
 //=========================================================
 void CHGrunt :: DeathSound ( void )
 {
-	switch ( RANDOM_LONG(0,2) )
-	{
-	case 0:	
-		EMIT_SOUND( ENT(pev), CHAN_VOICE, "hgrunt/gr_die1.wav", 1, ATTN_IDLE );	
-		break;
-	case 1:
-		EMIT_SOUND( ENT(pev), CHAN_VOICE, "hgrunt/gr_die2.wav", 1, ATTN_IDLE );	
-		break;
-	case 2:
-		EMIT_SOUND( ENT(pev), CHAN_VOICE, "hgrunt/gr_die3.wav", 1, ATTN_IDLE );	
-		break;
-	}
+	EmitSoundScript( "HGrunt.Die" );
 }
 
 //=========================================================

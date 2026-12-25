@@ -17,6 +17,7 @@
 //=========================================================
 
 #include	"islave.h"
+#include "entity_sounds.h"
 
 LINK_ENTITY_TO_CLASS( monster_alien_slave, CISlave );
 LINK_ENTITY_TO_CLASS( monster_vortigaunt, CISlave );
@@ -30,30 +31,18 @@ BEGIN_DATADESC( CISlave )
 	DEFINE_FIELD( m_hDead, FIELD_EHANDLE ),
 END_DATADESC()
 
-const char *CISlave::pAttackHitSounds[] = 
-{
-	"zombie/claw_strike1.wav",
-	"zombie/claw_strike2.wav",
-	"zombie/claw_strike3.wav",
-};
-
-const char *CISlave::pAttackMissSounds[] = 
-{
-	"zombie/claw_miss1.wav",
-	"zombie/claw_miss2.wav",
-};
-
-const char *CISlave::pPainSounds[] = 
-{
-	"aslave/slv_pain1.wav",
-	"aslave/slv_pain2.wav",
-};
-
-const char *CISlave::pDeathSounds[] = 
-{
-	"aslave/slv_die1.wav",
-	"aslave/slv_die2.wav",
-};
+static const sound_script_default_t SOUND_IDLE = { "Vortigaunt.Idle", CHAN_VOICE,
+	{ "SLV_IDLE" }, PITCH_NORM, 0.85f };
+static const sound_script_default_t SOUND_ALERT = { "Vortigaunt.Alert", CHAN_VOICE,
+	{ "SLV_ALERT" }, PITCH_NORM, 0.85f };
+static const sound_script_default_t SOUND_ZAP_POWERUP = { "Vortigaunt.ZapPowerup", CHAN_WEAPON,
+	{ "debris/zap4.wav" } };
+static const sound_script_default_t SOUND_ZAP_SHOOT = { "Vortigaunt.ZapShoot", CHAN_WEAPON,
+	{ "hassault/hw_shoot1.wav" }, { 130, 160 } };
+static const sound_script_default_t SOUND_PAIN = { "Vortigaunt.Pain", CHAN_WEAPON,
+	{ "aslave/slv_pain1.wav", "aslave/slv_pain2.wav" } };
+static const sound_script_default_t SOUND_DIE = { "Vortigaunt.Die", CHAN_WEAPON,
+	{ "aslave/slv_die1.wav", "aslave/slv_die2.wav" } };
 
 extern DLL_GLOBAL int		g_iSkillLevel;
 
@@ -109,7 +98,7 @@ void CISlave :: AlertSound( void )
 {
 	if ( m_hEnemy != NULL )
 	{
-		SENTENCEG_PlayRndSz(ENT(pev), "SLV_ALERT", 0.85, ATTN_NORM, 0, m_voicePitch);
+		EmitSoundScript( "Vortigaunt.Alert", GetVoice() );
 
 		CallForHelp( "monster_alien_slave", 512, m_hEnemy, m_vecEnemyLKP );
 	}
@@ -122,7 +111,7 @@ void CISlave :: IdleSound( void )
 {
 	if (RANDOM_LONG( 0, 2 ) == 0)
 	{
-		SENTENCEG_PlayRndSz(ENT(pev), "SLV_IDLE", 0.85, ATTN_NORM, 0, m_voicePitch);
+		EmitSoundScript( "Vortigaunt.Idle", GetVoice() );
 	}
 
 #if 0
@@ -158,7 +147,7 @@ void CISlave :: PainSound( void )
 {
 	if (RANDOM_LONG( 0, 2 ) == 0)
 	{
-		EMIT_SOUND_DYN ( ENT(pev), CHAN_WEAPON, pPainSounds[ RANDOM_LONG(0,ARRAYSIZE(pPainSounds)-1) ], 1.0, ATTN_NORM, 0, m_voicePitch );
+		EmitSoundScript( "Vortigaunt.Pain", GetVoice() );
 	}
 }
 
@@ -168,7 +157,7 @@ void CISlave :: PainSound( void )
 
 void CISlave :: DeathSound( void )
 {
-	EMIT_SOUND_DYN ( ENT(pev), CHAN_WEAPON, pDeathSounds[ RANDOM_LONG(0,ARRAYSIZE(pDeathSounds)-1) ], 1.0, ATTN_NORM, 0, m_voicePitch );
+	EmitSoundScript( "Vortigaunt.Die", GetVoice() );
 }
 
 
@@ -241,12 +230,12 @@ void CISlave :: HandleAnimEvent( MonsterEvent_t *pEvent )
 					pHurt->pev->punchangle.x = 5;
 				}
 				// Play a random attack hit sound
-				EMIT_SOUND_DYN ( ENT(pev), CHAN_WEAPON, pAttackHitSounds[ RANDOM_LONG(0,ARRAYSIZE(pAttackHitSounds)-1) ], 1.0, ATTN_NORM, 0, m_voicePitch );
+				EmitSoundScript( "Vortigaunt.AttackHit", GetVoice() );
 			}
 			else
 			{
 				// Play a random attack miss sound
-				EMIT_SOUND_DYN ( ENT(pev), CHAN_WEAPON, pAttackMissSounds[ RANDOM_LONG(0,ARRAYSIZE(pAttackMissSounds)-1) ], 1.0, ATTN_NORM, 0, m_voicePitch );
+				EmitSoundScript( "Vortigaunt.AttackMiss", GetVoice() );
 			}
 		}
 		break;
@@ -261,11 +250,11 @@ void CISlave :: HandleAnimEvent( MonsterEvent_t *pEvent )
 					pHurt->pev->punchangle.z = -18;
 					pHurt->pev->punchangle.x = 5;
 				}
-				EMIT_SOUND_DYN ( ENT(pev), CHAN_WEAPON, pAttackHitSounds[ RANDOM_LONG(0,ARRAYSIZE(pAttackHitSounds)-1) ], 1.0, ATTN_NORM, 0, m_voicePitch );
+				EmitSoundScript( "Vortigaunt.AttackHit", GetVoice() );
 			}
 			else
 			{
-				EMIT_SOUND_DYN ( ENT(pev), CHAN_WEAPON, pAttackMissSounds[ RANDOM_LONG(0,ARRAYSIZE(pAttackMissSounds)-1) ], 1.0, ATTN_NORM, 0, m_voicePitch );
+				EmitSoundScript( "Vortigaunt.AttackMiss", GetVoice() );
 			}
 		}
 		break;
@@ -307,7 +296,9 @@ void CISlave :: HandleAnimEvent( MonsterEvent_t *pEvent )
 				BeamGlow( );
 			}
 
-			EMIT_SOUND_DYN( ENT(pev), CHAN_WEAPON, "debris/zap4.wav", 1, ATTN_NORM, 0, 100 + m_iBeams * 10 );
+			sound_modifier_t rising;
+			rising.pitchShift = m_iBeams * 10;
+			EmitSoundScript( "Vortigaunt.ZapPowerup", rising );
 			pev->skin = m_iBeams / 2;
 		}
 		break;
@@ -330,7 +321,7 @@ void CISlave :: HandleAnimEvent( MonsterEvent_t *pEvent )
 					WackBeam( -1, pNew );
 					WackBeam( 1, pNew );
 					UTIL_Remove( m_hDead );
-					EMIT_SOUND_DYN( ENT(pev), CHAN_WEAPON, "hassault/hw_shoot1.wav", 1, ATTN_NORM, 0, RANDOM_LONG( 130, 160 ) );
+					EmitSoundScript( "Vortigaunt.ZapShoot" );
 
 					/*
 					CBaseEntity *pEffect = Create( "test_effect", pNew->Center(), GetAbsAngles() );
@@ -346,7 +337,7 @@ void CISlave :: HandleAnimEvent( MonsterEvent_t *pEvent )
 			ZapBeam( -1 );
 			ZapBeam( 1 );
 
-			EMIT_SOUND_DYN( ENT(pev), CHAN_WEAPON, "hassault/hw_shoot1.wav", 1, ATTN_NORM, 0, RANDOM_LONG( 130, 160 ) );
+			EmitSoundScript( "Vortigaunt.ZapShoot" );
 			// STOP_SOUND( ENT(pev), CHAN_WEAPON, "debris/zap4.wav" );
 			ApplyMultiDamage(pev, pev);
 
@@ -469,34 +460,27 @@ void CISlave :: Spawn()
 //=========================================================
 void CISlave :: Precache()
 {
-	int i;
-
 	if (pev->model)
 		PRECACHE_MODEL((char*)STRING(pev->model)); //LRC
 	else
 		PRECACHE_MODEL("models/islave.mdl");
 	PRECACHE_MODEL("sprites/lgtning.spr");
 	PRECACHE_SOUND("debris/zap1.wav");
-	PRECACHE_SOUND("debris/zap4.wav");
 	PRECACHE_SOUND("weapons/electro4.wav");
-	PRECACHE_SOUND("hassault/hw_shoot1.wav");
 	PRECACHE_SOUND("zombie/zo_pain2.wav");
 	PRECACHE_SOUND("headcrab/hc_headbite.wav");
 	PRECACHE_SOUND("weapons/cbar_miss1.wav");
 
-	for ( i = 0; i < ARRAYSIZE( pAttackHitSounds ); i++ )
-		PRECACHE_SOUND((char *)pAttackHitSounds[i]);
-
-	for ( i = 0; i < ARRAYSIZE( pAttackMissSounds ); i++ )
-		PRECACHE_SOUND((char *)pAttackMissSounds[i]);
-
-	for ( i = 0; i < ARRAYSIZE( pPainSounds ); i++ )
-		PRECACHE_SOUND((char *)pPainSounds[i]);
-
-	for ( i = 0; i < ARRAYSIZE( pDeathSounds ); i++ )
-		PRECACHE_SOUND((char *)pDeathSounds[i]);
-
 	UTIL_PrecacheOther( "test_effect" );
+
+	PrecacheSoundScript( "Vortigaunt.AttackHit", SOUND_NPC_ATTACK_HIT );
+	PrecacheSoundScript( "Vortigaunt.AttackMiss", SOUND_NPC_ATTACK_MISS );
+	PrecacheSoundScript( SOUND_PAIN );
+	PrecacheSoundScript( SOUND_DIE );
+	PrecacheSoundScript( SOUND_IDLE );
+	PrecacheSoundScript( SOUND_ALERT );
+	PrecacheSoundScript( SOUND_ZAP_POWERUP );
+	PrecacheSoundScript( SOUND_ZAP_SHOOT );
 }	
 
 
@@ -791,6 +775,6 @@ void CISlave :: ClearBeams( )
 	m_iBeams = 0;
 	pev->skin = 0;
 
-	STOP_SOUND( ENT(pev), CHAN_WEAPON, "debris/zap4.wav" );
+	StopSoundScript( "Vortigaunt.ZapPowerup" );
 }
 

@@ -18,8 +18,12 @@
 
 #include	"scientist.h"
 #include "game_features.h"
+#include "entity_sounds.h"
 
 LINK_ENTITY_TO_CLASS( monster_scientist, CScientist );
+
+static const sound_script_default_t SOUND_PAIN = { "Scientist.Pain", CHAN_VOICE,
+	{ "scientist/sci_pain1.wav", "scientist/sci_pain2.wav", "scientist/sci_pain3.wav", "scientist/sci_pain4.wav", "scientist/sci_pain5.wav" } };
 
 BEGIN_DATADESC( CScientist )
 	DEFINE_FIELD( m_painTime, FIELD_TIME ),
@@ -607,17 +611,15 @@ void CScientist :: Precache( void )
 		PRECACHE_MODEL((char*)STRING(pev->model)); //LRC
 	else
 		PRECACHE_MODEL("models/scientist.mdl");
-	PRECACHE_SOUND("scientist/sci_pain1.wav");
-	PRECACHE_SOUND("scientist/sci_pain2.wav");
-	PRECACHE_SOUND("scientist/sci_pain3.wav");
-	PRECACHE_SOUND("scientist/sci_pain4.wav");
-	PRECACHE_SOUND("scientist/sci_pain5.wav");
 
 	// every new scientist must call this, otherwise
 	// when a level is loaded, nobody will talk (time is reset to 0)
 	TalkInit();
 
 	CTalkMonster::Precache();
+
+	PrecacheSoundScript( SOUND_PAIN );
+	PrecacheSoundScript( "Scientist.Die", SOUND_PAIN );
 }	
 
 // Init talk data
@@ -720,14 +722,7 @@ void CScientist :: PainSound ( void )
 	
 	m_painTime = gpGlobals->time + RANDOM_FLOAT(0.5, 0.75);
 
-	switch (RANDOM_LONG(0,4))
-	{
-	case 0: EMIT_SOUND_DYN( ENT(pev), CHAN_VOICE, "scientist/sci_pain1.wav", 1, ATTN_NORM, 0, GetVoicePitch()); break;
-	case 1: EMIT_SOUND_DYN( ENT(pev), CHAN_VOICE, "scientist/sci_pain2.wav", 1, ATTN_NORM, 0, GetVoicePitch()); break;
-	case 2: EMIT_SOUND_DYN( ENT(pev), CHAN_VOICE, "scientist/sci_pain3.wav", 1, ATTN_NORM, 0, GetVoicePitch()); break;
-	case 3: EMIT_SOUND_DYN( ENT(pev), CHAN_VOICE, "scientist/sci_pain4.wav", 1, ATTN_NORM, 0, GetVoicePitch()); break;
-	case 4: EMIT_SOUND_DYN( ENT(pev), CHAN_VOICE, "scientist/sci_pain5.wav", 1, ATTN_NORM, 0, GetVoicePitch()); break;
-	}
+	EmitSoundScript( "Scientist.Pain", GetVoice() );
 }
 
 //=========================================================
@@ -735,7 +730,8 @@ void CScientist :: PainSound ( void )
 //=========================================================
 void CScientist :: DeathSound ( void )
 {
-	PainSound();
+	// always heard, PainSound is silent shortly after another hit
+	EmitSoundScript( "Scientist.Die", GetVoice() );
 }
 
 
@@ -1143,6 +1139,8 @@ void CSittingScientist :: Precache( void )
 {
 	m_baseSequence = LookupSequence( "sitlookleft" );
 	TalkInit();
+	PrecacheSoundScript( SOUND_PAIN );
+	PrecacheSoundScript( "Scientist.Die", SOUND_PAIN );
 }
 
 //=========================================================

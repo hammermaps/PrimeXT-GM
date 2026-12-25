@@ -58,16 +58,11 @@ public:
 	virtual float GetDamageAmount( void ) { return gSkillData.headcrabDmgBite; }
 	virtual int GetVoicePitch( void ) { return 100; }
 	virtual float GetSoundVolue( void ) { return 1.0; }
+	sound_modifier_t GetVoice( void ) { return { GetSoundVolue(), GetVoicePitch() / 100.0f }; }
 	Schedule_t* GetScheduleOfType ( int Type );
 
 	DECLARE_DATADESC();
 	CUSTOM_SCHEDULES;
 
-	static const char *pIdleSounds[];
-	static const char *pAlertSounds[];
-	static const char *pPainSounds[];
-	static const char *pAttackSounds[];
-	static const char *pDeathSounds[];
-	static const char *pBiteSounds[];
 };
 

@@ -1,0 +1,144 @@
+/*
+ * Sounds of entities by name, see game_shared/sound_scripts.h. The file sound/soundscripts.json can change them.
+ * Copyright (C) 2026 PrimeXT contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+#include "extdll.h"
+#include "util.h"
+#include "cbase.h"
+#include "client.h"
+#include "filesystem_utils.h"
+#include "entity_sounds.h"
+
+static const char *SOUND_SCRIPTS_FILE = "sound/soundscripts.json";
+static CSoundScripts g_soundScripts;
+static config::ErrorList g_soundScriptErrors;
+
+const sound_script_default_t SOUND_NPC_9MM = { "NPC.9MM", CHAN_WEAPON, { "hgrunt/gr_mgun1.wav", "hgrunt/gr_mgun2.wav" } };
+const sound_script_default_t SOUND_NPC_SHOTGUN = { "NPC.Shotgun", CHAN_WEAPON, { "weapons/sbarrel1.wav" } };
+const sound_script_default_t SOUND_NPC_GRENADE_LAUNCH = { "NPC.GrenadeLaunch", CHAN_WEAPON, { "weapons/glauncher.wav" }, PITCH_NORM, 0.8f };
+const sound_script_default_t SOUND_NPC_RELOAD = { "NPC.Reload", CHAN_WEAPON, { "hgrunt/gr_reload1.wav" } };
+const sound_script_default_t SOUND_NPC_ATTACK_HIT = { "NPC.AttackHit", CHAN_WEAPON,
+	{ "zombie/claw_strike1.wav", "zombie/claw_strike2.wav", "zombie/claw_strike3.wav" }, { 95, 105 } };
+const sound_script_default_t SOUND_NPC_ATTACK_MISS = { "NPC.AttackMiss", CHAN_WEAPON,
+	{ "zombie/claw_miss1.wav", "zombie/claw_miss2.wav" }, { 95, 105 } };
+
+// "SLV_IDLE" is a group of sentences, "!SLV_IDLE0" a single sentence, everything else a file
+static bool IsSentenceGroup( const std::string &wave )
+{
+	return wave[0] != '!' && wave.find_first_of( "/." ) == std::string::npos;
+}
+
+static std::string RangeToText( const sound_range_t &range )
+{
+	return range.min == range.max ? va( "%g", range.min ) : va( "%g-%g", range.min, range.max );
+}
+
+static void Cmd_DumpSoundScripts_f( void )
+{
+	const char *filter = CMD_ARGC() > 1 ? CMD_ARGV( 1 ) : "";
+	int count = 0;
+
+	g_soundScripts.ForEach( [&]( const std::string &name, const sound_script_t &script, bool fromFile, bool used )
+	{
+		if( Q_strnicmp( name.c_str(), filter, Q_strlen( filter )))
+			return;
+		count++;
+
+		// the values are complete only after an entity has used the script
+		if( !used )
+		{
+			ALERT( at_console, "%s: in the file, not used by this map\n", name.c_str( ));
+			return;
+		}
+		ALERT( at_console, "%s:%s channel %s, volume %s, attenuation %g, pitch %s\n", name.c_str(), fromFile ? " (file)" : "",
+			CSoundScripts::ChannelName( script.channel ), RangeToText( script.volume ).c_str(), script.attenuation, RangeToText( script.pitch ).c_str( ));
+		for( const std::string &wave : script.waves )
+			ALERT( at_console, "    %s\n", wave.c_str( ));
+	});
+	ALERT( at_console, "dump_soundscripts: %d scripts, %d errors in the file\n", count, (int)g_soundScriptErrors.Messages().size( ));
+}
+
+void SoundScripts_Init( void )
+{
+	g_engfuncs.pfnAddServerCommand( "dump_soundscripts", Cmd_DumpSoundScripts_f );
+}
+
+void SoundScripts_Load( void )
+{
+	g_soundScripts.Clear();
+	g_soundScriptErrors.Clear();
+
+	std::vector<uint8_t> data;
+	if( !fs::FileExists( SOUND_SCRIPTS_FILE ) || !fs::LoadFileToBuffer( SOUND_SCRIPTS_FILE, data ))
+		return;
+
+	const std::string_view text( reinterpret_cast<const char *>( data.data( )), data.size( ));
+	g_soundScripts.Read( text, SOUND_SCRIPTS_FILE, g_soundScriptErrors );
+	for( const std::string &message : g_soundScriptErrors.Messages( ))
+		ALERT( at_error, "%s\n", message.c_str( ));
+}
+
+const config::ErrorList &SoundScripts_Errors( void )
+{
+	return g_soundScriptErrors;
+}
+
+static void PrecacheWaves( const sound_script_t *script )
+{
+	for( const std::string &wave : script->waves )
+	{
+		if( wave[0] != '!' && !IsSentenceGroup( wave ))
+			UTIL_PrecacheSound( wave.c_str( ));
+	}
+}
+
+void CBaseEntity::PrecacheSoundScript( const sound_script_default_t &standard )
+{
+	PrecacheWaves( g_soundScripts.Define( standard ));
+}
+
+void CBaseEntity::PrecacheSoundScript( const char *name, const sound_script_default_t &base )
+{
+	PrecacheWaves( g_soundScripts.Define( name, base ));
+}
+
+int CBaseEntity::EmitSoundScript( const char *name, const sound_modifier_t &modifier )
+{
+	const sound_script_t *script = g_soundScripts.Find( name );
+	if( !script )
+	{
+		ALERT( at_warning, "%s: sound script \"%s\" was not precached\n", GetClassname(), name );
+		return -1;
+	}
+	if( script->waves.empty( ))
+		return -1;	// silenced by the file
+
+	const int count = (int)script->waves.size();
+	int index = RANDOM_LONG( 0, count - 1 );
+	if( index == modifier.avoidWave && count > 1 )
+		index = ( index + RANDOM_LONG( 1, count - 1 )) % count;
+
+	const std::string &wave = script->waves[index];
+	const float volume = bound( 0.0f, RANDOM_FLOAT( script->volume.min, script->volume.max ) * modifier.volumeScale, 1.0f );
+	const float basePitch = (float)RANDOM_LONG( Q_rint( script->pitch.min ), Q_rint( script->pitch.max ));
+	const int pitch = bound( 1, Q_rint( basePitch * modifier.pitchScale + modifier.pitchShift ), 255 );
+
+	if( IsSentenceGroup( wave ))
+		SENTENCEG_PlayRndSz( edict(), wave.c_str(), volume, script->attenuation, 0, pitch );
+	else
+		EMIT_SOUND_DYN( edict(), script->channel, wave.c_str(), volume, script->attenuation, 0, pitch );
+	return index;
+}
+
+void CBaseEntity::StopSoundScript( const char *name )
+{
+	if( const sound_script_t *script = g_soundScripts.Find( name ))
+	{
+		for( const std::string &wave : script->waves )
+		{
+			if( !IsSentenceGroup( wave ))
+				STOP_SOUND( edict(), script->channel, wave.c_str( ));
+		}
+	}
+}

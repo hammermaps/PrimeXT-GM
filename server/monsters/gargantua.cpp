@@ -20,6 +20,7 @@
 #include	"gargantua_stomp.h"
 #include	"streak_spiral.h"
 #include	"env_smoker.h"
+#include "entity_sounds.h"
 
 class CSmoker;
 
@@ -40,26 +41,26 @@ BEGIN_DATADESC( CGargantua )
 	DEFINE_FIELD( m_fDeathEffect, FIELD_BOOLEAN ),
 END_DATADESC()
 
-const char *CGargantua::pAttackHitSounds[] = 
-{
-	"zombie/claw_strike1.wav",
-	"zombie/claw_strike2.wav",
-	"zombie/claw_strike3.wav",
-};
-
-const char *CGargantua::pBeamAttackSounds[] = 
-{
-	"garg/gar_flameoff1.wav",
-	"garg/gar_flameon1.wav",
-	"garg/gar_flamerun1.wav",
-};
-
-
-const char *CGargantua::pAttackMissSounds[] = 
-{
-	"zombie/claw_miss1.wav",
-	"zombie/claw_miss2.wav",
-};
+static const sound_script_default_t SOUND_BEAM_ATTACK_OFF = { "Garg.BeamAttackOff", CHAN_WEAPON,
+	{ "garg/gar_flameoff1.wav" } };
+static const sound_script_default_t SOUND_BEAM_ATTACK_ON = { "Garg.BeamAttackOn", CHAN_BODY,
+	{ "garg/gar_flameon1.wav" } };
+static const sound_script_default_t SOUND_BEAM_ATTACK_RUN = { "Garg.BeamAttackRun", CHAN_WEAPON,
+	{ "garg/gar_flamerun1.wav" } };
+static const sound_script_default_t SOUND_FOOTSTEP = { "Garg.Footstep", CHAN_BODY,
+	{ "garg/gar_step1.wav", "garg/gar_step2.wav" }, { 90, 110 }, 1.0f, ATTN_GARG };
+static const sound_script_default_t SOUND_ATTACK_HIT = { "Garg.AttackHit", CHAN_WEAPON,
+	{ "zombie/claw_strike1.wav", "zombie/claw_strike2.wav", "zombie/claw_strike3.wav" }, { 50, 65 } };
+static const sound_script_default_t SOUND_ATTACK_MISS = { "Garg.AttackMiss", CHAN_WEAPON,
+	{ "zombie/claw_miss1.wav", "zombie/claw_miss2.wav" }, { 50, 65 } };
+static const sound_script_default_t SOUND_ATTACK = { "Garg.Attack", CHAN_VOICE,
+	{ "garg/gar_attack1.wav", "garg/gar_attack2.wav", "garg/gar_attack3.wav" }, PITCH_NORM, 1.0f, ATTN_GARG };
+static const sound_script_default_t SOUND_PAIN = { "Garg.Pain", CHAN_VOICE,
+	{ "garg/gar_pain1.wav", "garg/gar_pain2.wav", "garg/gar_pain3.wav" }, PITCH_NORM, 1.0f, ATTN_GARG };
+static const sound_script_default_t SOUND_STOMP_SOUND = { "Garg.StompSound", CHAN_WEAPON,
+	{ "garg/gar_stomp1.wav" }, { 90, 110 }, 1.0f, ATTN_GARG };
+static const sound_script_default_t SOUND_BREATH = { "Garg.Breath", CHAN_VOICE,
+	{ "garg/gar_breathe1.wav", "garg/gar_breathe2.wav", "garg/gar_breathe3.wav" }, { 90, 110 }, 1.0f, ATTN_GARG };
 
 const char *CGargantua::pRicSounds[] = 
 {
@@ -77,13 +78,6 @@ const char *CGargantua::pRicSounds[] =
 #endif
 };
 
-const char *CGargantua::pFootSounds[] = 
-{
-	"garg/gar_step1.wav",
-	"garg/gar_step2.wav",
-};
-
-
 const char *CGargantua::pIdleSounds[] = 
 {
 	"garg/gar_idle1.wav",
@@ -94,37 +88,11 @@ const char *CGargantua::pIdleSounds[] =
 };
 
 
-const char *CGargantua::pAttackSounds[] = 
-{
-	"garg/gar_attack1.wav",
-	"garg/gar_attack2.wav",
-	"garg/gar_attack3.wav",
-};
-
 const char *CGargantua::pAlertSounds[] = 
 {
 	"garg/gar_alert1.wav",
 	"garg/gar_alert2.wav",
 	"garg/gar_alert3.wav",
-};
-
-const char *CGargantua::pPainSounds[] = 
-{
-	"garg/gar_pain1.wav",
-	"garg/gar_pain2.wav",
-	"garg/gar_pain3.wav",
-};
-
-const char *CGargantua::pStompSounds[] = 
-{
-	"garg/gar_stomp1.wav",
-};
-
-const char *CGargantua::pBreatheSounds[] = 
-{
-	"garg/gar_breathe1.wav",
-	"garg/gar_breathe2.wav",
-	"garg/gar_breathe3.wav",
 };
 
 //=========================================================
@@ -245,7 +213,7 @@ void CGargantua::StompAttack( void )
 	UTIL_TraceLine( vecStart, vecEnd, ignore_monsters, edict(), &trace );
 	CStomp::StompCreate( vecStart, trace.vecEndPos, 0 );
 	UTIL_ScreenShake( GetAbsOrigin(), 12.0, 100.0, 2.0, 1000 );
-	EMIT_SOUND_DYN( edict(), CHAN_WEAPON, pStompSounds[ RANDOM_LONG(0,ARRAYSIZE(pStompSounds)-1) ], 1.0, ATTN_GARG, 0, PITCH_NORM + RANDOM_LONG(-10,10) );
+	EmitSoundScript( "Garg.StompSound" );
 
 	UTIL_TraceLine( GetAbsOrigin(), GetAbsOrigin() - Vector( 0, 0, 20 ), ignore_monsters, edict(), &trace );
 
@@ -289,8 +257,8 @@ void CGargantua :: FlameCreate( void )
 			CSoundEnt::InsertSound( bits_SOUND_COMBAT, posGun, 384, 0.3 );
 		}
 	}
-	EMIT_SOUND_DYN ( edict(), CHAN_BODY, pBeamAttackSounds[ 1 ], 1.0, ATTN_NORM, 0, PITCH_NORM );
-	EMIT_SOUND_DYN ( edict(), CHAN_WEAPON, pBeamAttackSounds[ 2 ], 1.0, ATTN_NORM, 0, PITCH_NORM );
+	EmitSoundScript( "Garg.BeamAttackOn" );
+	EmitSoundScript( "Garg.BeamAttackRun" );
 }
 
 
@@ -442,7 +410,7 @@ void CGargantua :: FlameDestroy( void )
 {
 	int i;
 
-	EMIT_SOUND_DYN ( edict(), CHAN_WEAPON, pBeamAttackSounds[ 0 ], 1.0, ATTN_NORM, 0, PITCH_NORM );
+	EmitSoundScript( "Garg.BeamAttackOff" );
 	for ( i = 0; i < 4; i++ )
 	{
 		if ( m_pFlame[i] )
@@ -558,20 +526,8 @@ void CGargantua :: Precache()
 	gGargGibModel = PRECACHE_MODEL( GARG_GIB_MODEL );
 	PRECACHE_SOUND( GARG_STOMP_BUZZ_SOUND );
 
-	for ( i = 0; i < ARRAYSIZE( pAttackHitSounds ); i++ )
-		PRECACHE_SOUND((char *)pAttackHitSounds[i]);
-
-	for ( i = 0; i < ARRAYSIZE( pBeamAttackSounds ); i++ )
-		PRECACHE_SOUND((char *)pBeamAttackSounds[i]);
-
-	for ( i = 0; i < ARRAYSIZE( pAttackMissSounds ); i++ )
-		PRECACHE_SOUND((char *)pAttackMissSounds[i]);
-
 	for ( i = 0; i < ARRAYSIZE( pRicSounds ); i++ )
 		PRECACHE_SOUND((char *)pRicSounds[i]);
-
-	for ( i = 0; i < ARRAYSIZE( pFootSounds ); i++ )
-		PRECACHE_SOUND((char *)pFootSounds[i]);
 
 	for ( i = 0; i < ARRAYSIZE( pIdleSounds ); i++ )
 		PRECACHE_SOUND((char *)pIdleSounds[i]);
@@ -579,17 +535,16 @@ void CGargantua :: Precache()
 	for ( i = 0; i < ARRAYSIZE( pAlertSounds ); i++ )
 		PRECACHE_SOUND((char *)pAlertSounds[i]);
 
-	for ( i = 0; i < ARRAYSIZE( pPainSounds ); i++ )
-		PRECACHE_SOUND((char *)pPainSounds[i]);
-
-	for ( i = 0; i < ARRAYSIZE( pAttackSounds ); i++ )
-		PRECACHE_SOUND((char *)pAttackSounds[i]);
-
-	for ( i = 0; i < ARRAYSIZE( pStompSounds ); i++ )
-		PRECACHE_SOUND((char *)pStompSounds[i]);
-
-	for ( i = 0; i < ARRAYSIZE( pBreatheSounds ); i++ )
-		PRECACHE_SOUND((char *)pBreatheSounds[i]);
+	PrecacheSoundScript( SOUND_BEAM_ATTACK_OFF );
+	PrecacheSoundScript( SOUND_BEAM_ATTACK_ON );
+	PrecacheSoundScript( SOUND_BEAM_ATTACK_RUN );
+	PrecacheSoundScript( SOUND_FOOTSTEP );
+	PrecacheSoundScript( SOUND_ATTACK_HIT );
+	PrecacheSoundScript( SOUND_ATTACK_MISS );
+	PrecacheSoundScript( SOUND_ATTACK );
+	PrecacheSoundScript( SOUND_PAIN );
+	PrecacheSoundScript( SOUND_STOMP_SOUND );
+	PrecacheSoundScript( SOUND_BREATH );
 }	
 
 
@@ -608,7 +563,7 @@ void CGargantua::TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vec
 	{
 		if ( m_painSoundTime < gpGlobals->time )
 		{
-			EMIT_SOUND_DYN( ENT(pev), CHAN_VOICE, pPainSounds[ RANDOM_LONG(0,ARRAYSIZE(pPainSounds)-1) ], 1.0, ATTN_GARG, 0, PITCH_NORM );
+			EmitSoundScript( "Garg.Pain" );
 			m_painSoundTime = gpGlobals->time + RANDOM_FLOAT( 2.5, 4 );
 		}
 	}
@@ -763,10 +718,10 @@ void CGargantua::HandleAnimEvent(MonsterEvent_t *pEvent)
 					//UTIL_MakeVectors(GetAbsAngles());	// called by CheckTraceHullAttack
 					pHurt->SetAbsVelocity( pHurt->GetAbsVelocity() - gpGlobals->v_right * 100 );
 				}
-				EMIT_SOUND_DYN ( edict(), CHAN_WEAPON, pAttackHitSounds[ RANDOM_LONG(0,ARRAYSIZE(pAttackHitSounds)-1) ], 1.0, ATTN_NORM, 0, 50 + RANDOM_LONG(0,15) );
+				EmitSoundScript( "Garg.AttackHit" );
 			}
 			else // Play a random attack miss sound
-				EMIT_SOUND_DYN ( edict(), CHAN_WEAPON, pAttackMissSounds[ RANDOM_LONG(0,ARRAYSIZE(pAttackMissSounds)-1) ], 1.0, ATTN_NORM, 0, 50 + RANDOM_LONG(0,15) );
+				EmitSoundScript( "Garg.AttackMiss" );
 
 			Vector forward;
 			UTIL_MakeVectorsPrivate( GetAbsAngles(), forward, NULL, NULL );
@@ -776,7 +731,7 @@ void CGargantua::HandleAnimEvent(MonsterEvent_t *pEvent)
 	case GARG_AE_RIGHT_FOOT:
 	case GARG_AE_LEFT_FOOT:
 		UTIL_ScreenShake( GetAbsOrigin(), 4.0, 3.0, 1.0, 750 );
-		EMIT_SOUND_DYN ( edict(), CHAN_BODY, pFootSounds[ RANDOM_LONG(0,ARRAYSIZE(pFootSounds)-1) ], 1.0, ATTN_GARG, 0, PITCH_NORM + RANDOM_LONG(-10,10) );
+		EmitSoundScript( "Garg.Footstep" );
 		break;
 
 	case GARG_AE_STOMP:
@@ -785,7 +740,7 @@ void CGargantua::HandleAnimEvent(MonsterEvent_t *pEvent)
 		break;
 
 	case GARG_AE_BREATHE:
-		EMIT_SOUND_DYN ( edict(), CHAN_VOICE, pBreatheSounds[ RANDOM_LONG(0,ARRAYSIZE(pBreatheSounds)-1) ], 1.0, ATTN_GARG, 0, PITCH_NORM + RANDOM_LONG(-10,10) );
+		EmitSoundScript( "Garg.Breath" );
 		break;
 
 	default:
@@ -866,7 +821,7 @@ void CGargantua::StartTask( Task_t *pTask )
 
 	case TASK_SOUND_ATTACK:
 		if ( RANDOM_LONG(0,100) < 30 )
-			EMIT_SOUND_DYN( ENT(pev), CHAN_VOICE, pAttackSounds[ RANDOM_LONG(0,ARRAYSIZE(pAttackSounds)-1) ], 1.0, ATTN_GARG, 0, PITCH_NORM );
+			EmitSoundScript( "Garg.Attack" );
 		TaskComplete();
 		break;
 	

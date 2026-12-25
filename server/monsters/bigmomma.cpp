@@ -19,6 +19,7 @@
 #include	"bigmomma.h"
 #include	"bigmomma_mortar.h"
 #include	"info_bigmomma.h"
+#include "entity_sounds.h"
 
 extern void MortarSpray(const Vector &position, const Vector &direction, int spriteModel, int count);
 
@@ -32,65 +33,30 @@ BEGIN_DATADESC( CBigMomma )
 	DEFINE_FIELD( m_crabCount, FIELD_INTEGER ),
 END_DATADESC()
 
-const char *CBigMomma::pChildDieSounds[] = 
-{
-	"gonarch/gon_childdie1.wav",
-	"gonarch/gon_childdie2.wav",
-	"gonarch/gon_childdie3.wav",
-};
-
-const char *CBigMomma::pSackSounds[] = 
-{
-	"gonarch/gon_sack1.wav",
-	"gonarch/gon_sack2.wav",
-	"gonarch/gon_sack3.wav",
-};
-
-const char *CBigMomma::pDeathSounds[] = 
-{
-	"gonarch/gon_die1.wav",
-};
-
-const char *CBigMomma::pAttackSounds[] = 
-{
-	"gonarch/gon_attack1.wav",
-	"gonarch/gon_attack2.wav",
-	"gonarch/gon_attack3.wav",
-};
-const char *CBigMomma::pAttackHitSounds[] = 
-{
-	"zombie/claw_strike1.wav",
-	"zombie/claw_strike2.wav",
-	"zombie/claw_strike3.wav",
-};
-
-const char *CBigMomma::pBirthSounds[] = 
-{
-	"gonarch/gon_birth1.wav",
-	"gonarch/gon_birth2.wav",
-	"gonarch/gon_birth3.wav",
-};
-
-const char *CBigMomma::pAlertSounds[] = 
-{
-	"gonarch/gon_alert1.wav",
-	"gonarch/gon_alert2.wav",
-	"gonarch/gon_alert3.wav",
-};
-
-const char *CBigMomma::pPainSounds[] = 
-{
-	"gonarch/gon_pain2.wav",
-	"gonarch/gon_pain4.wav",
-	"gonarch/gon_pain5.wav",
-};
-
-const char *CBigMomma::pFootSounds[] = 
-{
-	"gonarch/gon_step1.wav",
-	"gonarch/gon_step2.wav",
-	"gonarch/gon_step3.wav",
-};
+static const sound_script_default_t SOUND_ATTACK_SWING = { "BigMomma.AttackSwing", CHAN_WEAPON,
+	{ "gonarch/gon_attack1.wav", "gonarch/gon_attack2.wav", "gonarch/gon_attack3.wav" }, { 95, 105 } };
+static const sound_script_default_t SOUND_FOOTSTEP_RIGHT = { "BigMomma.FootstepRight", CHAN_BODY,
+	{ "gonarch/gon_step1.wav", "gonarch/gon_step2.wav", "gonarch/gon_step3.wav" }, { 95, 105 } };
+static const sound_script_default_t SOUND_LAY_HEADCRAB = { "BigMomma.LayHeadcrab", CHAN_WEAPON,
+	{ "gonarch/gon_birth1.wav", "gonarch/gon_birth2.wav", "gonarch/gon_birth3.wav" }, { 95, 105 } };
+static const sound_script_default_t SOUND_LAUNCH_MORTAR = { "BigMomma.LaunchMortar", CHAN_WEAPON,
+	{ "gonarch/gon_sack1.wav", "gonarch/gon_sack2.wav", "gonarch/gon_sack3.wav" }, { 95, 105 } };
+static const sound_script_default_t SOUND_ATTACK = { "BigMomma.Attack", CHAN_VOICE,
+	{ "gonarch/gon_attack1.wav", "gonarch/gon_attack2.wav", "gonarch/gon_attack3.wav" } };
+static const sound_script_default_t SOUND_CHILD_DIE = { "BigMomma.ChildDie", CHAN_WEAPON,
+	{ "gonarch/gon_childdie1.wav", "gonarch/gon_childdie2.wav", "gonarch/gon_childdie3.wav" }, { 95, 105 } };
+static const sound_script_default_t SOUND_SACK = { "BigMomma.Sack", CHAN_BODY,
+	{ "gonarch/gon_sack1.wav", "gonarch/gon_sack2.wav", "gonarch/gon_sack3.wav" }, { 95, 105 } };
+static const sound_script_default_t SOUND_DIE = { "BigMomma.Die", CHAN_VOICE,
+	{ "gonarch/gon_die1.wav" }, { 95, 105 } };
+static const sound_script_default_t SOUND_BIRTH = { "BigMomma.Birth", CHAN_BODY,
+	{ "gonarch/gon_birth1.wav", "gonarch/gon_birth2.wav", "gonarch/gon_birth3.wav" }, { 95, 105 } };
+static const sound_script_default_t SOUND_ALERT = { "BigMomma.Alert", CHAN_VOICE,
+	{ "gonarch/gon_alert1.wav", "gonarch/gon_alert2.wav", "gonarch/gon_alert3.wav" }, { 95, 105 } };
+static const sound_script_default_t SOUND_PAIN = { "BigMomma.Pain", CHAN_VOICE,
+	{ "gonarch/gon_pain2.wav", "gonarch/gon_pain4.wav", "gonarch/gon_pain5.wav" }, { 95, 105 } };
+static const sound_script_default_t SOUND_FOOTSTEP_LEFT = { "BigMomma.FootstepLeft", CHAN_ITEM,
+	{ "gonarch/gon_step1.wav", "gonarch/gon_step2.wav", "gonarch/gon_step3.wav" }, { 95, 105 } };
 
 //=========================================================
 // Classify - indicates this monster's place in the 
@@ -175,44 +141,44 @@ void CBigMomma :: HandleAnimEvent( MonsterEvent_t *pEvent )
 				}
 
 				pHurt->pev->flags &= ~FL_ONGROUND;
-				EMIT_SOUND_DYN( edict(), CHAN_WEAPON, RANDOM_SOUND_ARRAY(pAttackHitSounds), 1.0, ATTN_NORM, 0, 100 + RANDOM_LONG(-5,5) );
+				EmitSoundScript( "BigMomma.AttackHit" );
 			}
 		}
 		break;
 		
 		case BIG_AE_SCREAM:
-			EMIT_SOUND_ARRAY_DYN( CHAN_VOICE, pAlertSounds );
+			EmitSoundScript( "BigMomma.Alert" );
 			break;
 		
 		case BIG_AE_PAIN_SOUND:
-			EMIT_SOUND_ARRAY_DYN( CHAN_VOICE, pPainSounds );
+			EmitSoundScript( "BigMomma.Pain" );
 			break;
 		
 		case BIG_AE_ATTACK_SOUND:
-			EMIT_SOUND_ARRAY_DYN( CHAN_WEAPON, pAttackSounds );
+			EmitSoundScript( "BigMomma.AttackSwing" );
 			break;
 
 		case BIG_AE_BIRTH_SOUND:
-			EMIT_SOUND_ARRAY_DYN( CHAN_BODY, pBirthSounds );
+			EmitSoundScript( "BigMomma.Birth" );
 			break;
 
 		case BIG_AE_SACK:
 			if ( RANDOM_LONG(0,100) < 30 )
-				EMIT_SOUND_ARRAY_DYN( CHAN_BODY, pSackSounds );
+				EmitSoundScript( "BigMomma.Sack" );
 			break;
 
 		case BIG_AE_DEATHSOUND:
-			EMIT_SOUND_ARRAY_DYN( CHAN_VOICE, pDeathSounds );
+			EmitSoundScript( "BigMomma.Die" );
 			break;
 
 		case BIG_AE_STEP1:		// Footstep left
 		case BIG_AE_STEP3:		// Footstep back left
-			EMIT_SOUND_ARRAY_DYN( CHAN_ITEM, pFootSounds );
+			EmitSoundScript( "BigMomma.FootstepLeft" );
 			break;
 
 		case BIG_AE_STEP4:		// Footstep back right
 		case BIG_AE_STEP2:		// Footstep right
-			EMIT_SOUND_ARRAY_DYN( CHAN_BODY, pFootSounds );
+			EmitSoundScript( "BigMomma.FootstepRight" );
 			break;
 
 		case BIG_AE_MORTAR_ATTACK1:
@@ -264,7 +230,7 @@ void CBigMomma :: TraceAttack( entvars_t *pevAttacker, float flDamage, Vector ve
 	else if ( gpGlobals->time > m_painSoundTime )
 	{
 		m_painSoundTime = gpGlobals->time + RANDOM_LONG(1, 3);
-		EMIT_SOUND_ARRAY_DYN( CHAN_VOICE, pPainSounds );
+		EmitSoundScript( "BigMomma.Pain" );
 	}
 
 
@@ -313,7 +279,7 @@ void CBigMomma :: LayHeadcrab( void )
 	UTIL_TraceLine( GetAbsOrigin(), GetAbsOrigin() - Vector( 0, 0, 100 ), ignore_monsters, edict(), &tr);
 	UTIL_DecalTrace( &tr, "{mommablob" );
 
-	EMIT_SOUND_DYN( edict(), CHAN_WEAPON, RANDOM_SOUND_ARRAY(pBirthSounds), 1.0, ATTN_NORM, 0, 100 + RANDOM_LONG(-5,5) );
+	EmitSoundScript( "BigMomma.LayHeadcrab" );
 	m_crabCount++;
 }
 
@@ -381,7 +347,7 @@ void CBigMomma::DeathNotice( entvars_t *pevChild )
 	if ( IsAlive() )
 	{
 		// Make the "my baby's dead" noise!
-		EMIT_SOUND_ARRAY_DYN( CHAN_WEAPON, pChildDieSounds );
+		EmitSoundScript( "BigMomma.ChildDie" );
 	}
 }
 
@@ -413,7 +379,7 @@ void CBigMomma::LaunchMortar( void )
 	Vector startPos = GetAbsOrigin();
 	startPos.z += 180;
 
-	EMIT_SOUND_DYN( edict(), CHAN_WEAPON, RANDOM_SOUND_ARRAY(pSackSounds), 1.0, ATTN_NORM, 0, 100 + RANDOM_LONG(-5,5) );
+	EmitSoundScript( "BigMomma.LaunchMortar" );
 	CBMortar *pBomb = CBMortar::Shoot( edict(), startPos, pev->movedir );
 	pBomb->pev->gravity = 1.0;
 	MortarSpray( startPos, Vector(0,0,1), gSpitSprite, 24 );
@@ -459,15 +425,6 @@ void CBigMomma :: Precache()
 	else
 		PRECACHE_MODEL("models/big_mom.mdl");
 
-	PRECACHE_SOUND_ARRAY( pChildDieSounds );
-	PRECACHE_SOUND_ARRAY( pSackSounds );
-	PRECACHE_SOUND_ARRAY( pDeathSounds );
-	PRECACHE_SOUND_ARRAY( pAttackSounds );
-	PRECACHE_SOUND_ARRAY( pAttackHitSounds );
-	PRECACHE_SOUND_ARRAY( pBirthSounds );
-	PRECACHE_SOUND_ARRAY( pAlertSounds );
-	PRECACHE_SOUND_ARRAY( pPainSounds );
-	PRECACHE_SOUND_ARRAY( pFootSounds );
 
 	UTIL_PrecacheOther( BIG_CHILDCLASS );
 
@@ -479,6 +436,20 @@ void CBigMomma :: Precache()
 	PRECACHE_SOUND( "bullchicken/bc_acid1.wav" );
 	PRECACHE_SOUND( "bullchicken/bc_spithit1.wav" );
 	PRECACHE_SOUND( "bullchicken/bc_spithit2.wav" );
+
+	PrecacheSoundScript( "BigMomma.AttackHit", SOUND_NPC_ATTACK_HIT );
+	PrecacheSoundScript( SOUND_ATTACK );
+	PrecacheSoundScript( SOUND_CHILD_DIE );
+	PrecacheSoundScript( SOUND_SACK );
+	PrecacheSoundScript( SOUND_DIE );
+	PrecacheSoundScript( SOUND_BIRTH );
+	PrecacheSoundScript( SOUND_ALERT );
+	PrecacheSoundScript( SOUND_PAIN );
+	PrecacheSoundScript( SOUND_FOOTSTEP_LEFT );
+	PrecacheSoundScript( SOUND_ATTACK_SWING );
+	PrecacheSoundScript( SOUND_FOOTSTEP_RIGHT );
+	PrecacheSoundScript( SOUND_LAY_HEADCRAB );
+	PrecacheSoundScript( SOUND_LAUNCH_MORTAR );
 }	
 
 
@@ -796,7 +767,7 @@ void CBigMomma::StartTask( Task_t *pTask )
 
 	case TASK_MELEE_ATTACK1:
 		// Play an attack sound here
-		EMIT_SOUND_DYN( ENT(pev), CHAN_VOICE, RANDOM_SOUND_ARRAY(pAttackSounds), 1.0, ATTN_NORM, 0, PITCH_NORM );
+		EmitSoundScript( "BigMomma.Attack" );
 		CBaseMonster::StartTask( pTask );
 		break;
 

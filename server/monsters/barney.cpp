@@ -18,8 +18,18 @@
 // UNDONE: Holster weapon?
 
 #include	"barney.h"
+#include "entity_sounds.h"
 
 LINK_ENTITY_TO_CLASS( monster_barney, CBarney );
+
+static const sound_script_default_t SOUND_PAIN = { "Barney.Pain", CHAN_VOICE,
+	{ "barney/ba_pain1.wav", "barney/ba_pain2.wav", "barney/ba_pain3.wav" } };
+static const sound_script_default_t SOUND_DIE = { "Barney.Die", CHAN_VOICE,
+	{ "barney/ba_die1.wav", "barney/ba_die2.wav", "barney/ba_die3.wav" } };
+static const sound_script_default_t SOUND_FIRE_PISTOL = { "Barney.FirePistol", CHAN_WEAPON,
+	{ "barney/ba_attack2.wav" } };
+static const sound_script_default_t SOUND_FIRE_PYTHON = { "Barney.FirePython", CHAN_WEAPON,
+	{ "weapons/357_shot1.wav", "weapons/357_shot2.wav" } };
 
 BEGIN_DATADESC( CBarney )
 	DEFINE_FIELD( m_iBaseBody, FIELD_INTEGER ), //LRC
@@ -284,15 +294,13 @@ void CBarney :: BarneyFirePistol ( void )
 	if (pev->frags)
 	{
 		FireBullets(1, vecShootOrigin, vecShootDir, VECTOR_CONE_2DEGREES, 1024, BULLET_PLAYER_357);
-		if (RANDOM_LONG(0, 1))
-			EMIT_SOUND_DYN( ENT(pev), CHAN_WEAPON, "weapons/357_shot1.wav", 1, ATTN_NORM, 0, 100 );
-		else
-			EMIT_SOUND_DYN( ENT(pev), CHAN_WEAPON, "weapons/357_shot2.wav", 1, ATTN_NORM, 0, 100 );
+		EmitSoundScript( "Barney.FirePython" );
 	}
 	else
 	{
 		FireBullets(1, vecShootOrigin, vecShootDir, VECTOR_CONE_2DEGREES, 1024, BULLET_MONSTER_9MM );
 
+		sound_modifier_t shot;
 		int pitchShift = RANDOM_LONG( 0, 20 );
 	
 		// Only shift about half the time
@@ -301,7 +309,8 @@ void CBarney :: BarneyFirePistol ( void )
 		else
 			pitchShift -= 5;
 
-		EMIT_SOUND_DYN( ENT(pev), CHAN_WEAPON, "barney/ba_attack2.wav", 1, ATTN_NORM, 0, 100 + pitchShift );
+		shot.pitchShift = pitchShift;
+		EmitSoundScript( "Barney.FirePistol", shot );
 	}
 
 	CSoundEnt::InsertSound ( bits_SOUND_COMBAT, GetAbsOrigin(), 384, 0.3 );
@@ -384,20 +393,18 @@ void CBarney :: Precache()
 		PRECACHE_MODEL("models/barney.mdl");
 
 	PRECACHE_SOUND("barney/ba_attack1.wav" );
-	PRECACHE_SOUND("barney/ba_attack2.wav" );
 
-	PRECACHE_SOUND("barney/ba_pain1.wav");
-	PRECACHE_SOUND("barney/ba_pain2.wav");
-	PRECACHE_SOUND("barney/ba_pain3.wav");
 
-	PRECACHE_SOUND("barney/ba_die1.wav");
-	PRECACHE_SOUND("barney/ba_die2.wav");
-	PRECACHE_SOUND("barney/ba_die3.wav");
 	
 	// every new barney must call this, otherwise
 	// when a level is loaded, nobody will talk (time is reset to 0)
 	TalkInit();
 	CTalkMonster::Precache();
+
+	PrecacheSoundScript( SOUND_PAIN );
+	PrecacheSoundScript( SOUND_DIE );
+	PrecacheSoundScript( SOUND_FIRE_PISTOL );
+	PrecacheSoundScript( SOUND_FIRE_PYTHON );
 }	
 
 // Init talk data
@@ -533,12 +540,7 @@ void CBarney :: PainSound ( void )
 	
 	m_painTime = gpGlobals->time + RANDOM_FLOAT(0.5, 0.75);
 
-	switch (RANDOM_LONG(0,2))
-	{
-	case 0: EMIT_SOUND_DYN( ENT(pev), CHAN_VOICE, "barney/ba_pain1.wav", 1, ATTN_NORM, 0, GetVoicePitch()); break;
-	case 1: EMIT_SOUND_DYN( ENT(pev), CHAN_VOICE, "barney/ba_pain2.wav", 1, ATTN_NORM, 0, GetVoicePitch()); break;
-	case 2: EMIT_SOUND_DYN( ENT(pev), CHAN_VOICE, "barney/ba_pain3.wav", 1, ATTN_NORM, 0, GetVoicePitch()); break;
-	}
+	EmitSoundScript( "Barney.Pain", GetVoice() );
 }
 
 //=========================================================
@@ -546,12 +548,7 @@ void CBarney :: PainSound ( void )
 //=========================================================
 void CBarney :: DeathSound ( void )
 {
-	switch (RANDOM_LONG(0,2))
-	{
-	case 0: EMIT_SOUND_DYN( ENT(pev), CHAN_VOICE, "barney/ba_die1.wav", 1, ATTN_NORM, 0, GetVoicePitch()); break;
-	case 1: EMIT_SOUND_DYN( ENT(pev), CHAN_VOICE, "barney/ba_die2.wav", 1, ATTN_NORM, 0, GetVoicePitch()); break;
-	case 2: EMIT_SOUND_DYN( ENT(pev), CHAN_VOICE, "barney/ba_die3.wav", 1, ATTN_NORM, 0, GetVoicePitch()); break;
-	}
+	EmitSoundScript( "Barney.Die", GetVoice() );
 }
 
 

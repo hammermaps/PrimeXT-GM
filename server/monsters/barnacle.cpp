@@ -17,8 +17,18 @@
 //=========================================================
 
 #include	"barnacle.h"
+#include "entity_sounds.h"
 
 LINK_ENTITY_TO_CLASS( monster_barnacle, CBarnacle );
+
+static const sound_script_default_t SOUND_BITE = { "Barnacle.Bite", CHAN_WEAPON,
+	{ "barnacle/bcl_bite3.wav" } };
+static const sound_script_default_t SOUND_CHEW = { "Barnacle.Chew", CHAN_WEAPON,
+	{ "barnacle/bcl_chew1.wav", "barnacle/bcl_chew2.wav", "barnacle/bcl_chew3.wav" } };
+static const sound_script_default_t SOUND_ALERT = { "Barnacle.Alert", CHAN_WEAPON,
+	{ "barnacle/bcl_alert2.wav" } };
+static const sound_script_default_t SOUND_DIE = { "Barnacle.Die", CHAN_WEAPON,
+	{ "barnacle/bcl_die1.wav", "barnacle/bcl_die3.wav" } };
 
 BEGIN_DATADESC( CBarnacle )
 	DEFINE_FIELD( m_flAltitude, FIELD_FLOAT ),
@@ -165,7 +175,7 @@ void CBarnacle :: BarnacleThink ( void )
 				// prey has just been lifted into position ( if the victim origin + eye height + 8 is higher than the bottom of the barnacle, it is assumed that the head is within barnacle's body )
 				m_fLiftingPrey = FALSE;
 
-				EMIT_SOUND( ENT(pev), CHAN_WEAPON, "barnacle/bcl_bite3.wav", 1, ATTN_NORM );	
+				EmitSoundScript( "Barnacle.Bite" );
 
 				pVictim = m_hEnemy->MyMonsterPointer();
 
@@ -201,12 +211,7 @@ void CBarnacle :: BarnacleThink ( void )
 			// bite prey every once in a while
 			if ( pVictim && ( RANDOM_LONG(0,49) == 0 ) )
 			{
-				switch ( RANDOM_LONG(0,2) )
-				{
-				case 0:	EMIT_SOUND( ENT(pev), CHAN_WEAPON, "barnacle/bcl_chew1.wav", 1, ATTN_NORM );	break;
-				case 1:	EMIT_SOUND( ENT(pev), CHAN_WEAPON, "barnacle/bcl_chew2.wav", 1, ATTN_NORM );	break;
-				case 2:	EMIT_SOUND( ENT(pev), CHAN_WEAPON, "barnacle/bcl_chew3.wav", 1, ATTN_NORM );	break;
-				}
+				EmitSoundScript( "Barnacle.Chew" );
 
 				pVictim->BarnacleVictimBitten( pev );
 			}
@@ -233,12 +238,7 @@ void CBarnacle :: BarnacleThink ( void )
 			CGib::SpawnRandomGibs( pev, 1, 1 );
 			m_cGibs--;
 
-			switch( RANDOM_LONG( 0, 2 ))
-			{
-			case 0: EMIT_SOUND( edict(), CHAN_WEAPON, "barnacle/bcl_chew1.wav", 1, ATTN_NORM ); break;
-			case 1: EMIT_SOUND( edict(), CHAN_WEAPON, "barnacle/bcl_chew2.wav", 1, ATTN_NORM ); break;
-			case 2: EMIT_SOUND( edict(), CHAN_WEAPON, "barnacle/bcl_chew3.wav", 1, ATTN_NORM ); break;
-			}
+			EmitSoundScript( "Barnacle.Chew" );
 		}
 
 		pTouchEnt = TongueTouchEnt( &flLength );
@@ -248,7 +248,7 @@ void CBarnacle :: BarnacleThink ( void )
 			// tongue is fully extended, and is touching someone.
 			if ( pTouchEnt->FBecomeProne() )
 			{
-				EMIT_SOUND( ENT(pev), CHAN_WEAPON, "barnacle/bcl_alert2.wav", 1, ATTN_NORM );	
+				EmitSoundScript( "Barnacle.Alert" );
 
 				SetSequenceByName ( "attack1" );
 				m_flTongueAdj = -20;
@@ -317,11 +317,7 @@ void CBarnacle :: Killed( entvars_t *pevAttacker, int iGib )
 
 //	CGib::SpawnRandomGibs( pev, 4, 1 );
 
-	switch ( RANDOM_LONG ( 0, 1 ) )
-	{
-	case 0:	EMIT_SOUND( ENT(pev), CHAN_WEAPON, "barnacle/bcl_die1.wav", 1, ATTN_NORM );	break;
-	case 1:	EMIT_SOUND( ENT(pev), CHAN_WEAPON, "barnacle/bcl_die3.wav", 1, ATTN_NORM );	break;
-	}
+	EmitSoundScript( "Barnacle.Die" );
 	
 	SetActivity ( ACT_DIESIMPLE );
 	SetBoneController( 0, 0 );
@@ -359,13 +355,10 @@ void CBarnacle :: Precache()
 	else
 		PRECACHE_MODEL("models/barnacle.mdl");
 
-	PRECACHE_SOUND("barnacle/bcl_alert2.wav");	// happy, lifting food up
-	PRECACHE_SOUND("barnacle/bcl_bite3.wav");	// just got food to mouth
-	PRECACHE_SOUND("barnacle/bcl_chew1.wav");
-	PRECACHE_SOUND("barnacle/bcl_chew2.wav");
-	PRECACHE_SOUND("barnacle/bcl_chew3.wav");
-	PRECACHE_SOUND("barnacle/bcl_die1.wav" );
-	PRECACHE_SOUND("barnacle/bcl_die3.wav" );
+	PrecacheSoundScript( SOUND_BITE );
+	PrecacheSoundScript( SOUND_CHEW );
+	PrecacheSoundScript( SOUND_ALERT );
+	PrecacheSoundScript( SOUND_DIE );
 }	
 
 //=========================================================

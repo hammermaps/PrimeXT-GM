@@ -104,17 +104,9 @@ public:
 	CUSTOM_SCHEDULES;
 
 private:
-	static const char *pAttackHitSounds[];
-	static const char *pBeamAttackSounds[];
-	static const char *pAttackMissSounds[];
 	static const char *pRicSounds[];
-	static const char *pFootSounds[];
 	static const char *pIdleSounds[];
 	static const char *pAlertSounds[];
-	static const char *pPainSounds[];
-	static const char *pAttackSounds[];
-	static const char *pStompSounds[];
-	static const char *pBreatheSounds[];
 
 	CBaseEntity* GargantuaCheckTraceHullAttack(float flDist, int iDamage, int iDmgType);
 

@@ -122,15 +122,6 @@ public:
 	BOOL CheckMeleeAttack2( float flDot, float flDist );	// Lay a crab
 	BOOL CheckRangeAttack1( float flDot, float flDist );	// Mortar launch
 
-	static const char *pChildDieSounds[];
-	static const char *pSackSounds[];
-	static const char *pDeathSounds[];
-	static const char *pAttackSounds[];
-	static const char *pAttackHitSounds[];
-	static const char *pBirthSounds[];
-	static const char *pAlertSounds[];
-	static const char *pPainSounds[];
-	static const char *pFootSounds[];
 
 	CUSTOM_SCHEDULES;
 	DECLARE_DATADESC();

@@ -17,6 +17,7 @@
 //=========================================================
 
 #include	"headcrab.h"
+#include "entity_sounds.h"
 
 LINK_ENTITY_TO_CLASS( monster_headcrab, CHeadCrab );
 
@@ -72,39 +73,20 @@ DEFINE_CUSTOM_SCHEDULES( CHeadCrab )
 	slHCRangeAttack1Fast,
 };
 
-const char *CHeadCrab::pIdleSounds[] =
-{
-	"headcrab/hc_idle1.wav",
-	"headcrab/hc_idle2.wav",
-	"headcrab/hc_idle3.wav",
-};
-const char *CHeadCrab::pAlertSounds[] =
-{
-	"headcrab/hc_alert1.wav",
-};
-const char *CHeadCrab::pPainSounds[] =
-{
-	"headcrab/hc_pain1.wav",
-	"headcrab/hc_pain2.wav",
-	"headcrab/hc_pain3.wav",
-};
-const char *CHeadCrab::pAttackSounds[] =
-{
-	"headcrab/hc_attack1.wav",
-	"headcrab/hc_attack2.wav",
-	"headcrab/hc_attack3.wav",
-};
-
-const char *CHeadCrab::pDeathSounds[] =
-{
-	"headcrab/hc_die1.wav",
-	"headcrab/hc_die2.wav",
-};
-
-const char *CHeadCrab::pBiteSounds[] =
-{
-	"headcrab/hc_headbite.wav",
-};
+static const sound_script_default_t SOUND_LEAP = { "Headcrab.Leap", CHAN_WEAPON,
+	{ "headcrab/hc_attack1.wav" }, PITCH_NORM, 1.0f, ATTN_IDLE };
+static const sound_script_default_t SOUND_IDLE = { "Headcrab.Idle", CHAN_VOICE,
+	{ "headcrab/hc_idle1.wav", "headcrab/hc_idle2.wav", "headcrab/hc_idle3.wav" }, PITCH_NORM, 1.0f, ATTN_IDLE };
+static const sound_script_default_t SOUND_ALERT = { "Headcrab.Alert", CHAN_VOICE,
+	{ "headcrab/hc_alert1.wav" }, PITCH_NORM, 1.0f, ATTN_IDLE };
+static const sound_script_default_t SOUND_PAIN = { "Headcrab.Pain", CHAN_VOICE,
+	{ "headcrab/hc_pain1.wav", "headcrab/hc_pain2.wav", "headcrab/hc_pain3.wav" }, PITCH_NORM, 1.0f, ATTN_IDLE };
+static const sound_script_default_t SOUND_ATTACK = { "Headcrab.Attack", CHAN_VOICE,
+	{ "headcrab/hc_attack2.wav", "headcrab/hc_attack3.wav" }, PITCH_NORM, 1.0f, ATTN_IDLE };
+static const sound_script_default_t SOUND_DIE = { "Headcrab.Die", CHAN_VOICE,
+	{ "headcrab/hc_die1.wav", "headcrab/hc_die2.wav" }, PITCH_NORM, 1.0f, ATTN_IDLE };
+static const sound_script_default_t SOUND_BITE = { "Headcrab.Bite", CHAN_WEAPON,
+	{ "headcrab/hc_headbite.wav" }, PITCH_NORM, 1.0f, ATTN_IDLE };
 
 IMPLEMENT_CUSTOM_SCHEDULES( CHeadCrab, CBaseMonster );
 
@@ -216,9 +198,8 @@ void CHeadCrab :: HandleAnimEvent( MonsterEvent_t *pEvent )
 				vecJumpDir = Vector( gpGlobals->v_forward.x, gpGlobals->v_forward.y, gpGlobals->v_up.z ) * 350;
 			}
 
-			int iSound = RANDOM_LONG(0,2);
-			if ( iSound != 0 )
-				EMIT_SOUND_DYN( edict(), CHAN_VOICE, pAttackSounds[iSound], GetSoundVolue(), ATTN_IDLE, 0, GetVoicePitch() );
+			if ( RANDOM_LONG(0,2) != 0 )
+				EmitSoundScript( "Headcrab.Attack", GetVoice() );
 
 			SetAbsVelocity( vecJumpDir );
 			m_flNextAttack = gpGlobals->time + 2;
@@ -262,17 +243,19 @@ void CHeadCrab :: Spawn()
 //=========================================================
 void CHeadCrab :: Precache()
 {
-	PRECACHE_SOUND_ARRAY(pIdleSounds);
-	PRECACHE_SOUND_ARRAY(pAlertSounds);
-	PRECACHE_SOUND_ARRAY(pPainSounds);
-	PRECACHE_SOUND_ARRAY(pAttackSounds);
-	PRECACHE_SOUND_ARRAY(pDeathSounds);
-	PRECACHE_SOUND_ARRAY(pBiteSounds);
 
 	if (pev->model)
 		PRECACHE_MODEL((char*)STRING(pev->model)); //LRC
 	else
 		PRECACHE_MODEL("models/headcrab.mdl");
+
+	PrecacheSoundScript( SOUND_IDLE );
+	PrecacheSoundScript( SOUND_ALERT );
+	PrecacheSoundScript( SOUND_PAIN );
+	PrecacheSoundScript( SOUND_ATTACK );
+	PrecacheSoundScript( SOUND_DIE );
+	PrecacheSoundScript( SOUND_BITE );
+	PrecacheSoundScript( SOUND_LEAP );
 }	
 
 
@@ -320,7 +303,7 @@ void CHeadCrab :: LeapTouch ( CBaseEntity *pOther )
 	// Don't hit if back on ground
 	if ( !FBitSet( pev->flags, FL_ONGROUND ) )
 	{
-		EMIT_SOUND_DYN( edict(), CHAN_WEAPON, RANDOM_SOUND_ARRAY(pBiteSounds), GetSoundVolue(), ATTN_IDLE, 0, GetVoicePitch() );
+		EmitSoundScript( "Headcrab.Bite", GetVoice() );
 		
 		pOther->TakeDamage( pev, pev, GetDamageAmount(), DMG_SLASH );
 	}
@@ -348,7 +331,7 @@ void CHeadCrab :: StartTask ( Task_t *pTask )
 	{
 	case TASK_RANGE_ATTACK1:
 		{
-			EMIT_SOUND_DYN( edict(), CHAN_WEAPON, pAttackSounds[0], GetSoundVolue(), ATTN_IDLE, 0, GetVoicePitch() );
+			EmitSoundScript( "Headcrab.Leap", GetVoice() );
 			m_IdealActivity = ACT_RANGE_ATTACK1;
 			SetTouch( &CHeadCrab::LeapTouch );
 			break;
@@ -404,7 +387,7 @@ int CHeadCrab :: TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, fl
 
 void CHeadCrab :: IdleSound ( void )
 {
-	EMIT_SOUND_DYN( edict(), CHAN_VOICE, RANDOM_SOUND_ARRAY(pIdleSounds), GetSoundVolue(), ATTN_IDLE, 0, GetVoicePitch() );
+	EmitSoundScript( "Headcrab.Idle", GetVoice() );
 }
 
 //=========================================================
@@ -412,7 +395,7 @@ void CHeadCrab :: IdleSound ( void )
 //=========================================================
 void CHeadCrab :: AlertSound ( void )
 {
-	EMIT_SOUND_DYN( edict(), CHAN_VOICE, RANDOM_SOUND_ARRAY(pAlertSounds), GetSoundVolue(), ATTN_IDLE, 0, GetVoicePitch() );
+	EmitSoundScript( "Headcrab.Alert", GetVoice() );
 }
 
 //=========================================================
@@ -420,7 +403,7 @@ void CHeadCrab :: AlertSound ( void )
 //=========================================================
 void CHeadCrab :: PainSound ( void )
 {
-	EMIT_SOUND_DYN( edict(), CHAN_VOICE, RANDOM_SOUND_ARRAY(pPainSounds), GetSoundVolue(), ATTN_IDLE, 0, GetVoicePitch() );
+	EmitSoundScript( "Headcrab.Pain", GetVoice() );
 }
 
 //=========================================================
@@ -428,7 +411,7 @@ void CHeadCrab :: PainSound ( void )
 //=========================================================
 void CHeadCrab :: DeathSound ( void )
 {
-	EMIT_SOUND_DYN( edict(), CHAN_VOICE, RANDOM_SOUND_ARRAY(pDeathSounds), GetSoundVolue(), ATTN_IDLE, 0, GetVoicePitch() );
+	EmitSoundScript( "Headcrab.Die", GetVoice() );
 }
 
 Schedule_t* CHeadCrab :: GetScheduleOfType ( int Type )

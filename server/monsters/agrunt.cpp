@@ -17,6 +17,7 @@
 //=========================================================
 
 #include	"agrunt.h"
+#include "entity_sounds.h"
 
 LINK_ENTITY_TO_CLASS( monster_alien_grunt, CAGrunt );
 
@@ -29,57 +30,20 @@ BEGIN_DATADESC( CAGrunt )
 	DEFINE_FIELD( m_iLastWord, FIELD_INTEGER ),
 END_DATADESC()
 
-const char *CAGrunt::pAttackHitSounds[] = 
-{
-	"zombie/claw_strike1.wav",
-	"zombie/claw_strike2.wav",
-	"zombie/claw_strike3.wav",
-};
-
-const char *CAGrunt::pAttackMissSounds[] = 
-{
-	"zombie/claw_miss1.wav",
-	"zombie/claw_miss2.wav",
-};
-
-const char *CAGrunt::pAttackSounds[] =
-{
-	"agrunt/ag_attack1.wav",
-	"agrunt/ag_attack2.wav",
-	"agrunt/ag_attack3.wav",
-};
-
-const char *CAGrunt::pDieSounds[] =
-{
-	"agrunt/ag_die1.wav",
-	"agrunt/ag_die4.wav",
-	"agrunt/ag_die5.wav",
-};
-
-const char *CAGrunt::pPainSounds[] =
-{
-	"agrunt/ag_pain1.wav",
-	"agrunt/ag_pain2.wav",
-	"agrunt/ag_pain3.wav",
-	"agrunt/ag_pain4.wav",
-	"agrunt/ag_pain5.wav",
-};
-
-const char *CAGrunt::pIdleSounds[] =
-{
-	"agrunt/ag_idle1.wav",
-	"agrunt/ag_idle2.wav",
-	"agrunt/ag_idle3.wav",
-	"agrunt/ag_idle4.wav",
-};
-
-const char *CAGrunt::pAlertSounds[] =
-{
-	"agrunt/ag_alert1.wav",
-	"agrunt/ag_alert3.wav",
-	"agrunt/ag_alert4.wav",
-	"agrunt/ag_alert5.wav",
-};
+static const sound_script_default_t SOUND_LEFT_FOOT = { "AlienGrunt.LeftFoot", CHAN_BODY,
+	{ "player/pl_ladder2.wav", "player/pl_ladder4.wav" }, 70 };
+static const sound_script_default_t SOUND_RIGHT_FOOT = { "AlienGrunt.RightFoot", CHAN_BODY,
+	{ "player/pl_ladder1.wav", "player/pl_ladder3.wav" }, 70 };
+static const sound_script_default_t SOUND_ATTACK = { "AlienGrunt.Attack", CHAN_VOICE,
+	{ "agrunt/ag_attack1.wav", "agrunt/ag_attack2.wav", "agrunt/ag_attack3.wav" } };
+static const sound_script_default_t SOUND_DIE = { "AlienGrunt.Die", CHAN_VOICE,
+	{ "agrunt/ag_die1.wav", "agrunt/ag_die4.wav", "agrunt/ag_die5.wav" } };
+static const sound_script_default_t SOUND_PAIN = { "AlienGrunt.Pain", CHAN_VOICE,
+	{ "agrunt/ag_pain1.wav", "agrunt/ag_pain2.wav", "agrunt/ag_pain3.wav", "agrunt/ag_pain4.wav", "agrunt/ag_pain5.wav" } };
+static const sound_script_default_t SOUND_IDLE = { "AlienGrunt.Idle", CHAN_VOICE,
+	{ "agrunt/ag_idle1.wav", "agrunt/ag_idle2.wav", "agrunt/ag_idle3.wav", "agrunt/ag_idle4.wav" } };
+static const sound_script_default_t SOUND_ALERT = { "AlienGrunt.Alert", CHAN_VOICE,
+	{ "agrunt/ag_alert1.wav", "agrunt/ag_alert3.wav", "agrunt/ag_alert4.wav", "agrunt/ag_alert5.wav" } };
 
 //=========================================================
 // IRelationship - overridden because Human Grunts are 
@@ -199,17 +163,10 @@ void CAGrunt :: PrescheduleThink ( void )
 	{
 		if ( m_flNextWordTime < gpGlobals->time )
 		{
-			int num = -1;
-
-			do
-			{
-				num = RANDOM_LONG(0,ARRAYSIZE(pIdleSounds)-1);
-			} while( num == m_iLastWord );
-
-			m_iLastWord = num;
-
 			// play a new sound
-			EMIT_SOUND ( ENT(pev), CHAN_VOICE, pIdleSounds[ num ], 1.0, ATTN_NORM );
+			sound_modifier_t word;
+			word.avoidWave = m_iLastWord;
+			m_iLastWord = EmitSoundScript( "AlienGrunt.Idle", word );
 
 			// is this word our last?
 			if ( RANDOM_LONG( 1, 10 ) <= 1 )
@@ -232,7 +189,7 @@ void CAGrunt :: DeathSound ( void )
 {
 	StopTalking();
 
-	EMIT_SOUND ( ENT(pev), CHAN_VOICE, pDieSounds[RANDOM_LONG(0,ARRAYSIZE(pDieSounds)-1)], 1.0, ATTN_NORM );
+	EmitSoundScript( "AlienGrunt.Die" );
 }
 
 //=========================================================
@@ -242,7 +199,7 @@ void CAGrunt :: AlertSound ( void )
 {
 	StopTalking();
 
-	EMIT_SOUND ( ENT(pev), CHAN_VOICE, pAlertSounds[RANDOM_LONG(0,ARRAYSIZE(pAlertSounds)-1)], 1.0, ATTN_NORM );
+	EmitSoundScript( "AlienGrunt.Alert" );
 }
 
 //=========================================================
@@ -252,7 +209,7 @@ void CAGrunt :: AttackSound ( void )
 {
 	StopTalking();
 
-	EMIT_SOUND ( ENT(pev), CHAN_VOICE, pAttackSounds[RANDOM_LONG(0,ARRAYSIZE(pAttackSounds)-1)], 1.0, ATTN_NORM );
+	EmitSoundScript( "AlienGrunt.Attack" );
 }
 
 //=========================================================
@@ -269,7 +226,7 @@ void CAGrunt :: PainSound ( void )
 
 	StopTalking();
 
-	EMIT_SOUND ( ENT(pev), CHAN_VOICE, pPainSounds[RANDOM_LONG(0,ARRAYSIZE(pPainSounds)-1)], 1.0, ATTN_NORM );
+	EmitSoundScript( "AlienGrunt.Pain" );
 }
 
 //=========================================================
@@ -378,20 +335,11 @@ void CAGrunt :: HandleAnimEvent( MonsterEvent_t *pEvent )
 		break;
 
 	case AGRUNT_AE_LEFT_FOOT:
-		switch (RANDOM_LONG(0,1))
-		{
-		// left foot
-		case 0:	EMIT_SOUND_DYN ( ENT(pev), CHAN_BODY, "player/pl_ladder2.wav", 1, ATTN_NORM, 0, 70 );	break;
-		case 1:	EMIT_SOUND_DYN ( ENT(pev), CHAN_BODY, "player/pl_ladder4.wav", 1, ATTN_NORM, 0, 70 );	break;
-		}
+		EmitSoundScript( "AlienGrunt.LeftFoot" );
 		break;
 	case AGRUNT_AE_RIGHT_FOOT:
 		// right foot
-		switch (RANDOM_LONG(0,1))
-		{
-		case 0:	EMIT_SOUND_DYN ( ENT(pev), CHAN_BODY, "player/pl_ladder1.wav", 1, ATTN_NORM, 0, 70 );	break;
-		case 1:	EMIT_SOUND_DYN ( ENT(pev), CHAN_BODY, "player/pl_ladder3.wav", 1, ATTN_NORM, 0 ,70);	break;
-		}
+		EmitSoundScript( "AlienGrunt.RightFoot" );
 		break;
 
 	case AGRUNT_AE_LEFT_PUNCH:
@@ -410,7 +358,7 @@ void CAGrunt :: HandleAnimEvent( MonsterEvent_t *pEvent )
 					pHurt->SetAbsVelocity( pHurt->GetAbsVelocity() + gpGlobals->v_right * 250 );
 				}
 
-				EMIT_SOUND_DYN ( ENT(pev), CHAN_WEAPON, pAttackHitSounds[ RANDOM_LONG(0,ARRAYSIZE(pAttackHitSounds)-1) ], 1.0, ATTN_NORM, 0, 100 + RANDOM_LONG(-5,5) );
+				EmitSoundScript( "AlienGrunt.AttackHit" );
 
 				Vector vecArmPos, vecArmAng;
 				GetAttachment( 0, vecArmPos, vecArmAng );
@@ -419,7 +367,7 @@ void CAGrunt :: HandleAnimEvent( MonsterEvent_t *pEvent )
 			else
 			{
 				// Play a random attack miss sound
-				EMIT_SOUND_DYN ( ENT(pev), CHAN_WEAPON, pAttackMissSounds[ RANDOM_LONG(0,ARRAYSIZE(pAttackMissSounds)-1) ], 1.0, ATTN_NORM, 0, 100 + RANDOM_LONG(-5,5) );
+				EmitSoundScript( "AlienGrunt.AttackMiss" );
 			}
 		}
 		break;
@@ -440,7 +388,7 @@ void CAGrunt :: HandleAnimEvent( MonsterEvent_t *pEvent )
 					pHurt->SetAbsVelocity( pHurt->GetAbsVelocity() + gpGlobals->v_right * -250 );
 				}
 
-				EMIT_SOUND_DYN ( ENT(pev), CHAN_WEAPON, pAttackHitSounds[ RANDOM_LONG(0,ARRAYSIZE(pAttackHitSounds)-1) ], 1.0, ATTN_NORM, 0, 100 + RANDOM_LONG(-5,5) );
+				EmitSoundScript( "AlienGrunt.AttackHit" );
 
 				Vector vecArmPos, vecArmAng;
 				GetAttachment( 0, vecArmPos, vecArmAng );
@@ -449,7 +397,7 @@ void CAGrunt :: HandleAnimEvent( MonsterEvent_t *pEvent )
 			else
 			{
 				// Play a random attack miss sound
-				EMIT_SOUND_DYN ( ENT(pev), CHAN_WEAPON, pAttackMissSounds[ RANDOM_LONG(0,ARRAYSIZE(pAttackMissSounds)-1) ], 1.0, ATTN_NORM, 0, 100 + RANDOM_LONG(-5,5) );
+				EmitSoundScript( "AlienGrunt.AttackMiss" );
 			}
 		}
 		break;
@@ -497,40 +445,26 @@ void CAGrunt :: Spawn()
 //=========================================================
 void CAGrunt :: Precache()
 {
-	int i;
-
 	if (pev->model)
 		PRECACHE_MODEL((char*)STRING(pev->model)); //LRC
 	else
 		PRECACHE_MODEL("models/agrunt.mdl");
-
-	for ( i = 0; i < ARRAYSIZE( pAttackHitSounds ); i++ )
-		PRECACHE_SOUND((char *)pAttackHitSounds[i]);
-
-	for ( i = 0; i < ARRAYSIZE( pAttackMissSounds ); i++ )
-		PRECACHE_SOUND((char *)pAttackMissSounds[i]);
-
-	for ( i = 0; i < ARRAYSIZE( pIdleSounds ); i++ )
-		PRECACHE_SOUND((char *)pIdleSounds[i]);
-
-	for ( i = 0; i < ARRAYSIZE( pDieSounds ); i++ )
-		PRECACHE_SOUND((char *)pDieSounds[i]);
-
-	for ( i = 0; i < ARRAYSIZE( pPainSounds ); i++ )
-		PRECACHE_SOUND((char *)pPainSounds[i]);
-
-	for ( i = 0; i < ARRAYSIZE( pAttackSounds ); i++ )
-		PRECACHE_SOUND((char *)pAttackSounds[i]);
-
-	for ( i = 0; i < ARRAYSIZE( pAlertSounds ); i++ )
-		PRECACHE_SOUND((char *)pAlertSounds[i]);
-
 
 	PRECACHE_SOUND( "hassault/hw_shoot1.wav" );
 
 	iAgruntMuzzleFlash = PRECACHE_MODEL( "sprites/muz4.spr" );
 
 	UTIL_PrecacheOther( "hornet" );
+
+	PrecacheSoundScript( "AlienGrunt.AttackHit", SOUND_NPC_ATTACK_HIT );
+	PrecacheSoundScript( "AlienGrunt.AttackMiss", SOUND_NPC_ATTACK_MISS );
+	PrecacheSoundScript( SOUND_ATTACK );
+	PrecacheSoundScript( SOUND_DIE );
+	PrecacheSoundScript( SOUND_PAIN );
+	PrecacheSoundScript( SOUND_IDLE );
+	PrecacheSoundScript( SOUND_ALERT );
+	PrecacheSoundScript( SOUND_LEFT_FOOT );
+	PrecacheSoundScript( SOUND_RIGHT_FOOT );
 }	
 	
 //=========================================================

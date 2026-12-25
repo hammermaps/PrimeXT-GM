@@ -18,8 +18,16 @@
 //=========================================================
 
 #include	"hassassin.h"
+#include "entity_sounds.h"
 
 LINK_ENTITY_TO_CLASS( monster_human_assassin, CHAssassin );
+
+static const sound_script_default_t SOUND_SHOT = { "HAssassin.Shot", CHAN_WEAPON,
+	{ "weapons/pl_gun1.wav", "weapons/pl_gun2.wav" }, PITCH_NORM, { 0.6f, 0.8f } };
+static const sound_script_default_t SOUND_FOOTSTEP = { "HAssassin.Footstep", CHAN_BODY,
+	{ "player/pl_step1.wav", "player/pl_step2.wav", "player/pl_step3.wav", "player/pl_step4.wav" }, PITCH_NORM, 0.5f };
+static const sound_script_default_t SOUND_CLOAK = { "HAssassin.Cloak", CHAN_BODY,
+	{ "debris/beamstart1.wav" }, PITCH_NORM, 0.2f };
 
 BEGIN_DATADESC( CHAssassin )
 	DEFINE_FIELD( m_flLastShot, FIELD_TIME ),
@@ -125,15 +133,7 @@ void CHAssassin :: Shoot ( void )
 	EjectBrass( GetAbsOrigin() + gpGlobals->v_up * 32 + gpGlobals->v_forward * 12, vecShellVelocity, GetAbsAngles().y, m_iShell, TE_BOUNCE_SHELL); 
 	FireBullets(1, vecShootOrigin, vecShootDir, Vector( m_flDiviation, m_flDiviation, m_flDiviation ), 2048, BULLET_MONSTER_9MM ); // shoot +-8 degrees
 
-	switch(RANDOM_LONG(0,1))
-	{
-	case 0:
-		EMIT_SOUND(ENT(pev), CHAN_WEAPON, "weapons/pl_gun1.wav", RANDOM_FLOAT(0.6, 0.8), ATTN_NORM);
-		break;
-	case 1:
-		EMIT_SOUND(ENT(pev), CHAN_WEAPON, "weapons/pl_gun2.wav", RANDOM_FLOAT(0.6, 0.8), ATTN_NORM);
-		break;
-	}
+	EmitSoundScript( "HAssassin.Shot" );
 
 	pev->effects |= EF_MUZZLEFLASH;
 
@@ -225,12 +225,13 @@ void CHAssassin :: Precache()
 	else
 		PRECACHE_MODEL("models/hassassin.mdl");
 
-	PRECACHE_SOUND("weapons/pl_gun1.wav");
-	PRECACHE_SOUND("weapons/pl_gun2.wav");
 
-	PRECACHE_SOUND("debris/beamstart1.wav");
 
 	m_iShell = PRECACHE_MODEL ("models/shell.mdl");// brass shell
+
+	PrecacheSoundScript( SOUND_SHOT );
+	PrecacheSoundScript( SOUND_FOOTSTEP );
+	PrecacheSoundScript( SOUND_CLOAK );
 }	
 	
 
@@ -637,7 +638,7 @@ void CHAssassin :: RunAI( void )
 	{
 		if (pev->renderamt == 255)
 		{
-			EMIT_SOUND (ENT(pev), CHAN_BODY, "debris/beamstart1.wav", 0.2, ATTN_NORM );
+			EmitSoundScript( "HAssassin.Cloak" );
 		}
 
 		pev->renderamt = Q_max( pev->renderamt - 50, m_iTargetRanderamt );
@@ -656,13 +657,7 @@ void CHAssassin :: RunAI( void )
 		iStep = ! iStep;
 		if (iStep)
 		{
-			switch( RANDOM_LONG( 0, 3 ) )
-			{
-			case 0:	EMIT_SOUND( ENT(pev), CHAN_BODY, "player/pl_step1.wav", 0.5, ATTN_NORM);	break;
-			case 1:	EMIT_SOUND( ENT(pev), CHAN_BODY, "player/pl_step3.wav", 0.5, ATTN_NORM);	break;
-			case 2:	EMIT_SOUND( ENT(pev), CHAN_BODY, "player/pl_step2.wav", 0.5, ATTN_NORM);	break;
-			case 3:	EMIT_SOUND( ENT(pev), CHAN_BODY, "player/pl_step4.wav", 0.5, ATTN_NORM);	break;
-			}
+			EmitSoundScript( "HAssassin.Footstep" );
 		}
 	}
 }

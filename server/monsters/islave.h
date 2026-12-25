@@ -81,11 +81,8 @@ public:
 	int	m_iBeams;
 	float	m_flNextAttack;
 	int	m_voicePitch;
+	sound_modifier_t GetVoice( void ) const { return { 1.0f, m_voicePitch / 100.0f }; }
 
 	EHANDLE	m_hDead;
 
-	static const char *pAttackHitSounds[];
-	static const char *pAttackMissSounds[];
-	static const char *pPainSounds[];
-	static const char *pDeathSounds[];
 };

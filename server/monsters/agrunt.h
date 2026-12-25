@@ -108,13 +108,6 @@ public:
 	CUSTOM_SCHEDULES;
 	DECLARE_DATADESC();
 
-	static const char *pAttackHitSounds[];
-	static const char *pAttackMissSounds[];
-	static const char *pAttackSounds[];
-	static const char *pDieSounds[];
-	static const char *pPainSounds[];
-	static const char *pIdleSounds[];
-	static const char *pAlertSounds[];
 
 	BOOL	m_fCanHornetAttack;
 	float	m_flNextHornetAttackCheck;

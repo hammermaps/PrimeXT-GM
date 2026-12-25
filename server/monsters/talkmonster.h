@@ -128,6 +128,7 @@ public:
 
 	// Conversations / communication
 	int			GetVoicePitch( void );
+	sound_modifier_t	GetVoice( void ) { return { 1.0f, GetVoicePitch() / 100.0f }; }
 	void			IdleRespond( void );
 	int			FIdleSpeak( void );
 	int			FIdleStare( void );

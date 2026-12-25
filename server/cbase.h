@@ -140,6 +140,7 @@ class CSquadMonster;
 class CStudioBoneSetup;
 
 #include "ehandle.h"
+#include "sound_scripts.h"
 
 #define SF_NORESPAWN		( 1 << 30 ) // !!!set this bit on guns and stuff that should never respawn.
 
@@ -503,6 +504,12 @@ public:
 	};
 
 	virtual void UpdateOnRemove( void );
+
+	// named sounds, see entity_sounds.h
+	void PrecacheSoundScript( const sound_script_default_t &standard );
+	void PrecacheSoundScript( const char *name, const sound_script_default_t &base );	// same sound under an own name
+	int EmitSoundScript( const char *name, const sound_modifier_t &modifier = sound_modifier_t( ));	// returns the index of the wave or -1
+	void StopSoundScript( const char *name );
 
 	// common member functions
 	void SUB_Remove( void );
