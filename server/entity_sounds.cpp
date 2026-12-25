@@ -19,6 +19,7 @@ const sound_script_default_t SOUND_NPC_9MM_SINGLE = { "NPC.9MMSingle", CHAN_WEAP
 const sound_script_default_t SOUND_NPC_SHOTGUN = { "NPC.Shotgun", CHAN_WEAPON, { "weapons/sbarrel1.wav" } };
 const sound_script_default_t SOUND_NPC_GRENADE_LAUNCH = { "NPC.GrenadeLaunch", CHAN_WEAPON, { "weapons/glauncher.wav" }, PITCH_NORM, 0.8f };
 const sound_script_default_t SOUND_NPC_RELOAD = { "NPC.Reload", CHAN_WEAPON, { "hgrunt/gr_reload1.wav" } };
+const sound_script_default_t SOUND_ITEM_PICKUP = { "Item.Pickup", CHAN_ITEM, { "items/gunpickup2.wav" } };
 const sound_script_default_t SOUND_NPC_CRASH = { "NPC.Crash", CHAN_STATIC, { "weapons/mortarhit.wav" }, PITCH_NORM, 1.0f, 0.3f };
 const sound_script_default_t SOUND_NPC_SPIT_TOUCH = { "NPC.SpitTouch", CHAN_VOICE, { "bullchicken/bc_acid1.wav" }, { 90, 110 } };
 const sound_script_default_t SOUND_NPC_SPIT_HIT = { "NPC.SpitHit", CHAN_WEAPON, { "bullchicken/bc_spithit1.wav", "bullchicken/bc_spithit2.wav" }, { 90, 110 } };
@@ -95,6 +96,43 @@ static void PrecacheWaves( const sound_script_t *script )
 		if( wave[0] != '!' && !IsSentenceGroup( wave ))
 			UTIL_PrecacheSound( wave.c_str( ));
 	}
+}
+
+// needed on every map, because code that belongs to no entity or to any entity plays them
+static const sound_script_default_t g_commonSounds[] =
+{
+	{ "Item.Materialize", CHAN_WEAPON, { "items/suitchargeok1.wav" }, 150 },
+	{ "Ammo.Pickup", CHAN_ITEM, { "items/9mmclip1.wav" } },
+	{ "Weapon.Drop", CHAN_VOICE, { "items/weapondrop1.wav" }, { 95, 124 } },
+	{ "Player.Pain", CHAN_VOICE, { "player/pl_pain5.wav", "player/pl_pain6.wav", "player/pl_pain7.wav" } },
+	{ "Player.Death", CHAN_VOICE, { "player/pl_pain5.wav", "player/pl_pain6.wav", "player/pl_pain7.wav" } },
+	{ "Player.FallBodySplat", CHAN_ITEM, { "common/bodysplat.wav" } },
+	{ "Player.UnderwaterExhale", CHAN_BODY, { "player/pl_swim1.wav", "player/pl_swim2.wav", "player/pl_swim3.wav", "player/pl_swim4.wav" }, PITCH_NORM, 0.8f },
+	{ "Player.Undrown", CHAN_VOICE, { "player/pl_wade1.wav" } },
+	{ "Player.EmergeInhale", CHAN_VOICE, { "player/pl_wade2.wav" } },
+	{ "Player.Wade", CHAN_BODY, { "player/pl_wade1.wav", "player/pl_wade2.wav", "player/pl_wade3.wav", "player/pl_wade4.wav" } },
+	{ "Player.TrainUse", CHAN_ITEM, { "plats/train_use1.wav" }, PITCH_NORM, 0.8f },
+	{ "Player.Use", CHAN_ITEM, { "common/wpn_select.wav" }, PITCH_NORM, 0.4f },
+	{ "Player.UseDeny", CHAN_ITEM, { "common/wpn_denyselect.wav" }, PITCH_NORM, 0.4f },
+	{ "Player.FlashlightOn", CHAN_WEAPON, { "items/flashlight1.wav" } },
+	{ "Player.FlashlightOff", CHAN_WEAPON, { "items/flashlight1.wav" } },
+	{ "SprayCan.Paint", CHAN_VOICE, { "player/sprayer.wav" } },
+	{ "Object.EnterWater", CHAN_BODY, { "player/pl_wade1.wav" } },
+	{ "Object.LeaveWater", CHAN_BODY, { "player/pl_wade2.wav" } },
+	{ "BaseGrenade.Debris", CHAN_VOICE, { "weapons/debris1.wav", "weapons/debris2.wav", "weapons/debris3.wav" }, PITCH_NORM, 0.55f },
+	{ "Grenade.Bounce", CHAN_VOICE, { "weapons/grenade_hit1.wav", "weapons/grenade_hit2.wav", "weapons/grenade_hit3.wav" }, PITCH_NORM, 0.25f },
+	{ "DoSpark", CHAN_VOICE, { "buttons/spark1.wav", "buttons/spark2.wav", "buttons/spark3.wav", "buttons/spark4.wav", "buttons/spark5.wav", "buttons/spark6.wav" }, PITCH_NORM, { 0.1f, 0.3f }, ATTN_STATIC },
+	{ "NPC.Gibbed", CHAN_WEAPON, { "common/bodysplat.wav" } },
+	{ "NPC.BodyDrop_Heavy", CHAN_BODY, { "common/bodydrop3.wav", "common/bodydrop4.wav" }, 90 },
+	{ "NPC.BodyDrop_Light", CHAN_BODY, { "common/bodydrop3.wav", "common/bodydrop4.wav" } },
+	{ "NPC.SwishSound", CHAN_BODY, { "zombie/claw_miss2.wav" } },
+};
+
+void SoundScripts_PrecacheCommon( void )
+{
+	for( const sound_script_default_t &sound : g_commonSounds )
+		CBaseEntity::PrecacheSoundScript( sound );
+	CBaseEntity::PrecacheSoundScript( "Weapon.Pickup", SOUND_ITEM_PICKUP );
 }
 
 void CBaseEntity::PrecacheSoundScript( const sound_script_default_t &standard )

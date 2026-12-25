@@ -14,6 +14,7 @@
 ****/
 #include "item_battery.h"
 #include "game_features.h"
+#include "entity_sounds.h"
 
 LINK_ENTITY_TO_CLASS(item_battery, CItemBattery);
 
@@ -37,7 +38,7 @@ void CItemBattery::Precache( void )
 	if (pev->noise)
 		PRECACHE_SOUND( (char*)STRING(pev->noise) ); //LRC
 	else
-		PRECACHE_SOUND( "items/gunpickup2.wav" );
+		PrecacheSoundScript( "Battery.Pickup", SOUND_ITEM_PICKUP );
 }
 
 BOOL CItemBattery::MyTouch( CBasePlayer *pPlayer )
@@ -56,7 +57,7 @@ BOOL CItemBattery::MyTouch( CBasePlayer *pPlayer )
 		pPlayer->pev->armorvalue = Q_min(pPlayer->pev->armorvalue, g_features.player_maxarmor);
 
 		if (pev->noise) EMIT_SOUND( pPlayer->edict(), CHAN_ITEM, STRING(pev->noise), 1, ATTN_NORM ); //LRC
-		else EMIT_SOUND( pPlayer->edict(), CHAN_ITEM, "items/gunpickup2.wav", 1, ATTN_NORM );
+		else pPlayer->EmitSoundScript( "Battery.Pickup" );
 
 		MESSAGE_BEGIN( MSG_ONE, gmsgItemPickup, NULL, pPlayer->pev );
 			WRITE_STRING( STRING(pev->classname) );

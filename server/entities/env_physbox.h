@@ -35,7 +35,6 @@ public:
 	void	AutoSetSize( void );
 	void	Precache( void );
 	void	Spawn( void );
-	void	DamageSound( void );
 
 	DECLARE_DATADESC();
 

@@ -2749,38 +2749,17 @@ void CBaseMonster :: HandleAnimEvent( MonsterEvent_t *pEvent )
 
 	case MONSTER_EVENT_BODYDROP_HEAVY:
 		if ( pev->flags & FL_ONGROUND )
-		{
-			if ( RANDOM_LONG( 0, 1 ) == 0 )
-			{
-				EMIT_SOUND_DYN( ENT(pev), CHAN_BODY, "common/bodydrop3.wav", 1, ATTN_NORM, 0, 90 );
-			}
-			else
-			{
-				EMIT_SOUND_DYN( ENT(pev), CHAN_BODY, "common/bodydrop4.wav", 1, ATTN_NORM, 0, 90 );
-			}
-		}
+			EmitSoundScript( "NPC.BodyDrop_Heavy" );
 		break;
 
 	case MONSTER_EVENT_BODYDROP_LIGHT:
 		if ( pev->flags & FL_ONGROUND )
-		{
-			if ( RANDOM_LONG( 0, 1 ) == 0 )
-			{
-				EMIT_SOUND( ENT(pev), CHAN_BODY, "common/bodydrop3.wav", 1, ATTN_NORM );
-			}
-			else
-			{
-				EMIT_SOUND( ENT(pev), CHAN_BODY, "common/bodydrop4.wav", 1, ATTN_NORM );
-			}
-		}
+			EmitSoundScript( "NPC.BodyDrop_Light" );
 		break;
 
 	case MONSTER_EVENT_SWISHSOUND:
-		{
-			// NO MONSTER may use this anim event unless that monster's precache precaches this sound!!!
-			EMIT_SOUND( ENT(pev), CHAN_BODY, "zombie/claw_miss2.wav", 1, ATTN_NORM );
-			break;
-		}
+		EmitSoundScript( "NPC.SwishSound" );
+		break;
 
 	default:
 		ALERT( at_aiconsole, "Unhandled animation event %d for %s\n", pEvent->event, STRING(pev->classname) );

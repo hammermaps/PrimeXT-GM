@@ -13,8 +13,12 @@
 *
 ****/
 #include "item_healthkit.h"
+#include "entity_sounds.h"
 
 LINK_ENTITY_TO_CLASS(item_healthkit, CHealthKit);
+
+static const sound_script_default_t SOUND_PICKUP = { "HealthKit.Pickup", CHAN_ITEM,
+	{ "items/smallmedkit1.wav" } };
 
 void CHealthKit :: Spawn( void )
 {
@@ -27,7 +31,8 @@ void CHealthKit :: Spawn( void )
 void CHealthKit::Precache( void )
 {
 	PRECACHE_MODEL("models/w_medkit.mdl");
-	PRECACHE_SOUND("items/smallmedkit1.wav");
+
+	PrecacheSoundScript( SOUND_PICKUP );
 }
 
 BOOL CHealthKit::MyTouch( CBasePlayer *pPlayer )
@@ -43,7 +48,7 @@ BOOL CHealthKit::MyTouch( CBasePlayer *pPlayer )
 			WRITE_STRING( STRING(pev->classname) );
 		MESSAGE_END();
 
-		EMIT_SOUND(ENT(pPlayer->pev), CHAN_ITEM, "items/smallmedkit1.wav", 1, ATTN_NORM);
+		pPlayer->EmitSoundScript( "HealthKit.Pickup" );
 
 		if ( g_pGameRules->ItemShouldRespawn( this ) )
 		{

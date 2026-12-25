@@ -14,8 +14,14 @@
 ****/
 
 #include "func_light.h"
+#include "entity_sounds.h"
 
 LINK_ENTITY_TO_CLASS(func_light, CFuncLight);
+
+static const sound_script_default_t SOUND_BREAK = { "FuncLight.Break", CHAN_VOICE,
+	{ "debris/bustglass1.wav", "debris/bustglass2.wav" }, PITCH_NORM, { 0.7f, 0.8f }, ATTN_IDLE };
+static const sound_script_default_t SOUND_SPARK = { "FuncLight.Spark", CHAN_VOICE,
+	{ "buttons/spark1.wav", "buttons/spark2.wav", "buttons/spark3.wav" }, PITCH_NORM, { 0.3f, 0.4f }, ATTN_IDLE };
 
 BEGIN_DATADESC(CFuncLight)
 	DEFINE_FIELD(m_iFlickerMode, FIELD_INTEGER),
@@ -23,6 +29,13 @@ BEGIN_DATADESC(CFuncLight)
 	DEFINE_FIELD(m_vecLastDmgPoint, FIELD_POSITION_VECTOR),
 	DEFINE_FUNCTION(Flicker),
 END_DATADESC()
+
+void CFuncLight::Precache(void)
+{
+	BaseClass::Precache();
+	PrecacheSoundScript( SOUND_BREAK );
+	PrecacheSoundScript( SOUND_SPARK );
+}
 
 void CFuncLight::Spawn(void)
 {
@@ -146,7 +159,7 @@ int CFuncLight::TakeDamage(entvars_t* pevInflictor, entvars_t* pevAttacker, floa
 		return 0;
 	}
 
-	CBreakable::DamageSound();
+	CBreakable::DamageSound(this, m_Material);
 
 	return 1;
 }
@@ -172,15 +185,7 @@ void CFuncLight::Die(void)
 	pev->takedamage = DAMAGE_NO;
 	UTIL_FireTargets(pev->target, this, this, USE_OFF);
 
-	switch (RANDOM_LONG(0, 1))
-	{
-		case 0:
-			EMIT_SOUND(edict(), CHAN_VOICE, "debris/bustglass1.wav", 0.7, ATTN_IDLE);
-			break;
-		case 1:
-			EMIT_SOUND(edict(), CHAN_VOICE, "debris/bustglass2.wav", 0.8, ATTN_IDLE);
-			break;
-	}
+	EmitSoundScript( "FuncLight.Break" );
 
 	Vector vecSpot = GetAbsOrigin() + (pev->mins + pev->maxs) * 0.5f;
 
@@ -243,18 +248,7 @@ void CFuncLight::Flicker(void)
 		m_flNextFlickerTime = RANDOM_FLOAT(0.5f, 10.0f);
 		UTIL_Sparks(m_vecLastDmgPoint);
 
-		switch (RANDOM_LONG(0, 2))
-		{
-			case 0:
-				EMIT_SOUND(edict(), CHAN_VOICE, "buttons/spark1.wav", 0.4, ATTN_IDLE);
-				break;
-			case 1:
-				EMIT_SOUND(edict(), CHAN_VOICE, "buttons/spark2.wav", 0.3, ATTN_IDLE);
-				break;
-			case 2:
-				EMIT_SOUND(edict(), CHAN_VOICE, "buttons/spark3.wav", 0.35, ATTN_IDLE);
-				break;
-		}
+		EmitSoundScript( "FuncLight.Spark" );
 
 		if (m_flNextFlickerTime > 6.5f)
 			m_iFlickerMode = 1; // stop sparking

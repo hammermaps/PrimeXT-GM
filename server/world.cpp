@@ -712,6 +712,7 @@ void CWorld :: Precache( void )
 	W_Precache ();									// get weapon precaches
 
 	ClientPrecache();
+	SoundScripts_PrecacheCommon();
 
 	COM_PrecacheMaterialsSounds();
 	UTIL_PrecacheFoliage();

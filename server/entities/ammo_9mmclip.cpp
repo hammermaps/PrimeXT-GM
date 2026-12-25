@@ -36,7 +36,7 @@ BOOL CGlockAmmo::AddAmmo( CBaseEntity *pOther )
 { 
 	if (pOther->GiveAmmo( GLOCK_MAX_CLIP, "9mm", _9MM_MAX_CARRY ) != -1)
 	{
-		EMIT_SOUND(ENT(pev), CHAN_ITEM, "items/9mmclip1.wav", 1, ATTN_NORM);
+		EmitSoundScript( "Ammo.Pickup" );
 		return TRUE;
 	}
 	return FALSE;

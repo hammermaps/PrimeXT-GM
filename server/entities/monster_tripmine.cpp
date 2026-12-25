@@ -14,8 +14,16 @@
 ****/
 #include "monster_tripmine.h"
 #include "weapons/tripmine.h"
+#include "entity_sounds.h"
 
 LINK_ENTITY_TO_CLASS(monster_tripmine, CTripmineGrenade);
+
+static const sound_script_default_t SOUND_DEPLOY = { "TripmineGrenade.Deploy", CHAN_VOICE,
+	{ "weapons/mine_deploy.wav" } };
+static const sound_script_default_t SOUND_ACTIVATE = { "TripmineGrenade.Activate", CHAN_VOICE,
+	{ "weapons/mine_activate.wav" }, 75, 0.5f };
+static const sound_script_default_t SOUND_CHARGE = { "TripmineGrenade.Charge", CHAN_BODY,
+	{ "weapons/mine_charge.wav" }, PITCH_NORM, 0.2f };
 
 BEGIN_DATADESC(CTripmineGrenade)
 	DEFINE_FIELD(m_flPowerUp, FIELD_TIME),
@@ -70,8 +78,8 @@ void CTripmineGrenade::Spawn(void)
 	if (pev->owner != NULL)
 	{
 		// play deploy sound
-		EMIT_SOUND(edict(), CHAN_VOICE, "weapons/mine_deploy.wav", 1.0, ATTN_NORM);
-		EMIT_SOUND(edict(), CHAN_BODY, "weapons/mine_charge.wav", 0.2, ATTN_NORM); // chargeup
+		EmitSoundScript( "TripmineGrenade.Deploy" );
+		EmitSoundScript( "TripmineGrenade.Charge" );// chargeup
 
 		m_pRealOwner = pev->owner;// see CTripmineGrenade for why.
 	}
@@ -80,9 +88,10 @@ void CTripmineGrenade::Spawn(void)
 void CTripmineGrenade::Precache(void)
 {
 	PRECACHE_MODEL("models/v_tripmine.mdl");
-	PRECACHE_SOUND("weapons/mine_deploy.wav");
-	PRECACHE_SOUND("weapons/mine_activate.wav");
-	PRECACHE_SOUND("weapons/mine_charge.wav");
+
+	PrecacheSoundScript( SOUND_DEPLOY );
+	PrecacheSoundScript( SOUND_ACTIVATE );
+	PrecacheSoundScript( SOUND_CHARGE );
 }
 
 void CTripmineGrenade::OnChangeLevel(void)
@@ -176,7 +185,7 @@ void CTripmineGrenade::PowerupThink(void)
 		MakeBeam();
 
 		// play enabled sound
-		EMIT_SOUND_DYN(ENT(pev), CHAN_VOICE, "weapons/mine_activate.wav", 0.5, ATTN_NORM, 1.0, 75);
+		EmitSoundScript( "TripmineGrenade.Activate" );
 	}
 
 	SetNextThink(0.1);

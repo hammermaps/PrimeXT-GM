@@ -13,8 +13,14 @@
 *
 ****/
 #include "item_airtank.h"
+#include "entity_sounds.h"
 
 LINK_ENTITY_TO_CLASS(item_airtank, CAirtank);
+
+static const sound_script_default_t SOUND_SUPPLY = { "AirTank.Supply", CHAN_VOICE,
+	{ "doors/aliendoor3.wav" } };
+static const sound_script_default_t SOUND_DENY = { "AirTank.Deny", CHAN_BODY,
+	{ "player/pl_swim2.wav" } };
 
 BEGIN_DATADESC( CAirtank )
 	DEFINE_FIELD( m_state, FIELD_INTEGER ),
@@ -47,7 +53,9 @@ void CAirtank :: Spawn( void )
 void CAirtank::Precache( void )
 {
 	PRECACHE_MODEL("models/w_oxygen.mdl");
-	PRECACHE_SOUND("doors/aliendoor3.wav");
+
+	PrecacheSoundScript( SOUND_SUPPLY );
+	PrecacheSoundScript( SOUND_DENY );
 }
 
 
@@ -77,7 +85,7 @@ void CAirtank::TankTouch( CBaseEntity *pOther )
 	if (!m_state)
 	{
 		// "no oxygen" sound
-		EMIT_SOUND( ENT(pev), CHAN_BODY, "player/pl_swim2.wav", 1.0, ATTN_NORM );
+		EmitSoundScript( "AirTank.Deny" );
 		return;
 	}
 		
@@ -85,7 +93,7 @@ void CAirtank::TankTouch( CBaseEntity *pOther )
 	pOther->pev->air_finished = gpGlobals->time + 12;
 
 	// suit recharge sound
-	EMIT_SOUND( ENT(pev), CHAN_VOICE, "doors/aliendoor3.wav", 1.0, ATTN_NORM );
+	EmitSoundScript( "AirTank.Supply" );
 
 	// recharge airtank in 30 seconds
 	pev->nextthink = gpGlobals->time + 30;

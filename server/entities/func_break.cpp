@@ -20,6 +20,7 @@
 
 */
 #include "func_break.h"
+#include "entity_sounds.h"
 
 extern DLL_GLOBAL Vector		g_vecAttackDir;
 
@@ -277,6 +278,106 @@ void CBreakable::MaterialSoundRandom( edict_t *pEdict, Materials soundMaterial, 
 }
 
 
+static const sound_script_default_t SOUND_WOOD = { "Breakable.Wood", CHAN_VOICE,
+	{ "debris/wood1.wav", "debris/wood2.wav", "debris/wood3.wav" } };
+static const sound_script_default_t SOUND_FLESH = { "Breakable.Flesh", CHAN_VOICE,
+	{ "debris/flesh1.wav", "debris/flesh2.wav", "debris/flesh3.wav", "debris/flesh5.wav", "debris/flesh6.wav", "debris/flesh7.wav" } };
+static const sound_script_default_t SOUND_METAL = { "Breakable.Metal", CHAN_VOICE,
+	{ "debris/metal1.wav", "debris/metal3.wav" } };
+static const sound_script_default_t SOUND_CONCRETE = { "Breakable.Concrete", CHAN_VOICE,
+	{ "debris/concrete1.wav", "debris/concrete2.wav", "debris/concrete3.wav" } };
+static const sound_script_default_t SOUND_GLASS = { "Breakable.Glass", CHAN_VOICE,
+	{ "debris/glass1.wav", "debris/glass2.wav", "debris/glass3.wav" } };
+static const sound_script_default_t SOUND_COMPUTER = { "Breakable.Computer", CHAN_VOICE,
+	{ "debris/glass1.wav", "debris/glass2.wav", "debris/glass3.wav", "debris/metal1.wav", "debris/metal3.wav" } };
+static const sound_script_default_t SOUND_BUST_WOOD = { "Breakable.BustWood", CHAN_VOICE,
+	{ "debris/bustcrate1.wav", "debris/bustcrate2.wav" } };
+static const sound_script_default_t SOUND_BUST_FLESH = { "Breakable.BustFlesh", CHAN_VOICE,
+	{ "debris/bustflesh1.wav", "debris/bustflesh2.wav" } };
+static const sound_script_default_t SOUND_BUST_METAL = { "Breakable.BustMetal", CHAN_VOICE,
+	{ "debris/bustmetal1.wav", "debris/bustmetal2.wav" } };
+static const sound_script_default_t SOUND_BUST_COMPUTER = { "Breakable.BustComputer", CHAN_VOICE,
+	{ "debris/bustmetal1.wav", "debris/bustmetal2.wav" } };
+static const sound_script_default_t SOUND_BUST_GLASS = { "Breakable.BustGlass", CHAN_VOICE,
+	{ "debris/bustglass1.wav", "debris/bustglass2.wav" } };
+static const sound_script_default_t SOUND_BUST_CONCRETE = { "Breakable.BustConcrete", CHAN_VOICE,
+	{ "debris/bustconcrete1.wav", "debris/bustconcrete2.wav" } };
+static const sound_script_default_t SOUND_BUST_ROCKS = { "Breakable.BustRocks", CHAN_VOICE,
+	{ "debris/bustconcrete1.wav", "debris/bustconcrete2.wav" } };
+static const sound_script_default_t SOUND_BUST_CEILING = { "Breakable.BustCeiling", CHAN_VOICE,
+	{ "debris/bustceiling.wav" } };
+static const sound_script_default_t SOUND_SPARK = { "Breakable.Spark", CHAN_VOICE,
+	{ "buttons/spark5.wav", "buttons/spark6.wav" }, PITCH_NORM, { 0.7f, 1.0f } };
+
+struct breakable_sounds_t
+{
+	const sound_script_default_t	*damage;
+	const sound_script_default_t	*bust;
+};
+
+static breakable_sounds_t GetBreakableSounds( Materials material )
+{
+	switch( material )
+	{
+	case matWood:		return { &SOUND_WOOD, &SOUND_BUST_WOOD };
+	case matFlesh:		return { &SOUND_FLESH, &SOUND_BUST_FLESH };
+	case matMetal:		return { &SOUND_METAL, &SOUND_BUST_METAL };
+	case matComputer:	return { &SOUND_COMPUTER, &SOUND_BUST_COMPUTER };
+	case matGlass:		return { &SOUND_GLASS, &SOUND_BUST_GLASS };
+	case matUnbreakableGlass:	return { &SOUND_GLASS, nullptr };
+	case matCinderBlock:	return { &SOUND_CONCRETE, &SOUND_BUST_CONCRETE };
+	case matRocks:		return { &SOUND_CONCRETE, &SOUND_BUST_ROCKS };
+	case matCeilingTile:	return { nullptr, &SOUND_BUST_CEILING };
+	default:			return { nullptr, nullptr };
+	}
+}
+
+void CBreakable::PrecacheSounds( Materials material )
+{
+	const breakable_sounds_t sounds = GetBreakableSounds( material );
+
+	if( sounds.damage )
+		PrecacheSoundScript( *sounds.damage );
+	if( sounds.bust )
+		PrecacheSoundScript( *sounds.bust );
+	if( material == matComputer )
+		PrecacheSoundScript( SOUND_SPARK );
+
+	MaterialSoundPrecache( material );	// gibs
+}
+
+// shards when the object takes damage
+void CBreakable::DamageSound( CBaseEntity *pEntity, Materials material )
+{
+	const breakable_sounds_t sounds = GetBreakableSounds( material );
+	if( !sounds.damage )
+		return;
+
+	sound_modifier_t modifier;
+	modifier.volumeScale = RANDOM_FLOAT( 0.75f, 1.0f );
+	if( !RANDOM_LONG( 0, 2 ))
+		modifier.pitchScale = RANDOM_LONG( 95, 129 ) / 100.0f;
+
+	pEntity->EmitSoundScript( sounds.damage->name, modifier );
+}
+
+// the more negative the health, the louder the sound
+void CBreakable::BreakSound( CBaseEntity *pEntity, Materials material )
+{
+	const breakable_sounds_t sounds = GetBreakableSounds( material );
+	if( !sounds.bust )
+		return;
+
+	int pitch = RANDOM_LONG( 95, 124 );
+	if( pitch > 97 && pitch < 103 )
+		pitch = 100;
+
+	sound_modifier_t modifier;
+	modifier.volumeScale = Q_min( RANDOM_FLOAT( 0.85f, 1.0f ) + fabs( pEntity->pev->health ) / 100.0f, 1.0f );
+	modifier.pitchScale = pitch / 100.0f;
+	pEntity->EmitSoundScript( sounds.bust->name, modifier );
+}
+
 void CBreakable::Precache( void )
 {
 	const char *pGibName;
@@ -285,57 +386,32 @@ void CBreakable::Precache( void )
 	{
 	case matWood:
 		pGibName = "models/woodgibs.mdl";
-		
-		PRECACHE_SOUND("debris/bustcrate1.wav");
-		PRECACHE_SOUND("debris/bustcrate2.wav");
 		break;
 	case matFlesh:
 		pGibName = "models/fleshgibs.mdl";
-		
-		PRECACHE_SOUND("debris/bustflesh1.wav");
-		PRECACHE_SOUND("debris/bustflesh2.wav");
 		break;
 	case matComputer:
-		PRECACHE_SOUND("buttons/spark5.wav");
-		PRECACHE_SOUND("buttons/spark6.wav");
 		pGibName = "models/computergibs.mdl";
-		
-		PRECACHE_SOUND("debris/bustmetal1.wav");
-		PRECACHE_SOUND("debris/bustmetal2.wav");
 		break;
 
 	case matUnbreakableGlass:
 	case matGlass:
 		pGibName = "models/glassgibs.mdl";
-		
-		PRECACHE_SOUND("debris/bustglass1.wav");
-		PRECACHE_SOUND("debris/bustglass2.wav");
 		break;
 	case matMetal:
 		pGibName = "models/metalplategibs.mdl";
-		
-		PRECACHE_SOUND("debris/bustmetal1.wav");
-		PRECACHE_SOUND("debris/bustmetal2.wav");
 		break;
 	case matCinderBlock:
 		pGibName = "models/cindergibs.mdl";
-		
-		PRECACHE_SOUND("debris/bustconcrete1.wav");
-		PRECACHE_SOUND("debris/bustconcrete2.wav");
 		break;
 	case matRocks:
 		pGibName = "models/rockgibs.mdl";
-		
-		PRECACHE_SOUND("debris/bustconcrete1.wav");
-		PRECACHE_SOUND("debris/bustconcrete2.wav");
 		break;
 	case matCeilingTile:
 		pGibName = "models/ceilinggibs.mdl";
-		
-		PRECACHE_SOUND ("debris/bustceiling.wav");  
 		break;
 	}
-	MaterialSoundPrecache( m_Material );
+	PrecacheSounds( m_Material );
 	if ( m_iszGibModel )
 		pGibName = STRING(m_iszGibModel);
 
@@ -346,81 +422,6 @@ void CBreakable::Precache( void )
 		UTIL_PrecacheOther( (char *)STRING( m_iszSpawnObject ) );
 }
 
-// play shard sound when func_breakable takes damage.
-// the more damage, the louder the shard sound.
-
-
-void CBreakable::DamageSound( void )
-{
-	int pitch;
-	float fvol;
-	char *rgpsz[6];
-	int i;
-	int material = m_Material;
-
-	if (RANDOM_LONG(0,2))
-		pitch = PITCH_NORM;
-	else
-		pitch = 95 + RANDOM_LONG(0,34);
-
-	fvol = RANDOM_FLOAT(0.75, 1.0);
-
-	if (material == matComputer && RANDOM_LONG(0,1))
-		material = matMetal;
-
-	switch (material)
-	{
-	case matComputer:
-	case matGlass:
-	case matUnbreakableGlass:
-		rgpsz[0] = "debris/glass1.wav";
-		rgpsz[1] = "debris/glass2.wav";
-		rgpsz[2] = "debris/glass3.wav";
-		i = 3;
-		break;
-
-	case matWood:
-		rgpsz[0] = "debris/wood1.wav";
-		rgpsz[1] = "debris/wood2.wav";
-		rgpsz[2] = "debris/wood3.wav";
-		i = 3;
-		break;
-
-	case matMetal:
-		rgpsz[0] = "debris/metal1.wav";
-		rgpsz[1] = "debris/metal3.wav";
-		rgpsz[2] = "debris/metal2.wav";
-		i = 2;
-		break;
-
-	case matFlesh:
-		rgpsz[0] = "debris/flesh1.wav";
-		rgpsz[1] = "debris/flesh2.wav";
-		rgpsz[2] = "debris/flesh3.wav";
-		rgpsz[3] = "debris/flesh5.wav";
-		rgpsz[4] = "debris/flesh6.wav";
-		rgpsz[5] = "debris/flesh7.wav";
-		i = 6;
-		break;
-
-	case matRocks:
-	case matCinderBlock:
-		rgpsz[0] = "debris/concrete1.wav";
-		rgpsz[1] = "debris/concrete2.wav";
-		rgpsz[2] = "debris/concrete3.wav";
-		i = 3;
-		break;
-
-	case matNone:
-	case matCeilingTile:
-		// UNDONE: no ceiling tile shard sound yet
-		i = 0;
-		break;
-	}
-
-	if (i)
-		EMIT_SOUND_DYN(ENT(pev), CHAN_VOICE, rgpsz[RANDOM_LONG(0,i-1)], fvol, ATTN_NORM, 0, pitch);
-}
 
 void CBreakable::BreakTouch( CBaseEntity *pOther )
 {
@@ -451,7 +452,7 @@ void CBreakable::BreakTouch( CBaseEntity *pOther )
 	{// can be broken when stood upon
 		
 		// play creaking sound here.
-		DamageSound();
+		DamageSound( this, m_Material );
 
 		SetThink( &CBreakable::Die );
 		SetTouch( NULL );
@@ -496,12 +497,7 @@ void CBreakable::TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vec
 			{
 				UTIL_Sparks( ptr->vecEndPos );
 
-				float flVolume = RANDOM_FLOAT ( 0.7 , 1.0 );//random volume range
-				switch ( RANDOM_LONG(0,1) )
-				{
-					case 0: EMIT_SOUND(ENT(pev), CHAN_VOICE, "buttons/spark5.wav", flVolume, ATTN_NORM);	break;
-					case 1: EMIT_SOUND(ENT(pev), CHAN_VOICE, "buttons/spark6.wav", flVolume, ATTN_NORM);	break;
-				}
+				EmitSoundScript( "Breakable.Spark" );
 			}
 			break;
 			
@@ -565,7 +561,7 @@ int CBreakable :: TakeDamage( entvars_t* pevInflictor, entvars_t* pevAttacker, f
 	// Make a shard noise each time func breakable is hit.
 	// Don't play shard noise if cbreakable actually died.
 
-	DamageSound();
+	DamageSound( this, m_Material );
 
 	return 1;
 }
@@ -577,87 +573,34 @@ void CBreakable::Die( void )
 	Vector vecVelocity;// shard velocity
 	CBaseEntity *pEntity = NULL;
 	char cFlag = 0;
-	int pitch;
-	float fvol;
 
 	pev->takedamage = DAMAGE_NO;
 	pev->deadflag = DEAD_DEAD;
-	
-	pitch = 95 + RANDOM_LONG(0,29);
 
-	if (pitch > 97 && pitch < 103)
-		pitch = 100;
-
-	// The more negative pev->health, the louder
-	// the sound should be.
-
-	fvol = RANDOM_FLOAT(0.85, 1.0) + (abs(pev->health) / 100.0);
-
-	if (fvol > 1.0)
-		fvol = 1.0;
-
+	CBreakable::BreakSound( this, m_Material );
 
 	switch (m_Material)
 	{
 	case matGlass:
-		switch ( RANDOM_LONG(0,1) )
-		{
-		case 0:	EMIT_SOUND_DYN(ENT(pev), CHAN_VOICE, "debris/bustglass1.wav", fvol, ATTN_NORM, 0, pitch);	
-			break;
-		case 1:	EMIT_SOUND_DYN(ENT(pev), CHAN_VOICE, "debris/bustglass2.wav", fvol, ATTN_NORM, 0, pitch);	
-			break;
-		}
 		cFlag = BREAK_GLASS;
 		break;
 
 	case matWood:
-		switch ( RANDOM_LONG(0,1) )
-		{
-		case 0:	EMIT_SOUND_DYN(ENT(pev), CHAN_VOICE, "debris/bustcrate1.wav", fvol, ATTN_NORM, 0, pitch);	
-			break;
-		case 1:	EMIT_SOUND_DYN(ENT(pev), CHAN_VOICE, "debris/bustcrate2.wav", fvol, ATTN_NORM, 0, pitch);	
-			break;
-		}
 		cFlag = BREAK_WOOD;
 		break;
 
 	case matComputer:
 	case matMetal:
-		switch ( RANDOM_LONG(0,1) )
-		{
-		case 0:	EMIT_SOUND_DYN(ENT(pev), CHAN_VOICE, "debris/bustmetal1.wav", fvol, ATTN_NORM, 0, pitch);	
-			break;
-		case 1:	EMIT_SOUND_DYN(ENT(pev), CHAN_VOICE, "debris/bustmetal2.wav", fvol, ATTN_NORM, 0, pitch);	
-			break;
-		}
 		cFlag = BREAK_METAL;
 		break;
 
 	case matFlesh:
-		switch ( RANDOM_LONG(0,1) )
-		{
-		case 0:	EMIT_SOUND_DYN(ENT(pev), CHAN_VOICE, "debris/bustflesh1.wav", fvol, ATTN_NORM, 0, pitch);	
-			break;
-		case 1:	EMIT_SOUND_DYN(ENT(pev), CHAN_VOICE, "debris/bustflesh2.wav", fvol, ATTN_NORM, 0, pitch);	
-			break;
-		}
 		cFlag = BREAK_FLESH;
 		break;
 
 	case matRocks:
 	case matCinderBlock:
-		switch ( RANDOM_LONG(0,1) )
-		{
-		case 0:	EMIT_SOUND_DYN(ENT(pev), CHAN_VOICE, "debris/bustconcrete1.wav", fvol, ATTN_NORM, 0, pitch);	
-			break;
-		case 1:	EMIT_SOUND_DYN(ENT(pev), CHAN_VOICE, "debris/bustconcrete2.wav", fvol, ATTN_NORM, 0, pitch);	
-			break;
-		}
 		cFlag = BREAK_CONCRETE;
-		break;
-
-	case matCeilingTile:
-		EMIT_SOUND_DYN(ENT(pev), CHAN_VOICE, "debris/bustceiling.wav", fvol, ATTN_NORM, 0, pitch);
 		break;
 	}
 

@@ -7,6 +7,7 @@
 #include "sound_scripts.h"
 
 // shared by several entities
+extern const sound_script_default_t SOUND_ITEM_PICKUP;
 extern const sound_script_default_t SOUND_NPC_9MM;
 extern const sound_script_default_t SOUND_NPC_SHOTGUN;
 extern const sound_script_default_t SOUND_NPC_GRENADE_LAUNCH;
@@ -20,4 +21,5 @@ extern const sound_script_default_t SOUND_NPC_ATTACK_MISS;
 
 void SoundScripts_Init( void );		// registers the command "dump_soundscripts"
 void SoundScripts_Load( void );		// for every map, before the first entity precaches its sounds
+void SoundScripts_PrecacheCommon( void );
 const config::ErrorList &SoundScripts_Errors( void );

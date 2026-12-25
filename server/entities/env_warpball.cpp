@@ -16,8 +16,14 @@
 #include "env_warpball.h"
 #include "beam.h"
 #include "env_sprite.h"
+#include "entity_sounds.h"
 
 LINK_ENTITY_TO_CLASS( env_warpball, CEnvWarpBall );
+
+static const sound_script_default_t SOUND_START = { "WarpBall.Start", CHAN_BODY,
+	{ "debris/beamstart2.wav" } };
+static const sound_script_default_t SOUND_FLASH = { "WarpBall.Flash", CHAN_ITEM,
+	{ "debris/beamstart7.wav" } };
 
 void CEnvWarpBall :: KeyValue( KeyValueData *pkvd )
 {
@@ -44,8 +50,9 @@ void CEnvWarpBall::Precache( void )
 {
 	PRECACHE_MODEL( "sprites/lgtning.spr" );
 	PRECACHE_MODEL( "sprites/Fexplo1.spr" );
-	PRECACHE_SOUND( "debris/beamstart2.wav" );
-	PRECACHE_SOUND( "debris/beamstart7.wav" );
+
+	PrecacheSoundScript( SOUND_START );
+	PrecacheSoundScript( SOUND_FLASH );
 }
 
 void CEnvWarpBall::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
@@ -56,26 +63,24 @@ void CEnvWarpBall::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE 
 	Vector vecDest;
 	CBeam *pBeam;
 	CBaseEntity *pEntity = UTIL_FindEntityByTargetname ( NULL, STRING(pev->message));
-	edict_t *pos;
+	CBaseEntity *pSource = pEntity ? pEntity : this;
 		
 	if( pEntity ) // target found ?
 	{
 		vecOrigin = pEntity->GetAbsOrigin();
-		pos = pEntity->edict();
 	}
 	else
 	{         //use as center
 		vecOrigin = GetAbsOrigin();
-		pos = edict();
 	}	
 
-	EMIT_SOUND( pos, CHAN_BODY, "debris/beamstart2.wav", 1, ATTN_NORM );
+	pSource->EmitSoundScript( "WarpBall.Start" );
 	UTIL_ScreenShake( vecOrigin, 6, 160, 1.0, pev->button );
 	CSprite *pSpr = CSprite::SpriteCreate( "sprites/Fexplo1.spr", vecOrigin, TRUE );
 	pSpr->SetParent( this );
 	pSpr->AnimateAndDie( 18 );
 	pSpr->SetTransparency(kRenderGlow,  77, 210, 130,  255, kRenderFxNoDissipation);
-	EMIT_SOUND( pos, CHAN_ITEM, "debris/beamstart7.wav", 1, ATTN_NORM );
+	pSource->EmitSoundScript( "WarpBall.Flash" );
 	int iBeams = RANDOM_LONG(20, 40);
 	while (iDrawn < iBeams && iTimes < (iBeams * 3))
 	{

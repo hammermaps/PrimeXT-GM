@@ -37,7 +37,7 @@ BOOL CMP5AmmoGrenade::AddAmmo( CBaseEntity *pOther )
 
 	if (bResult)
 	{
-		EMIT_SOUND(ENT(pev), CHAN_ITEM, "items/9mmclip1.wav", 1, ATTN_NORM);
+		EmitSoundScript( "Ammo.Pickup" );
 	}
 	return bResult;
 }

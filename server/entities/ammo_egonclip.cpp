@@ -34,7 +34,7 @@ BOOL CEgonAmmo::AddAmmo( CBaseEntity *pOther )
 { 
 	if (pOther->GiveAmmo( AMMO_URANIUMBOX_GIVE, "uranium", URANIUM_MAX_CARRY ) != -1)
 	{
-		EMIT_SOUND(ENT(pev), CHAN_ITEM, "items/9mmclip1.wav", 1, ATTN_NORM);
+		EmitSoundScript( "Ammo.Pickup" );
 		return TRUE;
 	}
 	return FALSE;

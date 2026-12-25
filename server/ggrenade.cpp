@@ -49,8 +49,6 @@ void CGrenade::Explode( Vector vecSrc, Vector vecAim )
 // UNDONE: temporary scorching for PreAlpha - find a less sleazy permenant solution.
 void CGrenade::Explode( TraceResult *pTrace, int bitsDamageType )
 {
-	float		flRndSound;// sound randomizer
-
 	pev->model = iStringNull;//invisible
 	pev->solid = SOLID_NOT;// intangible
 
@@ -115,14 +113,7 @@ void CGrenade::Explode( TraceResult *pTrace, int bitsDamageType )
 		UTIL_TraceCustomDecal(pTrace, "scorch", RANDOM_FLOAT(0.0f, 360.0f));
 	}
 
-	flRndSound = RANDOM_FLOAT( 0 , 1 );
-
-	switch ( RANDOM_LONG( 0, 2 ) )
-	{
-		case 0:	EMIT_SOUND(ENT(pev), CHAN_VOICE, "weapons/debris1.wav", 0.55, ATTN_NORM);	break;
-		case 1:	EMIT_SOUND(ENT(pev), CHAN_VOICE, "weapons/debris2.wav", 0.55, ATTN_NORM);	break;
-		case 2:	EMIT_SOUND(ENT(pev), CHAN_VOICE, "weapons/debris3.wav", 0.55, ATTN_NORM);	break;
-	}
+	EmitSoundScript( "BaseGrenade.Debris" );
 
 	pev->effects |= EF_NODRAW;
 	SetThink( &CGrenade::Smoke );
@@ -330,12 +321,7 @@ void CGrenade::SlideTouch( CBaseEntity *pOther )
 
 void CGrenade :: BounceSound( void )
 {
-	switch( RANDOM_LONG( 0, 2 ))
-	{
-	case 0: EMIT_SOUND( edict(), CHAN_VOICE, "weapons/grenade_hit1.wav", 0.25, ATTN_NORM ); break;
-	case 1: EMIT_SOUND( edict(), CHAN_VOICE, "weapons/grenade_hit2.wav", 0.25, ATTN_NORM ); break;
-	case 2: EMIT_SOUND( edict(), CHAN_VOICE, "weapons/grenade_hit3.wav", 0.25, ATTN_NORM ); break;
-	}
+	EmitSoundScript( "Grenade.Bounce" );
 }
 
 void CGrenade :: TumbleThink( void )

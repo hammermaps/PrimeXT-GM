@@ -14,8 +14,12 @@
 ****/
 
 #include "rpg_rocket.h"
+#include "entity_sounds.h"
 
 LINK_ENTITY_TO_CLASS(rpg_rocket, CRpgRocket);
+
+static const sound_script_default_t SOUND_ROCKET_IGNITE = { "RPG.RocketIgnite", CHAN_VOICE,
+	{ "weapons/rocket1.wav" }, PITCH_NORM, 1.0f, 0.5f };
 
 BEGIN_DATADESC(CRpgRocket)
 	DEFINE_FIELD(m_flIgniteTime, FIELD_TIME),
@@ -77,7 +81,8 @@ void CRpgRocket::Precache(void)
 {
 	PRECACHE_MODEL("models/rpgrocket.mdl");
 	m_iTrail = PRECACHE_MODEL("sprites/smoke.spr");
-	PRECACHE_SOUND("weapons/rocket1.wav");
+
+	PrecacheSoundScript( SOUND_ROCKET_IGNITE );
 }
 
 void CRpgRocket::CreateTrail(void)
@@ -106,7 +111,7 @@ void CRpgRocket::IgniteThink(void)
 	pev->effects |= EF_LIGHT;
 
 	// make rocket sound
-	EMIT_SOUND(edict(), CHAN_VOICE, "weapons/rocket1.wav", 1, 0.5);
+	EmitSoundScript( "RPG.RocketIgnite" );
 
 	CreateTrail();
 
@@ -140,7 +145,7 @@ void CRpgRocket::Explode(TraceResult *pTrace, int bitsDamageType)
 		m_hLauncher = NULL;
 	}
 
-	STOP_SOUND( edict(), CHAN_VOICE, "weapons/rocket1.wav" );
+	StopSoundScript( "RPG.RocketIgnite" );
 	CGrenade::Explode( pTrace, bitsDamageType );
 }
 
@@ -212,7 +217,7 @@ void CRpgRocket::FollowThink(void)
 		if (pev->effects & EF_LIGHT)
 		{
 			pev->effects = 0;
-			STOP_SOUND(ENT(pev), CHAN_VOICE, "weapons/rocket1.wav");
+			StopSoundScript( "RPG.RocketIgnite" );
 		}
 
 		SetLocalVelocity(GetLocalVelocity() * 0.2 + vecTarget * flSpeed * 0.798);

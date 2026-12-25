@@ -14,8 +14,12 @@
 ****/
 
 #include "item_sodacan.h"
+#include "entity_sounds.h"
 
 LINK_ENTITY_TO_CLASS( item_sodacan, CItemSoda );
+
+static const sound_script_default_t SOUND_BOUNCE = { "ItemSoda.Bounce", CHAN_WEAPON,
+	{ "weapons/g_bounce3.wav" } };
 
 BEGIN_DATADESC( CItemSoda )
 	DEFINE_FUNCTION( CanThink ),
@@ -25,6 +29,8 @@ END_DATADESC()
 void CItemSoda :: Precache ( void )
 {
 	PRECACHE_MODEL( "models/can.mdl" );
+
+	PrecacheSoundScript( SOUND_BOUNCE );
 }
 
 void CItemSoda::Spawn( void )
@@ -47,7 +53,7 @@ void CItemSoda::Spawn( void )
 
 void CItemSoda::CanThink ( void )
 {
-	EMIT_SOUND (ENT(pev), CHAN_WEAPON, "weapons/g_bounce3.wav", 1, ATTN_NORM );
+	EmitSoundScript( "ItemSoda.Bounce" );
 
 	pev->solid = SOLID_TRIGGER;
 	UTIL_SetSize ( pev, Vector ( -8, -8, 0 ), Vector ( 8, 8, 8 ) );

@@ -20,6 +20,7 @@
 
 */
 #include "func_pushable.h"
+#include "entity_sounds.h"
 
 extern cvar_t g_physics_pushables;
 
@@ -35,7 +36,8 @@ END_DATADESC()
 
 LINK_ENTITY_TO_CLASS( func_pushable, CPushable );
 
-char *CPushable :: m_soundNames[3] = { "debris/pushbox1.wav", "debris/pushbox2.wav", "debris/pushbox3.wav" };
+static const sound_script_default_t SOUND_MOVE = { "Pushable.Move", CHAN_WEAPON,
+	{ "debris/pushbox1.wav", "debris/pushbox2.wav", "debris/pushbox3.wav" }, PITCH_NORM, 0.5f };
 
 void CPushable :: Spawn( void )
 {
@@ -113,8 +115,7 @@ bool CPushable :: SpawnBody( void )
 
 void CPushable :: Precache( void )
 {
-	for ( int i = 0; i < 3; i++ )
-		PRECACHE_SOUND( m_soundNames[i] );
+	PrecacheSoundScript( SOUND_MOVE );
 
 	if ( pev->spawnflags & SF_PUSH_BREAKABLE )
 		BaseClass::Precache( );
@@ -305,12 +306,8 @@ void CPushable :: PushSound( bool moving )
 
 	m_soundTime = gpGlobals->time;
 	if( moving )
-	{
-		m_lastSound = RANDOM_LONG(0,2);
-		EMIT_SOUND(ENT(pev), CHAN_WEAPON, m_soundNames[m_lastSound], 0.5, ATTN_NORM);
-	}
-	else
-		STOP_SOUND( ENT(pev), CHAN_WEAPON, m_soundNames[m_lastSound] );
+		EmitSoundScript( "Pushable.Move" );
+	else StopSoundScript( "Pushable.Move" );
 }
 
 // The body gets the speed of whoever moves it. Weight only matters between

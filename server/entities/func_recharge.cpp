@@ -21,6 +21,7 @@
 */
 
 #include "func_recharge.h"
+#include "entity_sounds.h"
 
 BEGIN_DATADESC( CRecharge )
 	DEFINE_FIELD( m_flNextCharge, FIELD_TIME ),
@@ -33,6 +34,13 @@ BEGIN_DATADESC( CRecharge )
 END_DATADESC()
 
 LINK_ENTITY_TO_CLASS(func_recharge, CRecharge);
+
+static const sound_script_default_t SOUND_DENY = { "SuitRecharge.Deny", CHAN_ITEM,
+	{ "items/suitchargeno1.wav" }, PITCH_NORM, 0.85f };
+static const sound_script_default_t SOUND_START = { "SuitRecharge.Start", CHAN_ITEM,
+	{ "items/suitchargeok1.wav" }, PITCH_NORM, 0.85f };
+static const sound_script_default_t SOUND_CHARGING_LOOP = { "SuitRecharge.ChargingLoop", CHAN_STATIC,
+	{ "items/suitcharge1.wav" }, PITCH_NORM, 0.85f };
 
 
 void CRecharge::KeyValue( KeyValueData *pkvd )
@@ -60,9 +68,11 @@ void CRecharge::Spawn()
 
 void CRecharge::Precache()
 {
-	PRECACHE_SOUND( "items/suitcharge1.wav" );
-	PRECACHE_SOUND( "items/suitchargeno1.wav" );
-	PRECACHE_SOUND( "items/suitchargeok1.wav" );
+
+
+	PrecacheSoundScript( SOUND_DENY );
+	PrecacheSoundScript( SOUND_START );
+	PrecacheSoundScript( SOUND_CHARGING_LOOP );
 }
 
 void CRecharge::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
@@ -86,7 +96,7 @@ void CRecharge::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE use
 		if (m_flSoundTime <= gpGlobals->time)
 		{
 			m_flSoundTime = gpGlobals->time + 0.62;
-			EMIT_SOUND(ENT(pev), CHAN_ITEM, "items/suitchargeno1.wav", 0.85, ATTN_NORM );
+			EmitSoundScript( "SuitRecharge.Deny" );
 		}
 		return;
 	}
@@ -104,13 +114,13 @@ void CRecharge::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE use
 	if (!m_iOn)
 	{
 		m_iOn++;
-		EMIT_SOUND(ENT(pev), CHAN_ITEM, "items/suitchargeok1.wav", 0.85, ATTN_NORM );
+		EmitSoundScript( "SuitRecharge.Start" );
 		m_flSoundTime = 0.56 + gpGlobals->time;
 	}
 	if ((m_iOn == 1) && (m_flSoundTime <= gpGlobals->time))
 	{
 		m_iOn++;
-		EMIT_SOUND(ENT(pev), CHAN_STATIC, "items/suitcharge1.wav", 0.85, ATTN_NORM );
+		EmitSoundScript( "SuitRecharge.ChargingLoop" );
 	}
 
 
@@ -139,7 +149,7 @@ void CRecharge::Off(void)
 {
 	// Stop looping sound.
 	if (m_iOn > 1)
-		STOP_SOUND( ENT(pev), CHAN_STATIC, "items/suitcharge1.wav" );
+		StopSoundScript( "SuitRecharge.ChargingLoop" );
 
 	m_iOn = 0;
 

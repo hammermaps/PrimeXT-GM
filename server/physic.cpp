@@ -1551,7 +1551,7 @@ void SV_CheckWaterTransition( CBaseEntity *pEntity )
 	{
 		if( pEntity->pev->watertype != CONTENTS_EMPTY )
 		{
-			EMIT_SOUND( pEntity->edict(), CHAN_BODY, "player/pl_wade2.wav", 1.0f, ATTN_NORM );
+			pEntity->EmitSoundScript( "Object.LeaveWater" );
 		}
 
 		pEntity->pev->watertype = CONTENTS_EMPTY;
@@ -1561,7 +1561,7 @@ void SV_CheckWaterTransition( CBaseEntity *pEntity )
 
 	if( pEntity->pev->watertype == CONTENTS_EMPTY )
 	{
-		EMIT_SOUND( pEntity->edict(), CHAN_BODY, "player/pl_wade1.wav", 1.0f, ATTN_NORM );
+		pEntity->EmitSoundScript( "Object.EnterWater" );
 		Vector vecAbsVelocity = pEntity->GetAbsVelocity();
 		vecAbsVelocity.z *= 0.5f; // cut speed for floatables
 		pEntity->SetAbsVelocity( vecAbsVelocity );

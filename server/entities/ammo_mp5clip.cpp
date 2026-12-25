@@ -36,7 +36,7 @@ BOOL CMP5AmmoClip::AddAmmo( CBaseEntity *pOther )
 	int bResult = (pOther->GiveAmmo( MP5_MAX_CLIP, "9mm", _9MM_MAX_CARRY) != -1);
 	if (bResult)
 	{
-		EMIT_SOUND(ENT(pev), CHAN_ITEM, "items/9mmclip1.wav", 1, ATTN_NORM);
+		EmitSoundScript( "Ammo.Pickup" );
 	}
 	return bResult;
 }

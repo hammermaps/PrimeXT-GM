@@ -14,8 +14,14 @@
 ****/
 
 #include "crossbow_bolt.h"
+#include "entity_sounds.h"
 
 LINK_ENTITY_TO_CLASS( crossbow_bolt, CCrossbowBolt );
+
+static const sound_script_default_t SOUND_BOLT_HIT_BODY = { "Crossbow.BoltHitBody", CHAN_BODY,
+	{ "weapons/xbow_hitbod1.wav", "weapons/xbow_hitbod2.wav" } };
+static const sound_script_default_t SOUND_BOLT_HIT_WORLD = { "Crossbow.BoltHitWorld", CHAN_BODY,
+	{ "weapons/xbow_hit1.wav" }, { 98, 105 }, { 0.95f, 1.0f } };
 
 BEGIN_DATADESC( CCrossbowBolt )
 	DEFINE_FUNCTION( BubbleThink ),
@@ -54,12 +60,12 @@ void CCrossbowBolt::Spawn( void )
 void CCrossbowBolt::Precache( )
 {
 	PRECACHE_MODEL ("models/crossbow_bolt.mdl");
-	PRECACHE_SOUND("weapons/xbow_hitbod1.wav");
-	PRECACHE_SOUND("weapons/xbow_hitbod2.wav");
 	PRECACHE_SOUND("weapons/xbow_fly1.wav");
-	PRECACHE_SOUND("weapons/xbow_hit1.wav");
 	PRECACHE_SOUND("fvox/beep.wav");
 	m_iTrail = PRECACHE_MODEL("sprites/streak.spr");
+
+	PrecacheSoundScript( SOUND_BOLT_HIT_BODY );
+	PrecacheSoundScript( SOUND_BOLT_HIT_WORLD );
 }
 
 int CCrossbowBolt :: Classify ( void )
@@ -132,13 +138,7 @@ void CCrossbowBolt::BoltTouch( CBaseEntity *pOther )
 		ApplyMultiDamage( pev, pevOwner );
 
 		// play body "thwack" sound
-		switch( RANDOM_LONG(0,1) )
-		{
-		case 0:
-			EMIT_SOUND(ENT(pev), CHAN_BODY, "weapons/xbow_hitbod1.wav", 1, ATTN_NORM); break;
-		case 1:
-			EMIT_SOUND(ENT(pev), CHAN_BODY, "weapons/xbow_hitbod2.wav", 1, ATTN_NORM); break;
-		}
+		EmitSoundScript( "Crossbow.BoltHitBody" );
 
 		if ( !g_pGameRules->IsMultiplayer() )
 		{
@@ -169,7 +169,7 @@ void CCrossbowBolt::BoltTouch( CBaseEntity *pOther )
 	}
 	else
 	{
-		EMIT_SOUND_DYN(ENT(pev), CHAN_BODY, "weapons/xbow_hit1.wav", RANDOM_FLOAT(0.95, 1.0), ATTN_NORM, 0, 98 + RANDOM_LONG(0,7));
+		EmitSoundScript( "Crossbow.BoltHitWorld" );
 		pev->nextthink = gpGlobals->time;// this will get changed below if the bolt is allowed to stick in what it hit.
 		SetThink( &CBaseEntity::SUB_Remove );
 

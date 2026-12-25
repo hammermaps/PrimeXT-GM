@@ -14,8 +14,12 @@
 ****/
 
 #include "monster_satchel.h"
+#include "entity_sounds.h"
 
 LINK_ENTITY_TO_CLASS(monster_satchel, CSatchelCharge);
+
+static const sound_script_default_t SOUND_BOUNCE = { "SatchelCharge.Bounce", CHAN_VOICE,
+	{ "weapons/g_bounce1.wav", "weapons/g_bounce2.wav", "weapons/g_bounce3.wav" } };
 
 BEGIN_DATADESC(CSatchelCharge)
 	DEFINE_FUNCTION(SatchelThink),
@@ -121,17 +125,11 @@ void CSatchelCharge::SatchelThink(void)
 void CSatchelCharge::Precache(void)
 {
 	PRECACHE_MODEL("models/grenade.mdl");
-	PRECACHE_SOUND("weapons/g_bounce1.wav");
-	PRECACHE_SOUND("weapons/g_bounce2.wav");
-	PRECACHE_SOUND("weapons/g_bounce3.wav");
+
+	PrecacheSoundScript( SOUND_BOUNCE );
 }
 
 void CSatchelCharge::BounceSound(void)
 {
-	switch (RANDOM_LONG(0, 2))
-	{
-		case 0:	EMIT_SOUND(ENT(pev), CHAN_VOICE, "weapons/g_bounce1.wav", 1, ATTN_NORM);	break;
-		case 1:	EMIT_SOUND(ENT(pev), CHAN_VOICE, "weapons/g_bounce2.wav", 1, ATTN_NORM);	break;
-		case 2:	EMIT_SOUND(ENT(pev), CHAN_VOICE, "weapons/g_bounce3.wav", 1, ATTN_NORM);	break;
-	}
+	EmitSoundScript( "SatchelCharge.Bounce" );
 }

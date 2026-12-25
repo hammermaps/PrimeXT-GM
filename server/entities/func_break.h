@@ -45,7 +45,6 @@ public:
 	void KeyValue( KeyValueData* pkvd);
 	void BreakTouch( CBaseEntity *pOther );
 	void Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value );
-	void DamageSound( void );
 
 	// breakables use an overridden takedamage
 	virtual int TakeDamage( entvars_t* pevInflictor, entvars_t* pevAttacker, float flDamage, int bitsDamageType );
@@ -64,6 +63,9 @@ public:
 	inline int ExplosionMagnitude( void ) { return pev->impulse; }
 	inline void ExplosionSetMagnitude( int magnitude ) { pev->impulse = magnitude; }
 
+	static void PrecacheSounds( Materials material );
+	static void DamageSound( CBaseEntity *pEntity, Materials material );
+	static void BreakSound( CBaseEntity *pEntity, Materials material );
 	static void MaterialSoundPrecache( Materials precacheMaterial );
 	static void MaterialSoundRandom( edict_t *pEdict, Materials soundMaterial, float volume );
 	static const char **MaterialSoundList( Materials precacheMaterial, int &soundCount );

@@ -166,16 +166,7 @@ LINK_ENTITY_TO_CLASS( player, CBasePlayer );
 
 void CBasePlayer :: Pain( void )
 {
-	float	flRndSound;//sound randomizer
-
-	flRndSound = RANDOM_FLOAT ( 0 , 1 ); 
-	
-	if ( flRndSound <= 0.33 )
-		EMIT_SOUND(ENT(pev), CHAN_VOICE, "player/pl_pain5.wav", 1, ATTN_NORM);
-	else if ( flRndSound <= 0.66 )	
-		EMIT_SOUND(ENT(pev), CHAN_VOICE, "player/pl_pain6.wav", 1, ATTN_NORM);
-	else
-		EMIT_SOUND(ENT(pev), CHAN_VOICE, "player/pl_pain7.wav", 1, ATTN_NORM);
+	EmitSoundScript( "Player.Pain" );
 }
 
 /* 
@@ -230,28 +221,9 @@ int TrainSpeed(int iSpeed, int iMax)
 
 void CBasePlayer :: DeathSound( void )
 {
-	// water death sounds
-	/*
-	if (pev->waterlevel == 3)
-	{
-		EMIT_SOUND(ENT(pev), CHAN_VOICE, "player/h2odeath.wav", 1, ATTN_NONE);
-		return;
-	}
-	*/
-
 	// temporarily using pain sounds for death sounds
-	switch (RANDOM_LONG(1,5)) 
-	{
-	case 1: 
-		EMIT_SOUND(ENT(pev), CHAN_VOICE, "player/pl_pain5.wav", 1, ATTN_NORM);
-		break;
-	case 2: 
-		EMIT_SOUND(ENT(pev), CHAN_VOICE, "player/pl_pain6.wav", 1, ATTN_NORM);
-		break;
-	case 3: 
-		EMIT_SOUND(ENT(pev), CHAN_VOICE, "player/pl_pain7.wav", 1, ATTN_NORM);
-		break;
-	}
+	if( RANDOM_LONG( 1, 5 ) <= 3 )
+		EmitSoundScript( "Player.Death" );
 
 	// play one of the suit death alarms
 	//LRC- if no suit, then no flatline sound. (unless it's a deathmatch.)
@@ -1101,9 +1073,9 @@ void CBasePlayer::WaterMove()
 		
 		// play 'up for air' sound
 		if (pev->air_finished < gpGlobals->time)
-			EMIT_SOUND(ENT(pev), CHAN_VOICE, "player/pl_wade1.wav", 1, ATTN_NORM);
+			EmitSoundScript( "Player.Undrown" );
 		else if (pev->air_finished < gpGlobals->time + 9)
-			EMIT_SOUND(ENT(pev), CHAN_VOICE, "player/pl_wade2.wav", 1, ATTN_NORM);
+			EmitSoundScript( "Player.EmergeInhale" );
 
 		pev->air_finished = gpGlobals->time + AIRTIME;
 		pev->dmg = 2;
@@ -1167,13 +1139,7 @@ void CBasePlayer::WaterMove()
 	air = (int)(pev->air_finished - gpGlobals->time);
 	if (pev->waterlevel == 3 && !RANDOM_LONG(0,0x1f) && RANDOM_LONG(0,AIRTIME-1) >= air)
 	{
-		switch (RANDOM_LONG(0,3))
-			{
-			case 0:	EMIT_SOUND(ENT(pev), CHAN_BODY, "player/pl_swim1.wav", 0.8, ATTN_NORM); break;
-			case 1:	EMIT_SOUND(ENT(pev), CHAN_BODY, "player/pl_swim2.wav", 0.8, ATTN_NORM); break;
-			case 2:	EMIT_SOUND(ENT(pev), CHAN_BODY, "player/pl_swim3.wav", 0.8, ATTN_NORM); break;
-			case 3:	EMIT_SOUND(ENT(pev), CHAN_BODY, "player/pl_swim4.wav", 0.8, ATTN_NORM); break;
-		}
+		EmitSoundScript( "Player.UnderwaterExhale" );
 	}
 
 	if (pev->watertype == CONTENT_LAVA)		// do damage
@@ -1413,7 +1379,7 @@ void CBasePlayer::PlayerUse ( void )
                                                   else
                                                   {
 						if( pTrain->pev->speed == 0 )
-							EMIT_SOUND( ENT(pev), CHAN_ITEM, "plats/train_use1.wav", 0.8, ATTN_NORM);
+							EmitSoundScript( "Player.TrainUse" );
                                                   }
 					m_iTrain |= TRAIN_NEW;
 					return;
@@ -1482,7 +1448,7 @@ void CBasePlayer::PlayerUse ( void )
 		int caps = pObject->ObjectCaps();
 
 		if ( m_afButtonPressed & IN_USE )
-			EMIT_SOUND( ENT(pev), CHAN_ITEM, "common/wpn_select.wav", 0.4, ATTN_NORM);
+			EmitSoundScript( "Player.Use" );
 
 		if ( ( (pev->button & IN_USE) && (caps & FCAP_CONTINUOUS_USE) ) ||
 			 ( (m_afButtonPressed & IN_USE) && (caps & (FCAP_IMPULSE_USE|FCAP_ONOFF_USE)) ) )
@@ -1506,7 +1472,7 @@ void CBasePlayer::PlayerUse ( void )
 	else
 	{
 		if ( m_afButtonPressed & IN_USE )
-			EMIT_SOUND( ENT(pev), CHAN_ITEM, "common/wpn_denyselect.wav", 0.4, ATTN_NORM);
+			EmitSoundScript( "Player.UseDeny" );
 	}
 }
 
@@ -2737,7 +2703,7 @@ void CBasePlayer::PostThink()
 			if ( flFallDamage > pev->health )
 			{//splat
 				// note: play on item channel because we play footstep landing on body channel
-				EMIT_SOUND(ENT(pev), CHAN_ITEM, "common/bodysplat.wav", 1, ATTN_NORM);
+				EmitSoundScript( "Player.FallBodySplat" );
 			}
 
 			if ( flFallDamage > 0 )
@@ -3259,7 +3225,7 @@ void CBasePlayer::PickHoldableItem( CBaseEntity *pObject )
 	if (pObject->m_fPicked || pObject->m_hParent != NULL)
 	{
 		// item is already picked by another player, play use sound and return
-		EMIT_SOUND( ENT(pev), CHAN_ITEM, "common/wpn_select.wav", 0.4, ATTN_NORM);
+		EmitSoundScript( "Player.Use" );
 		return;
 	}
 
@@ -3558,7 +3524,7 @@ void CSprayCan::Spawn( CBaseEntity *pOwner )
 	pev->frame = 0;
 
 	SetNextThink( 0.1 );
-	EMIT_SOUND( edict(), CHAN_VOICE, "player/sprayer.wav", 1, ATTN_NORM );
+	EmitSoundScript( "SprayCan.Paint" );
 }
 
 void CSprayCan::Think( void )
@@ -3693,7 +3659,7 @@ void CBasePlayer :: FlashlightTurnOn( void )
 
 	if ( HasWeapon( WEAPON_SUIT ))
 	{
-		EMIT_SOUND_DYN( ENT(pev), CHAN_WEAPON, SOUND_FLASHLIGHT_ON, 1.0, ATTN_NORM, 0, PITCH_NORM );
+		EmitSoundScript( "Player.FlashlightOn" );
 		SetBits(pev->effects, EF_DIMLIGHT);
 		MESSAGE_BEGIN( MSG_ONE, gmsgFlashlight, NULL, pev );
 		WRITE_BYTE(1);
@@ -3708,7 +3674,7 @@ void CBasePlayer :: FlashlightTurnOn( void )
 
 void CBasePlayer :: FlashlightTurnOff( void )
 {
-	EMIT_SOUND_DYN( ENT(pev), CHAN_WEAPON, SOUND_FLASHLIGHT_OFF, 1.0, ATTN_NORM, 0, PITCH_NORM );
+	EmitSoundScript( "Player.FlashlightOff" );
     ClearBits(pev->effects, EF_DIMLIGHT);
 	MESSAGE_BEGIN( MSG_ONE, gmsgFlashlight, NULL, pev );
 	WRITE_BYTE(0);

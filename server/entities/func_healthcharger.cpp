@@ -16,8 +16,18 @@
 //-------------------------------------------------------------
 #include "func_healthcharger.h"
 #include "game_features.h"
+#include "entity_sounds.h"
 
 LINK_ENTITY_TO_CLASS(func_healthcharger, CWallHealth);
+
+static const sound_script_default_t SOUND_DENY = { "WallHealth.Deny", CHAN_ITEM,
+	{ "items/medshotno1.wav" } };
+static const sound_script_default_t SOUND_START = { "WallHealth.Start", CHAN_ITEM,
+	{ "items/medshot4.wav" } };
+static const sound_script_default_t SOUND_CHARGING_LOOP = { "WallHealth.ChargingLoop", CHAN_STATIC,
+	{ "items/medcharge4.wav" } };
+static const sound_script_default_t SOUND_RECHARGE = { "WallHealth.Recharge", CHAN_ITEM,
+	{ "items/medshot4.wav" } };
 
 BEGIN_DATADESC( CWallHealth )
 	DEFINE_FIELD( m_flNextCharge, FIELD_TIME ),
@@ -55,9 +65,12 @@ void CWallHealth::Spawn()
 
 void CWallHealth::Precache( void )
 {
-	PRECACHE_SOUND( "items/medshot4.wav" );
-	PRECACHE_SOUND( "items/medshotno1.wav" );
-	PRECACHE_SOUND( "items/medcharge4.wav" );
+
+
+	PrecacheSoundScript( SOUND_DENY );
+	PrecacheSoundScript( SOUND_START );
+	PrecacheSoundScript( SOUND_CHARGING_LOOP );
+	PrecacheSoundScript( SOUND_RECHARGE );
 }
 
 void CWallHealth::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
@@ -84,7 +97,7 @@ void CWallHealth::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE u
 		if (m_flSoundTime <= gpGlobals->time)
 		{
 			m_flSoundTime = gpGlobals->time + 0.62;
-			EMIT_SOUND(ENT(pev), CHAN_ITEM, "items/medshotno1.wav", 1.0, ATTN_NORM );
+			EmitSoundScript( "WallHealth.Deny" );
 		}
 		return;
 	}
@@ -101,13 +114,13 @@ void CWallHealth::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE u
 	if (!m_iOn)
 	{
 		m_iOn++;
-		EMIT_SOUND(ENT(pev), CHAN_ITEM, "items/medshot4.wav", 1.0, ATTN_NORM );
+		EmitSoundScript( "WallHealth.Start" );
 		m_flSoundTime = 0.56 + gpGlobals->time;
 	}
 	if ((m_iOn == 1) && (m_flSoundTime <= gpGlobals->time))
 	{
 		m_iOn++;
-		EMIT_SOUND(ENT(pev), CHAN_STATIC, "items/medcharge4.wav", 1.0, ATTN_NORM );
+		EmitSoundScript( "WallHealth.ChargingLoop" );
 	}
 
 
@@ -123,7 +136,7 @@ void CWallHealth::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE u
 
 void CWallHealth::Recharge(void)
 {
-	EMIT_SOUND(ENT(pev), CHAN_ITEM, "items/medshot4.wav", 1.0, ATTN_NORM );
+	EmitSoundScript( "WallHealth.Recharge" );
 	m_iJuice = gSkillData.healthchargerCapacity;
 	pev->frame = 0;			
 	SetThink( &CBaseEntity::SUB_DoNothing );
@@ -133,7 +146,7 @@ void CWallHealth::Off(void)
 {
 	// Stop looping sound.
 	if (m_iOn > 1)
-		STOP_SOUND( ENT(pev), CHAN_STATIC, "items/medcharge4.wav" );
+		StopSoundScript( "WallHealth.ChargingLoop" );
 
 	m_iOn = 0;
 

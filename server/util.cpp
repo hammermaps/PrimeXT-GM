@@ -2121,17 +2121,8 @@ void UTIL_DoSpark( entvars_t *pev, const Vector &location )
 
 	UTIL_Sparks( tmp );
 
-	float flVolume = RANDOM_FLOAT( 0.25f, 0.75f ) * 0.4; // random volume range
-
-	switch( RANDOM_LONG( 0, 5 ))
-	{
-	case 0: EMIT_SOUND( ENT(pev), CHAN_VOICE, "buttons/spark1.wav", flVolume, ATTN_STATIC ); break;
-	case 1: EMIT_SOUND( ENT(pev), CHAN_VOICE, "buttons/spark2.wav", flVolume, ATTN_STATIC ); break;
-	case 2: EMIT_SOUND( ENT(pev), CHAN_VOICE, "buttons/spark3.wav", flVolume, ATTN_STATIC ); break;
-	case 3: EMIT_SOUND( ENT(pev), CHAN_VOICE, "buttons/spark4.wav", flVolume, ATTN_STATIC ); break;
-	case 4: EMIT_SOUND( ENT(pev), CHAN_VOICE, "buttons/spark5.wav", flVolume, ATTN_STATIC ); break;
-	case 5: EMIT_SOUND( ENT(pev), CHAN_VOICE, "buttons/spark6.wav", flVolume, ATTN_STATIC ); break;
-	}
+	if( CBaseEntity *entity = CBaseEntity::Instance( pev ))
+		entity->EmitSoundScript( "DoSpark" );
 }
 
 void UTIL_Ricochet( const Vector &position, float scale )
@@ -2975,21 +2966,7 @@ void UTIL_WaterMove( CBaseEntity *pEntity )
 		if( flags & FL_INWATER )
 		{
 			// leave the water.
-			switch( RANDOM_LONG( 0, 3 ))
-			{
-			case 0:
-				EMIT_SOUND( pEntity->edict(), CHAN_BODY, "player/pl_wade1.wav", 1.0f, ATTN_NORM );
-				break;
-			case 1:
-				EMIT_SOUND( pEntity->edict(), CHAN_BODY, "player/pl_wade2.wav", 1.0f, ATTN_NORM );
-				break;
-			case 2:
-				EMIT_SOUND( pEntity->edict(), CHAN_BODY, "player/pl_wade3.wav", 1.0f, ATTN_NORM );
-				break;
-			case 3:
-				EMIT_SOUND( pEntity->edict(), CHAN_BODY, "player/pl_wade4.wav", 1.0f, ATTN_NORM );
-				break;
-			}
+			pEntity->EmitSoundScript( "Player.Wade" );
 
 			pEntity->pev->flags = flags & ~FL_INWATER;
 		}
@@ -3022,21 +2999,7 @@ void UTIL_WaterMove( CBaseEntity *pEntity )
 		if( watertype == CONTENTS_WATER )
 		{
 			// entering the water
-			switch( RANDOM_LONG( 0, 3 ))
-			{
-			case 0:
-				EMIT_SOUND( pEntity->edict(), CHAN_BODY, "player/pl_wade1.wav", 1.0f, ATTN_NORM );
-				break;
-			case 1:
-				EMIT_SOUND( pEntity->edict(), CHAN_BODY, "player/pl_wade2.wav", 1.0f, ATTN_NORM );
-				break;
-			case 2:
-				EMIT_SOUND( pEntity->edict(), CHAN_BODY, "player/pl_wade3.wav", 1.0f, ATTN_NORM );
-				break;
-			case 3:
-				EMIT_SOUND( pEntity->edict(), CHAN_BODY, "player/pl_wade4.wav", 1.0f, ATTN_NORM );
-				break;
-			}
+			pEntity->EmitSoundScript( "Player.Wade" );
 		}
 
 		pEntity->pev->flags = flags | FL_INWATER;
