@@ -17,6 +17,8 @@
 
 
 #include "pm_materials.h"
+#include "inventory_set.h"
+#include "player_abilities.h"
 
 
 #define PLAYER_FATAL_FALL_SPEED	1024	// approx 60 feet
@@ -114,6 +116,17 @@ public:
 	virtual int Restore( CRestore &restore );
 };
 
+// result of giving or setting an inventory item, below INVENTORY_ITEM_GIVEN nothing was given
+enum
+{
+	INVENTORY_ITEM_NONE_GIVEN_MAXITEMS = -2,	// too many different items
+	INVENTORY_ITEM_NONE_GIVEN_MAXCOUNT = -1,
+	INVENTORY_ITEM_NO_CHANGE = 0,
+	INVENTORY_ITEM_GIVEN = 1,
+	INVENTORY_ITEM_GIVEN_OVERFLOW,	// more than fits
+	INVENTORY_ITEM_COUNT_CHANGED,
+};
+
 class CBasePlayer : public CBaseMonster
 {
 	DECLARE_CLASS( CBasePlayer, CBaseMonster );
@@ -138,6 +151,57 @@ public:
 	float		m_flSndRange;			// dist from player to sound entity
 	float		m_flSndRoomtype;
 	float		m_flFallVelocity;
+
+	// player_inventory.cpp and player_abilities.cpp
+	string_t		m_iszInventoryItems[MAX_INVENTORY_ITEMS];
+	int		m_iInventoryCounts[MAX_INVENTORY_ITEMS];
+	int		InventoryIndex( const char *name ) const;	// -1: the player doesn't have it
+	int		InventoryCount( const char *name ) const;
+	bool		CanHaveInventoryItem( const char *name ) const;
+	int		GiveInventoryItem( string_t name, int count, bool allowOverflow = false );	// INVENTORY_ITEM_*
+	int		SetInventoryItem( string_t name, int count, bool allowOverflow = false );
+	bool		RemoveInventoryItem( const char *name, int count );
+	void		RemoveInventory( void );
+
+	int		m_iRadcans, m_iAdrenalines;	// antidotes are in m_rgItems
+	float		m_flAntidoteEnd, m_flRadcanEnd;	// protection by the last one that was used
+	float		m_flAdrenalineEnd;
+	int		m_iAdrenalineSaves;		// deaths that it still prevents
+	float		m_flNextRevive;		// 0: no revival, not saved because nobody can save while dead
+	int		m_bitsLastDamage;
+	bool		CanRevive( void ) const;
+	void		Revive( void );
+
+	int		m_iSuppressed;		// PLAYER_SUPPRESS_*
+	bool		IsSuppressed( int ability ) const { return FBitSet( m_iSuppressed, ability ); }
+	void		SetSuppressed( int abilities );
+	float		m_flSpeedOverride;		// 0: usual speed
+	bool		m_bSpeedAbsolute;		// otherwise a factor
+	float		GetBaseSpeed( void ) const;
+	float		GetOverriddenSpeed( void ) const;
+
+	float		m_flMaxArmor;		// 0: that of the game features
+	float		m_flArmorStrength;		// health points that a point of armor protects, 0: usual
+	virtual float	MaxArmor( void ) const;
+	float		ArmorStrength( void ) const;
+	void		SetMaxArmor( float maxArmor, bool clampArmor );
+	void		SetMaxHealth( float maxHealth, bool clampHealth );
+	void		ReportArmor( void );	// the suit tells the new level
+
+	bool		m_bOwnFlashlight;		// works without the suit
+	bool		m_bSuitLightRemoved;	// the suit has no flashlight
+	bool		m_bNightVision;
+	bool		HasFlashlight( void ) const;
+	void		RemoveSuitLight( void );
+	bool		m_bFlashlightOn;
+	bool		m_bFlashlightFlicker;
+	float		m_flNextFlicker;
+	void		UpdateFlicker( void );
+	void		SetLongJump( bool enable );
+
+	bool		m_bHidePickups;		// only while a player_stash gives things back
+	void		NotifyPickup( const char *className );
+	void		NotifyWeaponPickup( int id );
 	BOOL		m_fSafeFall;	// the next landing does no damage
 
 	EHANDLE		m_hCamera;		// active trigger_camera
@@ -218,6 +282,8 @@ public:
 	// shared ammo slots
 	int		m_rgAmmo[MAX_AMMO_SLOTS];
 	int		m_rgAmmoLast[MAX_AMMO_SLOTS];
+	int		m_iMaxAmmo[MAX_AMMO_SLOTS];	// changed by the map, 0: the usual amount, -1: none at all
+	bool		m_bSendWeaponLimits;
 
 	Vector		m_vecAutoAim;
 	BOOL		m_fOnTarget;
@@ -302,6 +368,7 @@ public:
 	BOOL RemovePlayerItem( CBasePlayerItem *pItem );
 	void DropPlayerItem ( char *pszItemName );
 	BOOL HasPlayerItem( CBasePlayerItem *pCheckItem );
+	CBasePlayerItem *GetNamedPlayerItem( const char *name ) const;
 	BOOL HasNamedPlayerItem( const char *pszItemName );
 	BOOL HasWeapons( void );// do I have ANY weapons?
 	void SelectPrevItem( int iItem );
@@ -315,6 +382,8 @@ public:
 	void HideWeapons( BOOL fHideWeapons );
 	void SnapEyeAngles( const Vector &viewAngles );
 
+	int  GetMaxAmmo( int index ) const;
+	void SendWeaponLimits( void );
 	int  GiveAmmo( int iAmount, char *szName, int iMax );
 	void SendAmmoUpdate(void);
 
@@ -416,6 +485,9 @@ public:
 	bool	m_bRainNeedsUpdate;		// don't save\restore this
 };
 
+
+// The player that has fired an entity. Without one it is the only player of a single player game, otherwise NULL.
+CBasePlayer *UTIL_TargetPlayer( CBaseEntity *pActivator, bool mustBeAlive = true );
 
 extern BOOL gInitHUD;
 

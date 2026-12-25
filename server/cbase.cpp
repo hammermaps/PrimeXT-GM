@@ -1229,13 +1229,19 @@ int CBaseEntity :: TakeArmor( float flArmor, int suit )
 	if (!pev->takedamage)
 		return 0;
 
-	if ( pev->armorvalue >= g_features.player_maxarmor )
+	// negative values take armor away; more than the maximum stays as it is
+	const float limit = Q_max( pev->armorvalue, MaxArmor( ));
+	const float armor = bound( 0.0f, pev->armorvalue + flArmor, limit );
+	if( armor == pev->armorvalue )
 		return 0;
 
-	pev->armorvalue += flArmor;
-	pev->armorvalue = Q_min(pev->armorvalue, g_features.player_maxarmor);
-
+	pev->armorvalue = armor;
 	return 1;
+}
+
+float CBaseEntity::MaxArmor( void ) const
+{
+	return g_features.player_maxarmor;
 }
 
 // inflict damage on this entity.  bitsDamageType indicates type of damage inflicted, ie: DMG_CRUSH

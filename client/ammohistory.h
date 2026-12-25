@@ -57,6 +57,16 @@ public:
 	byte	iOldWeaponBits[MAX_WEAPON_BYTES];
 
 	WEAPON *GetWeapon( int iId ) { return &rgWeapons[iId]; }
+	void SetMaxAmmo( int type, int max )
+	{
+		for( WEAPON &weapon : rgWeapons )
+		{
+			if( weapon.iAmmoType == type )
+				weapon.iMax1 = max;
+			if( weapon.iAmmo2Type == type )
+				weapon.iMax2 = max;
+		}
+	}
 	void AddWeapon( WEAPON *wp ) 
 	{ 
 		rgWeapons[wp->iId] = *wp;	

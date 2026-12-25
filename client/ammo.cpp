@@ -22,6 +22,8 @@
 #include "utils.h"
 #include "parsemsg.h"
 #include "ammohistory.h"
+#include "weapon_predicting_context.h"
+#include "fx_flags.h"
 
 int		g_weaponselect = 0;
 WEAPON		*gpActiveSel;	// NULL means off, 1 means just the menu bar, otherwise
@@ -200,6 +202,7 @@ int	giABWidth;
 SpriteHandle	ghsprBuckets;		// Sprite for top row of weapons menu
 
 DECLARE_MESSAGE( m_Ammo, CurWeapon  );	// Current weapon and clip
+DECLARE_MESSAGE( m_Ammo, WeaponLimit );
 DECLARE_MESSAGE( m_Ammo, WeaponList );	// new weapon type
 DECLARE_MESSAGE( m_Ammo, AmmoX );	// update known ammo type's count
 DECLARE_MESSAGE( m_Ammo, AmmoPickup );	// flashes an ammo pickup record
@@ -232,6 +235,7 @@ int CHudAmmo::Init( void )
 
 	HOOK_MESSAGE( CurWeapon );
 	HOOK_MESSAGE( WeaponList );
+	HOOK_MESSAGE( WeaponLimit );
 	HOOK_MESSAGE( AmmoPickup );
 	HOOK_MESSAGE( WeapPickup );
 	HOOK_MESSAGE( ItemPickup );
@@ -604,6 +608,21 @@ int CHudAmmo::MsgFunc_CurWeapon(const char *pszName, int iSize, void *pbuf )
 
 	END_READ();
 	
+	return 1;
+}
+
+int CHudAmmo::MsgFunc_WeaponLimit( const char *pszName, int iSize, void *pbuf )
+{
+	BEGIN_READ( pszName, pbuf, iSize );
+	const int kind = READ_BYTE();
+	const int index = READ_BYTE();
+	const int limit = READ_SHORT();
+	END_READ();
+
+	if( kind == WEAPON_LIMIT_CLIP )
+		CWeaponPredictingContext::SetMaxClip( index, limit );
+	else
+		gWR.SetMaxAmmo( index, Q_max( limit, 1 ));	// the bars divide by it
 	return 1;
 }
 

@@ -25,6 +25,8 @@
 #include "cbase.h"
 #include "items.h"
 #include "gamerules.h"
+#include "entity_templates.h"
+#include "player.h"
 
 class CWorldItem : public CBaseEntity
 {
@@ -168,6 +170,12 @@ void CItem :: StartItem( void )
 
 	SetThink( NULL );
 	SetTouch( &CItem::ItemTouch );
+}
+
+void CItem::PlayPickupSound( CBasePlayer *pPlayer, const char *script )
+{
+	const std::string *own = EntityTemplates_SoundScript( this, script );
+	pPlayer->EmitSoundScript( own ? own->c_str() : script );
 }
 
 void CItem::Materialize( void )

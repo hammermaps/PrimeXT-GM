@@ -32,9 +32,18 @@ GNU General Public License for more details.
 #include "weapons/egon.h"
 #include "weapons/gauss.h"
 #include <cstring>
+#include "player_abilities.h"
+
+int CWeaponPredictingContext::s_maxClip[MAX_LOCAL_WEAPONS];
 
 CWeaponPredictingContext::CWeaponPredictingContext()
 {
+}
+
+void CWeaponPredictingContext::SetMaxClip(uint32_t weaponID, int maxClip)
+{
+	if (weaponID < MAX_LOCAL_WEAPONS)
+		s_maxClip[weaponID] = maxClip;
 }
 
 void CWeaponPredictingContext::PostThink(local_state_t *from, local_state_t *to, usercmd_t *cmd, bool runfuncs, double time, uint32_t randomSeed)
@@ -93,6 +102,8 @@ void CWeaponPredictingContext::ReadPlayerState(const local_state_t *from, const 
 
 	m_playerState.viewAngles = cmd->viewangles;
 	m_playerState.buttons = cmd->buttons;
+	if( FBitSet( atoi( gEngfuncs.PhysInfo_ValueForKey( PLAYER_ABILITIES_KEY )), PLAYER_SUPPRESS_ATTACK ))
+		ClearBits( m_playerState.buttons, IN_ATTACK|IN_ATTACK2 );
 	m_playerState.flags = from->client.flags;
 
 	m_playerState.deadflag = from->client.deadflag;
@@ -178,6 +189,7 @@ void CWeaponPredictingContext::ReadWeaponsState(const local_state_t *from)
 			weapon->m_fInReload				= data.m_fInReload;
 			weapon->m_fInSpecialReload		= data.m_fInSpecialReload;
 			weapon->m_iClip					= data.m_iClip;
+			weapon->m_iMaxClip				= s_maxClip[i];
 			weapon->m_flNextPrimaryAttack	= data.m_flNextPrimaryAttack;
 			weapon->m_flNextSecondaryAttack	= data.m_flNextSecondaryAttack;
 			weapon->m_flTimeWeaponIdle		= data.m_flTimeWeaponIdle;

@@ -202,7 +202,7 @@ public:
 	virtual BOOL	IsAlive( void ) { return (pev->deadflag != DEAD_DEAD); }
 	virtual BOOL	ShouldFadeOnDeath( void );
 
-	BOOL		HasWeapon( int weaponnum ) { return FBitSet( m_iWeapons[weaponnum >> 3], BIT( weaponnum & 7 )); }
+	BOOL		HasWeapon( int weaponnum ) const { return FBitSet( m_iWeapons[weaponnum >> 3], BIT( weaponnum & 7 )); }
 	void		AddWeapon( int weaponnum ) { SetBits( m_iWeapons[weaponnum >> 3], BIT( weaponnum & 7 )); }
 	void		RemoveWeapon( int weaponnum ) { ClearBits( m_iWeapons[weaponnum >> 3], BIT( weaponnum & 7 )); }
 	void		RemoveAllWeapons( void ) { memset( m_iWeapons, 0, sizeof( m_iWeapons )); }

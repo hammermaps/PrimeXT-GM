@@ -30,4 +30,12 @@ public:
 	void Spawn( void );
 	void Precache( void );
 	BOOL MyTouch( CBasePlayer *pPlayer );
+
+protected:
+	virtual float Capacity( void ) const;	// if the key "health" is not set
+};
+
+class CItemVial : public CHealthKit
+{
+	float Capacity( void ) const { return 5; }
 };

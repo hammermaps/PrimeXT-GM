@@ -204,7 +204,7 @@ void CShotgunWeaponContext::SecondaryAttack()
 
 void CShotgunWeaponContext::Reload()
 {
-	if (m_pLayer->GetPlayerAmmo(m_iPrimaryAmmoType) <= 0 || m_iClip == SHOTGUN_MAX_CLIP)
+	if (m_pLayer->GetPlayerAmmo(m_iPrimaryAmmoType) <= 0 || m_iClip >= iMaxClip())
 		return;
 
 	// don't reload until recoil is done
@@ -265,7 +265,7 @@ void CShotgunWeaponContext::WeaponIdle()
 		}
 		else if (m_fInSpecialReload != 0)
 		{
-			if (m_iClip != SHOTGUN_MAX_CLIP && m_pLayer->GetPlayerAmmo(m_iPrimaryAmmoType) > 0)
+			if (m_iClip < iMaxClip() && m_pLayer->GetPlayerAmmo(m_iPrimaryAmmoType) > 0)
 			{
 				Reload();
 			}

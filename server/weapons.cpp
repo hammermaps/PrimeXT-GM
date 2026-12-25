@@ -419,6 +419,7 @@ BEGIN_DATADESC( CBasePlayerWeapon )
 	DEFINE_BASEPLAYERWEAPON_FIELD( m_iPrimaryAmmoType, FIELD_INTEGER ),
 	DEFINE_BASEPLAYERWEAPON_FIELD( m_iSecondaryAmmoType, FIELD_INTEGER ),
 	DEFINE_BASEPLAYERWEAPON_FIELD( m_iClip, FIELD_INTEGER ),
+	DEFINE_BASEPLAYERWEAPON_FIELD( m_iMaxClip, FIELD_INTEGER ),
 	DEFINE_BASEPLAYERWEAPON_FIELD( m_iDefaultAmmo, FIELD_INTEGER ),
 	DEFINE_BASEPLAYERWEAPON_FIELD( m_iId, FIELD_INTEGER ),
 	DEFINE_BASEPLAYERWEAPON_FIELD( m_fInSpecialReload, FIELD_INTEGER ),
@@ -593,6 +594,13 @@ void CBasePlayerItem::DefaultTouch( CBaseEntity *pOther )
 
 
 
+int CBasePlayerItem::ObjectCaps( void )
+{
+	// things in a player_stash stay on their map
+	const int caps = BaseClass::ObjectCaps();
+	return !FNullEnt( pev->owner ) && FClassnameIs( pev->owner, "player_stash" ) ? caps & ~FCAP_ACROSS_TRANSITION : caps;
+}
+
 void CBasePlayerItem::DestroyItem( void )
 {
 	if ( m_pPlayer )
@@ -675,6 +683,7 @@ int CBasePlayerWeapon::AddToPlayer( CBasePlayer *pPlayer )
 	int bResult = CBasePlayerItem::AddToPlayer( pPlayer );
 
 	pPlayer->AddWeapon( m_pWeaponContext->m_iId );
+	pPlayer->m_bSendWeaponLimits = true;
 
 	if ( !m_pWeaponContext->m_iPrimaryAmmoType )
 	{
@@ -686,6 +695,13 @@ int CBasePlayerWeapon::AddToPlayer( CBasePlayer *pPlayer )
 		return AddWeapon( );
 
 	return FALSE;
+}
+
+void CBasePlayerWeapon::SetMaxClip( int maxClip )
+{
+	m_pWeaponContext->m_iMaxClip = maxClip;
+	if( m_pPlayer )
+		m_pPlayer->m_bSendWeaponLimits = true;
 }
 
 int CBasePlayerWeapon::UpdateClientData( CBasePlayer *pPlayer )

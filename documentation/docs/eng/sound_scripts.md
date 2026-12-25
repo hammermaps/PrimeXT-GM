@@ -88,6 +88,8 @@ Sounds in the column "Based on" pass on their changes: `NPC.AttackHit` changes t
 | Ammunition and weapons | `Ammo.Pickup`, `Weapon.Drop`, `Item.Materialize` (respawn in multiplayer) | |
 | | `Weapon.Pickup`, `Battery.Pickup` | `Item.Pickup` |
 | item_healthkit, item_sodacan, item_airtank | `HealthKit.Pickup`, `ItemSoda.Bounce`, `AirTank.Supply`, `AirTank.Deny` | |
+| item_antidote, item_radiation, item_adrenaline | `Antidote.Pickup`, `Antirad.Pickup`, `Adrenaline.Pickup`; use: `Player.AntiradUse`, `Player.AdrenalineUse` | |
+| item_pickup, item_flashlight, item_nvgs | `Inventory.Pickup`, `Flashlight.Pickup` | `Item.Pickup` |
 | func_healthcharger | `WallHealth.` `Deny`, `Start`, `ChargingLoop`, `Recharge` | |
 | func_recharge | `SuitRecharge.` `Deny`, `Start`, `ChargingLoop` | |
 | Grenades | `Grenade.Bounce`, `BaseGrenade.Debris`, `SatchelCharge.Bounce` | |

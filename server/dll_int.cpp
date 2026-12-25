@@ -262,6 +262,13 @@ void DispatchKeyValue( edict_t *pentKeyvalue, KeyValueData *pkvd )
 	if ( !pkvd || !pentKeyvalue )
 		return;
 
+	CBaseEntity *pTarget = pkvd->szClassName ? (CBaseEntity *)GET_PRIVATE( pentKeyvalue ) : NULL;
+	if( pTarget && pTarget->PreKeyValue( pkvd->szKeyName, pkvd->szValue ))
+	{
+		pkvd->fHandled = TRUE;
+		return;
+	}
+
 	EntvarsKeyvalue( VARS(pentKeyvalue), pkvd );
 
 	// If the key was an entity variable, or there's no class set yet, don't look for the object, it may

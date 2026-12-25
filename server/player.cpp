@@ -27,6 +27,7 @@
 #include "env_weather.h"
 #include "player.h"
 #include "game_features.h"
+#include "skill_values.h"
 #include "trains.h"
 #include "nodes.h"
 #include "weapons.h"
@@ -43,6 +44,7 @@
 #include "weapons/egon.h"
 #include "weapons/gauss.h"
 #include "cycler_weapon.h"
+#include "fx_flags.h"
 #include <algorithm>
 
 // #define DUCKFIX
@@ -109,6 +111,7 @@ BEGIN_DATADESC( CBasePlayer )
 	DEFINE_FIELD( m_pLastItem, FIELD_CLASSPTR ),
 	
 	DEFINE_AUTO_ARRAY( m_rgAmmo, FIELD_INTEGER ),
+	DEFINE_AUTO_ARRAY( m_iMaxAmmo, FIELD_INTEGER ),
 	DEFINE_FIELD( m_idrowndmg, FIELD_INTEGER ),
 	DEFINE_FIELD( m_idrownrestored, FIELD_INTEGER ),
 	DEFINE_FIELD( m_tSneaking, FIELD_TIME ),
@@ -121,6 +124,25 @@ BEGIN_DATADESC( CBasePlayer )
 	DEFINE_FIELD( m_bCameraProtects, FIELD_BOOLEAN ),
 	DEFINE_FIELD( m_bCameraEndsByUse, FIELD_BOOLEAN ),
 	DEFINE_FIELD( m_iTargetVolume, FIELD_INTEGER ),
+	DEFINE_AUTO_ARRAY( m_iszInventoryItems, FIELD_STRING ),
+	DEFINE_AUTO_ARRAY( m_iInventoryCounts, FIELD_INTEGER ),
+	DEFINE_FIELD( m_iRadcans, FIELD_INTEGER ),
+	DEFINE_FIELD( m_iAdrenalines, FIELD_INTEGER ),
+	DEFINE_FIELD( m_flAntidoteEnd, FIELD_TIME ),
+	DEFINE_FIELD( m_flRadcanEnd, FIELD_TIME ),
+	DEFINE_FIELD( m_flAdrenalineEnd, FIELD_TIME ),
+	DEFINE_FIELD( m_iAdrenalineSaves, FIELD_INTEGER ),
+	DEFINE_FIELD( m_iSuppressed, FIELD_INTEGER ),
+	DEFINE_FIELD( m_flSpeedOverride, FIELD_FLOAT ),
+	DEFINE_FIELD( m_bSpeedAbsolute, FIELD_BOOLEAN ),
+	DEFINE_FIELD( m_flMaxArmor, FIELD_FLOAT ),
+	DEFINE_FIELD( m_flArmorStrength, FIELD_FLOAT ),
+	DEFINE_FIELD( m_bOwnFlashlight, FIELD_BOOLEAN ),
+	DEFINE_FIELD( m_bSuitLightRemoved, FIELD_BOOLEAN ),
+	DEFINE_FIELD( m_bNightVision, FIELD_BOOLEAN ),
+	DEFINE_FIELD( m_bFlashlightOn, FIELD_BOOLEAN ),
+	DEFINE_FIELD( m_bFlashlightFlicker, FIELD_BOOLEAN ),
+	DEFINE_FIELD( m_flNextFlicker, FIELD_TIME ),
 	DEFINE_FIELD( m_iWeaponVolume, FIELD_INTEGER ),
 	DEFINE_FIELD( m_iExtraSoundTypes, FIELD_INTEGER ),
 	DEFINE_FIELD( m_iWeaponFlash, FIELD_INTEGER ),
@@ -301,15 +323,16 @@ void CBasePlayer :: TraceAttack( entvars_t *pevAttacker, float flDamage, Vector 
 */
 
 #define ARMOR_RATIO	 0.2	// Armor Takes 80% of the damage
-#define ARMOR_BONUS  0.5	// Each Point of Armor is work 1/x points of health
 
 float CBasePlayer::GetDamageForHealth( float health, int bitsDamageType ) const
 {
 	if( health <= 0.0f || pev->armorvalue <= 0.0f || FBitSet( bitsDamageType, DMG_FALL|DMG_DROWN ))
 		return Q_max( health, 0.0f );
 
-	const float bonus = FBitSet( bitsDamageType, DMG_BLAST ) && g_pGameRules->IsMultiplayer() ? ARMOR_BONUS * 2.0f : ARMOR_BONUS;
-	return Q_min( health / ARMOR_RATIO, health + pev->armorvalue / bonus );
+	float strength = ArmorStrength();
+	if( FBitSet( bitsDamageType, DMG_BLAST ) && g_pGameRules->IsMultiplayer( ))
+		strength = Q_min( strength, 1.0f );
+	return Q_min( health / ARMOR_RATIO, health + pev->armorvalue * strength );
 }
 
 void CBasePlayer::LetGoRope( void )
@@ -342,13 +365,13 @@ int CBasePlayer :: TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, 
 	if( m_bCameraProtects && m_hCamera != NULL )
 		return 0;
 
-	flBonus = ARMOR_BONUS;
+	flBonus = 1.0f / ArmorStrength();	// points of armor that a point of health costs
 	flRatio = ARMOR_RATIO;
 
 	if ( ( bitsDamageType & DMG_BLAST ) && g_pGameRules->IsMultiplayer() )
 	{
 		// blasts damage armor more.
-		flBonus *= 2;
+		flBonus = Q_max( flBonus, 1.0f );
 	}
 
 	// Already dead
@@ -393,6 +416,13 @@ int CBasePlayer :: TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, 
 
 	// this cast to INT is critical!!! If a player ends up with 0.5 health, the engine will get that
 	// as an int (zero) and think the player is dead! (this will incite a clientside screentilt, etc)
+	m_bitsLastDamage = bitsDamageType;
+	if( m_iAdrenalineSaves > 0 && m_flAdrenalineEnd > gpGlobals->time && !FBitSet( bitsDamageType, DMG_FALL|DMG_DROWN )
+		&& (int)flDamage >= pev->health && flDamage < pev->max_health )
+	{
+		flDamage = pev->health - 1.0f;
+		m_iAdrenalineSaves--;
+	}
 	fTookDamage = CBaseMonster::TakeDamage(pevInflictor, pevAttacker, (int)flDamage, bitsDamageType);
 
 	// reset damage time countdown for each type of time based damage player just sustained
@@ -791,6 +821,13 @@ void CBasePlayer::RemoveAllItems( BOOL removeSuit, BOOL removeCycler )
 	for ( i = 0; i < MAX_AMMO_SLOTS;i++)
 		m_rgAmmo[i] = 0;
 
+	if( removeSuit )
+	{
+		if( FlashlightIsOn( ))
+			FlashlightTurnOff();
+		m_bOwnFlashlight = m_bSuitLightRemoved = m_bNightVision = false;
+	}
+
 	UpdateClientData();
 	// send Selected Weapon Message to our client
 	MESSAGE_BEGIN( MSG_ONE, gmsgCurWeapon, NULL, pev );
@@ -886,6 +923,7 @@ void CBasePlayer::Killed( entvars_t *pevAttacker, int iGib )
 	if ( ( pev->health < -40 && iGib != GIB_NEVER ) || iGib == GIB_ALWAYS )
 	{
 		pev->solid			= SOLID_NOT;
+		RemoveInventory();
 		GibMonster();	// This clears pev->model
 		pev->effects |= EF_NODRAW;
 		return;
@@ -898,6 +936,14 @@ void CBasePlayer::Killed( entvars_t *pevAttacker, int iGib )
 	vecAngles.z = 0;
 	SetAbsAngles( vecAngles );
 
+	if( CanRevive( ))
+	{
+		SetSuitUpdate( const_cast<char *>( SENTENCEG_Lookup( "!HEV_HEAL9", NULL ) >= 0 ? "!HEV_HEAL9" : "!HEV_HEAL7" ), FALSE, SUIT_REPEAT_OK );
+		m_flNextRevive = gpGlobals->time + 3.0f;
+		return;
+	}
+
+	RemoveInventory();
 	SetThink( &CBasePlayer::PlayerDeathThink);
 	pev->nextthink = gpGlobals->time + 0.1;
 }
@@ -1357,6 +1403,8 @@ void CBasePlayer::PlayerUse ( void )
 		return;
 
 	m_afPhysicsFlags &= ~PFLAG_USING;
+	if( IsSuppressed( PLAYER_SUPPRESS_USE ))
+		return;
 
 	// Hit Use on a train?
 	if ( m_afButtonPressed & IN_USE )
@@ -1529,7 +1577,7 @@ void CBasePlayer::Jump()
 	Vector		vecSpot;
 	TraceResult	tr;
 	
-	if (FBitSet(pev->flags, FL_WATERJUMP))
+	if (FBitSet(pev->flags, FL_WATERJUMP) || IsSuppressed( PLAYER_SUPPRESS_JUMP ))
 		return;
 	
 	if (pev->waterlevel >= 2)
@@ -1804,11 +1852,21 @@ void CBasePlayer::PreThink(void)
 
 	CheckSuitUpdate();
 
-	if (pev->deadflag >= DEAD_DYING)
+	if( pev->deadflag >= DEAD_DYING )
 	{
-		PlayerDeathThink();
-		return;
+		if( m_flNextRevive <= 0.0f )
+		{
+			PlayerDeathThink();
+			return;
+		}
+		if( m_flNextRevive > gpGlobals->time )
+			return;
+		Revive();
 	}
+
+	if( m_flSpeedOverride > 0.0f )
+		pev->maxspeed = GetOverriddenSpeed();
+	UpdateFlicker();
 
 	// So the correct flags get sent to client asap.
 	//
@@ -2196,8 +2254,26 @@ void CBasePlayer::CheckTimeBasedDamage()
 				bDuration = 0;
 			}
 
+			const bool isPoison = i == itbd_NerveGas || i == itbd_Poison;
+			const float protectedUntil = isPoison ? m_flAntidoteEnd : i == itbd_Radiation ? m_flRadcanEnd : 0.0f;
+			if( protectedUntil > gpGlobals->time )
+			{
+				m_rgbTimeBasedDamage[i] = 0;
+				m_bitsDamageType &= ~( DMG_PARALYZE << i );
+				continue;
+			}
+
 			if (m_rgbTimeBasedDamage[i])
 			{
+				if( i == itbd_Radiation && m_rgbTimeBasedDamage[i] < RADIATION_DURATION && m_iRadcans > 0 )
+				{
+					m_rgbTimeBasedDamage[i] = 0;
+					m_iRadcans--;
+					m_flRadcanEnd = gpGlobals->time + SkillValue( "antirad_time" );
+					SetSuitUpdate( "!HEV_HEAL5", FALSE, SUIT_REPEAT_OK );
+					EmitSoundScript( "Player.AntiradUse" );
+				}
+
 				// use up an antitoxin on poison or nervegas after a few seconds of damage					
 				if (((i == itbd_NerveGas) && (m_rgbTimeBasedDamage[i] < NERVEGAS_DURATION)) ||
 					((i == itbd_Poison)   && (m_rgbTimeBasedDamage[i] < POISON_DURATION)))
@@ -2206,6 +2282,7 @@ void CBasePlayer::CheckTimeBasedDamage()
 					{
 						m_rgbTimeBasedDamage[i] = 0;
 						m_rgItems[ITEM_ANTIDOTE]--;
+						m_flAntidoteEnd = gpGlobals->time + SkillValue( "antidote_time" );
 						SetSuitUpdate("!HEV_HEAL4", FALSE, SUIT_REPEAT_OK);
 					}
 				}
@@ -2945,6 +3022,13 @@ void CBasePlayer::Spawn( void )
 	m_bitsDamageType		= 0;
 	m_afPhysicsFlags		= 0;
 	m_fLongJump		= FALSE;// no longjump module. 
+	m_flNextRevive		= 0;
+	m_flAdrenalineEnd		= m_flAntidoteEnd = m_flRadcanEnd = 0;
+	m_bFlashlightOn		= false;
+	m_flSpeedOverride		= 0;
+	m_flMaxArmor		= m_flArmorStrength = 0;
+	pev->maxspeed		= 0;
+	SetSuppressed( 0 );
 	m_iInCarState		= VEHICLE_INACTIVE;
 
 	pev->targetname		= MAKE_STRING( "*player" );
@@ -3384,6 +3468,9 @@ int CBasePlayer::Restore( CRestore &restore )
 	}
 
 	g_engfuncs.pfnSetPhysicsKeyValue( edict(), "incar", va( "%d", m_iInCarState ));
+	SetSuppressed( m_iSuppressed );
+	if( FBitSet( pev->effects, EF_DIMLIGHT ))
+		m_bFlashlightOn = true;	// saved before the member existed
 
 	RenewItems();
 
@@ -3692,7 +3779,7 @@ CBaseEntity *FindEntityForward( CBaseEntity *pMe )
 
 BOOL CBasePlayer :: FlashlightIsOn( void )
 {
-	return FBitSet(pev->effects, EF_DIMLIGHT);
+	return m_bFlashlightOn;	// a flickering light has no EF_DIMLIGHT at times
 }
 
 
@@ -3703,8 +3790,9 @@ void CBasePlayer :: FlashlightTurnOn( void )
 		return;
 	}
 
-	if ( HasWeapon( WEAPON_SUIT ))
+	if( HasFlashlight( ))
 	{
+		m_bFlashlightOn = true;
 		EmitSoundScript( "Player.FlashlightOn" );
 		SetBits(pev->effects, EF_DIMLIGHT);
 		MESSAGE_BEGIN( MSG_ONE, gmsgFlashlight, NULL, pev );
@@ -3721,7 +3809,8 @@ void CBasePlayer :: FlashlightTurnOn( void )
 void CBasePlayer :: FlashlightTurnOff( void )
 {
 	EmitSoundScript( "Player.FlashlightOff" );
-    ClearBits(pev->effects, EF_DIMLIGHT);
+	m_bFlashlightOn = false;
+	ClearBits(pev->effects, EF_DIMLIGHT);
 	MESSAGE_BEGIN( MSG_ONE, gmsgFlashlight, NULL, pev );
 	WRITE_BYTE(0);
 	WRITE_BYTE(m_iFlashBattery);
@@ -4124,6 +4213,45 @@ int CBasePlayer::RemovePlayerItem( CBasePlayerItem *pItem )
 //
 // Returns the unique ID for the ammo, or -1 if error
 //
+int CBasePlayer::GetMaxAmmo( int index ) const
+{
+	if( m_iMaxAmmo[index] )
+		return Q_max( m_iMaxAmmo[index], 0 );
+	return MaxAmmoCarry( MAKE_STRING( CBaseWeaponContext::AmmoInfoArray[index].pszName ));
+}
+
+// The prediction and the HUD of the client know the usual sizes only.
+void CBasePlayer::SendWeaponLimits( void )
+{
+	m_bSendWeaponLimits = false;
+
+	for( CBasePlayerItem *pItem : m_rgpPlayerItems )
+	{
+		for( ; pItem; pItem = pItem->m_pNext )
+		{
+			CBasePlayerWeapon *pWeapon = (CBasePlayerWeapon *)pItem->GetWeaponPtr();
+			if( !pWeapon )
+				continue;
+			MESSAGE_BEGIN( MSG_ONE, gmsgWeaponLimit, NULL, pev );
+				WRITE_BYTE( WEAPON_LIMIT_CLIP );
+				WRITE_BYTE( pWeapon->iWeaponID( ));
+				WRITE_SHORT( pWeapon->m_pWeaponContext->m_iMaxClip );
+			MESSAGE_END();
+		}
+	}
+
+	for( int i = 0; i < MAX_AMMO_SLOTS; i++ )
+	{
+		if( !CBaseWeaponContext::AmmoInfoArray[i].pszName )
+			continue;
+		MESSAGE_BEGIN( MSG_ONE, gmsgWeaponLimit, NULL, pev );
+			WRITE_BYTE( WEAPON_LIMIT_AMMO );
+			WRITE_BYTE( i );
+			WRITE_SHORT( GetMaxAmmo( i ));
+		MESSAGE_END();
+	}
+}
+
 int CBasePlayer :: GiveAmmo( int iCount, char *szName, int iMax )
 {
 	if ( !szName )
@@ -4131,6 +4259,10 @@ int CBasePlayer :: GiveAmmo( int iCount, char *szName, int iMax )
 		// no ammo.
 		return -1;
 	}
+
+	const int limited = GetAmmoIndex( szName );
+	if ( limited >= 0 && limited < MAX_AMMO_SLOTS && m_iMaxAmmo[limited] )
+		iMax = GetMaxAmmo( limited );
 
 	if ( !g_pGameRules->CanHaveAmmo( this, szName, iMax ) )
 	{
@@ -4152,7 +4284,7 @@ int CBasePlayer :: GiveAmmo( int iCount, char *szName, int iMax )
 	m_rgAmmo[ i ] += iAdd;
 
 
-	if ( gmsgAmmoPickup )  // make sure the ammo messages have been linked first
+	if ( gmsgAmmoPickup && !m_bHidePickups )  // make sure the ammo messages have been linked first
 	{
 		// Send the message that ammo has been picked up
 		MESSAGE_BEGIN( MSG_ONE, gmsgAmmoPickup, NULL, pev );
@@ -4212,7 +4344,12 @@ void CBasePlayer::ItemPostFrame()
 	if (!m_pActiveItem)
 		return;
 
+	const int buttons = pev->button;
+	if( IsSuppressed( PLAYER_SUPPRESS_ATTACK ))
+		ClearBits( pev->button, IN_ATTACK|IN_ATTACK2 );
 	m_pActiveItem->ItemPostFrame();
+	if( IsSuppressed( PLAYER_SUPPRESS_ATTACK ))
+		pev->button = buttons;	// otherwise releasing the button is not noticed
 }
 
 int CBasePlayer::AmmoInventory( int iAmmoIndex )
@@ -4617,6 +4754,7 @@ void CBasePlayer :: UpdateClientData( void )
 		
 		// Send ALL the weapon info now
 		int i;
+		m_bSendWeaponLimits = true;	// after the usual ones
 
 		for (i = 0; i < MAX_WEAPONS; i++)
 		{
@@ -4647,6 +4785,8 @@ void CBasePlayer :: UpdateClientData( void )
 
 
 	SendAmmoUpdate();
+	if( m_bSendWeaponLimits )
+		SendWeaponLimits();
 
 	// Update all the items
 	for ( int i = 0; i < MAX_ITEM_TYPES; i++ )
@@ -5072,26 +5212,22 @@ BOOL CBasePlayer::HasPlayerItem( CBasePlayerItem *pCheckItem )
 //=========================================================
 // HasNamedPlayerItem Does the player already have this item?
 //=========================================================
-BOOL CBasePlayer::HasNamedPlayerItem( const char *pszItemName )
+CBasePlayerItem *CBasePlayer::GetNamedPlayerItem( const char *name ) const
 {
-	CBasePlayerItem *pItem;
-	int i;
- 
-	for ( i = 0 ; i < MAX_ITEM_TYPES ; i++ )
+	for( CBasePlayerItem *pItem : m_rgpPlayerItems )
 	{
-		pItem = m_rgpPlayerItems[ i ];
-		
-		while (pItem)
+		for( ; pItem; pItem = pItem->m_pNext )
 		{
-			if ( !strcmp( pszItemName, STRING( pItem->pev->classname ) ) )
-			{
-				return TRUE;
-			}
-			pItem = pItem->m_pNext;
+			if( FClassnameIs( pItem->pev, name ))
+				return pItem;
 		}
 	}
+	return NULL;
+}
 
-	return FALSE;
+BOOL CBasePlayer::HasNamedPlayerItem( const char *pszItemName )
+{
+	return GetNamedPlayerItem( pszItemName ) != NULL;
 }
 
 //=========================================================

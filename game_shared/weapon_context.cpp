@@ -70,7 +70,7 @@ void CBaseWeaponContext::ItemPostFrame()
 	if ((m_fInReload) && m_pLayer->GetPlayerNextAttackTime() <= m_pLayer->GetWeaponTimeBase(false))
 	{
 		// complete the reload. 
-		int j = Q_min( iMaxClip() - m_iClip, m_pLayer->GetPlayerAmmo(m_iPrimaryAmmoType) );	
+		int j = Q_max( Q_min( iMaxClip() - m_iClip, m_pLayer->GetPlayerAmmo(m_iPrimaryAmmoType) ), 0 );	
 
 		// Add them to the clip
 		m_iClip += j;
@@ -228,9 +228,12 @@ BOOL CBaseWeaponContext :: DefaultReload( int iClipSize, int iAnim, float fDelay
 	if (m_pLayer->GetPlayerAmmo(m_iPrimaryAmmoType) <= 0)
 		return FALSE;
 
+	if (m_iMaxClip > 0)
+		iClipSize = m_iMaxClip;
+
 	int j = Q_min(iClipSize - m_iClip, m_pLayer->GetPlayerAmmo(m_iPrimaryAmmoType));	
 
-	if (j == 0)
+	if (j <= 0)
 		return FALSE;
 
 	m_pLayer->SetPlayerNextAttackTime(m_pLayer->GetWeaponTimeBase(UsePredicting()) + fDelay);
@@ -336,6 +339,6 @@ int CBaseWeaponContext::iMaxAmmo1() 			{ return CBaseWeaponContext::ItemInfoArra
 const char *CBaseWeaponContext::pszAmmo2() 		{ return CBaseWeaponContext::ItemInfoArray[ m_iId ].pszAmmo2; }
 int	CBaseWeaponContext::iMaxAmmo2() 			{ return CBaseWeaponContext::ItemInfoArray[ m_iId ].iMaxAmmo2; }
 const char *CBaseWeaponContext::pszName() 		{ return CBaseWeaponContext::ItemInfoArray[ m_iId ].pszName; }
-int	CBaseWeaponContext::iMaxClip() 				{ return CBaseWeaponContext::ItemInfoArray[ m_iId ].iMaxClip; }
+int	CBaseWeaponContext::iMaxClip() 				{ return m_iMaxClip > 0 ? m_iMaxClip : CBaseWeaponContext::ItemInfoArray[ m_iId ].iMaxClip; }
 int	CBaseWeaponContext::iWeight() 				{ return CBaseWeaponContext::ItemInfoArray[ m_iId ].iWeight; }
 int CBaseWeaponContext::iFlags() 				{ return CBaseWeaponContext::ItemInfoArray[ m_iId ].iFlags; }

@@ -4669,6 +4669,349 @@
 	master(target_destination) : "Master" 
 ]
 
+@PointClass base(Targetname) color(72 96 128) = player_hasitem : "Does the player have it? Also a master"
+[
+	item_type(choices) : "Item" : 0 =
+	[
+		0 : "Suit"
+		1 : "Flashlight"
+		2 : "Night vision"
+		3 : "Any light"
+		4 : "Long jump module"
+	]
+	pass_target(target_destination) : "Fire if yes"
+	fail_target(target_destination) : "Fire if no"
+]
+@PointClass base(Targetname) color(72 96 128) = player_hasweapon : "Does the player have the weapon? Also a master"
+[
+	weapon_name(string) : "Weapon (empty = any)"
+	pass_target(target_destination) : "Fire if yes"
+	fail_target(target_destination) : "Fire if no"
+]
+@PointClass base(Targetname) color(72 96 128) = player_hasinventory : "Does the player have the inventory item? Also a master"
+[
+	item_name(string) : "Inventory item"
+	pass_target(target_destination) : "Fire if yes"
+	fail_target(target_destination) : "Fire if no"
+]
+@PointClass base(Targetname) color(170 221 85) size(-12 -12 -12, 12 12 12) = player_calc_ratio : "Value of the player as a number"
+[
+	calc_param(choices) : "Value of" : 0 =
+	[
+		0 : "Health"
+		1 : "Armor"
+		2 : "Ammo"
+		3 : "Ammo with clips"
+		4 : "Inventory item"
+		5 : "Speed"
+	]
+	value_notion(choices) : "Value" : 0 =
+	[
+		0 : "Absolute"
+		1 : "Fraction 0 to 1"
+	]
+	ammo_name(choices) : "Ammo" : "" =
+	[
+		"" : ""
+		"9mm" : "9mm bullets"
+		"buckshot" : "Shotgun shells"
+		"357" : "357 bullets"
+		"ARgrenades" : "AR grenades"
+		"bolts" : "Crossbow bolts"
+		"rockets" : "Rockets"
+		"uranium" : "Uranium"
+		"Hand Grenade" : "Hand grenades"
+		"Satchel Charge" : "Satchel charges"
+		"Trip Mine" : "Trip mines"
+		"Snarks" : "Snarks"
+		"Hornets" : "Hornets"
+		"spores" : "Spores"
+	]
+	item_name(string) : "Inventory item"
+]
+@PointClass base(Targetname) = player_inventory : "Changes the inventory of the player"
+[
+	item_name(string) : "Inventory item (empty = all, remove only)"
+	operation(choices) : "Operation" : 1 =
+	[
+		-1 : "Remove"
+		0 : "Like the trigger type"
+		1 : "Add"
+		2 : "Set"
+	]
+	count(integer) : "Count" : 1
+	on_count_change(target_destination) : "Fire if the count changed"
+	on_max_count_limit(target_destination) : "Fire if the player has the most already"
+	on_count_overflow(target_destination) : "Fire if not all of them fit"
+	on_item_limit(target_destination) : "Fire if there is no room for a new kind"
+	spawnflags(Flags) =
+	[
+		1 : "Remove on fire" : 0
+		2 : "Ignore the most" : 0
+	]
+]
+@PointClass base(Targetname) = player_capabilities : "Turns abilities of the player on and off"
+[
+	attack_capability(choices) : "Attack" : 0 =
+	[
+		-1 : "Off"
+		0 : "No change"
+		1 : "On"
+		2 : "Toggle"
+		3 : "Like the trigger type"
+	]
+	jump_capability(choices) : "Jump" : 0 =
+	[
+		-1 : "Off"
+		0 : "No change"
+		1 : "On"
+		2 : "Toggle"
+		3 : "Like the trigger type"
+	]
+	duck_capability(choices) : "Duck" : 0 =
+	[
+		-1 : "Off"
+		0 : "No change"
+		1 : "On"
+		2 : "Toggle"
+		3 : "Like the trigger type"
+	]
+	use_capability(choices) : "Use" : 0 =
+	[
+		-1 : "Off"
+		0 : "No change"
+		1 : "On"
+		2 : "Toggle"
+		3 : "Like the trigger type"
+	]
+	stepsound_capability(choices) : "Step sounds" : 0 =
+	[
+		-1 : "Off"
+		0 : "No change"
+		1 : "On"
+		2 : "Toggle"
+		3 : "Like the trigger type"
+	]
+	movement_capability(choices) : "Movement" : 0 =
+	[
+		-1 : "Off"
+		0 : "No change"
+		1 : "On"
+		2 : "Toggle"
+		3 : "Like the trigger type"
+	]
+	save_capability(choices) : "Save the game" : 0 =
+	[
+		-1 : "Off"
+		0 : "No change"
+		1 : "On"
+		2 : "Toggle"
+		3 : "Like the trigger type"
+	]
+]
+@PointClass base(Targetname) = player_speed : "Sets the speed of the player"
+[
+	maxspeed(string) : "Speed (0 = default)" : "0"
+	value_notion(choices) : "Value" : 0 =
+	[
+		0 : "Fraction of the default"
+		1 : "Units per second"
+	]
+]
+@PointClass base(Targetname) = player_deployweapon : "The player takes the weapon in the hands"
+[
+	weapon_name(string) : "Weapon"
+]
+@PointClass base(Targetname) = player_hevsentence : "The suit says a sentence"
+[
+	message(string) : "Sentence"
+	norepeat(integer) : "Seconds without repeat (queued only)" : 60
+	spawnflags(Flags) =
+	[
+		2 : "Queue" : 1
+	]
+]
+@PointClass base(Targetname) = player_flicker : "The flashlight flickers"
+[
+]
+@PointClass base(Targetname) = player_stash : "Takes things from the player, gives them back next time"
+[
+	weapons_policy(choices) : "Weapons" : 1 =
+	[
+		0 : "Don't stash"
+		1 : "Move to the stash"
+	]
+	health_policy(choices) : "Health" : 0 =
+	[
+		0 : "Don't stash"
+		1 : "Move to the stash"
+		2 : "Copy"
+	]
+	armor_policy(choices) : "Armor" : 0 =
+	[
+		0 : "Don't stash"
+		1 : "Move to the stash"
+		2 : "Copy"
+	]
+	light_policy(choices) : "Light" : 0 =
+	[
+		0 : "Don't stash"
+		1 : "Move to the stash"
+		2 : "Copy"
+	]
+	longjump_policy(choices) : "Long jump module" : 0 =
+	[
+		0 : "Don't stash"
+		1 : "Move to the stash"
+		2 : "Copy"
+	]
+	inventory_policy(choices) : "Inventory" : 0 =
+	[
+		0 : "Don't stash"
+		1 : "Move to the stash"
+		2 : "Copy"
+	]
+	special_item_policy(choices) : "Syringes" : 0 =
+	[
+		0 : "Don't stash"
+		1 : "Move to the stash"
+		2 : "Copy"
+	]
+	trigger_on_stash(target_destination) : "Fire on take"
+	trigger_on_unstash(target_destination) : "Fire on return"
+	spawnflags(Flags) =
+	[
+		2 : "No pickup icons on return" : 0
+	]
+]
+@PointClass base(Targetname) = game_player_settings : "Equipment and values of the player. Without a name: at the start of a single player game"
+[
+	target(target_destination) : "Fire afterwards"
+	health(string) : "Health (=, +, -, <, > in front)"
+	max_health(string) : "Most health"
+	allow_overheal(choices) : "More than the most health" : 0 =
+	[
+		0 : "No"
+		1 : "Yes"
+	]
+	armorvalue(string) : "Armor (=, +, -, <, > in front)"
+	max_armor(string) : "Most armor"
+	allow_overcharge(choices) : "More than the most armor" : 0 =
+	[
+		0 : "No"
+		1 : "Yes"
+	]
+	armor_strength(string) : "Strength of the armor"
+	suit(choices) : "Suit" : 0 =
+	[
+		-1 : "Remove"
+		0 : "No change"
+		1 : "Give"
+	]
+	suitlogon(choices) : "Suit logon" : 2 =
+	[
+		0 : "Long"
+		1 : "Short"
+		2 : "None"
+	]
+	suitlight(choices) : "Light" : 0 =
+	[
+		-1 : "Remove"
+		0 : "No change"
+		1 : "Flashlight"
+		2 : "Night vision"
+	]
+	longjump(choices) : "Long jump module" : 0 =
+	[
+		-1 : "Remove"
+		0 : "No change"
+		1 : "Give"
+	]
+	antidotes(string) : "Antidotes"
+	radcans(string) : "Syringes against radiation"
+	adrenalines(string) : "Adrenaline"
+	_9mm(integer) : "9mm bullets"
+	_357(integer) : "357 bullets"
+	buckshot(integer) : "Shotgun shells"
+	ARgrenades(integer) : "AR grenades"
+	bolts(integer) : "Crossbow bolts"
+	rockets(integer) : "Rockets"
+	uranium(integer) : "Uranium"
+	Hand_Grenade(integer) : "Hand grenades"
+	Satchel_Charge(integer) : "Satchel charges"
+	Trip_Mine(integer) : "Trip mines"
+	Snarks(integer) : "Snarks"
+	weapon_crowbar(choices) : "Crowbar" : 0 =
+	[
+		-1 : "Remove"
+		0 : "No change"
+		1 : "Give"
+		2 : "Give, also ammo of a second one"
+	]
+	weapon_9mmhandgun(choices) : "Glock" : 0 =
+	[
+		-1 : "Remove"
+		0 : "No change"
+		1 : "Give"
+		2 : "Give, also ammo of a second one"
+	]
+	weapon_357(choices) : "Python" : 0 =
+	[
+		-1 : "Remove"
+		0 : "No change"
+		1 : "Give"
+		2 : "Give, also ammo of a second one"
+	]
+	weapon_9mmAR(choices) : "MP5" : 0 =
+	[
+		-1 : "Remove"
+		0 : "No change"
+		1 : "Give"
+		2 : "Give, also ammo of a second one"
+	]
+	weapon_shotgun(choices) : "Shotgun" : 0 =
+	[
+		-1 : "Remove"
+		0 : "No change"
+		1 : "Give"
+		2 : "Give, also ammo of a second one"
+	]
+	weapon_crossbow(choices) : "Crossbow" : 0 =
+	[
+		-1 : "Remove"
+		0 : "No change"
+		1 : "Give"
+		2 : "Give, also ammo of a second one"
+	]
+	weapon_rpg(choices) : "RPG" : 0 =
+	[
+		-1 : "Remove"
+		0 : "No change"
+		1 : "Give"
+		2 : "Give, also ammo of a second one"
+	]
+	weapon_gauss(choices) : "Tau cannon" : 0 =
+	[
+		-1 : "Remove"
+		0 : "No change"
+		1 : "Give"
+		2 : "Give, also ammo of a second one"
+	]
+	weapon_egon(choices) : "Gluon gun" : 0 =
+	[
+		-1 : "Remove"
+		0 : "No change"
+		1 : "Give"
+		2 : "Give, also ammo of a second one"
+	]
+	weapon_hornetgun(choices) : "Hornet gun" : 0 =
+	[
+		-1 : "Remove"
+		0 : "No change"
+		1 : "Give"
+		2 : "Give, also ammo of a second one"
+	]
+]
 @PointClass base(Targetname) = game_player_equip : "Initial player equipment"
 [
 	spawnflags(flags) =
@@ -5002,14 +5345,48 @@
 @PointClass size(-16 -16 0, 16 16 36) base(Weapon, Parent, Targetx, Reflection) studio("models/w_oxygen.mdl") = item_airtank : "Oxygen tank" [
 	master(target_destination) : "Master" 
 ]
-@PointClass size(-16 -16 0, 16 16 36) base(Weapon, Parent, Targetx, Reflection) studio("models/w_antidote.mdl") = item_antidote : "Poison antidote" [
-	master(target_destination) : "Master" 
+@PointClass size(-16 -16 0, 16 16 36) base(Weapon, Parent, Targetx, Reflection) studio("models/w_antidote.mdl") = item_antidote : "Poison antidote, the suit uses it by itself"
+[
+	master(target_destination) : "Master"
+	model(studio) : "Alternative Model"
+	noise(sound) : "Pick Up Sound"
+]
+@PointClass size(-16 -16 0, 16 16 36) base(Weapon, Parent, Targetx, Reflection) studio("models/w_rad.mdl") = item_radiation : "Syringe against radiation, the suit uses it by itself"
+[
+	master(target_destination) : "Master"
+	model(studio) : "Alternative Model"
+	noise(sound) : "Pick Up Sound"
+]
+@PointClass size(-16 -16 0, 16 16 36) base(Weapon, Parent, Targetx, Reflection) studio("models/w_adrenaline.mdl") = item_adrenaline : "Brings the player back to life once"
+[
+	master(target_destination) : "Master"
+	model(studio) : "Alternative Model"
+	noise(sound) : "Pick Up Sound"
 ]
 @PointClass size(-16 -16 0, 16 16 36) base(Weapon, Parent, Targetx, Reflection) studio("models/w_battery.mdl") = item_battery : "HEV battery" 
 [
 	master(target_destination) : "Master" 
 	model(studio) : "Alternative Model"
 	noise(sound) : "Alternative Pick Up Sound"
+	health(integer) : "Armor (0 = skill value)" : 0
+]
+@PointClass size(-16 -16 0, 16 16 36) base(Weapon, Parent, Targetx, Reflection) studio() = item_shard : "Small piece of armor"
+[
+	master(target_destination) : "Master"
+	model(studio) : "Alternative Model"
+	health(integer) : "Armor (0 = default)" : 0
+]
+@PointClass size(-16 -16 0, 16 16 36) base(Weapon, Parent, Targetx, Reflection) studio("models/barney_vest.mdl") = item_armorvest : "Armor vest"
+[
+	master(target_destination) : "Master"
+	model(studio) : "Alternative Model"
+	health(integer) : "Armor (0 = default)" : 0
+]
+@PointClass size(-16 -16 0, 16 16 36) base(Weapon, Parent, Targetx, Reflection) studio("models/barney_helmet.mdl") = item_helmet : "Helmet"
+[
+	master(target_destination) : "Master"
+	model(studio) : "Alternative Model"
+	health(integer) : "Armor (0 = default)" : 0
 ]
 
 @PointClass size(-16 -16 0, 16 16 36) base(Weapon, Parent, Targetx, Reflection) studio()= item_generic : "Generic item" 
@@ -5028,6 +5405,14 @@
 ]
 @PointClass size(-16 -16 0, 16 16 36) base(Weapon, Parent, Targetx, Reflection) studio("models/w_medkit.mdl") = item_healthkit : "Small Health Kit" [
 	master(target_destination) : "Master" 
+	model(studio) : "Alternative Model"
+	health(integer) : "Health (0 = skill value)" : 0
+]
+@PointClass size(-16 -16 0, 16 16 36) base(Weapon, Parent, Targetx, Reflection) studio() = item_vial : "Small amount of health"
+[
+	master(target_destination) : "Master"
+	model(studio) : "Alternative Model"
+	health(integer) : "Health (0 = default)" : 0
 ]
 @PointClass size(-16 -16 0, 16 16 36) base(Weapon, Parent, Targetx, Reflection) studio("models/can.mdl") = item_sodacan : "Soda can"
 [
@@ -5057,6 +5442,98 @@
 		4 : "Green"
 		5 : "Magenta"
 	]
+	message(string) : "Message (titles.txt)"
+	noise(sound) : "Pick Up Sound"
+	hudname(string) : "HUD sprite (hud.txt)"
+]
+@PointClass size(-16 -16 0, 16 16 36) base(Weapon, Parent, Targetx, Reflection) studio() = item_pickup : "Gives an item of the inventory (templates/inventory.json)"
+[
+	master(target_destination) : "Master"
+	model(studio) : "Alternative Model"
+	item_name(string) : "Inventory item"
+	count(integer) : "Count" : 1
+	message(string) : "Message (titles.txt)"
+	noise(sound) : "Pick Up Sound"
+]
+@PointClass size(-16 -16 0, 16 16 36) base(Weapon, Parent, Targetx, Reflection) studio() = item_flashlight : "Flashlight that works without the suit"
+[
+	master(target_destination) : "Master"
+	model(studio) : "Alternative Model"
+]
+@PointClass size(-16 -16 0, 16 16 36) base(Weapon, Parent, Targetx, Reflection) studio() = item_nvgs : "Night vision goggles"
+[
+	master(target_destination) : "Master"
+	model(studio) : "Alternative Model"
+]
+@PointClass base(Targetname, Targetx) color(140 115 65) = item_random : "Creates one of several items"
+[
+	null(string) : "Chance of nothing"
+	item_healthkit(string) : "Chance of item_healthkit"
+	item_battery(string) : "Chance of item_battery"
+	ammo_9mmclip(string) : "Chance of ammo_9mmclip"
+	ammo_9mmAR(string) : "Chance of ammo_9mmAR"
+	ammo_9mmbox(string) : "Chance of ammo_9mmbox"
+	ammo_ARgrenades(string) : "Chance of ammo_ARgrenades"
+	ammo_buckshot(string) : "Chance of ammo_buckshot"
+	ammo_crossbow(string) : "Chance of ammo_crossbow"
+	ammo_357(string) : "Chance of ammo_357"
+	ammo_rpgclip(string) : "Chance of ammo_rpgclip"
+	ammo_gaussclip(string) : "Chance of ammo_gaussclip"
+	weapon_crowbar(string) : "Chance of weapon_crowbar"
+	weapon_9mmhandgun(string) : "Chance of weapon_9mmhandgun"
+	weapon_357(string) : "Chance of weapon_357"
+	weapon_9mmAR(string) : "Chance of weapon_9mmAR"
+	weapon_shotgun(string) : "Chance of weapon_shotgun"
+	weapon_crossbow(string) : "Chance of weapon_crossbow"
+	weapon_rpg(string) : "Chance of weapon_rpg"
+	weapon_gauss(string) : "Chance of weapon_gauss"
+	weapon_egon(string) : "Chance of weapon_egon"
+	weapon_hornetgun(string) : "Chance of weapon_hornetgun"
+	weapon_handgrenade(string) : "Chance of weapon_handgrenade"
+	weapon_tripmine(string) : "Chance of weapon_tripmine"
+	weapon_satchel(string) : "Chance of weapon_satchel"
+	weapon_snark(string) : "Chance of weapon_snark"
+	spawnflags(Flags) =
+	[
+		64 : "Same result after loading" : 0
+	]
+]
+@PointClass base(Targetname) color(140 115 65) = info_item_random : "List of items for item_random_proxy"
+[
+	null(string) : "Chance of nothing"
+	item_healthkit(string) : "Chance of item_healthkit"
+	item_battery(string) : "Chance of item_battery"
+	ammo_9mmclip(string) : "Chance of ammo_9mmclip"
+	ammo_9mmAR(string) : "Chance of ammo_9mmAR"
+	ammo_9mmbox(string) : "Chance of ammo_9mmbox"
+	ammo_ARgrenades(string) : "Chance of ammo_ARgrenades"
+	ammo_buckshot(string) : "Chance of ammo_buckshot"
+	ammo_crossbow(string) : "Chance of ammo_crossbow"
+	ammo_357(string) : "Chance of ammo_357"
+	ammo_rpgclip(string) : "Chance of ammo_rpgclip"
+	ammo_gaussclip(string) : "Chance of ammo_gaussclip"
+	weapon_crowbar(string) : "Chance of weapon_crowbar"
+	weapon_9mmhandgun(string) : "Chance of weapon_9mmhandgun"
+	weapon_357(string) : "Chance of weapon_357"
+	weapon_9mmAR(string) : "Chance of weapon_9mmAR"
+	weapon_shotgun(string) : "Chance of weapon_shotgun"
+	weapon_crossbow(string) : "Chance of weapon_crossbow"
+	weapon_rpg(string) : "Chance of weapon_rpg"
+	weapon_gauss(string) : "Chance of weapon_gauss"
+	weapon_egon(string) : "Chance of weapon_egon"
+	weapon_hornetgun(string) : "Chance of weapon_hornetgun"
+	weapon_handgrenade(string) : "Chance of weapon_handgrenade"
+	weapon_tripmine(string) : "Chance of weapon_tripmine"
+	weapon_satchel(string) : "Chance of weapon_satchel"
+	weapon_snark(string) : "Chance of weapon_snark"
+	spawnflags(Flags) =
+	[
+		64 : "Same result after loading" : 0
+	]
+]
+@PointClass base(Targetname, Targetx) color(140 115 65) = item_random_proxy : "Place for an item of info_item_random"
+[
+	template(target_destination) : "Name of info_item_random"
 ]
 @PointClass size(-16 -16 0, 16 16 36) base(Weapon, Parent, Targetx, Reflection) studio("models/w_suit.mdl") = item_suit : "HEV Suit" 
 [
@@ -5064,6 +5541,8 @@
 	spawnflags(Flags) =
 	[
 		1 : "Short Logon" : 0
+		2 : "No Logon" : 0
+		4 : "Own flashlight" : 0
 	]
 ]
 
@@ -7546,6 +8025,56 @@
 ]
 
 
+@PointClass base(Targetname, Targetx) = trigger_changemaxammo : "Changes how much ammo the player can carry"
+[
+	message(choices) : "Ammo" : "9mm" =
+	[
+		"9mm" : "9mm bullets"
+		"buckshot" : "Shotgun shells"
+		"357" : "357 bullets"
+		"ARgrenades" : "AR grenades"
+		"bolts" : "Crossbow bolts"
+		"rockets" : "Rockets"
+		"uranium" : "Uranium"
+		"Hand Grenade" : "Hand grenades"
+		"Satchel Charge" : "Satchel charges"
+		"Trip Mine" : "Trip mines"
+		"Snarks" : "Snarks"
+		"Hornets" : "Hornets"
+		"spores" : "Spores"
+	]
+	m_iMaxAmmo(integer) : "Amount" : 100
+	m_Mode(choices) : "Mode" : 0 =
+	[
+		0 : "Set"
+		1 : "Default"
+		2 : "Add"
+		3 : "Subtract"
+	]
+	spawnflags(Flags) =
+	[
+		1 : "All players" : 0
+		2 : "Remove the rest" : 0
+	]
+]
+@PointClass base(Targetname) = trigger_changemaxclip : "Changes the size of the clip of a weapon"
+[
+	message(string) : "Weapon" : "weapon_9mmhandgun"
+	m_iMaxClip(integer) : "Size" : 20
+	m_Mode(choices) : "Mode" : 0 =
+	[
+		0 : "Set"
+		1 : "Default"
+		2 : "Add"
+		3 : "Subtract"
+	]
+	m_ExcessMode(choices) : "Rounds that don't fit" : 0 =
+	[
+		0 : "Remove"
+		1 : "Move to the ammo"
+		2 : "Keep"
+	]
+]
 @PointClass base(Targetname, Targetx) iconsprite("sprites/fgd/player_freeze.spr") = trigger_playerfreeze : "Trigger Player Freeze"
 [
 	use_type(choices) : "Action" : 2 =

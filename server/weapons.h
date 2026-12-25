@@ -24,6 +24,7 @@
 class CBasePlayer;
 
 void DeactivateSatchels( CBasePlayer *pOwner );
+int MaxAmmoCarry( int iszName );	// -1: unknown ammo
 
 // constant items
 #define ITEM_HEALTHKIT		1
@@ -55,6 +56,7 @@ class CBasePlayerItem : public CBaseAnimating
 	DECLARE_CLASS( CBasePlayerItem, CBaseAnimating );
 public:
 	virtual void SetObjectCollisionBox( void );
+	virtual int ObjectCaps( void );
 
 	DECLARE_DATADESC();
 
@@ -135,6 +137,7 @@ public:
 	void UpdateItemInfo( void ) override {};	// updates HUD state
 	CBasePlayerItem *GetWeaponPtr( void ) override { return (CBasePlayerItem *)this; };
 	void RetireWeapon( void );
+	void SetMaxClip( int maxClip );	// 0: the usual size
 
 	int iItemSlot() override		{ return m_pWeaponContext->iItemSlot(); }
 	int	iItemPosition() override	{ return m_pWeaponContext->iItemPosition(); }

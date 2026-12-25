@@ -37,13 +37,9 @@ BOOL CItemLongJump::MyTouch( CBasePlayer *pPlayer )
 
 	if ( pPlayer->HasWeapon( WEAPON_SUIT ))
 	{
-		pPlayer->m_fLongJump = TRUE;// player now has longjump module
+		pPlayer->SetLongJump( true );
 
-		g_engfuncs.pfnSetPhysicsKeyValue( pPlayer->edict(), "slj", "1" );
-
-		MESSAGE_BEGIN( MSG_ONE, gmsgItemPickup, NULL, pPlayer->pev );
-			WRITE_STRING( STRING(pev->classname) );
-		MESSAGE_END();
+		pPlayer->NotifyPickup( GetClassname( ));
 
 		EMIT_SOUND_SUIT( pPlayer->edict(), "!HEV_A1" );	// Play the longjump sound UNDONE: Kelly? correct sound?
 		return TRUE;		

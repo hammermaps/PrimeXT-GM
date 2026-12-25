@@ -153,7 +153,7 @@ namespace
 	class TemplateReader
 	{
 	public:
-		explicit TemplateReader( const rapidjson::Document &document ) : m_document( document ) {}
+		TemplateReader( const rapidjson::Document &document, const char *fileName ) : m_document( document ), m_fileName( fileName ) {}
 
 		void ReadAll()
 		{
@@ -164,14 +164,14 @@ namespace
 				std::string names;
 				for( const std::string &name : m_unsupported )
 					names += ( names.empty() ? "" : ", " ) + name;
-				ALERT( at_warning, "%s: not supported and ignored: %s\n", TEMPLATES_FILE, names.c_str( ));
+				ALERT( at_warning, "%s: not supported and ignored: %s\n", m_fileName, names.c_str( ));
 			}
 		}
 
 	private:
 		void Report( const std::string &name, const std::string &message )
 		{
-			g_templateErrors.Add( TEMPLATES_FILE, 0, "\"" + name + "\": " + message );
+			g_templateErrors.Add( m_fileName, 0, "\"" + name + "\": " + message );
 		}
 
 		const entity_template_t *Read( const std::string &name )
@@ -213,7 +213,7 @@ namespace
 				return value.GetString();
 			}
 			const std::string name = owner + "#" + key;
-			g_visuals.Read( config::WrapJson( name, value ), TEMPLATES_FILE, g_templateErrors );
+			g_visuals.Read( config::WrapJson( name, value ), m_fileName, g_templateErrors );
 			return name;
 		}
 
@@ -306,7 +306,7 @@ namespace
 					else
 					{
 						const std::string own = name + "#" + script;
-						SoundScripts_Read( config::WrapJson( own, member.value ), TEMPLATES_FILE, g_templateErrors );
+						SoundScripts_Read( config::WrapJson( own, member.value ), m_fileName, g_templateErrors );
 						result.soundScripts[script] = own;
 					}
 				}
@@ -374,6 +374,7 @@ namespace
 		}
 
 		const rapidjson::Document	&m_document;
+		const char	*m_fileName;
 		std::set<std::string>	m_open;		// to find loops
 		std::set<std::string>	m_unsupported;
 	};
@@ -445,12 +446,17 @@ void EntityTemplates_Load( void )
 	if( !fs::FileExists( TEMPLATES_FILE ) || !fs::LoadFileToBuffer( TEMPLATES_FILE, data ))
 		return;
 
+	EntityTemplates_Read( std::string_view( reinterpret_cast<const char *>( data.data( )), data.size( )), TEMPLATES_FILE );
+}
+
+void EntityTemplates_Read( std::string_view text, const char *fileName )
+{
+	const size_t known = g_templateErrors.Messages().size();
 	rapidjson::Document document;
-	const std::string_view text( reinterpret_cast<const char *>( data.data( )), data.size( ));
-	if( config::ParseJson( document, text, SCHEMA, TEMPLATES_FILE, g_templateErrors ))
-		TemplateReader( document ).ReadAll();
-	for( const std::string &message : g_templateErrors.Messages( ))
-		ALERT( at_error, "%s\n", message.c_str( ));
+	if( config::ParseJson( document, text, SCHEMA, fileName, g_templateErrors ))
+		TemplateReader( document, fileName ).ReadAll();
+	for( size_t i = known; i < g_templateErrors.Messages().size(); i++ )
+		ALERT( at_error, "%s\n", g_templateErrors.Messages()[i].c_str( ));
 }
 
 const config::ErrorList &EntityTemplates_Errors( void )

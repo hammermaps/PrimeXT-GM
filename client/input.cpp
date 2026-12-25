@@ -600,6 +600,14 @@ void CL_CreateMove( float frametime, usercmd_t *cmd, int active )
 				cmd->sidemove *= fratio;
 				cmd->upmove *= fratio;
 			}
+			else if( fmov > 0.0f && spd > cl_forwardspeed->value && cl_forwardspeed->value > 0.0f )
+			{
+				// a map can make the player faster than the keys allow, see player_speed
+				const float fratio = spd / cl_forwardspeed->value;
+				cmd->forwardmove *= fratio;
+				cmd->sidemove *= fratio;
+				cmd->upmove *= fratio;
+			}
 		}
 
 		// allow mice and other controllers to add their inputs

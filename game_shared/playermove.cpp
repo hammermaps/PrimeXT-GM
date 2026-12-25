@@ -17,6 +17,7 @@
 #include "mathlib.h"
 #include "const.h"
 #include "usercmd.h"
+#include "player_abilities.h"
 #include "pm_defs.h"
 #include "pm_movevars.h"
 #include <stdio.h>  // NULL
@@ -140,6 +141,12 @@ static const matdef_t *PM_StepMaterial( int step )
 	return pmove->pMaterial;
 }
 
+// abilities that the map has taken away, see player_capabilities
+static bool PM_IsSuppressed( int ability )
+{
+	return FBitSet( atoi( pmove->PM_Info_ValueForKey( pmove->physinfo, PLAYER_ABILITIES_KEY )), ability );
+}
+
 void PM_PlayStepSound(int step, float fvol)
 {
 	static int iSkipStep = 0;
@@ -147,7 +154,7 @@ void PM_PlayStepSound(int step, float fvol)
 
 	pmove->iStepLeft = !pmove->iStepLeft;
 
-	if (!pmove->runfuncs)
+	if (!pmove->runfuncs || PM_IsSuppressed( PLAYER_SUPPRESS_STEP_SOUND ))
 		return;
 
 	irand = pmove->RandomLong(0, 0x7fff);
@@ -1675,7 +1682,7 @@ void PM_Duck( void )
 	}
 
 	// Prevent ducking if the iuser3 variable is set
-	if ( pmove->iuser3 || pmove->dead )
+	if ( pmove->iuser3 || pmove->dead || PM_IsSuppressed( PLAYER_SUPPRESS_DUCK ))
 	{
 		// Try to unduck
 		if ( pmove->flags & FL_DUCKING )
@@ -2149,7 +2156,7 @@ void PM_Jump (void)
 
 	qboolean cansuperjump = false;
 
-	if (pmove->dead)
+	if (pmove->dead || PM_IsSuppressed( PLAYER_SUPPRESS_JUMP ))
 	{
 		pmove->oldbuttons |= IN_JUMP ;	// don't jump again until released
 		return;
@@ -2525,7 +2532,7 @@ void PM_CheckParamters( void )
 	maxspeed = pmove->clientmaxspeed; //atof( pmove->PM_Info_ValueForKey( pmove->physinfo, "maxspd" ) );
 	if ( maxspeed != 0.0 )
 	{
-		pmove->maxspeed = min( maxspeed, pmove->maxspeed );
+		pmove->maxspeed = maxspeed;	// can be more than sv_maxspeed, see player_speed
 	}
 
 	if ( ( spd != 0.0 ) &&
@@ -2545,7 +2552,10 @@ void PM_CheckParamters( void )
 		pmove->cmd.buttons     = 0;
 	}
 
-	if ( pmove->flags & FL_ONTRAIN )
+	if ( PM_IsSuppressed( PLAYER_SUPPRESS_MOVEMENT ))
+		pmove->cmd.buttons &= ~( IN_FORWARD|IN_BACK|IN_MOVELEFT|IN_MOVERIGHT );	// for ladders
+
+	if (( pmove->flags & FL_ONTRAIN ) || PM_IsSuppressed( PLAYER_SUPPRESS_MOVEMENT ))
 	{
 		pmove->cmd.forwardmove = 0;
 		pmove->cmd.sidemove    = 0;

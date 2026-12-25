@@ -23,7 +23,13 @@
 
 class CItemSecurity : public CItem
 {
+	DECLARE_CLASS( CItemSecurity, CItem );
+public:
 	void Spawn( void );
 	void Precache( void );
+	void KeyValue( KeyValueData *pkvd );
 	BOOL MyTouch( CBasePlayer *pPlayer );
+
+protected:
+	void Announce( CBasePlayer *pPlayer );	// sound and message of the map
 };

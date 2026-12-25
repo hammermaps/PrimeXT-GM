@@ -6,6 +6,10 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
 
+// message WeaponLimit
+#define WEAPON_LIMIT_CLIP	0	// weapon id, size of the clip or 0 for the usual one
+#define WEAPON_LIMIT_AMMO	1	// type of the ammo, most that can be carried
+
 // message "Smoke"
 #define SMOKE_FL_DIRECTED		(1<<0)	// a direction follows
 #define SMOKE_FL_FADE			(1<<1)	// becomes transparent until its end

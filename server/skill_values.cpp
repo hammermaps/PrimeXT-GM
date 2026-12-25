@@ -30,6 +30,11 @@ static const skill_default_t g_skillDefaults[] =
 	{ "plr_displacer_radius", { 300, 300, 300 } },
 	{ "displacer_beam_dmg", { 25, 25, 25 } },
 	{ "displacer_beam_radius", { 15, 15, 15 } },
+	{ "antidote_time", { 10, 10, 10 } },		// seconds without poison and nerve gas after an antidote was used
+	{ "antirad_time", { 10, 10, 10 } },		// the same for radiation
+	{ "adrenaline_health", { 25, 25, 25 } },	// health after the revival
+	{ "adrenaline_duration", { 3, 3, 3 } },		// seconds in which it prevents further deaths
+	{ "adrenaline_deathsaves", { 1, 1, 1 } },	// number of them
 };
 
 static std::string CvarName( const char *name, int level )

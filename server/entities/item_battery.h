@@ -25,7 +25,33 @@
 
 class CItemBattery : public CItem
 {
+	DECLARE_CLASS( CItemBattery, CItem );
+public:
 	void Spawn( void );
 	void Precache( void );
 	BOOL MyTouch( CBasePlayer *pPlayer );
+
+protected:
+	virtual const char *DefaultModel( void ) const { return "models/w_battery.mdl"; }
+	virtual float Capacity( void ) const;
+	virtual bool ReportsArmor( void ) const { return true; }	// the suit tells the new level
+};
+
+class CItemArmorVest : public CItemBattery
+{
+	const char *DefaultModel( void ) const { return "models/barney_vest.mdl"; }
+	float Capacity( void ) const { return 60; }
+	bool ReportsArmor( void ) const { return false; }
+};
+
+class CItemHelmet : public CItemBattery
+{
+	const char *DefaultModel( void ) const { return "models/barney_helmet.mdl"; }
+	float Capacity( void ) const { return 40; }
+	bool ReportsArmor( void ) const { return false; }
+};
+
+class CItemShard : public CItemBattery
+{
+	float Capacity( void ) const { return 5; }
 };

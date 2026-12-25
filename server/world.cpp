@@ -26,6 +26,7 @@
 #include "entity_templates.h"
 #include "visuals.h"
 #include "warpball.h"
+#include "player_inventory.h"
 #include "nodes.h"
 #include "soundent.h"
 #include "client.h"
@@ -671,6 +672,7 @@ void CWorld :: Precache( void )
 	Visuals_Load();
 	Warpballs_Load();
 	EntityTemplates_Load();
+	Inventory_Load();	// adds templates
 
 	if ( pev->gravity > 0.0f )
 		CVAR_SET_FLOAT( "sv_gravity", pev->gravity );

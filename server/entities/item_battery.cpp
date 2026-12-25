@@ -13,27 +13,23 @@
 *
 ****/
 #include "item_battery.h"
-#include "game_features.h"
 #include "entity_sounds.h"
 
-LINK_ENTITY_TO_CLASS(item_battery, CItemBattery);
+LINK_ENTITY_TO_CLASS( item_battery, CItemBattery );
+LINK_ENTITY_TO_CLASS( item_armorvest, CItemArmorVest );
+LINK_ENTITY_TO_CLASS( item_helmet, CItemHelmet );
+LINK_ENTITY_TO_CLASS( item_shard, CItemShard );
 
 void CItemBattery::Spawn( void )
 { 
 	Precache( );
-	if (pev->model)
-		SET_MODEL(ENT(pev), STRING(pev->model)); //LRC
-	else
-		SET_MODEL(ENT(pev), "models/w_battery.mdl");
+	SET_MODEL( edict(), pev->model ? STRING( pev->model ) : DefaultModel( ));
 	CItem::Spawn( );
 }
 
 void CItemBattery::Precache( void )
 {
-	if (pev->model)
-		PRECACHE_MODEL((char*)STRING(pev->model)); //LRC
-	else
-		PRECACHE_MODEL ("models/w_battery.mdl");
+	PRECACHE_MODEL( pev->model ? STRING( pev->model ) : DefaultModel( ));
 
 	if (pev->noise)
 		PRECACHE_SOUND( (char*)STRING(pev->noise) ); //LRC
@@ -41,41 +37,23 @@ void CItemBattery::Precache( void )
 		PrecacheSoundScript( "Battery.Pickup", SOUND_ITEM_PICKUP );
 }
 
+float CItemBattery::Capacity( void ) const
+{
+	return gSkillData.batteryCapacity;
+}
+
 BOOL CItemBattery::MyTouch( CBasePlayer *pPlayer )
 {
-	if ( pPlayer->pev->deadflag != DEAD_NO )
-	{
+	if( pPlayer->pev->deadflag != DEAD_NO || !pPlayer->HasWeapon( WEAPON_SUIT ) || pPlayer->pev->armorvalue >= pPlayer->MaxArmor( ))
 		return FALSE;
-	}
 
-	if ((pPlayer->pev->armorvalue < g_features.player_maxarmor) && pPlayer->HasWeapon( WEAPON_SUIT ))
-	{
-		int pct;
-		char szcharge[64];
+	// the key "health" is the amount
+	pPlayer->TakeArmor( pev->health > 0.0f ? pev->health : Capacity( ));
 
-		pPlayer->pev->armorvalue += gSkillData.batteryCapacity;
-		pPlayer->pev->armorvalue = Q_min(pPlayer->pev->armorvalue, g_features.player_maxarmor);
-
-		if (pev->noise) EMIT_SOUND( pPlayer->edict(), CHAN_ITEM, STRING(pev->noise), 1, ATTN_NORM ); //LRC
-		else pPlayer->EmitSoundScript( "Battery.Pickup" );
-
-		MESSAGE_BEGIN( MSG_ONE, gmsgItemPickup, NULL, pPlayer->pev );
-			WRITE_STRING( STRING(pev->classname) );
-		MESSAGE_END();
-
-			
-		// Suit reports new power level
-		// For some reason this wasn't working in release build -- round it.
-		pct = (int)( (float)(pPlayer->pev->armorvalue * 100.0) / g_features.player_maxarmor + 0.5);
-		pct = (pct / 5);
-		if (pct > 0)
-			pct--;
-		
-		sprintf( szcharge,"!HEV_%1dP", pct );
-			
-		//EMIT_SOUND_SUIT(ENT(pev), szcharge);
-		pPlayer->SetSuitUpdate(szcharge, FALSE, SUIT_NEXT_IN_30SEC);
-		return TRUE;		
-	}
-	return FALSE;
+	if (pev->noise) EMIT_SOUND( pPlayer->edict(), CHAN_ITEM, STRING(pev->noise), 1, ATTN_NORM ); //LRC
+	else PlayPickupSound( pPlayer, "Battery.Pickup" );
+	pPlayer->NotifyPickup( GetClassname( ));
+	if( ReportsArmor( ))
+		pPlayer->ReportArmor();
+	return TRUE;
 }

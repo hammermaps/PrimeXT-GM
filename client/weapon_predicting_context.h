@@ -60,6 +60,7 @@ public:
 	};
 
 	CWeaponPredictingContext();
+	static void SetMaxClip(uint32_t weaponID, int maxClip);	// 0: the usual size
 	void PostThink(local_state_t *from, local_state_t *to, usercmd_t *cmd, bool runfuncs, double time, uint32_t randomSeed);
 
 private:
@@ -75,6 +76,7 @@ private:
 	void HandleWeaponSwitch(const local_state_t *from, local_state_t *to, const usercmd_t *cmd, CBaseWeaponContext *weapon);
 	CBaseWeaponContext* GetWeaponContext(uint32_t weaponID);
 
+	static int s_maxClip[MAX_LOCAL_WEAPONS];
 	PlayerState m_playerState;
 	std::unordered_map<uint32_t, std::unique_ptr<CBaseWeaponContext>> m_weaponsState;
 };

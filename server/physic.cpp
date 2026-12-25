@@ -305,6 +305,12 @@ void SV_ProcessModelData(model_t *mod, qboolean create, const byte *buffer)
 //
 // Xash3D physics interface
 //
+static int DispatchAllowSaveGame( void )
+{
+	const CBasePlayer *player = (CBasePlayer *)UTIL_PlayerByIndex( 1 );
+	return !player || !player->IsSuppressed( PLAYER_SUPPRESS_SAVE );
+}
+
 static physics_interface_t gPhysicsInterface = 
 {
 	SV_PHYSICS_INTERFACE_VERSION,
@@ -312,7 +318,7 @@ static physics_interface_t gPhysicsInterface =
 	DispatchPhysicsEntity,
 	DispatchSpawnEntities,
 	DispatchUpdatePlayerBaseVelocity,
-	NULL,	// not needs
+	DispatchAllowSaveGame,
 	NULL,	// not needs
 	EngineSetFeatures,
 	DrawDebugTriangles,

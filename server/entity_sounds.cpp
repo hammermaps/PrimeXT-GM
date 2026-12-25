@@ -117,6 +117,8 @@ static const sound_script_default_t g_commonSounds[] =
 	{ "Player.Undrown", CHAN_VOICE, { "player/pl_wade1.wav" } },
 	{ "Player.EmergeInhale", CHAN_VOICE, { "player/pl_wade2.wav" } },
 	{ "Player.Wade", CHAN_BODY, { "player/pl_wade1.wav", "player/pl_wade2.wav", "player/pl_wade3.wav", "player/pl_wade4.wav" } },
+	{ "Player.AdrenalineUse", CHAN_STATIC, { "items/smallmedkit1.wav" } },
+	{ "Player.AntiradUse", CHAN_STATIC, { "items/smallmedkit1.wav" } },
 	{ "Player.TrainUse", CHAN_ITEM, { "plats/train_use1.wav" }, PITCH_NORM, 0.8f },
 	{ "Player.Use", CHAN_ITEM, { "common/wpn_select.wav" }, PITCH_NORM, 0.4f },
 	{ "Player.UseDeny", CHAN_ITEM, { "common/wpn_denyselect.wav" }, PITCH_NORM, 0.4f },

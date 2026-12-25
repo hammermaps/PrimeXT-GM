@@ -34,7 +34,7 @@ BOOL CItemSuit::MyTouch( CBasePlayer *pPlayer )
 		return FALSE;
 
 	// g-cont. disable logon on "give"
-	if( !FBitSet( pev->spawnflags, SF_NORESPAWN ))
+	if( !FBitSet( pev->spawnflags, SF_NORESPAWN|SF_SUIT_NOLOGON ))
 	{
 		if ( pev->spawnflags & SF_SUIT_SHORTLOGON )
 			EMIT_SOUND_SUIT(pPlayer->edict(), "!HEV_A0");	// short version of suit logon,
@@ -43,5 +43,8 @@ BOOL CItemSuit::MyTouch( CBasePlayer *pPlayer )
 	}
 
 	pPlayer->AddWeapon( WEAPON_SUIT );
+	pPlayer->m_bSuitLightRemoved = false;
+	if( FBitSet( pev->spawnflags, SF_SUIT_FLASHLIGHT ))
+		pPlayer->m_bOwnFlashlight = true;
 	return TRUE;
 }

@@ -24,6 +24,7 @@
 #include "entity_templates.h"
 #include "visuals.h"
 #include "warpball.h"
+#include "player_inventory.h"
 #include "skill_values.h"
 #include "client.h"
 #include "user_messages.h"
@@ -526,6 +527,7 @@ void GameDLLInit( void )
 	SoundScripts_Init();
 	Visuals_Init();
 	Warpballs_Init();
+	Inventory_Init();
 	EntityTemplates_Init();
 	SkillValues_Init();
 

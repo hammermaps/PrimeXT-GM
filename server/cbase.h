@@ -436,6 +436,9 @@ public:
 	virtual int	TakeDamage( entvars_t* pevInflictor, entvars_t* pevAttacker, float flDamage, int bitsDamageType );
 	virtual int	TakeHealth( float flHealth, int bitsDamageType );
 	virtual int	TakeArmor( float flArmor, int suit = 0 );
+	virtual float	MaxArmor( void ) const;
+	// before the engine puts the value into entvars, returns true if the entity has used it
+	virtual bool	PreKeyValue( const char *key, const char *value ) { return false; }
 	virtual void	Killed( entvars_t *pevAttacker, int iGib );
 	virtual int	BloodColor( void ) { return DONT_BLEED; }
 	virtual void	TraceBleed( float flDamage, Vector vecDir, TraceResult *ptr, int bitsDamageType );

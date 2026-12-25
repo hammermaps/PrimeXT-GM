@@ -21,6 +21,8 @@
 #include "items.h"
 
 #define SF_SUIT_SHORTLOGON		0x0001
+#define SF_SUIT_NOLOGON		0x0002
+#define SF_SUIT_FLASHLIGHT		0x0004	// a flashlight that works without the suit, too
 
 class CItemSuit : public CItem
 {

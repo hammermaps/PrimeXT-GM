@@ -21,9 +21,18 @@
 #include "player.h"
 #include "items.h"
 
-class CItemAntidote : public CItem
+// Things that the suit uses by itself when they are needed.
+class CItemCanister : public CItem
 {
+	DECLARE_CLASS( CItemCanister, CItem );
+public:
 	void Spawn( void );
 	void Precache( void );
 	BOOL MyTouch( CBasePlayer *pPlayer );
+
+protected:
+	virtual const char *DefaultModel( void ) const = 0;
+	virtual const char *PickupSound( void ) const = 0;	// name of the sound script
+	virtual int &Count( CBasePlayer *pPlayer ) const = 0;
+	virtual void Report( CBasePlayer *pPlayer ) {}
 };

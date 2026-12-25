@@ -25,6 +25,7 @@ public:
 	void		ItemTouch( CBaseEntity *pOther );
 	void		Materialize( void );
 	void		StartItem( void );
+	void		PlayPickupSound( CBasePlayer *pPlayer, const char *script );	// at the player, with the template of the item
 	virtual BOOL	MyTouch( CBasePlayer *pPlayer ) { return FALSE; };
 
 	DECLARE_DATADESC();

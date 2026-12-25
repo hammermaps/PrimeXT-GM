@@ -1165,7 +1165,13 @@ int CRestore::ReadFields( const char *pname, const void *pBaseData, DATAMAP *pMa
 	// Clear out base data
 	for (int i = 0; i < fieldCount; i++)
 	{
-		if (!FBitSet(pFields[i].flags, FTYPEDESC_CUSTOMCALLBACK))
+		if (FBitSet(pFields[i].flags, FTYPEDESC_CUSTOMCALLBACK))
+		{
+			// zeros are not in the file; without this the value of the constructor would stay
+			const std::vector<uint8_t> zeros( GetFieldSize( &pFields[i] ), 0 );
+			pFields[i].loadCallback( (CBaseEntity *)pBaseData, zeros.data(), zeros.size( ));
+		}
+		else
 		{
 			// Don't clear global fields
 			if (!m_global || !(pFields[i].flags & FTYPEDESC_GLOBAL))
