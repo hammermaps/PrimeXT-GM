@@ -2789,6 +2789,313 @@
 ]
 
 //
+// values for map logic
+//
+
+@PointClass base(Targetname) color(128 200 64) size(-12 -12 -12, 12 12 12) = calc_position : "Position at an entity"
+[
+	netname(string) : "Entity" : "*locus" : "Name of the entity, the activator if empty"
+	impulse(choices) : "Position" : 1 : "Calculated position uses the result of another calc_* entity" =
+	[
+		0 : "Origin"
+		1 : "Eyes"
+		2 : "Top"
+		3 : "Center"
+		4 : "Bottom"
+		5 : "Attachment 0"
+		6 : "Attachment 1"
+		7 : "Attachment 2"
+		8 : "Attachment 3"
+		9 : "Random place inside"
+		10 : "Calculated position"
+		11 : "Body (target of monsters)"
+	]
+	message(string) : "Offset" : "0 0 0" : "Vector that is added"
+]
+
+@PointClass base(Targetname) color(170 221 85) size(-12 -12 -12, 12 12 12) = calc_ratio : "Change a number"
+[
+	target(string) : "Number" : "*locus"
+	impulse(choices) : "Transformation" : 0 : "Angles are in degrees" =
+	[
+		0 : "None"
+		1 : "1 - X"
+		2 : "-X"
+		3 : "1 / X"
+		4 : "X * X"
+		5 : "1 / (X * X)"
+		6 : "Square root"
+		7 : "Cosine"
+		8 : "Sine"
+		9 : "Tangent"
+		10 : "Inverse cosine"
+		11 : "Inverse sine"
+		12 : "Inverse tangent"
+	]
+	netname(string) : "Add" : "" : "Number that is added after the transformation"
+	message(string) : "Factor" : "" : "Number that multiplies the sum"
+	min_value(string) : "Minimum" : "" : "No limit if empty"
+	max_value(string) : "Maximum" : "" : "No limit if empty"
+	frags(choices) : "Outside of the limits" : 0 : "Turning back and continuing need both limits" =
+	[
+		0 : "Use the nearest limit"
+		1 : "Continue at the other limit"
+		2 : "Turn back at the limit"
+	]
+	base_cast_mode(choices) : "Round the number" : 0 =
+	[
+		0 : "No change"
+		1 : "Round"
+		2 : "Round down"
+		3 : "Round up"
+		4 : "Cut off decimals"
+	]
+	result_cast_mode(choices) : "Round the result" : 0 =
+	[
+		0 : "No change"
+		1 : "Round"
+		2 : "Round down"
+		3 : "Round up"
+		4 : "Cut off decimals"
+	]
+]
+
+@PointClass base(Targetname) color(170 221 85) size(-12 -12 -12, 12 12 12) = calc_numfromvec : "Number of a vector"
+[
+	target(string) : "Vector" : "*locus"
+	impulse(choices) : "Number" : 0 =
+	[
+		0 : "X (red)"
+		1 : "Y (green)"
+		2 : "Z (blue)"
+		3 : "Length"
+		4 : "Pitch"
+		5 : "Yaw"
+	]
+	vector_type(choices) : "The vector is a" : 0 =
+	[
+		0 : "Velocity or direction"
+		1 : "Position"
+		2 : "Color of an entity"
+	]
+]
+
+@PointClass base(Targetname) color(170 179 43) size(-12 -12 -12, 12 12 12) = calc_vecfromnums : "Vector of three numbers"
+[
+	base_vector(string) : "Base vector" : "" : "Used for numbers that are empty, 0 0 0 by default"
+	vector_type(choices) : "The base vector is a" : 0 =
+	[
+		0 : "Velocity or direction"
+		1 : "Position"
+		2 : "Color of an entity"
+	]
+	x_value(string) : "X"
+	y_value(string) : "Y"
+	z_value(string) : "Z"
+]
+
+@PointClass base(Targetname) color(170 179 43) size(-12 -12 -12, 12 12 12) = calc_subvelocity : "Velocity or direction of an entity"
+[
+	spawnflags(flags) =
+	[
+		1: "Length 1" : 0
+		2: "Flip Z" : 0
+		4: "Without X" : 0
+		8: "Without Y" : 0
+		16: "Without Z" : 0
+	]
+	netname(string) : "Entity" : "*locus" : "Name of the entity, the activator if empty"
+	impulse(choices) : "Value" : 0 : "Directions have the length 1. Calculated velocity uses the result of another calc_* entity" =
+	[
+		0 : "Velocity"
+		1 : "Direction"
+		2 : "View direction of a player"
+		5 : "Direction of attachment 0"
+		6 : "Direction of attachment 1"
+		7 : "Direction of attachment 2"
+		8 : "Direction of attachment 3"
+		10 : "Calculated velocity"
+	]
+	factor(string) : "Factor" : "1" : "Number that multiplies the result"
+	message(string) : "Offset" : "0 0 0" : "Vector that is added at the end"
+]
+
+@PointClass base(Targetname) color(170 179 43) size(-12 -12 -12, 12 12 12) = calc_velocity_path : "Way between two positions"
+[
+	target(string) : "Start" : "*locus" : "Position, the place of this entity if empty"
+	netname(string) : "Destination"
+	armorvalue(choices) : "The destination is a" : 0 =
+	[
+		0 : "Position"
+		1 : "Offset from the start"
+	]
+	health(choices) : "Length" : 0 =
+	[
+		0 : "Distance"
+		1 : "1"
+		2 : "1 / distance"
+		3 : "1 / (distance * distance)"
+		4 : "Distance * distance"
+	]
+	factor(string) : "Factor" : "1" : "Number that multiplies the result"
+	frags(choices) : "Ends at obstacles" : 0 =
+	[
+		0 : "No"
+		1 : "Walls"
+		2 : "Walls and glass"
+		3 : "Walls and monsters"
+		4 : "Walls, glass and monsters"
+	]
+]
+
+@PointClass base(Targetname, Angles) color(170 179 43) size(-12 -12 -12, 12 12 12) = calc_velocity_polar : "Turn a velocity"
+[
+	spawnflags(flags) =
+	[
+		1: "Length 1" : 0
+	]
+	netname(string) : "Velocity" : "*locus"
+	factor(string) : "Factor" : "1" : "Number that multiplies the result"
+	message(string) : "Offset" : "0 0 0" : "Vector that is added at the end"
+]
+
+@PointClass base(Targetname) color(170 221 85) size(-12 -12 -12, 12 12 12) = calc_eval_number : "Calculate with numbers"
+[
+	left_operand(string) : "First number"
+	right_operand(string) : "Second number"
+	third_operand(string) : "Third number" : "" : "Optional, the operation is used again"
+	operation(choices) : "Operation" : 0 =
+	[
+		0 : "Add"
+		1 : "Subtract"
+		2 : "Multiply"
+		3 : "Divide"
+		4 : "Rest of a division"
+		5 : "Smaller number"
+		6 : "Greater number"
+	]
+	min_value(string) : "Minimum" : "" : "No limit if empty"
+	max_value(string) : "Maximum" : "" : "No limit if empty"
+	clamp_policy(choices) : "Outside of the limits" : 0 =
+	[
+		0 : "Use the nearest limit"
+		1 : "Continue at the other limit"
+		2 : "Turn back at the limit"
+	]
+	store_result(string) : "Send the result to" : "" : "Entity that gets the result with the trigger type Set, for example a game_number"
+	target(string) : "Target" : "" : "Activated after the calculation"
+	trigger_on_fail(string) : "Target without a result" : "" : "Activated if there is no result, for example for a division by 0"
+	vector_mode(choices) : "Use as a vector" : 0 =
+	[
+		0 : "No"
+		1 : "X 0 0"
+		2 : "0 Y 0"
+		3 : "0 0 Z"
+	]
+	first_cast_mode(choices) : "Round the first number" : 0 =
+	[
+		0 : "No change"
+		1 : "Round"
+		2 : "Round down"
+		3 : "Round up"
+		4 : "Cut off decimals"
+	]
+	second_cast_mode(choices) : "Round the second number" : 0 =
+	[
+		0 : "No change"
+		1 : "Round"
+		2 : "Round down"
+		3 : "Round up"
+		4 : "Cut off decimals"
+	]
+	third_cast_mode(choices) : "Round the third number" : 0 =
+	[
+		0 : "No change"
+		1 : "Round"
+		2 : "Round down"
+		3 : "Round up"
+		4 : "Cut off decimals"
+	]
+	result_cast_mode(choices) : "Round the result" : 0 =
+	[
+		0 : "No change"
+		1 : "Round"
+		2 : "Round down"
+		3 : "Round up"
+		4 : "Cut off decimals"
+	]
+]
+
+@PointClass base(Targetname, Angles) size(-12 -12 -12, 12 12 12) = locus_variable : "Remember values"
+[
+	m_iszPosition(string) : "Position"
+	m_iszVelocity(string) : "Velocity"
+	m_iszRatio(string) : "Number"
+	m_iszTargetName(string) : "Name of children" : "" : "If this is set, each activation creates a new entity with this name that has the values"
+	m_iszFireOnSpawn(string) : "Target" : "" : "Activated afterwards, the activator is the entity with the values"
+	m_fDuration(string) : "Life of children" : "" : "Time in seconds, 0 for no limit"
+]
+
+@PointClass base(Targetname) size(-12 -12 -12, 12 12 12) = locus_beam : "Beam between two places"
+[
+	spawnflags(flags) =
+	[
+		8: "Ring" : 0
+		16: "Start sparks" : 0
+		32: "End sparks" : 0
+		64: "Decal at the end" : 0
+		128: "Fade start" : 0
+		256: "Fade end" : 0
+		512: "Solid" : 0
+		1024: "Sine" : 0
+	]
+	m_iszStart(string) : "Start" : "" : "This place if empty"
+	m_iszEnd(string) : "End" : "*locus" : "This place if empty"
+	impulse(choices) : "Start and end are" : 0 : "A beam at an entity follows it" =
+	[
+		0 : "Entity and entity"
+		1 : "Position and entity"
+		2 : "Position and position"
+		3 : "Position and direction"
+	]
+	m_iszSprite(sprite) : "Sprite" : "sprites/laserbeam.spr"
+	renderamt(integer) : "Brightness" : 255 : "1 to 255"
+	rendercolor(color255) : "Color" : "255 255 255"
+	m_iWidth(integer) : "Width" : 10
+	m_iDistortion(integer) : "Distortion" : 0
+	m_fFrame(integer) : "First frame" : 0
+	m_iScrollRate(integer) : "Scroll rate" : 0
+	m_fDuration(string) : "Duration" : "0" : "Time in seconds, 0 for no limit"
+	m_fDamage(string) : "Damage" : "0" : "Damage for the first object in the way, a negative number heals"
+	m_iDamageType(choices) : "Damage type" : 0 =
+	[
+		0 : "General"
+		1 : "Crush"
+		2 : "Bullet"
+		4 : "Slash"
+		8 : "Burn"
+		16 : "Freeze"
+		256 : "Shock"
+		512 : "Sonic"
+		1024 : "Energy beam"
+		16384 : "Drown"
+		65536 : "Nerve gas"
+		131072 : "Poison"
+		262144 : "Radiation"
+		1048576 : "Acid"
+	]
+	m_iszTargetName(string) : "Name of the beams"
+	target(string) : "Target" : "" : "Activated afterwards, the activator is the beam"
+	m_iStartAttachment(integer) : "Start attachment" : 0 : "1 to 4, 0 for the origin of the entity"
+	m_iEndAttachment(integer) : "End attachment" : 0 : "1 to 4, 0 for the origin of the entity"
+]
+
+@PointClass base(Targetname) size(-12 -12 -12, 12 12 12) = game_number : "Hold a number"
+[
+	frags(string) : "Value at the start" : "0"
+]
+
+//
 // game entities (requires Half-Life 1.0.0.9)
 //
 
@@ -4624,7 +4931,7 @@
 	]
 ]
 
-@PointClass base(Targetname) iconsprite("sprites/fgd/cd_audio.spr") = trigger_mp3audio : "Trigger: Play music"
+@PointClass base(Targetname) iconsprite("sprites/fgd/cd_audio.spr") = trigger_audio : "Trigger: Play music (mp3, ogg, opus, wav)"
 [
 	message(string) : "Music file (empty = stop music)" : "media/"
 	spawnflags(flags) =
