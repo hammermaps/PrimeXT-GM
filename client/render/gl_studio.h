@@ -567,6 +567,7 @@ private:
 
 	// current mesh material
 	mstudiomaterial_t		*m_pCurrentMaterial;
+	const glsl_program_t	*m_pShellProgram = nullptr;	// set while RenderGlowShell draws
 
 	ModelInstance_t		*m_pModelInstance;
 
@@ -650,6 +651,7 @@ public:
 	void	RenderSolidStudioList( void );
 
 	void	RenderShadowStudioList( void );
+	void	RenderGlowShell( const CSolidEntry *entry );
 
 	void	RenderDebugStudioList( bool bViewModel );
 

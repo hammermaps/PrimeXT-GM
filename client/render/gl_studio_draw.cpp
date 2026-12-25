@@ -3538,6 +3538,17 @@ void CStudioModelRenderer :: DrawSingleMesh( CSolidEntry *entry, bool force, boo
 			u->SetValue( GetVRight().x, GetVRight().y, GetVRight().z );
 			break;
 		case UT_RENDERCOLOR:
+			if( shader == m_pShellProgram )
+			{
+				// black means that the map has not set it
+				const color24 &color = e->curstate.rendercolor;
+				const bool unset = !color.r && !color.g && !color.b;
+				r = unset ? 1.0f : color.r / 255.0f;
+				g = unset ? 1.0f : color.g / 255.0f;
+				b = unset ? 1.0f : color.b / 255.0f;
+				u->SetValue( r, g, b, 0.1f + e->curstate.renderamt * 0.05f );
+				break;
+			}
 			if( e->curstate.rendermode == kRenderNormal )
 			{
 				r = g = b = a = 1.0f;
@@ -3704,6 +3715,42 @@ void CStudioModelRenderer :: DrawSingleMesh( CSolidEntry *entry, bool force, boo
 	DrawMeshFromBuffer( pMesh );
 }
 
+// draws the mesh once more, a bit larger and only as light
+void CStudioModelRenderer::RenderGlowShell( const CSolidEntry *entry )
+{
+	if( entry->m_bDrawType != DRAWTYPE_MESH || entry->m_pParentEntity->curstate.renderfx != kRenderFxGlowShell )
+		return;
+
+	studiohdr_t *phdr = (studiohdr_t *)IEngineStudio.Mod_Extradata( entry->m_pRenderModel );
+	char options[MAX_OPTIONS_LENGTH] = {};
+	if( phdr->numbones == 1 )
+		GL_AddShaderDirective( options, "MAXSTUDIOBONES 1" );
+	if( FBitSet( phdr->flags, STUDIO_HAS_BONEWEIGHTS ))
+		GL_AddShaderDirective( options, "APPLY_BONE_WEIGHTING" );
+
+	CSolidEntry shell = *entry;
+	shell.m_hProgram = GL_FindUberShader( "forward/glowshell", options );
+	if( !shell.m_hProgram )
+		return;
+	m_pShellProgram = &glsl_programs[shell.m_hProgram];
+
+	GL_AlphaToCoverage( false );
+	GL_AlphaTest( GL_FALSE );
+	GL_Blend( GL_TRUE );
+	pglBlendFunc( GL_ONE, GL_ONE );
+	GL_DepthMask( GL_FALSE );
+	if( m_iDrawModelType == DRAWSTUDIO_NORMAL )
+		GL_ClipPlane( true );
+
+	DrawSingleMesh( &shell, true, true );
+
+	m_pShellProgram = nullptr;
+	GL_AlphaTest( GL_FALSE );
+	GL_DepthMask( GL_TRUE );
+	GL_Blend( GL_FALSE );
+	pglBlendFunc( GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA );
+}
+
 void CStudioModelRenderer :: RenderSolidStudioList( void )
 {
 	if( !RI->frame.solid_meshes.Count() )
@@ -3758,6 +3805,9 @@ void CStudioModelRenderer :: RenderSolidStudioList( void )
 
 	GL_CleanupDrawState();
 
+	for( i = 0; i < RI->frame.solid_meshes.Count(); i++ )
+		RenderGlowShell( &RI->frame.solid_meshes[i] );
+
 	// now draw studio decals (unsorted)
 	for( i = 0; i < RI->frame.solid_meshes.Count(); i++ )
 	{
@@ -3800,6 +3850,7 @@ void CStudioModelRenderer :: RenderTransMesh( CTransEntry *entry )
 
 	// draw decals that lies on glass
 	DrawDecal( entry, GL_FRONT );
+	RenderGlowShell( entry );
 
 	pglEnable( GL_DEPTH_TEST );
 	GL_Blend( GL_FALSE );
