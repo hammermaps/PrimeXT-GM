@@ -1,0 +1,63 @@
+From 0228c6100625f61a5bf7a5daf9c85c01c7f7066c Mon Sep 17 00:00:00 2001
+From: Lucas <godkiller_nt@hammermaps.de>
+Date: Fri, 25 Dec 2026 04:32:45 +0100
+Subject: [PATCH 06/12] Fix hangs of calc entities with limits
+
+If the minimum was not less than the maximum, or the number was much greater
+than the range, the server never left the loops that bring the number back into
+the range. The results of all other numbers stay the same.
+---
+ dlls/locus.cpp | 28 +++++++++++++++++-----------
+ 1 file changed, 17 insertions(+), 11 deletions(-)
+
+diff --git a/dlls/locus.cpp b/dlls/locus.cpp
+index f2fabadb..5227badb 100644
+--- a/dlls/locus.cpp
++++ b/dlls/locus.cpp
+@@ -551,6 +551,19 @@ bool CCalcPosition::CalcPosition( CBaseEntity *pLocus, Vector* outVector )
+ 
+ //=======================================================
+ 
++// the same as adding or subtracting the range until the value is inside
++static float WrapToRange(float value, float fMin, float fMax)
++{
++	const float range = fMax - fMin;
++	if (!(range > 0.0f))
++		return fMin;
++	if (value < fMin)
++		value += std::ceil((fMin - value) / range) * range;
++	else if (value > fMax)
++		value -= std::ceil((value - fMax) / range) * range;
++	return Q_max(fMin, Q_min(fMax, value));
++}
++
+ static bool ClampToMinMax(CBaseEntity* pLocus, float& fBasis, string_t iszMin, string_t iszMax, int clampPolicy)
+ {
+ 	if (!FStringNull(iszMin))
+@@ -577,19 +590,12 @@ static bool ClampToMinMax(CBaseEntity* pLocus, float& fBasis, string_t iszMin, s
+ 					fBasis = fMax;
+ 				return true;
+ 			case 1:
+-				while (fBasis < fMin)
+-					fBasis += fMax - fMin;
+-				while (fBasis > fMax)
+-					fBasis -= fMax - fMin;
++				fBasis = WrapToRange(fBasis, fMin, fMax);
+ 				return true;
+ 			case 2:
+-				while (fBasis < fMin || fBasis > fMax)
+-				{
+-					if (fBasis < fMin)
+-						fBasis = fMin + fMax - fBasis;
+-					else
+-						fBasis = fMax + fMax - fBasis;
+-				}
++				if (fBasis > fMax)
++					fBasis = fMax + fMax - fBasis;
++				fBasis = WrapToRange(fBasis, fMin, fMax);
+ 				return true;
+ 			}
+ 		}
+-- 
+2.43.0
+

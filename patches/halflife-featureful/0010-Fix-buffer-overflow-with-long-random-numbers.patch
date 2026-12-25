@@ -1,0 +1,40 @@
+From 4551b151770998fa2e2d82c11f6fcbb6657d2a7f Mon Sep 17 00:00:00 2001
+From: Lucas <godkiller_nt@hammermaps.de>
+Date: Fri, 25 Dec 2026 04:32:45 +0100
+Subject: [PATCH 10/12] Fix buffer overflow with long random numbers
+
+More than 127 characters before ".." were written behind the end of the buffer.
+---
+ dlls/locus.cpp | 7 +++----
+ 1 file changed, 3 insertions(+), 4 deletions(-)
+
+diff --git a/dlls/locus.cpp b/dlls/locus.cpp
+index d90ce05a..1e2e2d5f 100644
+--- a/dlls/locus.cpp
++++ b/dlls/locus.cpp
+@@ -11,6 +11,7 @@
+ #include "locus.h"
+ #include "effects.h"
+ #include "decals.h"
++#include <string>
+ 
+ bool IsLikelyNumber(const char* szText)
+ {
+@@ -129,12 +130,10 @@ bool TryCalcLocus_Ratio(CBaseEntity *pLocus, const char *szText, float& result,
+ 	{
+ 		if (szText[i] == '.' && szText[i + 1] == '.')
+ 		{
+-			char szComponentName[128];
+-			strncpy(szComponentName, szText, i);
+-			szComponentName[i] = '\0';
++			const std::string componentName(szText, i);
+ 
+ 			float A, B;
+-			bool bA = TryCalcLocus_RatioNonRandom(pLocus, szComponentName, A, showError);
++			bool bA = TryCalcLocus_RatioNonRandom(pLocus, componentName.c_str(), A, showError);
+ 			bool bB = TryCalcLocus_RatioNonRandom(pLocus, &szText[i + 2], B, showError);
+ 
+ 			if (bA && bB)
+-- 
+2.43.0
+

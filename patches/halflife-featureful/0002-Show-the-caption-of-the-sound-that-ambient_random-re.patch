@@ -1,8 +1,8 @@
 From 51c1533d98210da8b063e311863b70a5469309f2 Mon Sep 17 00:00:00 2001
 From: Lucas <godkiller_nt@hammermaps.de>
 Date: Fri, 25 Dec 2026 03:31:28 +0100
-Subject: [PATCH 2/4] Show the caption of the sound that ambient_random really
- plays
+Subject: [PATCH 02/12] Show the caption of the sound that ambient_random
+ really plays
 
 The caption was sent before the next sound was chosen, so it always belonged
 to the previous one.
@@ -40,3 +40,6 @@ index b2a67869..91c99c04 100644
  		if (EntityToPlayFromIsDefined())
  		{
  			m_hActivator = pActivator;
+-- 
+2.43.0
+

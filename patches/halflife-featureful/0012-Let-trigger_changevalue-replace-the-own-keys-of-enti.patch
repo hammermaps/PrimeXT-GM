@@ -1,0 +1,30 @@
+From 1c405afd5f33b22aab4b6daa04991f5728514b72 Mon Sep 17 00:00:00 2001
+From: Lucas <godkiller_nt@hammermaps.de>
+Date: Fri, 25 Dec 2026 04:32:45 +0100
+Subject: [PATCH 12/12] Let trigger_changevalue replace the own keys of
+ entities
+
+The FGD says that "Replace" works on all parameters, but it was refused for all
+keys that are not a part of entvars_t, for example "max_delay" of trigger_timer.
+---
+ dlls/triggers.cpp | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/dlls/triggers.cpp b/dlls/triggers.cpp
+index 78edd3b9..9e0240fb 100644
+--- a/dlls/triggers.cpp
++++ b/dlls/triggers.cpp
+@@ -3794,7 +3794,9 @@ void CTriggerChangeValue::ApplySourceValue(CBaseEntity* pTarget, const char* sou
+ 	}
+ 		break;
+ 	default:
+-		error = TCV_ERROR_UNSUPPORTED_OPERATION;
++		// Keys that only the entity itself knows. Their old value can't be read, but it's not needed to replace it
++		if (keyValue.keyType != KEY_TYPE_NONE || m_iszValueType != ACTION_REPLACE)
++			error = TCV_ERROR_UNSUPPORTED_OPERATION;
+ 		break;
+ 	}
+ 
+-- 
+2.43.0
+

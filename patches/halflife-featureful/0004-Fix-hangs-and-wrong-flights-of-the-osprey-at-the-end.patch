@@ -1,7 +1,7 @@
 From e26845f76f216453427cd211f9cf6c76fcdcb4ce Mon Sep 17 00:00:00 2001
 From: Lucas <godkiller_nt@hammermaps.de>
 Date: Fri, 25 Dec 2026 03:31:47 +0100
-Subject: [PATCH 4/4] Fix hangs and wrong flights of the osprey at the end of
+Subject: [PATCH 04/12] Fix hangs and wrong flights of the osprey at the end of
  its path
 
 Missing path corners became the world entity, because Instance(NULL) returns it.
@@ -144,3 +144,6 @@ index 7502d0b1..3b6a37f1 100644
  	}
  
  	Flight();
+-- 
+2.43.0
+

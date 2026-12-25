@@ -1,0 +1,26 @@
+From 454d329dca7334fa8d3f7da58e215146f979581c Mon Sep 17 00:00:00 2001
+From: Lucas <godkiller_nt@hammermaps.de>
+Date: Fri, 25 Dec 2026 04:32:45 +0100
+Subject: [PATCH 08/12] Add the offset of calc_position to a position of
+ another calc entity
+
+"Add offset" was ignored if "Position to calculate" was "Calc Position".
+---
+ dlls/locus.cpp | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/dlls/locus.cpp b/dlls/locus.cpp
+index 2116dfc6..e41cb20a 100644
+--- a/dlls/locus.cpp
++++ b/dlls/locus.cpp
+@@ -572,6 +572,7 @@ bool CCalcPosition::CalcPosition( CBaseEntity *pLocus, Vector* outVector )
+ 		CCalcChain chain(pSubject, CALC_POSITION);
+ 		if (chain.IsRecursion() || !pSubject->CalcPosition(pLocus, outVector))
+ 			return false;
++		*outVector = *outVector + vecOffset;
+ 	}
+ 		break;
+ 	case 11:
+-- 
+2.43.0
+

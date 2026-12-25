@@ -1,0 +1,31 @@
+From 41cbd1370d3d2751ff02ab737b5188565d8c032f Mon Sep 17 00:00:00 2001
+From: Lucas <godkiller_nt@hammermaps.de>
+Date: Fri, 25 Dec 2026 04:32:45 +0100
+Subject: [PATCH 09/12] Fix invalid result of calc_velocity_path without a
+ distance
+
+If both positions were the same, the vector was divided by its length 0. The
+entity that used the result got a velocity that is not a number.
+---
+ dlls/locus.cpp | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/dlls/locus.cpp b/dlls/locus.cpp
+index e41cb20a..d90ce05a 100644
+--- a/dlls/locus.cpp
++++ b/dlls/locus.cpp
+@@ -1161,9 +1161,9 @@ bool CCalcVelocityPath::CalcVelocity( CBaseEntity *pLocus, Vector* outVector )
+ 	}
+ //	ALERT(at_console, "vecOffs %f %f %f\n", vecOffs.x, vecOffs.y, vecOffs.z);
+ 
+-	if (pev->health)
++	const float len = vecOffs.Length();
++	if (pev->health && len > 0)
+ 	{
+-		float len = vecOffs.Length();
+ 		switch ((int)pev->health)
+ 		{
+ 		case 1:
+-- 
+2.43.0
+

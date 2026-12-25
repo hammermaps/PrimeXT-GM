@@ -1,0 +1,26 @@
+From a1d84ed1456e4343536490bb046a5bbfe1af5a6d Mon Sep 17 00:00:00 2001
+From: Lucas <godkiller_nt@hammermaps.de>
+Date: Fri, 25 Dec 2026 04:32:45 +0100
+Subject: [PATCH 11/12] Fix trigger_check_state with *locus as the entity
+
+It checked its own state, which is always on, instead of the state of the activator.
+---
+ dlls/triggers.cpp | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/dlls/triggers.cpp b/dlls/triggers.cpp
+index edbf7d5a..78edd3b9 100644
+--- a/dlls/triggers.cpp
++++ b/dlls/triggers.cpp
+@@ -7640,7 +7640,7 @@ public:
+ 	{
+ 		if (FStringNull(m_entity))
+ 			return;
+-		CBaseEntity* pEntity = UTIL_FindEntityByTargetname(NULL, STRING(m_entity), this);
++		CBaseEntity* pEntity = UTIL_FindEntityByTargetname(NULL, STRING(m_entity), pActivator);
+ 		if (pEntity)
+ 		{
+ 			const bool state = pEntity->IsTriggered(pActivator);
+-- 
+2.43.0
+
