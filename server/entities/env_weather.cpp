@@ -214,7 +214,8 @@ void CBaseWeather::SendVolume( CBaseEntity *pPlayer, bool moved )
 		water = !FBitSet( pev->spawnflags, SF_WEATHER_IGNORE_WATER )
 			&& UTIL_PointContents( tr.vecEndPos + Vector( 0.0f, 0.0f, 1.0f )) == CONTENTS_WATER;
 		if( water )
-			ground = UTIL_WaterLevel( tr.vecEndPos, ground, m_vecPlace.z );
+			// it is exact to one unit only and the rings must not be below the surface
+			ground = UTIL_WaterLevel( tr.vecEndPos, ground, m_vecPlace.z ) + 1.0f;
 
 		const float top = m_vecPlace.z + ( m_iMinHeight + m_iMaxHeight ) * 0.5f;
 		center.z = ( top + ground ) * 0.5f;

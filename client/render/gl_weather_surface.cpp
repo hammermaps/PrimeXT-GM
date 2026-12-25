@@ -179,6 +179,32 @@ namespace
 		return !trace.startsolid && ( trace.fraction >= 1.0f || POINT_CONTENTS( trace.endpos ) == CONTENTS_SKY );
 	}
 
+	// height of the water above a point on the ground, or that of the ground. The water entity
+	// is not asked: it is not found for a point on the floor of a pool.
+	float WaterSurface( const Vector &ground )
+	{
+		Vector point = ground + Vector( 0.0f, 0.0f, 1.0f );
+		if( POINT_CONTENTS( point ) != CONTENTS_WATER )
+			return ground.z;
+
+		float below = point.z;
+		for( int i = 0; i < 256 && POINT_CONTENTS( point ) == CONTENTS_WATER; i++ )
+		{
+			below = point.z;
+			point.z += 16.0f;
+		}
+
+		float above = point.z;
+		while( above - below > 0.25f )
+		{
+			point.z = ( above + below ) * 0.5f;
+			if( POINT_CONTENTS( point ) == CONTENTS_WATER )
+				below = point.z;
+			else above = point.z;
+		}
+		return above;
+	}
+
 	void MeasureCell( int x, int y )
 	{
 		Vector start(( x + 0.5f ) * CELL_SIZE, ( y + 0.5f ) * CELL_SIZE, g_weather.height );
@@ -192,14 +218,9 @@ namespace
 			height = SHELTERED;
 		else if( trace.startsolid && !SeesSky( trace.endpos + Vector( 0.0f, 0.0f, 1.0f )))
 			height = SHELTERED;	// a room below a roof
-		if( height < SHELTERED && POINT_CONTENTS( trace.endpos ) == CONTENTS_WATER )
-		{
-			// it lands on the water, not on the ground below
-			const int number = WATER_ENTITY( trace.endpos );
-			const cl_entity_t *water = number > 0 ? GET_ENTITY( number ) : NULL;
-			if( water && water->model )
-				height = Q_max( height, water->curstate.origin.z + water->model->maxs.z );
-		}
+		// it lands on the water, not on the ground below
+		if( height < SHELTERED )
+			height = WaterSurface( Vector( start.x, start.y, height ));
 
 		height = Q_max( height, ModelHeight( x, y ));
 
