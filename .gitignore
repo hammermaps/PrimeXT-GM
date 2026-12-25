@@ -348,3 +348,6 @@ compile_commands.json
 
 # KDevelop/Kate project directory metadata
 .directory
+# Content of halflife-featureful for local tests, see scripts/fetch_featureful_assets.sh
+/external/featureful-release/
+/external/.featureful.*/

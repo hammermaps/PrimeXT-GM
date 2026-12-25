@@ -286,4 +286,7 @@ for tracy_bin in tracy-profiler tracy-profiler.exe; do
 	fi
 done
 
+# Optional content of halflife-featureful for tests, only if it has been downloaded.
+MOD="$MOD" "$ROOT/scripts/stage_featureful.sh"
+
 echo "Staged into $MOD"
