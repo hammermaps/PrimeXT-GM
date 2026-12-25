@@ -839,10 +839,13 @@ void R_Clear( int bitMask, bool skyPortalRendered )
 
 	if( FBitSet( RI->params, RP_DRAW_OVERVIEW ))
 		pglClearColor( 0.0f, 1.0f, 0.0f, 1.0f ); // green background (Valve rules)
-	else pglClearColor( 0.5f, 0.5f, 0.5f, 1.0f );
+	else if( CVAR_TO_BOOL( r_clear ))
+		pglClearColor( 0.5f, 0.5f, 0.5f, 1.0f );	// makes holes visible
+	else pglClearColor( 0.0f, 0.0f, 0.0f, 1.0f );
 
-	// force to clearing screen to avoid ugly blur
-	bool forceClear = CVAR_TO_BOOL(r_clear) && !skyPortalRendered;
+	// The world may have holes, for example the ground below water if the visibility of the map
+	// ends at its surface. Without clearing, everything drawn there would stay forever.
+	bool forceClear = !skyPortalRendered;
 
 	// a subview has its own texture and its geometry is clipped at the mirror plane:
 	// pixels at the seam stay uncovered and would keep undefined float memory

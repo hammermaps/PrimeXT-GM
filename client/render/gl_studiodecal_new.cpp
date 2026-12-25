@@ -1640,6 +1640,9 @@ void CStudioModelRenderer :: SetDecalUniforms( studiodecal_t *pDecal )
 		case UT_FOGPARAMS:
 			u->SetValue( tr.fogColor[0], tr.fogColor[1], tr.fogColor[2], tr.fogDensity );
 			break;
+		case UT_FOGRANGE:
+			u->SetValue( tr.fogStart, tr.fogHeight );
+			break;
 		case UT_BONESARRAY:
 			u->SetValue( &inst->m_glstudiobones[0][0], num_bones * 3 );
 			break;
