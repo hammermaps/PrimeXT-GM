@@ -20,6 +20,7 @@
 
 #include "hud.h"
 #include "utils.h"
+#include "event_api.h"
 #include "parsemsg.h"
 
 DECLARE_MESSAGE( m_Geiger, Geiger )
@@ -137,7 +138,11 @@ int CHudGeiger::Draw( float flTime )
 		{
 			char sz[256];
 			Q_snprintf( sz, sizeof( sz ), "player/geiger%d.wav", i );
-			PlaySound( sz, flvol );
+			// on a channel of its own, otherwise it cuts off sounds of weapons and items
+			cl_entity_t *player = gEngfuncs.GetLocalPlayer();
+			Vector view_ofs;
+			gEngfuncs.pEventAPI->EV_LocalPlayerViewheight( view_ofs );
+			gEngfuncs.pEventAPI->EV_PlaySound( player->index, player->origin + view_ofs, CHAN_STATIC, sz, flvol, ATTN_NORM, 0, PITCH_NORM );
 		}
 	}
 

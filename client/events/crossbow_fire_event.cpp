@@ -36,7 +36,7 @@ void CCrossbowFireEvent::Execute()
 	{
 		if (!ClipEmpty())
 			gEngfuncs.pEventAPI->EV_WeaponAnimation(CROSSBOW_FIRE1, 1);
-		else if (!OutOfAmmo())
+		else
 			gEngfuncs.pEventAPI->EV_WeaponAnimation(CROSSBOW_FIRE3, 1);
 	}
 }
