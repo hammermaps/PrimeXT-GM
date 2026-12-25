@@ -4826,6 +4826,41 @@
 	]
 ]
 
+@PointClass base(Targetname) = env_stompshooter : "Send a stomp of the gargantua on each trigger"
+[
+	target(target_destination) : "Stomp target (the own direction without one)" : ""
+	netname(string) : "Owner, whom the stomp does not hurt" : ""
+	speed(string) : "Initial speed" : ""
+	spawnflags(flags) =
+	[
+		1 : "Fire once" : 0
+	]
+]
+
+@PointClass base(Targetname) size(-16 -16 -16, 16 16 16) = env_energy_ball_trap : "Energy ball that attacks a player who stays near it"
+[
+	radius(string) : "Detection radius" : ""
+	wait(string) : "Seconds until it appears again" : ""
+]
+
+@PointClass base(Targetname) size(-24 -24 -24, 24 24 24) = env_xenmaker : "Xen portal (Sven Co-op)"
+[
+	monstertype(string) : "Monster" : ""
+	m_flBeamRadius(integer) : "Beam radius" : 256
+	m_iBeamCount(integer) : "Beam count" : 8
+	m_iBeamAlpha(integer) : "Beam brightness" : 220
+	m_vBeamColor(color255) : "Beam color" : "197 243 169"
+	m_vStartSpriteColor(color255) : "First sprite color" : "77 210 130"
+	m_flStartSpriteScale(string) : "First sprite scale" : "1"
+	m_vEndSpriteColor(color255) : "Second sprite color" : "185 242 214"
+	m_flEndSpriteScale(string) : "Second sprite scale" : "1"
+	spawnflags(flags) =
+	[
+		1 : "Try only once" : 0
+		2 : "No monster" : 0
+	]
+]
+
 @SolidClass base(Targetname, Targetx) = trigger_usetool : "Zone in which a tool works"
 [
 	toolname(string) : "Tool (weapon_camera, weapon_radio, weapon_blowtorch, weapon_tool)" : ""

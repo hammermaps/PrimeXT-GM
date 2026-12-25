@@ -3758,6 +3758,7 @@ public:
 	void KeyValue( KeyValueData* pkvd);
 };
 LINK_ENTITY_TO_CLASS( monster_target, CMonsterTarget );
+LINK_ENTITY_TO_CLASS( monster_bullseye, CMonsterTarget );	// the name of the Source games
 
 void CMonsterTarget :: Spawn( void )
 {

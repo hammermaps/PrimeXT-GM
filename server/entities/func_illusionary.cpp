@@ -28,3 +28,30 @@ void CFuncIllusionary::Spawn(void)
 	// Perhaps we can do this in deathmatch only.
 	// MAKE_STATIC( edict() );
 }
+
+// a fake wall that can be switched off, flag 1 starts it switched off
+class CFuncIllusionaryToggle : public CFuncIllusionary
+{
+	DECLARE_CLASS( CFuncIllusionaryToggle, CFuncIllusionary );
+public:
+	void Spawn( void ) override
+	{
+		BaseClass::Spawn();
+		if( FBitSet( pev->spawnflags, BIT( 0 )))
+			SetBits( pev->effects, EF_NODRAW );
+	}
+
+	void Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value ) override
+	{
+		const bool on = !FBitSet( pev->effects, EF_NODRAW );
+		if( !ShouldToggle( useType, on ))
+			return;
+		if( on )
+			SetBits( pev->effects, EF_NODRAW );
+		else
+			ClearBits( pev->effects, EF_NODRAW );
+	}
+
+	STATE GetState( void ) override { return FBitSet( pev->effects, EF_NODRAW ) ? STATE_OFF : STATE_ON; }
+};
+LINK_ENTITY_TO_CLASS( func_illusionary_toggle, CFuncIllusionaryToggle );

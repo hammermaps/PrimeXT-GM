@@ -31,6 +31,8 @@ static const skill_default_t g_skillDefaults[] =
 	{ "plr_762_bullet", { 100, 100, 100 } },	// sniper rifle
 	{ "plr_grapple", { 25, 25, 25 } },
 	{ "plr_shockroach_discharge_factor", { 100, 100, 100 } },	// damage for each shot that is left, under water
+	{ "zaptrap_sense_radius", { 244, 244, 244 } },
+	{ "zaptrap_respawn_time", { 18, 18, 18 } },
 	{ "plr_medkitshot", { 10, 10, 10 } },
 	{ "penguin_health", { 2, 2, 2 } },
 	{ "penguin_dmg_bite", { 10, 10, 10 } },

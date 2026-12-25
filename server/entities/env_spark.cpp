@@ -16,6 +16,7 @@
 #include "env_spark.h"
 
 LINK_ENTITY_TO_CLASS( env_spark, CEnvSpark );
+LINK_ENTITY_TO_CLASS( env_debris, CEnvSpark );	// the name of Spirit of Half-Life
 
 BEGIN_DATADESC( CEnvSpark )
 	DEFINE_FUNCTION( SparkThink ),
