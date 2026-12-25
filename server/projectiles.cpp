@@ -55,6 +55,8 @@ namespace
 	const char *const CLASS_ENERGY_BALL = "controller_energy_ball";
 	const char *const CLASS_HVR_ROCKET = "hvr_rocket";
 	const char *const CLASS_HORNET = "hornet";
+	const char *const CLASS_NAIL = "nail";
+	const char *const CLASS_FLYBALL = "flyball";
 
 	CBaseEntity *LaunchRocket( const projectile_launch_t &launch, float speed )
 	{
@@ -125,6 +127,11 @@ namespace
 		return CSquidSpit::Shoot( launch.owner->pev, launch.origin, launch.direction * speed );
 	}
 
+	CBaseEntity *LaunchToxicSpit( const projectile_launch_t &launch, float speed )
+	{
+		return CSquidToxicSpit::Shoot( launch.owner->pev, launch.origin, launch.direction * speed );
+	}
+
 	CBaseEntity *LaunchGuts( const projectile_launch_t &launch, float speed )
 	{
 		return CGonomeGuts::Shoot( launch.owner, launch.origin, launch.direction * speed );
@@ -165,6 +172,9 @@ namespace
 		{ "hornet", "hornet", 300.0f, LaunchClass<CLASS_HORNET> },
 		{ "hornet dart", "hornet", 1200.0f, LaunchDart },
 		{ "squidspit", "squidspit", 900.0f, LaunchSpit },
+		{ "squidtoxicspit", "squidtoxicspit", 900.0f, LaunchToxicSpit },
+		{ "nail", "nail", 1000.0f, LaunchClass<CLASS_NAIL> },
+		{ "flyball", "flyball", 1000.0f, LaunchClass<CLASS_FLYBALL> },
 		{ "gonomeguts", "gonomeguts", CGonomeGuts::SPEED, LaunchGuts },
 		{ "pitdronespike", "pitdronespike", CPitdroneSpike::SPEED, LaunchBall<CPitdroneSpike> },
 		{ "charged_bolt", "charged_bolt", CChargedBolt::SPEED, LaunchBall<CChargedBolt> },

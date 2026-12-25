@@ -46,3 +46,13 @@ public:
 
 	int  m_maxFrame;
 };
+
+// big slow spit that also poisons
+class CSquidToxicSpit : public CSquidSpit
+{
+	DECLARE_CLASS( CSquidToxicSpit, CSquidSpit );
+public:
+	void Spawn( void );
+	static CSquidToxicSpit *Shoot( entvars_t *pevOwner, Vector vecStart, Vector vecVelocity );
+	void Touch( CBaseEntity *pOther );
+};

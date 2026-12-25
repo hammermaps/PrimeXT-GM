@@ -18,6 +18,7 @@
 
 #include	"bullsquid.h"
 #include	"bullsquid_split.h"
+#include "skill_values.h"
 #include "entity_sounds.h"
 #include "scripted_sequence.h"
 
@@ -340,7 +341,13 @@ void CBullsquid :: HandleAnimEvent( MonsterEvent_t *pEvent )
 				WRITE_BYTE ( 25 );			// noise ( client will divide by 100 )
 			MESSAGE_END();
 
-			CSquidSpit::Shoot( pev, vecSpitOffset, vecSpitDir * 900 );
+			const bool toxic = SkillValue( "bullsquid_toxicity" ) > 0.0f && RANDOM_LONG( 0, 1 )
+				&& m_hEnemy != NULL && ( m_hEnemy->GetAbsOrigin() - GetAbsOrigin()).Length() < 400.0f;
+
+			if( toxic )
+				CSquidToxicSpit::Shoot( pev, vecSpitOffset, vecSpitDir * 900 );
+			else
+				CSquidSpit::Shoot( pev, vecSpitOffset, vecSpitDir * 900 );
 		}
 		break;
 

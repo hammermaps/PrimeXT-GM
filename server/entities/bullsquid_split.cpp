@@ -119,3 +119,47 @@ void CSquidSpit :: Touch ( CBaseEntity *pOther )
 	SetThink( &CBaseEntity::SUB_Remove );
 	pev->nextthink = gpGlobals->time;
 }
+
+LINK_ENTITY_TO_CLASS( squidtoxicspit, CSquidToxicSpit );
+
+void CSquidToxicSpit::Spawn( void )
+{
+	Precache();
+	BaseClass::Spawn();
+	pev->classname = MAKE_STRING( "squidtoxicspit" );
+	pev->rendermode = kRenderTransAdd;
+	pev->rendercolor = Vector( 110, 120, 0 );
+	pev->renderamt = 228;
+	pev->scale = 0.8f;
+}
+
+CSquidToxicSpit *CSquidToxicSpit::Shoot( entvars_t *pevOwner, Vector vecStart, Vector vecVelocity )
+{
+	CSquidToxicSpit *pSpit = GetClassPtr( (CSquidToxicSpit *)NULL );
+	pSpit->Spawn();
+
+	UTIL_SetOrigin( pSpit, vecStart );
+	pSpit->SetAbsVelocity( vecVelocity );
+	pSpit->pev->owner = ENT( pevOwner );
+
+	pSpit->SetThink( &CSquidSpit::Animate );
+	pSpit->pev->nextthink = gpGlobals->time + 0.1;
+	return pSpit;
+}
+
+void CSquidToxicSpit::Touch( CBaseEntity *pOther )
+{
+	if( pOther->pev->takedamage )
+	{
+		pOther->TakeDamage( pev, pev, gSkillData.bullsquidDmgSpit * 1.5f, DMG_GENERIC );
+		pOther->TakeDamage( pev, pev, gSkillData.bullsquidDmgSpit * 0.25f, DMG_POISON );
+
+		// splat sound, the base only adds the damage and marks on walls
+		EmitSoundScript( "Bullsquid.SpitHit" );
+		SetThink( &CBaseEntity::SUB_Remove );
+		pev->nextthink = gpGlobals->time;
+		return;
+	}
+
+	BaseClass::Touch( pOther );
+}

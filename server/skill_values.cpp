@@ -20,6 +20,9 @@ struct skill_default_t
 static const skill_default_t g_skillDefaults[] =
 {
 	{ "op4mortar", { 200, 200, 200 } },
+	{ "nail", { 8, 8, 8 } },
+	{ "plr_nail", { 8, 8, 8 } },
+	{ "bullsquid_toxicity", { 0, 1, 1 } },	// 1: also spits toxic
 	{ "plr_spore", { 50, 50, 50 } },
 	{ "plr_spore_direct", { 50, 50, 50 } },
 	{ "plr_shockroachs", { 10, 10, 10 } },
