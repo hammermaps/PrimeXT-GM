@@ -33,12 +33,14 @@ fi
 copied=0
 kept=0
 while IFS= read -r -d '' file; do
-	if [ -e "$MOD/primext/$file" ]; then
+	target="$file"
+	case "$file" in *.WAD) target="${file,,}" ;; esac	# the tools look for small letters
+	if [ -e "$MOD/primext/$target" ]; then
 		kept=$((kept + 1))
 		continue
 	fi
-	mkdir -p "$MOD/primext/$(dirname "$file")"
-	cp "$SRC/$file" "$MOD/primext/$file"
+	mkdir -p "$MOD/primext/$(dirname "$target")"
+	cp "$SRC/$file" "$MOD/primext/$target"
 	copied=$((copied + 1))
-done < <(cd "$SRC" && find models sound sprites maps -type f -iregex '.*\.\(mdl\|wav\|spr\|bsp\)' -print0; find . -maxdepth 1 -type f \( -iname 'opfor.wad' -o -iname 'op4ctf.wad' \) -printf '%P\0')
+done < <(cd "$SRC" && find models sound sprites maps -type f -iregex '.*\.\(mdl\|wav\|spr\|bsp\)' -print0; find . -maxdepth 1 -type f \( -iname 'opfor.wad' -o -iname 'op4ctf.wad' -o -iname 'decals.wad' \) -printf '%P\0')
 echo "Opposing Force: $copied files copied, $kept already there (from $SRC)"
