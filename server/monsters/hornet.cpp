@@ -378,7 +378,7 @@ void CHornet :: TrackTouch ( CBaseEntity *pOther )
 		return;
 	}
 
-	if ( IRelationship( pOther ) <= R_NO )
+	if ( IRelationship( pOther ) <= R_NO && m_hEnemy != pOther )
 	{
 		// hit something we don't want to hurt, so turn around.
 		Vector vecVelocity = GetAbsVelocity();

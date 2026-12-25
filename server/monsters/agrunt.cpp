@@ -332,6 +332,11 @@ void CAGrunt :: HandleAnimEvent( MonsterEvent_t *pEvent )
 			if ( pHornetMonster )
 			{
 				pHornetMonster->m_hEnemy = pScriptTarget ? EHANDLE( pScriptTarget ) : m_hEnemy;
+				// where to fly if the hornet can't see it, otherwise that is the origin of the map
+				if ( pHornetMonster->m_hEnemy != NULL )
+					pHornetMonster->m_vecEnemyLKP = pScriptTarget ? pScriptTarget->Center() : m_vecEnemyLKP;
+				else
+					pHornetMonster->m_vecEnemyLKP = vecArmPos + vecDirToEnemy * 1024;
 			}
 		}
 		break;
