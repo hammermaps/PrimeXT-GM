@@ -10,7 +10,7 @@ trap 'rm -rf "$TMP"' EXIT
 
 if [ "${1:-}" = "all" ]; then
 	"$PXTERRAIN" sky "$HERE/sky.json" "$GAME/gfx/env" cs_dusk
-	"$PXTERRAIN" textures "$HERE/textures.json" "$GAME/textures" "$GAME/coldstart.wad"
+	"$PXTERRAIN" textures "$HERE/textures.json" "$GAME/textures" "$GAME/coldstart.wad" "$GAME/scripts/cold_start.mat"
 fi
 "$PXTERRAIN" heights "$HERE/terrain.json" "$TMP/heights.csv"
 python3 "$HERE/make_scene.py" "$TMP/heights.csv" "$TMP/scene.map"

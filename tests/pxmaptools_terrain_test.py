@@ -60,12 +60,15 @@ def main():
 
 		(tmp / "t.json").write_text(json.dumps({"textures": [{"name": "stone", "size": 64, "wadSize": 32, "colors": [[20, 20, 20], [200, 180, 160]]},
 			{"name": "{wire", "kind": "fence", "size": 64, "wadSize": 32, "colors": [[90, 90, 90]]}]}))
-		run("textures", tmp / "t.json", tmp / "out", tmp / "t.wad")
+		run("textures", tmp / "t.json", tmp / "out", tmp / "t.wad", tmp / "t.mat")
 		wad = (tmp / "t.wad").read_bytes()
 		assert wad[:4] == b"WAD3" and struct.unpack_from("<i", wad, 4)[0] == 2
 		start, size = struct.unpack_from("<ii", wad, struct.unpack_from("<i", wad, 8)[0] + 32)
 		assert wad[start:start + 5] == b"{wire" and wad[start + size - 5:start + size - 2] == b"\x00\x00\xff" and 255 in wad[start + 40:start + 40 + 32 * 32]
 		assert (tmp / "out" / "stone_norm.png").exists()
+		assert (tmp / "out" / "stone_pbr.png").exists()
+		assert not (tmp / "out" / "stone_hmap.png").exists()
+		assert '"stone"' in (tmp / "t.mat").read_text()
 
 		(tmp / "s.json").write_text(json.dumps({"size": 32, "gradient": [[-90, 0, 0, 0], [90, 0, 0, 255]]}))
 		run("sky", tmp / "s.json", tmp / "env", "x")

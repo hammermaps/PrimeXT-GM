@@ -1,0 +1,121 @@
+"cs_rock"
+{
+	"smoothness"	"0.18"
+	"reliefScale"	"0.04"
+}
+
+"cs_rockdark"
+{
+	"smoothness"	"0.2"
+	"reliefScale"	"0.05"
+}
+
+"cs_rubble"
+{
+	"smoothness"	"0.15"
+	"reliefScale"	"0.05"
+}
+
+"cs_conc"
+{
+	"smoothness"	"0.2"
+}
+
+"cs_concwall"
+{
+	"smoothness"	"0.2"
+	"reliefScale"	"0.02"
+}
+
+"cs_floor"
+{
+	"smoothness"	"0.35"
+	"reliefScale"	"0.02"
+}
+
+"cs_rust"
+{
+	"smoothness"	"0.4"
+}
+
+"cs_dish"
+{
+	"smoothness"	"0.45"
+}
+
+"cs_metal"
+{
+	"smoothness"	"0.55"
+}
+
+"cs_green"
+{
+	"smoothness"	"0.4"
+}
+
+"cs_red"
+{
+	"smoothness"	"0.45"
+}
+
+"cs_yellow"
+{
+	"smoothness"	"0.45"
+}
+
+"cs_door"
+{
+	"smoothness"	"0.4"
+}
+
+"cs_crate"
+{
+	"smoothness"	"0.2"
+	"reliefScale"	"0.02"
+}
+
+"cs_planks"
+{
+	"smoothness"	"0.2"
+	"reliefScale"	"0.03"
+}
+
+"cs_sand"
+{
+	"smoothness"	"0.05"
+}
+
+"cs_cable"
+{
+	"smoothness"	"0.35"
+}
+
+"cs_radio"
+{
+	"smoothness"	"0.4"
+}
+
+"cs_lampwarm"
+{
+	"smoothness"	"0.7"
+}
+
+"cs_lampwhite"
+{
+	"smoothness"	"0.7"
+}
+
+"cs_lampred"
+{
+	"smoothness"	"0.7"
+}
+
+"{cs_fence"
+{
+	"smoothness"	"0.35"
+}
+
+"{cs_net"
+{
+	"smoothness"	"0.05"
+}

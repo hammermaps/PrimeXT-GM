@@ -11,7 +11,7 @@ const string usage = """
 	pxterrain heights <terrain.json> <out.csv>            height of the ground at every corner of the grid: x y z
 	pxterrain image <terrain.json> <out.png>              landscape as a heightmap with 16 bits
 	pxterrain sky <sky.json> <folder> <name>              six PNG pictures for a sky
-	pxterrain textures <textures.json> <folder> <out.wad> detailed textures and a WAD with small ones
+	pxterrain textures <textures.json> <folder> <out.wad> [<out.mat>] detailed textures and a WAD with small ones
 	""";
 
 try
@@ -54,14 +54,15 @@ try
 			Png.Write(Path.Combine(folder, name + SkyPainter.Faces[face] + ".png"), spec.Size, spec.Size, 3, 8, SkyPainter.Paint(spec, face));
 		return 0;
 	}
-	case ["textures", var json, var detailed, var target]:
+	case ["textures", var json, var detailed, var target, .. var materials] when materials.Length <= 1:
 	{
 		var set = TerrainSpec.Read<TextureSet>(json);
 		Directory.CreateDirectory(detailed);
 		var wad = new WadWriter();
-		foreach (TextureSpec texture in set.Textures)
-			TexturePainter.Write(texture, detailed, wad);
+		var entries = set.Textures.Select(texture => TexturePainter.Write(texture, detailed, wad)).ToList();
 		wad.Save(target);
+		if (materials.Length > 0)
+			File.WriteAllText(materials[0], string.Join("\n", entries));
 		Console.WriteLine($"{set.Textures.Count} textures");
 		return 0;
 	}

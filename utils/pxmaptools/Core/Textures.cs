@@ -1,7 +1,9 @@
 // Copyright (C) 2026 PrimeXT contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+using System.Globalization;
 using System.Numerics;
+using System.Text;
 
 namespace PxMapTools;
 
@@ -26,6 +28,12 @@ public sealed class TextureSpec
 	public bool Frame { get; set; }
 	/// <summary>Strength of the relief in the normal map, 0 writes none.</summary>
 	public float Bump { get; set; } = 2;
+	/// <summary>Smoothness of the surface, 0 to 1, for the gloss map. A negative value writes none.</summary>
+	public float Smooth { get; set; } = 0.2f;
+	/// <summary>Share of bare metal, 0 to 1.</summary>
+	public float Metal { get; set; }
+	/// <summary>Depth of the parallax relief (reliefScale of the material), 0 writes no height map.</summary>
+	public float Relief { get; set; }
 }
 
 public sealed class TextureSet
@@ -35,9 +43,10 @@ public sealed class TextureSet
 
 public static class TexturePainter
 {
-	private readonly record struct Texel(Vector3 Color, float Height, float Alpha = 1, float Glow = 0);
+	// Gloss changes the smoothness of the texture, Rust turns it into matte dirt
+	private readonly record struct Texel(Vector3 Color, float Height, float Alpha = 1, float Glow = 0, float Gloss = 0, float Rust = 0);
 
-	public static void Write(TextureSpec spec, string detailed, WadWriter wad)
+	public static string Write(TextureSpec spec, string detailed, WadWriter wad)
 	{
 		if (spec.Name.Length is 0 or > 15)
 			throw new InvalidDataException($"the name \"{spec.Name}\" must have 1 to 15 characters");
@@ -75,7 +84,7 @@ public static class TexturePainter
 				normal[i * 3 + c] = Byte(v[c]);
 		}
 		Png.Write(Path.Combine(detailed, spec.Name + ".png"), n, n, channels, 8, color);
-		if (spec.Bump > 0 && !alpha)
+		if (spec.Bump > 0)
 			Png.Write(Path.Combine(detailed, spec.Name + "_norm.png"), n, n, 3, 8, normal);
 		if (glow)
 			Png.Write(Path.Combine(detailed, spec.Name + "_luma.png"), n, n, 3, 8, light);
@@ -99,6 +108,80 @@ public static class TexturePainter
 					reduced[(y * m + x) * 4 + 3] = open * 2 > step * step ? (byte)255 : (byte)0;
 			}
 		wad.Add(spec.Name, m, m, channels, reduced);
+		WriteSurface(spec, detailed, texels);
+		return Material(spec);
+	}
+
+	/// <summary>Entry of the material file: values the renderer uses without or with the maps.</summary>
+	private static string Material(TextureSpec spec)
+	{
+		var text = new StringBuilder($"\"{spec.Name}\"\n{{\n");
+		if (spec.Smooth >= 0)
+			text.Append(CultureInfo.InvariantCulture, $"\t\"smoothness\"\t\"{spec.Smooth}\"\n");
+		if (spec.Relief > 0)
+			text.Append(CultureInfo.InvariantCulture, $"\t\"reliefScale\"\t\"{spec.Relief}\"\n");
+		return text.Append("}\n").ToString();
+	}
+
+	// gloss map (red smoothness, green metal, blue occlusion) and height map, both at half size
+	private static void WriteSurface(TextureSpec spec, string detailed, Texel[] texels)
+	{
+		int n = spec.Size, m = Math.Max(n / 2, 1), step = n / m;
+		if (spec.Smooth >= 0)
+		{
+			float[] around = Blur(texels, n, Math.Max(n / 64, 1));
+			var gloss = new byte[m * m * 3];
+			for (int y = 0; y < m; y++)
+				for (int x = 0; x < m; x++)
+				{
+					Vector3 sum = Vector3.Zero;
+					for (int k = 0; k < step * step; k++)
+					{
+						int i = (y * step + k / step) * n + x * step + k % step;
+						Texel t = texels[i];
+						sum += new Vector3(
+							float.Lerp(Math.Clamp(spec.Smooth + t.Gloss, 0, 1), 0.08f, t.Rust),
+							spec.Metal * (1 - t.Rust),
+							Math.Clamp(1 - (around[i] - t.Height) * 1.5f, 0.45f, 1));
+					}
+					for (int c = 0; c < 3; c++)
+						gloss[(y * m + x) * 3 + c] = Byte(sum[c] / (step * step) * 255);
+				}
+			Png.Write(Path.Combine(detailed, spec.Name + "_pbr.png"), m, m, 3, 8, gloss);
+		}
+		if (spec.Relief <= 0)
+			return;
+		float low = texels.Min(t => t.Height), range = Math.Max(texels.Max(t => t.Height) - low, 1e-4f);
+		var height = new byte[m * m * 3];
+		for (int y = 0; y < m; y++)
+			for (int x = 0; x < m; x++)
+			{
+				float sum = 0;
+				for (int k = 0; k < step * step; k++)
+					sum += texels[(y * step + k / step) * n + x * step + k % step].Height;
+				height.AsSpan((y * m + x) * 3, 3).Fill(Byte((sum / (step * step) - low) / range * 255));
+			}
+		Png.Write(Path.Combine(detailed, spec.Name + "_hmap.png"), m, m, 3, 8, height);
+	}
+
+	// mean height around every texel, repeating like the picture
+	private static float[] Blur(Texel[] texels, int n, int radius)
+	{
+		var across = new float[n * n];
+		var result = new float[n * n];
+		Parallel.For(0, n, y =>
+		{
+			for (int x = 0; x < n; x++)
+				for (int k = -radius; k <= radius; k++)
+					across[y * n + x] += texels[y * n + (x + k + n) % n].Height / (2 * radius + 1);
+		});
+		Parallel.For(0, n, y =>
+		{
+			for (int x = 0; x < n; x++)
+				for (int k = -radius; k <= radius; k++)
+					result[y * n + x] += across[(y + k + n) % n * n + x] / (2 * radius + 1);
+		});
+		return result;
 	}
 
 	private static byte Byte(float v) => (byte)Math.Clamp(v + 0.5f, 0, 255);
@@ -129,7 +212,7 @@ public static class TexturePainter
 			h -= 0.18f * (1 - Noise.Smooth(0, 0.045f, crack));
 			float t = 0.5f + h * 1.05f + grain * 0.5f;
 			Vector3 c = Vector3.Lerp(Ramp(s, t), second, s.Amount * Noise.Smooth(0.05f, 0.4f, Tile(s, u, v, 5, 4, 6)));
-			return new(c, h);
+			return new(c, h, Gloss: -grain * 0.3f);
 		}
 		case "concrete":
 		{
@@ -146,7 +229,7 @@ public static class TexturePainter
 				c *= (1 - 0.55f * joint) * (0.93f + 0.14f * Noise.Value((int)(u * s.Parts), (int)(v * s.Parts), s.Seed));
 				h -= joint * 0.5f;
 			}
-			return new(c, h * 0.6f);
+			return new(c, h * 0.6f, Gloss: stain * 0.15f - grain * 0.15f);
 		}
 		case "metal":
 		{
@@ -160,7 +243,7 @@ public static class TexturePainter
 				c *= 0.55f + 0.45f * Noise.Smooth(0.004f, 0.016f, line);
 				h -= 0.4f * (1 - Noise.Smooth(0.004f, 0.016f, line));
 			}
-			return new(c, h * 0.5f);
+			return new(c, h * 0.5f, Rust: rust);
 		}
 		case "planks":
 		{
@@ -173,7 +256,7 @@ public static class TexturePainter
 			float wood = Noise.Fbm(along * 8, across * 48, number * 3.7f, 3, s.Seed * 97 + 2, 8) + grain * 0.3f;
 			float gap = 1 - Noise.Smooth(0.002f, 0.012f, edge);
 			Vector3 c = Vector3.Lerp(Ramp(s, 0.45f + wood * 0.9f + (Noise.Value(number, 1, s.Seed) - 0.5f) * 0.35f), second, s.Amount * Noise.Smooth(0, 0.5f, Tile(s, u, v, 4, 4, 6)));
-			return new(c * (1 - gap * 0.7f) * (border ? 0.88f : 1), wood * 0.3f - gap * 0.6f + (border ? 0.3f : 0));
+			return new(c * (1 - gap * 0.7f) * (border ? 0.88f : 1), wood * 0.3f - gap * 0.6f + (border ? 0.3f : 0), Gloss: wood * 0.2f, Rust: gap);
 		}
 		case "cloth":
 		{
@@ -185,19 +268,20 @@ public static class TexturePainter
 		{
 			float a = Tile(s, u, v, 6, 3, 1), b = Tile(s, u, v, 7, 3, 2), hole = Tile(s, u, v, 16, 3, 3) * 0.5f + 0.5f;
 			Vector3 c = Ramp(s, a > 0.08f ? 1 : b > 0.05f ? 0.5f : 0) * (0.85f + grain * 0.5f);
-			return new(c, 0, hole < s.Amount ? 0 : 1);
+			return new(c, a * 0.5f + grain * 0.2f, hole < s.Amount ? 0 : 1);
 		}
 		case "fence":
 		{
 			float x = u * s.Parts, y = v * s.Parts, d1 = MathF.Abs((x + y) % 1 - 0.5f), d2 = MathF.Abs((x - y + s.Parts) % 1 - 0.5f);
 			float wire = MathF.Min(d1, d2);
-			return new(Ramp(s, 0.5f + grain * 0.6f + (d1 < d2 ? 0.2f : -0.1f)), 0, wire < 0.09f ? 1 : 0);
+			// round wires
+			return new(Ramp(s, 0.5f + grain * 0.6f + (d1 < d2 ? 0.2f : -0.1f)), MathF.Sqrt(MathF.Max(1 - wire * wire / (0.09f * 0.09f), 0)) * 0.3f, wire < 0.09f ? 1 : 0, Rust: Noise.Smooth(0.1f, 0.4f, Tile(s, u, v, 6, 3, 5)) * 0.6f);
 		}
 		case "lamp":
 		{
 			float edge = MathF.Min(MathF.Min(u, 1 - u), MathF.Min(v, 1 - v));
 			float tube = s.Parts > 0 ? 0.8f + 0.2f * MathF.Cos((v * s.Parts - 0.5f) * MathF.Tau) : 1;
-			return edge < 0.07f ? new(new Vector3(48, 46, 42) + new Vector3(grain * 20), 0.2f) : new(Ramp(s, tube), 0, 1, 1);
+			return edge < 0.07f ? new(new Vector3(48, 46, 42) + new Vector3(grain * 20), 0.3f, Rust: 0.6f) : new(Ramp(s, tube), (tube - 1) * 0.5f, 1, 1);
 		}
 		case "panel":
 		{
@@ -208,7 +292,7 @@ public static class TexturePainter
 			if (u is > 0.3f and < 0.62f && v is > 0.14f and < 0.44f)
 			{
 				bool scale = v < 0.3f && (int)(u * 80) % 3 == 0, needle = MathF.Abs(u - 0.4f - (0.44f - v) * 0.4f) < 0.006f;
-				return new(needle ? new(150, 30, 20) : scale ? new(50, 40, 30) : second, 0, 1, scale || needle ? 0.2f : 0.8f);
+				return new(needle ? new(150, 30, 20) : scale ? new(50, 40, 30) : second, 0, 1, scale || needle ? 0.2f : 0.8f, Gloss: 0.4f);
 			}
 			if (u > 0.68f && u < 0.94f && v > 0.14f && v < 0.8f)
 				return (int)(u * 40) % 2 == 0 && (int)(v * 40) % 2 == 0 ? new(c * 0.2f, -0.3f) : new(c, 0);
