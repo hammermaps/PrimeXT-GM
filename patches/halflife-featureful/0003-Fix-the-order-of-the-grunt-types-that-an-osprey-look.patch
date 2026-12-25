@@ -1,0 +1,44 @@
+From da7ab2d9fdc804b754d50d0d08724303d92abc2d Mon Sep 17 00:00:00 2001
+From: Lucas <godkiller_nt@hammermaps.de>
+Date: Fri, 25 Dec 2026 03:31:28 +0100
+Subject: [PATCH 3/4] Fix the order of the grunt types that an osprey looks for
+
+operator< compared the templates even if the class names were different, so that
+a < b and b < a could both be true, which is undefined behavior in std::set. A type
+without a template was equal to one of the same class with a template, and
+one of them was lost.
+
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01TcjbSXot2FWqjyM2gDcuPG
+---
+ dlls/osprey.cpp | 16 ++++++----------
+ 1 file changed, 6 insertions(+), 10 deletions(-)
+
+diff --git a/dlls/osprey.cpp b/dlls/osprey.cpp
+index 860b763c..7502d0b1 100644
+--- a/dlls/osprey.cpp
++++ b/dlls/osprey.cpp
+@@ -424,16 +424,12 @@ struct ClassnameAndEntTemplate
+ 	}
+ 	bool operator<(const ClassnameAndEntTemplate& other) const
+ 	{
+-		if (strcmp(classname, other.classname) < 0)
+-			return true;
+-		if (entTemplate)
+-		{
+-			if (other.entTemplate)
+-			{
+-				return strcmp(entTemplate, other.entTemplate) < 0;
+-			}
+-		}
+-		return false;
++		const int classnameOrder = strcmp(classname, other.classname);
++		if (classnameOrder != 0)
++			return classnameOrder < 0;
++		if (!entTemplate || !other.entTemplate)
++			return !entTemplate && other.entTemplate;
++		return strcmp(entTemplate, other.entTemplate) < 0;
+ 	}
+ };
+ 
