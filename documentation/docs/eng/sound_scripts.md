@@ -4,7 +4,7 @@ sidebar_position: 19
 
 # Sound Scripts
 
-Sounds of monsters have names, for example `Zombie.Pain`. The optional file `sound/soundscripts.json` in the game folder changes the files, volume, range and pitch of these sounds without new code. Format and names are those of [Half-Life Featureful](https://github.com/FreeSlave/halflife-featureful). Without the file, the sounds are the usual ones.
+Sounds of monsters and their projectiles have names, for example `Zombie.Pain`. The optional file `sound/soundscripts.json` in the game folder changes the files, volume, range and pitch of these sounds without new code. Format and names are those of [Half-Life Featureful](https://github.com/FreeSlave/halflife-featureful). Without the file, the sounds are the usual ones.
 
 ```json
 {
@@ -40,29 +40,45 @@ Sounds in the column "Based on" pass on their changes: `NPC.AttackHit` changes t
 
 | Entity | Names | Based on |
 | --- | --- | --- |
-| Several | `NPC.AttackHit`, `NPC.AttackMiss`, `NPC.9MM`, `NPC.Shotgun`, `NPC.GrenadeLaunch`, `NPC.Reload` | |
+| Several | `NPC.AttackHit`, `NPC.AttackMiss`, `NPC.9MM`, `NPC.9MMSingle`, `NPC.Shotgun`, `NPC.GrenadeLaunch`, `NPC.Reload`, `NPC.Crash` (helicopters), `NPC.SpitTouch`, `NPC.SpitHit` | |
 | monster_alien_grunt | `AlienGrunt.` `Idle`, `Alert`, `Attack`, `Pain`, `Die`, `LeftFoot`, `RightFoot` | |
 | | `AlienGrunt.AttackHit`, `AlienGrunt.AttackMiss` | `NPC.*` |
 | monster_alien_slave | `Vortigaunt.` `Idle`, `Alert`, `Pain`, `Die`, `ZapPowerup`, `ZapShoot` | |
 | | `Vortigaunt.AttackHit`, `Vortigaunt.AttackMiss` | `NPC.*` |
 | monster_alien_controller | `Controller.` `Idle`, `Alert`, `Attack`, `Pain`, `Die` | |
+| | `Controller.HeadElectro`, `Controller.ZapElectro` (hits of its balls) | |
+| monster_apache | `Apache.` `Rotor`, `FireGun`, `RPG` | |
 | monster_barnacle | `Barnacle.` `Alert`, `Bite`, `Chew`, `Die` | |
 | monster_barney | `Barney.` `Pain`, `Die`, `FirePistol`, `FirePython` | |
 | monster_bigmomma | `BigMomma.` `Alert`, `Attack`, `AttackSwing`, `Pain`, `Die`, `Birth`, `LayHeadcrab`, `ChildDie`, `Sack`, `LaunchMortar`, `FootstepLeft`, `FootstepRight` | |
-| | `BigMomma.AttackHit` | `NPC.AttackHit` |
+| | `BigMomma.` `AttackHit`, `SpitTouch`, `SpitHit` | `NPC.*` |
 | monster_bullchicken | `Bullsquid.` `Idle`, `Alert`, `Pain`, `Die`, `Attack`, `Growl`, `Bite` | |
-| monster_gargantua | `Garg.` `Attack`, `AttackHit`, `AttackMiss`, `Pain`, `Footstep`, `Breath`, `StompSound`, `BeamAttackOn`, `BeamAttackRun`, `BeamAttackOff` | |
+| | `Bullsquid.SpitTouch`, `Bullsquid.SpitHit` | `NPC.*` |
+| monster_cockroach | `Roach.` `Walk`, `Die`, `Smash` | |
+| monster_flyer_flock | `FlockingFlyer.` `Idle`, `Alert` | |
+| monster_gargantua | `Garg.` `Attack`, `AttackHit`, `AttackMiss`, `Pain`, `Footstep`, `Breath`, `StompSound`, `StompBuzz`, `BeamAttackOn`, `BeamAttackRun`, `BeamAttackOff` | |
 | monster_headcrab, monster_babycrab | `Headcrab.` `Idle`, `Alert`, `Pain`, `Attack`, `Leap`, `Bite`, `Die` | |
+| Hornets | `Hornet.` `Fire`, `Buzz`, `Die` | |
 | monster_houndeye | `HoundEye.` `Idle`, `Alert`, `Pain`, `Die`, `Warn`, `Warmup`, `Sonic`, `Anger1`, `Anger2` | |
 | monster_human_assassin | `HAssassin.` `Shot`, `Footstep`, `Cloak` | |
 | monster_human_grunt | `HGrunt.` `Pain`, `Die` | |
 | | `HGrunt.` `9MM`, `Shotgun`, `GrenadeLaunch`, `Reload` | `NPC.*` |
+| monster_ichthyosaur | `Ichthyosaur.` `Idle`, `Alert`, `Attack`, `Bite`, `Pain`, `Die` | |
+| monster_leech | `Leech.` `Alert`, `Attack` | |
+| monster_nihilanth | `Nihilanth.` `Attack`, `BallAttack`, `Recharge`, `PainLaugh`, `Pain`, `Die`, `FriendBeam` | |
+| | `NihilanthHVR.` `Zap`, `Electro`, `ZapTouch`, `TeleAttack` (its balls) | |
+| monster_osprey | `Osprey.Rotor` | |
 | monster_scientist | `Scientist.Pain` | |
 | | `Scientist.Die` | `Scientist.Pain` |
+| monster_snark | `Snark.` `Bounce`, `Deploy`, `Squeak`, `Die`, `Gibbed` | |
+| monster_tentacle | `Tentacle.` `Flies`, `Squirm`, `Sing`, `Roar`, `Search`, `Swing`, `HitSilo`, `HitDirt`, `HitWater` | |
+| monster_turret, monster_miniturret, monster_sentry | `Turret.` `Alert`, `Deploy`, `Undeploy`, `Ping`, `SpinUpCall`, `Spinup` (loop), `SpinDownCall`, `Shoot`, `Die` | |
+| | `MiniTurret.Shoot`, `Sentry.Shoot` | `NPC.9MMSingle` |
+| xen_tree | `XenTree.AttackHit`, `XenTree.AttackMiss` | `NPC.*` |
 | monster_zombie | `Zombie.` `Idle`, `Alert`, `Attack`, `Pain` | |
 | | `Zombie.AttackHit`, `Zombie.AttackMiss` | `NPC.*` |
 
-Other names in the file have no effect. Some entities change the pitch on their own in addition: each scientist and vortigaunt has its own voice, and baby headcrabs sound higher.
+Other names in the file have no effect. Some entities change the pitch on their own in addition: each scientist and vortigaunt has its own voice, baby headcrabs sound higher, and snarks and rotors change their pitch over time. Give rotors only one file, the game plays the others only at the start.
 
 ## Finding errors
 
