@@ -18,6 +18,7 @@
 //=========================================================
 
 #include "monstermaker.h"
+#include "entity_templates.h"
 
 LINK_ENTITY_TO_CLASS( monstermaker, CMonsterMaker );
 
@@ -169,6 +170,7 @@ void CMonsterMaker::MakeMonster( void )
 	if ( pev->spawnflags & SF_MONSTERMAKER_MONSTERCLIP )
 		SetBits( pevCreate->spawnflags, SF_MONSTER_HITMONSTERCLIP );
 
+	EntityTemplates_Inherit( pEnt, this );
 	if ( DispatchSpawn( ENT( pevCreate )) < 0 )
 	{
 		if ( !FBitSet( pevCreate->flags, FL_KILLME ))
@@ -183,7 +185,8 @@ void CMonsterMaker::MakeMonster( void )
 	CBaseMonster *pMonst = NULL;
 	if (pEntity && (pMonst = pEntity->MyMonsterPointer()) != NULL)
 	{
-		pMonst->m_iClass = this->m_iClass;
+		if( this->m_iClass )	// otherwise that of its template
+			pMonst->m_iClass = this->m_iClass;
 		pMonst->m_iPlayerReact = this->m_iPlayerReact;
 	}
 

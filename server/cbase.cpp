@@ -15,6 +15,7 @@
 #include	"extdll.h"
 #include	"util.h"
 #include	"cbase.h"
+#include "entity_templates.h"
 #include  <assert.h>
 #include  <utlarray.h>
 #include	"saverestore.h"
@@ -1429,6 +1430,8 @@ BEGIN_DATADESC_NO_BASE( CBaseEntity )
 	DEFINE_FIELD( m_vecAvelocity, FIELD_VECTOR ),
 	DEFINE_ARRAY( m_local, FIELD_FLOAT, 16 ),		// matrix4x4
 
+	DEFINE_KEYFIELD( m_iszTemplate, FIELD_STRING, "ent_template" ),
+	DEFINE_FIELD( m_iszOwnerTemplate, FIELD_STRING ),
 	DEFINE_FIELD( m_iFlags, FIELD_INTEGER ),
 	DEFINE_FIELD( m_iOldSolid, FIELD_INTEGER ),
 	DEFINE_FIELD( m_iOldMoveType, FIELD_INTEGER ),
@@ -1772,6 +1775,8 @@ CBaseEntity * CBaseEntity::Create( char *szName, const Vector &vecOrigin, const 
 	pEntity->SetAbsOrigin( vecOrigin );
 	pEntity->SetAbsAngles( vecAngles );
 	pEntity->m_fSetAngles = TRUE;
+	if( pentOwner )
+		EntityTemplates_Inherit( pEntity, CBaseEntity::Instance( pentOwner ));
 
 	// A refused entity stayed in the world. It is only marked, so callers can still use the pointer.
 	if( DispatchSpawn( pEntity->edict() ) < 0 && !FBitSet( pEntity->pev->flags, FL_KILLME ))

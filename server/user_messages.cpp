@@ -21,6 +21,7 @@ int gmsgStreaks = 0;
 int gmsgSplash = 0;
 int gmsgFog = 0;
 int gmsgWeatherVolume = 0;
+int gmsgVisualFx = 0;
 int gmsgInitHUD = 0;
 int gmsgShowGameTitle = 0;
 int gmsgCurWeapon = 0;
@@ -131,4 +132,5 @@ void LinkUserMessages()
 	gmsgSplash = REG_USER_MSG("Splash", -1);
 	gmsgFog = REG_USER_MSG("Fog", 20);
 	gmsgWeatherVolume = REG_USER_MSG("WeatherVolume", -1);
+	gmsgVisualFx = REG_USER_MSG("VisualFx", -1);
 }

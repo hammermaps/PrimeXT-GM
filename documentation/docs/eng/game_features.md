@@ -23,6 +23,10 @@ Every line has a name and a value. Text after `//` is ignored. Switches accept `
 | `doors_blocked_recheck` | `false` | A door goes on if the damage destroyed what was in the way. |
 | `doors_blocked_fade_corpses` | `false` | A dead body that blocks a door disappears. |
 | `handle_tiny_creatures` | 0 | Cockroaches and hornets under moving brushes: 0 nothing special, 1 they get crushed, 2 they are ignored. |
+| `opfor_grunts_dislike_civilians` | `false` | Military allies (class 19) attack scientists and guards instead of helping them. |
+| `racex_dislike_alien_military` | `true` | Race X and alien grunts and slaves fight each other. |
+| `racex_dislike_gargs` | `true` | Race X and gargantuas (class 22) fight each other. |
+| `racex_dislike_alien_monsters` | `false` | Race X and other aliens fight each other. |
 | `scientist_random_heads` | 4 | Number of heads (1 to 4) a scientist can get if the map sets none. |
 
 Other names from the file of Half-Life Featureful are accepted, but they have no effect yet. They are listed in the console with `-dev 2`.

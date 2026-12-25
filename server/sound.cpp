@@ -20,6 +20,7 @@
 #include <utility>
 #include "util.h"
 #include "cbase.h"
+#include "entity_templates.h"
 #include "weapons.h"
 #include "player.h"
 #include "talkmonster.h"
@@ -1622,7 +1623,7 @@ void EMIT_SOUND_DYN(edict_t *entity, int channel, const char *sample, float volu
 			ALERT( at_aiconsole, "Unable to find %s in sentences.txt\n", sample );
 	}
 	else
-		EMIT_SOUND_DYN2(entity, channel, sample, volume, attenuation, flags, pitch);
+		EMIT_SOUND_DYN2(entity, channel, EntityTemplates_Sound(CBaseEntity::Instance(entity), sample), volume, attenuation, flags, pitch);
 }
 
 // play a specific sentence over the HEV suit speaker - just pass player entity, and !sentencename

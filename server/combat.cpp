@@ -23,6 +23,7 @@
 #include "extdll.h"
 #include "util.h"
 #include "cbase.h"
+#include "entity_templates.h"
 #include "monsters.h"
 #include "soundent.h"
 #include "decals.h"
@@ -234,15 +235,36 @@ void CGib :: SpawnHeadGib( entvars_t *pevVictim )
 	pGib->BecomeBody();
 }
 
+static int CountBodies( edict_t *entity )
+{
+	const studiohdr_t *header = (const studiohdr_t *)GET_MODEL_PTR( entity );
+	if ( !header )
+		return 1;
+
+	int count = 1;
+	const mstudiobodyparts_t *parts = (const mstudiobodyparts_t *)((const byte *)header + header->bodypartindex );
+	for ( int i = 0; i < header->numbodyparts; i++ )
+		count *= Q_max( parts[i].nummodels, 1 );
+	return count;
+}
+
 void CGib :: SpawnRandomGibs( entvars_t *pevVictim, int cGibs, int human )
 {
 	int cSplat;
+	const CBaseEntity *pVictim = pevVictim ? CBaseEntity::Instance( pevVictim ) : NULL;
+	const char *ownModel = pVictim ? EntityTemplates_GibModel( pVictim ) : NULL;
 
 	for ( cSplat = 0 ; cSplat < cGibs ; cSplat++ )
 	{
 		CGib *pGib = GetClassPtr( (CGib *)NULL );
 
-		if ( g_Language == LANGUAGE_GERMAN )
+		if ( ownModel )
+		{
+			pGib->Spawn( ownModel );
+			pGib->pev->body = RANDOM_LONG( 0, CountBodies( pGib->edict( )) - 1 );
+			EntityTemplates_ApplyToGib( pVictim, pGib );
+		}
+		else if ( g_Language == LANGUAGE_GERMAN )
 		{
 			pGib->Spawn( "models/germangibs.mdl" );
 			pGib->pev->body = RANDOM_LONG(0,GERMAN_GIB_COUNT-1);
@@ -362,7 +384,8 @@ void CBaseMonster :: GibMonster( void )
 	{
 		if ( CVAR_GET_FLOAT("violence_hgibs") != 0 )	// Only the player will ever get here
 		{
-			CGib::SpawnHeadGib( pev );
+			if ( !EntityTemplates_GibModel( this ))
+				CGib::SpawnHeadGib( pev );
 			CGib::SpawnRandomGibs( pev, 4, 1 );	// throw some human gibs.
 		}
 		gibbed = TRUE;

@@ -1,0 +1,51 @@
+/*
+ * Templates of entities: the file templates/entities.json changes model, sounds, looks, health and so on
+ * for all entities of a class or for those with the key "ent_template". Format as in halflife-featureful.
+ * Copyright (C) 2026 PrimeXT contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+#pragma once
+#include <string>
+#include "config_file.h"
+
+class CBaseEntity;
+
+void EntityTemplates_Init( void );		// registers the command "dump_templates"
+void EntityTemplates_Load( void );		// for every map, after the sound scripts and visuals
+const config::ErrorList &EntityTemplates_Errors( void );
+
+// What the template of the entity puts in place of a name, NULL if it doesn't change it.
+// Projectiles without an own template use that of the entity that has launched them.
+const std::string *EntityTemplates_SoundScript( const CBaseEntity *entity, const char *name );
+const std::string *EntityTemplates_Visual( const CBaseEntity *entity, const char *name );
+const char *EntityTemplates_Sound( const CBaseEntity *entity, const char *sample );	// returns the sample if nothing changes
+const char *EntityTemplates_GibModel( const CBaseEntity *entity );	// NULL: the usual one
+void EntityTemplates_ApplyToGib( const CBaseEntity *victim, CBaseEntity *gib );
+
+void EntityTemplates_Precache( CBaseEntity *entity );	// before Precache of the entity
+void EntityTemplates_Inherit( CBaseEntity *child, const CBaseEntity *owner );
+
+// The entity whose Precache or Spawn is running. Names that it precaches belong to its template.
+CBaseEntity *EntityTemplates_Current( void );
+class CTemplateScope
+{
+public:
+	explicit CTemplateScope( CBaseEntity *entity );
+	~CTemplateScope();
+	CTemplateScope( const CTemplateScope & ) = delete;
+	CTemplateScope &operator=( const CTemplateScope & ) = delete;
+
+private:
+	CBaseEntity *m_previous;
+};
+
+// Around Spawn: values that the map doesn't set come from the template.
+class CTemplateSpawn
+{
+public:
+	explicit CTemplateSpawn( CBaseEntity *entity );
+	void Finish( CBaseEntity *entity );	// after Spawn
+
+private:
+	int	m_keep = 0;	// VISUAL_* that the map has set
+};

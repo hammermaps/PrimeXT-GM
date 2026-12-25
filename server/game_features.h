@@ -15,6 +15,10 @@ struct game_features_t
 	int	scientist_random_heads = 4;		// heads to choose from if the map sets none
 	bool	doors_blocked_recheck = false;		// a door goes on if it destroyed what blocked it
 	bool	doors_blocked_fade_corpses = false;	// corpses that block a door disappear
+	bool	opfor_grunts_dislike_civilians = false;	// military allies attack scientists and guards
+	bool	racex_dislike_alien_military = true;
+	bool	racex_dislike_gargs = true;
+	bool	racex_dislike_alien_monsters = false;
 	int	handle_tiny_creatures = 0;		// that block a door: 0 nothing special, 1 crush, 2 ignore
 };
 

@@ -1,0 +1,71 @@
+/*
+ * Skill values by name, see skill_values.h
+ * Copyright (C) 2026 PrimeXT contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+#include "extdll.h"
+#include "util.h"
+#include "cbase.h"
+#include "skill.h"
+#include "skill_values.h"
+#include <list>
+#include <string>
+
+struct skill_default_t
+{
+	const char	*name;
+	float		values[3];
+};
+
+static const skill_default_t g_skillDefaults[] =
+{
+	{ "op4mortar", { 200, 200, 200 } },
+	{ "plr_spore", { 50, 50, 50 } },
+	{ "plr_spore_direct", { 50, 50, 50 } },
+	{ "plr_shockroachs", { 10, 10, 10 } },
+	{ "plr_shockroachm", { 15, 15, 15 } },
+	{ "shockroach", { 10, 10, 10 } },
+	{ "plr_displacer_self", { 5, 5, 5 } },
+	{ "plr_displacer_other", { 250, 250, 250 } },
+	{ "plr_displacer_radius", { 300, 300, 300 } },
+	{ "displacer_beam_dmg", { 25, 25, 25 } },
+	{ "displacer_beam_radius", { 15, 15, 15 } },
+};
+
+static std::string CvarName( const char *name, int level )
+{
+	return std::string( Q_strnicmp( name, "sk_", 3 ) ? "sk_" : "" ) + name + std::to_string( level );
+}
+
+void SkillValues_Init( void )
+{
+	struct storage_t
+	{
+		std::string	name, value;
+		cvar_t		cvar;
+	};
+	static std::list<storage_t> storage;	// the engine keeps the pointers
+
+	for( const skill_default_t &skill : g_skillDefaults )
+	{
+		for( int i = 0; i < 3; i++ )
+		{
+			storage.push_back( { CvarName( skill.name, i + 1 ), va( "%g", skill.values[i] ), {} } );
+			storage_t &entry = storage.back();
+			entry.cvar.name = (char *)entry.name.c_str();
+			entry.cvar.string = (char *)entry.value.c_str();
+			CVAR_REGISTER( &entry.cvar );
+		}
+	}
+}
+
+bool SkillValue_Exists( const char *name )
+{
+	return CVAR_GET_POINTER( CvarName( name, 1 ).c_str( )) != NULL;
+}
+
+float SkillValue( const char *name )
+{
+	const int level = bound( 1, gSkillData.iSkillLevel, 3 );
+	return CVAR_GET_FLOAT( CvarName( name, level ).c_str( ));
+}

@@ -23,6 +23,7 @@
 #include	"extdll.h"
 #include	"util.h"
 #include	"cbase.h"
+#include "entity_templates.h"
 #include	"saverestore.h"
 #include	"client.h"
 #include	"game.h"
@@ -210,6 +211,8 @@ int DispatchSpawn( edict_t *pent )
 		pEntity->pev->absmin = pEntity->GetAbsOrigin() - Vector( 1.0f, 1.0f, 1.0f );
 		pEntity->pev->absmax = pEntity->GetAbsOrigin() + Vector( 1.0f, 1.0f, 1.0f );
 
+		CTemplateScope scope( pEntity );
+		CTemplateSpawn values( pEntity );
 		pEntity->Spawn();
 
 		// Try to get the pointer again, in case the spawn function deleted the entity.
@@ -223,6 +226,7 @@ int DispatchSpawn( edict_t *pent )
 				return -1; // return that this entity should be deleted
 			if ( pEntity->pev->flags & FL_KILLME )
 				return -1;
+			values.Finish( pEntity );
 		}
 
 		// Handle global stuff here
@@ -268,6 +272,13 @@ void DispatchKeyValue( edict_t *pentKeyvalue, KeyValueData *pkvd )
 
 	if ( !pEntity )
 		return;
+
+	if( FStrEq( pkvd->szKeyName, "ent_template" ))
+	{
+		pEntity->m_iszTemplate = ALLOC_STRING( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+		return;
+	}
 
 	pEntity->KeyValue( pkvd );
 }
@@ -427,11 +438,15 @@ int DispatchRestore( edict_t *pent, SAVERESTOREDATA *pSaveData, int globalEntity
 		if ( pEntity->ObjectCaps() & FCAP_MUST_SPAWN )
 		{
 			pEntity->Restore( restoreHelper );
+			CTemplateScope scope( pEntity );
+			EntityTemplates_Precache( pEntity );
 			pEntity->Spawn();
 		}
 		else
 		{
 			pEntity->Restore( restoreHelper );
+			CTemplateScope scope( pEntity );
+			EntityTemplates_Precache( pEntity );
 			pEntity->Precache( );
 		}
 

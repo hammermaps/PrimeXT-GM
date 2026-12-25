@@ -23,6 +23,7 @@
 #include "extdll.h"
 #include "util.h"
 #include "cbase.h"
+#include "entity_templates.h"
 #include "saverestore.h"
 #include <time.h>
 #include "shake.h"
@@ -2453,7 +2454,12 @@ void UTIL_PrecacheOther( const char *szClassname )
 		return;
 	}
 
-	pEntity->Precache( );
+	EntityTemplates_Inherit( pEntity, EntityTemplates_Current( ));
+	{
+		CTemplateScope scope( pEntity );
+		EntityTemplates_Precache( pEntity );
+		pEntity->Precache( );
+	}
 	REMOVE_ENTITY( pEntity->edict( ));
 }
 

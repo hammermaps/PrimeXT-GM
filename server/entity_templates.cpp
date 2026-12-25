@@ -1,0 +1,600 @@
+/*
+ * Templates of entities, see entity_templates.h
+ * Copyright (C) 2026 PrimeXT contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+#include "extdll.h"
+#include "util.h"
+#include "cbase.h"
+#include "monsters.h"
+#include "client.h"
+#include "monsters/talkmonster.h"
+#include "filesystem_utils.h"
+#include "entity_sounds.h"
+#include "entity_templates.h"
+#include "skill_values.h"
+#include "visuals.h"
+#include <algorithm>
+#include <iterator>
+#include <map>
+#include <optional>
+#include <set>
+
+static const char *TEMPLATES_FILE = "templates/entities.json";
+
+namespace
+{
+	using NameMap = std::map<std::string, std::string, config::NoCase>;
+
+	struct box_t
+	{
+		Vector	mins, maxs;
+	};
+
+	struct template_health_t
+	{
+		std::string	skill;		// name of a skill value or
+		visual_range_t	values[3] = { 0.0f, 0.0f, 0.0f };	// for easy, medium and hard
+	};
+
+	struct entity_template_t
+	{
+		std::string	ownVisual, gibVisual;	// names in g_visuals
+		std::string	speechPrefix;
+		std::optional<int>	classify, blood;
+		std::optional<float>	fieldOfView;
+		std::optional<template_health_t>	health;
+		std::optional<box_t>	size;
+		NameMap		visuals, soundScripts, sounds;
+		std::vector<std::string>	precachedSounds, precachedScripts;
+	};
+
+	struct named_value_t
+	{
+		const char	*name;
+		int		value;
+	};
+
+	const named_value_t CLASSES[] =
+	{
+		{ "None", CLASS_NONE }, { "Machine", CLASS_MACHINE }, { "Player", CLASS_PLAYER },
+		{ "Human Passive", CLASS_HUMAN_PASSIVE }, { "Human Military", CLASS_HUMAN_MILITARY },
+		{ "Alien Military", CLASS_ALIEN_MILITARY }, { "Alien Passive", CLASS_ALIEN_PASSIVE },
+		{ "Alien Monster", CLASS_ALIEN_MONSTER }, { "Alien Prey", CLASS_ALIEN_PREY },
+		{ "Alien Predator", CLASS_ALIEN_PREDATOR }, { "Insect", CLASS_INSECT }, { "Player Ally", CLASS_PLAYER_ALLY },
+		{ "Player Bioweapon", CLASS_PLAYER_BIOWEAPON }, { "Alien Bioweapon", CLASS_ALIEN_BIOWEAPON },
+		{ "Race X Predator", CLASS_RACEX_PREDATOR }, { "Race X Shock", CLASS_RACEX_SHOCK }, { "Race X", CLASS_RACEX_SHOCK },
+		{ "Player Ally Military", CLASS_PLAYER_ALLY_MILITARY }, { "Ally Military", CLASS_PLAYER_ALLY_MILITARY },
+		{ "Human Blackops", CLASS_HUMAN_BLACKOPS }, { "Blackops", CLASS_HUMAN_BLACKOPS },
+		{ "Snark", CLASS_SNARK }, { "Gargantua", CLASS_GARGANTUA },
+	};
+
+	// colors of the palette of the engine
+	const named_value_t BLOOD[] =
+	{
+		{ "red", BLOOD_COLOR_RED }, { "yellow", BLOOD_COLOR_YELLOW }, { "no", DONT_BLEED },
+		{ "darkred", 70 }, { "brightyellow", 192 }, { "green", 244 }, { "white", 12 }, { "grey", 5 }, { "gray", 5 },
+		{ "brown", 26 }, { "olive", 59 }, { "greygreen", 178 }, { "graygreen", 178 }, { "orange", 92 }, { "goldish", 106 },
+		{ "peach", 124 }, { "magenta", 145 }, { "tan", 161 }, { "blue", 210 }, { "darkblue", 214 }, { "bluish", 43 },
+	};
+
+	struct named_box_t
+	{
+		const char	*name;
+		box_t		box;
+	};
+
+	const named_box_t SIZES[] =
+	{
+		{ "snark", { Vector( -4, -4, 0 ), Vector( 4, 4, 8 ) } },
+		{ "headcrab", { Vector( -12, -12, 0 ), Vector( 12, 12, 24 ) } },
+		{ "small", { Vector( -16, -16, 0 ), Vector( 16, 16, 36 ) } },
+		{ "human", { Vector( -16, -16, 0 ), Vector( 16, 16, 72 ) } },
+		{ "large", { Vector( -32, -32, 0 ), Vector( 32, 32, 64 ) } },
+		{ "item", { Vector( -16, -16, 0 ), Vector( 16, 16, 16 ) } },
+		{ "small_item", { Vector( -12, -12, 0 ), Vector( 12, 12, 12 ) } },
+		{ "sodacan", { Vector( -8, -8, 0 ), Vector( 8, 8, 8 ) } },
+	};
+
+	// Known properties of halflife-featureful that this game doesn't have yet are left out with a message.
+	const char *SCHEMA = R"({
+		"type": "object",
+		"definitions": {
+			"replacements": { "type": "object", "additionalProperties": { "type": ["string", "object"] } },
+			"names": { "type": "array", "items": { "type": "string", "minLength": 1, "maxLength": 63 } },
+			"point": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 }
+		},
+		"additionalProperties": {
+			"type": "object",
+			"properties": {
+				"inherits": { "type": "string", "minLength": 1 },
+				"own_visual": { "type": ["string", "object"] },
+				"gib_visual": { "type": ["string", "object"] },
+				"classify": { "type": "string" },
+				"health": { "type": ["number", "string", "array", "object"] },
+				"size": {
+					"type": ["string", "object"],
+					"properties": { "mins": { "$ref": "#/definitions/point" }, "maxs": { "$ref": "#/definitions/point" } },
+					"required": ["mins", "maxs"], "additionalProperties": false
+				},
+				"blood": { "type": ["string", "object"], "properties": { "color": { "type": "string" } } },
+				"field_of_view": { "type": ["number", "string"], "minimum": -1, "maximum": 1 },
+				"visuals": { "$ref": "#/definitions/replacements" },
+				"soundscripts": { "$ref": "#/definitions/replacements" },
+				"sound_replacement": { "type": "object", "additionalProperties": { "type": "string", "minLength": 1, "maxLength": 63 } },
+				"precached_sounds": { "$ref": "#/definitions/names" },
+				"precached_soundscripts": { "$ref": "#/definitions/names" },
+				"speech_prefix": { "type": "string", "minLength": 1, "maxLength": 15 }
+			}
+		}
+	})";
+
+	const char *SUPPORTED[] =
+	{
+		"inherits", "own_visual", "gib_visual", "classify", "health", "size", "blood", "field_of_view", "visuals", "soundscripts",
+		"sound_replacement", "precached_sounds", "precached_soundscripts", "speech_prefix",
+	};
+
+	std::map<std::string, entity_template_t, config::NoCase> g_templates;
+	config::ErrorList g_templateErrors;
+	CBaseEntity *g_currentEntity;
+
+	template<size_t N>
+	std::optional<int> FindValue( const named_value_t ( &list )[N], const char *name )
+	{
+		for( const named_value_t &entry : list )
+		{
+			if( !Q_stricmp( entry.name, name ))
+				return entry.value;
+		}
+		return std::nullopt;
+	}
+
+	class TemplateReader
+	{
+	public:
+		explicit TemplateReader( const rapidjson::Document &document ) : m_document( document ) {}
+
+		void ReadAll()
+		{
+			for( const auto &member : m_document.GetObject( ))
+				Read( member.name.GetString( ));
+			if( !m_unsupported.empty( ))
+			{
+				std::string names;
+				for( const std::string &name : m_unsupported )
+					names += ( names.empty() ? "" : ", " ) + name;
+				ALERT( at_warning, "%s: not supported and ignored: %s\n", TEMPLATES_FILE, names.c_str( ));
+			}
+		}
+
+	private:
+		void Report( const std::string &name, const std::string &message )
+		{
+			g_templateErrors.Add( TEMPLATES_FILE, 0, "\"" + name + "\": " + message );
+		}
+
+		const entity_template_t *Read( const std::string &name )
+		{
+			const auto known = g_templates.find( name );
+			if( known != g_templates.end( ))
+				return &known->second;
+			const auto member = m_document.FindMember( name.c_str( ));
+			if( member == m_document.MemberEnd( ))
+				return nullptr;
+			if( !m_open.insert( name ).second )
+			{
+				Report( name, "inherits from itself" );
+				return nullptr;
+			}
+
+			entity_template_t result;
+			const rapidjson::Value &value = member->value;
+			if( value.HasMember( "inherits" ))
+			{
+				const std::string base = value["inherits"].GetString();
+				if( const entity_template_t *parent = Read( base ))
+					result = *parent;
+				else
+					Report( name, "cannot inherit from \"" + base + "\"" );
+			}
+			ReadValues( name, value, result );
+			m_open.erase( name );
+			return &g_templates.emplace( name, std::move( result )).first->second;
+		}
+
+		// a name of the other file, or an object that gets an own name
+		std::string ReadVisual( const std::string &owner, const std::string &key, const rapidjson::Value &value )
+		{
+			if( value.IsString( ))
+			{
+				if( !g_visuals.Find( value.GetString( )))
+					Report( owner, "there is no visual \"" + std::string( value.GetString( )) + "\" in templates/visuals.json" );
+				return value.GetString();
+			}
+			const std::string name = owner + "#" + key;
+			g_visuals.Read( config::WrapJson( name, value ), TEMPLATES_FILE, g_templateErrors );
+			return name;
+		}
+
+		void ReadHealth( const std::string &name, const rapidjson::Value &value, entity_template_t &result )
+		{
+			template_health_t health;
+			bool valid = true;
+			if( value.IsString() && SkillValue_Exists( value.GetString( )))
+				health.skill = value.GetString();
+			else
+			{
+				const bool perSkill = value.IsArray() && value.Size() == 3;
+				for( int i = 0; i < 3; i++ )
+					valid &= ReadRange( perSkill ? value[i] : value, health.values[i] );
+			}
+			if( valid )
+				result.health = health;
+			else
+				Report( name, "\"health\" must be a number, a range, three of them for the skill levels, or the name of a skill value" );
+		}
+
+		static bool ReadRange( const rapidjson::Value &value, visual_range_t &range )
+		{
+			if( value.IsArray() && ( value.Size() != 2 || !value[0].IsNumber() || !value[1].IsNumber( )))
+				return false;
+			if( value.IsObject() && !( value.HasMember( "min" ) && value.HasMember( "max" ) && value["min"].IsNumber() && value["max"].IsNumber( )))
+				return false;
+			if( !value.IsNumber() && !value.IsArray() && !value.IsObject() && !value.IsString( ))
+				return false;
+			return config::ParseRange( value, 1.0f, 1000000.0f, range.min, range.max );
+		}
+
+		void ReadValues( const std::string &name, const rapidjson::Value &value, entity_template_t &result )
+		{
+			for( const auto &member : value.GetObject( ))
+			{
+				const std::string key = member.name.GetString();
+				if( std::find( std::begin( SUPPORTED ), std::end( SUPPORTED ), key ) == std::end( SUPPORTED ))
+					m_unsupported.insert( key );
+			}
+
+			if( value.HasMember( "own_visual" ))
+				result.ownVisual = ReadVisual( name, "own_visual", value["own_visual"] );
+			if( value.HasMember( "gib_visual" ))
+				result.gibVisual = ReadVisual( name, "gib_visual", value["gib_visual"] );
+			if( value.HasMember( "speech_prefix" ))
+				result.speechPrefix = value["speech_prefix"].GetString();
+			if( value.HasMember( "health" ))
+				ReadHealth( name, value["health"], result );
+
+			if( value.HasMember( "classify" ))
+			{
+				const char *text = value["classify"].GetString();
+				if( const auto classify = FindValue( CLASSES, text ))
+					result.classify = classify;
+				else
+					Report( name, "\"classify\": there is no class \"" + std::string( text ) + "\"" );
+			}
+			if( value.HasMember( "blood" ))
+			{
+				const rapidjson::Value &blood = value["blood"];
+				if( blood.IsObject() && blood.HasMember( "by_hitgroup" ))
+					m_unsupported.insert( "blood/by_hitgroup" );
+				const char *text = blood.IsString() ? blood.GetString() : blood.HasMember( "color" ) ? blood["color"].GetString() : nullptr;
+				if( text )
+				{
+					if( const auto color = FindValue( BLOOD, text ))
+						result.blood = color;
+					else
+						Report( name, "\"blood\": there is no color \"" + std::string( text ) + "\"" );
+				}
+			}
+			if( value.HasMember( "field_of_view" ))
+				ReadFieldOfView( name, value["field_of_view"], result );
+			if( value.HasMember( "size" ))
+				ReadSize( name, value["size"], result );
+
+			if( value.HasMember( "visuals" ))
+			{
+				for( const auto &member : value["visuals"].GetObject( ))
+					result.visuals[member.name.GetString( )] = ReadVisual( name, member.name.GetString(), member.value );
+			}
+			if( value.HasMember( "soundscripts" ))
+			{
+				for( const auto &member : value["soundscripts"].GetObject( ))
+				{
+					const std::string script = member.name.GetString();
+					if( member.value.IsString( ))
+						result.soundScripts[script] = member.value.GetString();
+					else
+					{
+						const std::string own = name + "#" + script;
+						SoundScripts_Read( config::WrapJson( own, member.value ), TEMPLATES_FILE, g_templateErrors );
+						result.soundScripts[script] = own;
+					}
+				}
+			}
+			if( value.HasMember( "sound_replacement" ))
+			{
+				for( const auto &member : value["sound_replacement"].GetObject( ))
+					result.sounds[member.name.GetString( )] = member.value.GetString();
+			}
+			ReadNames( value, "precached_sounds", result.precachedSounds );
+			ReadNames( value, "precached_soundscripts", result.precachedScripts );
+		}
+
+		static void ReadNames( const rapidjson::Value &value, const char *key, std::vector<std::string> &names )
+		{
+			if( !value.HasMember( key ))
+				return;
+			for( const auto &item : value[key].GetArray( ))
+				names.push_back( item.GetString( ));
+		}
+
+		void ReadFieldOfView( const std::string &name, const rapidjson::Value &value, entity_template_t &result )
+		{
+			if( value.IsNumber( ))
+			{
+				result.fieldOfView = value.GetFloat();
+				return;
+			}
+			const std::pair<const char *, float> presets[] =
+				{ { "full", -1.0f }, { "wide", -0.7f }, { "average", 0.2f }, { "tunnel", 0.5f }, { "narrow", 0.7f } };
+			for( const auto &preset : presets )
+			{
+				if( !Q_stricmp( preset.first, value.GetString( )))
+					result.fieldOfView = preset.second;
+			}
+			if( !result.fieldOfView )
+				Report( name, "\"field_of_view\" must be a number from -1 to 1, \"full\", \"wide\", \"average\", \"tunnel\" or \"narrow\"" );
+		}
+
+		void ReadSize( const std::string &name, const rapidjson::Value &value, entity_template_t &result )
+		{
+			if( value.IsObject( ))
+			{
+				box_t box;
+				for( int i = 0; i < 3; i++ )
+				{
+					box.mins[i] = value["mins"][i].GetFloat();
+					box.maxs[i] = value["maxs"][i].GetFloat();
+				}
+				if( box.mins.x <= box.maxs.x && box.mins.y <= box.maxs.y && box.mins.z <= box.maxs.z )
+					result.size = box;
+				else
+					Report( name, "\"size\": \"mins\" is greater than \"maxs\"" );
+				return;
+			}
+			for( const named_box_t &preset : SIZES )
+			{
+				if( !Q_stricmp( preset.name, value.GetString( )))
+				{
+					result.size = preset.box;
+					return;
+				}
+			}
+			Report( name, "\"size\": there is no size \"" + std::string( value.GetString( )) + "\"" );
+		}
+
+		const rapidjson::Document	&m_document;
+		std::set<std::string>	m_open;		// to find loops
+		std::set<std::string>	m_unsupported;
+	};
+
+	const entity_template_t *Find( string_t name )
+	{
+		if( g_templates.empty() || FStringNull( name ))
+			return nullptr;
+		const auto it = g_templates.find( std::string_view( STRING( name )));
+		return it != g_templates.end() ? &it->second : nullptr;
+	}
+
+	const entity_template_t *TemplateOf( const CBaseEntity *entity )
+	{
+		if( !entity || g_templates.empty() || entity->TemplateIsForChildren( ))
+			return nullptr;
+		return !FStringNull( entity->m_iszTemplate ) ? Find( entity->m_iszTemplate ) : Find( entity->pev->classname );
+	}
+
+	const std::string *Lookup( const CBaseEntity *entity, NameMap entity_template_t::*list, const char *name )
+	{
+		if( !entity || g_templates.empty( ))
+			return nullptr;
+		const entity_template_t *creator = Find( entity->m_iszOwnerTemplate );
+		if( !creator && !FNullEnt( entity->pev->owner ) && !FBitSet( entity->pev->flags, FL_MONSTER ))
+			creator = TemplateOf( CBaseEntity::Instance( entity->pev->owner ));	// projectile without a call of Inherit
+		for( const entity_template_t *source : { TemplateOf( entity ), creator } )
+		{
+			if( !source )
+				continue;
+			const NameMap &names = source->*list;
+			const auto it = names.find( std::string_view( name ));
+			if( it != names.end( ))
+				return &it->second;
+		}
+		return nullptr;
+	}
+
+	void Cmd_DumpTemplates_f( void )
+	{
+		for( const auto &[name, entry] : g_templates )
+		{
+			std::string text = name + ":";
+			if( const visual_t *own = g_visuals.Find( entry.ownVisual ); own && !own->model.empty( ))
+				text += " model " + own->model;
+			if( entry.classify ) text += va( " class %d", *entry.classify );
+			if( entry.health ) text += entry.health->skill.empty() ? va( " health %g/%g/%g", entry.health->values[0].min, entry.health->values[1].min, entry.health->values[2].min ) : " health " + entry.health->skill;
+			if( entry.blood ) text += va( " blood %d", *entry.blood );
+			if( entry.fieldOfView ) text += va( " field of view %g", *entry.fieldOfView );
+			if( !entry.speechPrefix.empty( )) text += " speech " + entry.speechPrefix;
+			text += va( ", %d visuals, %d sound scripts, %d sounds", (int)entry.visuals.size(), (int)entry.soundScripts.size(), (int)entry.sounds.size( ));
+			ALERT( at_console, "%s\n", text.c_str( ));
+		}
+		ALERT( at_console, "dump_templates: %d templates, %d errors in the file\n", (int)g_templates.size(), (int)g_templateErrors.Messages().size( ));
+	}
+}
+
+void EntityTemplates_Init( void )
+{
+	g_engfuncs.pfnAddServerCommand( "dump_templates", Cmd_DumpTemplates_f );
+}
+
+void EntityTemplates_Load( void )
+{
+	g_templates.clear();
+	g_templateErrors.Clear();
+
+	std::vector<uint8_t> data;
+	if( !fs::FileExists( TEMPLATES_FILE ) || !fs::LoadFileToBuffer( TEMPLATES_FILE, data ))
+		return;
+
+	rapidjson::Document document;
+	const std::string_view text( reinterpret_cast<const char *>( data.data( )), data.size( ));
+	if( config::ParseJson( document, text, SCHEMA, TEMPLATES_FILE, g_templateErrors ))
+		TemplateReader( document ).ReadAll();
+	for( const std::string &message : g_templateErrors.Messages( ))
+		ALERT( at_error, "%s\n", message.c_str( ));
+}
+
+const config::ErrorList &EntityTemplates_Errors( void )
+{
+	return g_templateErrors;
+}
+
+const std::string *EntityTemplates_SoundScript( const CBaseEntity *entity, const char *name )
+{
+	return Lookup( entity, &entity_template_t::soundScripts, name );
+}
+
+const std::string *EntityTemplates_Visual( const CBaseEntity *entity, const char *name )
+{
+	return Lookup( entity, &entity_template_t::visuals, name );
+}
+
+const char *EntityTemplates_Sound( const CBaseEntity *entity, const char *sample )
+{
+	const std::string *sound = sample ? Lookup( entity, &entity_template_t::sounds, sample ) : nullptr;
+	return sound ? sound->c_str() : sample;
+}
+
+const char *EntityTemplates_GibModel( const CBaseEntity *entity )
+{
+	const entity_template_t *source = TemplateOf( entity );
+	const visual_t *visual = source ? g_visuals.Find( source->gibVisual ) : nullptr;
+	return visual && !visual->model.empty() ? visual->model.c_str() : nullptr;
+}
+
+void EntityTemplates_ApplyToGib( const CBaseEntity *victim, CBaseEntity *gib )
+{
+	if( const entity_template_t *source = TemplateOf( victim ))
+		ApplyVisual( gib, g_visuals.Find( source->gibVisual ), VISUAL_MODEL );
+}
+
+void EntityTemplates_Precache( CBaseEntity *entity )
+{
+	if( !FStringNull( entity->m_iszTemplate ) && !Find( entity->m_iszTemplate ))
+		ALERT( at_warning, "%s \"%s\": there is no template \"%s\"\n", entity->GetClassname(), entity->GetTargetname(), STRING( entity->m_iszTemplate ));
+
+	const entity_template_t *source = TemplateOf( entity );
+	if( !source )
+		return;
+
+	for( const std::string &name : { source->ownVisual, source->gibVisual } )
+	{
+		if( const visual_t *visual = g_visuals.Find( name ))
+			Visuals_PrecacheModel( *visual );
+	}
+	for( const auto &[from, to] : source->sounds )
+		UTIL_PrecacheSound( to.c_str( ));
+	for( const std::string &sound : source->precachedSounds )
+		UTIL_PrecacheSound( sound.c_str( ));
+	for( const std::string &script : source->precachedScripts )
+		CBaseEntity::PrecacheSoundScript( { script.c_str(), CHAN_AUTO, {} } );
+}
+
+void EntityTemplates_Inherit( CBaseEntity *child, const CBaseEntity *owner )
+{
+	if( !child || !owner || child == owner || g_templates.empty( ))
+		return;
+	if( owner->TemplateIsForChildren( ))
+	{
+		if( FStringNull( child->m_iszTemplate ))
+			child->m_iszTemplate = owner->m_iszTemplate;
+	}
+	else if( FStringNull( child->m_iszOwnerTemplate ))
+	{
+		child->m_iszOwnerTemplate = !FStringNull( owner->m_iszTemplate ) ? owner->m_iszTemplate :
+			Find( owner->pev->classname ) ? owner->pev->classname : owner->m_iszOwnerTemplate;
+	}
+}
+
+CBaseEntity *EntityTemplates_Current( void )
+{
+	return g_currentEntity;
+}
+
+CTemplateScope::CTemplateScope( CBaseEntity *entity ) : m_previous( g_currentEntity )
+{
+	g_currentEntity = entity;
+}
+
+CTemplateScope::~CTemplateScope()
+{
+	g_currentEntity = m_previous;
+}
+
+CTemplateSpawn::CTemplateSpawn( CBaseEntity *entity )
+{
+	EntityTemplates_Precache( entity );
+	const entity_template_t *source = TemplateOf( entity );
+	if( !source )
+		return;
+
+	entvars_t *pev = entity->pev;
+	if( !FStringNull( pev->model )) m_keep |= VISUAL_MODEL;
+	if( pev->rendermode ) m_keep |= VISUAL_RENDERMODE;
+	if( pev->rendercolor != g_vecZero ) m_keep |= VISUAL_COLOR;
+	if( pev->renderamt ) m_keep |= VISUAL_ALPHA;
+	if( pev->renderfx ) m_keep |= VISUAL_RENDERFX;
+	if( pev->scale ) m_keep |= VISUAL_SCALE;
+	if( pev->framerate ) m_keep |= VISUAL_FRAMERATE;
+
+	// most monsters use a model that is set already
+	const visual_t *visual = g_visuals.Find( source->ownVisual );
+	if( visual && !visual->model.empty() && !FBitSet( m_keep, VISUAL_MODEL ))
+		pev->model = ALLOC_STRING( visual->model.c_str( ));
+
+	if( source->health && pev->health == 0.0f )
+	{
+		const template_health_t &health = *source->health;
+		pev->health = health.skill.empty() ? Q_rint( Visual_Pick( health.values[bound( 1, gSkillData.iSkillLevel, 3 ) - 1] )) : SkillValue( health.skill.c_str( ));
+	}
+
+	if( CBaseMonster *monster = entity->MyMonsterPointer( ))
+	{
+		if( source->classify && !monster->m_iClass )
+			monster->m_iClass = *source->classify;
+		CTalkMonster *talker = entity->MyTalkMonsterPointer();
+		if( talker && !source->speechPrefix.empty() && FStringNull( talker->m_iszSpeakAs ))
+			talker->m_iszSpeakAs = ALLOC_STRING( source->speechPrefix.c_str( ));
+	}
+}
+
+void CTemplateSpawn::Finish( CBaseEntity *entity )
+{
+	const entity_template_t *source = TemplateOf( entity );
+	if( !source || FBitSet( entity->pev->flags, FL_KILLME ))
+		return;
+
+	if( const visual_t *visual = g_visuals.Find( source->ownVisual ))
+	{
+		if( !visual->model.empty() && !Q_stricmp( visual->model.c_str(), entity->GetModel( )))
+			m_keep |= VISUAL_MODEL;	// Spawn has used it
+		ApplyVisual( entity, visual, m_keep );
+	}
+	if( source->size )
+		UTIL_SetSize( entity->pev, source->size->mins, source->size->maxs );
+
+	if( CBaseMonster *monster = entity->MyMonsterPointer( ))
+	{
+		if( source->blood ) monster->m_bloodColor = *source->blood;
+		if( source->fieldOfView ) monster->m_flFieldOfView = *source->fieldOfView;
+	}
+}

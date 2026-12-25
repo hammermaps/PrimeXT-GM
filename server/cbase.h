@@ -116,6 +116,13 @@ extern void DispatchUpdatePlayerBaseVelocity( edict_t *pEdict );
 #define CLASS_PLAYER_ALLY		11
 #define CLASS_PLAYER_BIOWEAPON	12 // hornets and snarks.launched by players
 #define CLASS_ALIEN_BIOWEAPON		13 // hornets and snarks.launched by the alien menace
+// 14 to 16 are the factions that maps can use
+#define CLASS_RACEX_PREDATOR		17
+#define CLASS_RACEX_SHOCK		18
+#define CLASS_PLAYER_ALLY_MILITARY	19
+#define CLASS_HUMAN_BLACKOPS		20
+#define CLASS_SNARK			21
+#define CLASS_GARGANTUA		22
 #define CLASS_BARNACLE		99 // special because no one pays attention to it, and it eats a wide cross-section of creatures.
 
 #define ACTOR_INVALID		0	// not a physic entity anyway
@@ -142,6 +149,7 @@ class CStudioBoneSetup;
 
 #include "ehandle.h"
 #include "sound_scripts.h"
+#include "visual_set.h"
 
 #define SF_NORESPAWN		( 1 << 30 ) // !!!set this bit on guns and stuff that should never respawn.
 
@@ -176,6 +184,9 @@ public:
 	CBaseEntity	*m_pRootParent;	// don't save\restore this. It's temporary handler
 	int		m_iParentFilter;	// we are moving by pusher
 	int		m_iPushableFilter;	// we are moving by pushable
+
+	string_t		m_iszTemplate;	// key "ent_template", without it the class name counts
+	string_t		m_iszOwnerTemplate;	// template of the entity that has created this one
 
 	// keys of entities that move and push others
 	bool		m_bIgnoreCorpses;	// corpses do not block it
@@ -524,6 +535,11 @@ public:
 	// named sounds, see entity_sounds.h
 	static void PrecacheSoundScript( const sound_script_default_t &standard );
 	static void PrecacheSoundScript( const char *name, const sound_script_default_t &base );	// same sound under an own name
+	// named looks, see visuals.h
+	static void PrecacheVisual( const visual_default_t &standard );
+	const visual_t *GetVisual( const visual_default_t &standard );
+	// templates/entities.json, see entity_templates.h
+	virtual bool TemplateIsForChildren( void ) const { return false; }	// the key "ent_template" is meant for what it creates
 	int EmitSoundScript( const char *name, const sound_modifier_t &modifier = sound_modifier_t( ));	// returns the index of the wave or -1
 	int EmitAmbientSoundScript( const Vector &origin, const char *name, const sound_modifier_t &modifier = sound_modifier_t( ));	// at a point, without a channel
 	void StopSoundScript( const char *name );

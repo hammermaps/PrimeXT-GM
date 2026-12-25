@@ -21,5 +21,6 @@ extern const sound_script_default_t SOUND_NPC_ATTACK_MISS;
 
 void SoundScripts_Init( void );		// registers the command "dump_soundscripts"
 void SoundScripts_Load( void );		// for every map, before the first entity precaches its sounds
+bool SoundScripts_Read( std::string_view text, std::string_view fileName, config::ErrorList &errors );	// more of them from another file
 void SoundScripts_PrecacheCommon( void );
 const config::ErrorList &SoundScripts_Errors( void );

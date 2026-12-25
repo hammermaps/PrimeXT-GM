@@ -11,6 +11,8 @@
 #include "filesystem_utils.h"
 #include "game_features.h"
 #include "entity_sounds.h"
+#include "entity_templates.h"
+#include "visuals.h"
 #include "material.h"
 #include "monsters/scientist.h"
 
@@ -36,6 +38,10 @@ static const feature_t g_featureList[] =
 	{ "nosuit_allow_healthcharger", nullptr, &game_features_t::nosuit_allow_healthcharger, 0, 1 },
 	{ "doors_blocked_recheck", nullptr, &game_features_t::doors_blocked_recheck, 0, 1 },
 	{ "doors_blocked_fade_corpses", nullptr, &game_features_t::doors_blocked_fade_corpses, 0, 1 },
+	{ "opfor_grunts_dislike_civilians", nullptr, &game_features_t::opfor_grunts_dislike_civilians, 0, 1 },
+	{ "racex_dislike_alien_military", nullptr, &game_features_t::racex_dislike_alien_military, 0, 1 },
+	{ "racex_dislike_gargs", nullptr, &game_features_t::racex_dislike_gargs, 0, 1 },
+	{ "racex_dislike_alien_monsters", nullptr, &game_features_t::racex_dislike_alien_monsters, 0, 1 },
 	{ "handle_tiny_creatures", &game_features_t::handle_tiny_creatures, nullptr, 0, 2 },
 	{ "scientist_random_heads", &game_features_t::scientist_random_heads, nullptr, 1, NUM_SCIENTIST_HEADS },
 };
@@ -112,8 +118,8 @@ void GameFeatures_ReportErrors( entvars_t *pevPlayer )
 {
 	// only the host can correct the files
 	std::vector<std::string> messages = g_configErrors.Messages();
-	const std::vector<std::string> &soundMessages = SoundScripts_Errors().Messages();
-	messages.insert( messages.end(), soundMessages.begin(), soundMessages.end( ));
+	for( const config::ErrorList *errors : { &SoundScripts_Errors(), &Visuals_Errors(), &EntityTemplates_Errors() } )
+		messages.insert( messages.end(), errors->Messages().begin(), errors->Messages().end( ));
 	messages.insert( messages.end(), COM_MatdefErrors().begin(), COM_MatdefErrors().end( ));
 	if( messages.empty() || ENTINDEX( ENT( pevPlayer )) != 1 )
 		return;

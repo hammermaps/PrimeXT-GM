@@ -38,5 +38,9 @@ enum { DLIGHT_OFF = 0, DLIGHT_ON, DLIGHT_MOVE };
 #define FOG_FL_SKY			(1<<1)
 #define FOG_DENSITY_UNIT	10000000.0f
 
+// message "VisualFx", see server/visuals.cpp
+enum { VISUAL_FX_SPRITE = 0, VISUAL_FX_SPRAY };
+#define VISUAL_FX_UNIT		100.0f	// of scale and framerate
+
 // message "BreakModel"
 #define BREAKMODEL_SCALE_UNIT	100.0f

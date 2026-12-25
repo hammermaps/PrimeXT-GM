@@ -9,6 +9,7 @@
 #include "client.h"
 #include "filesystem_utils.h"
 #include "entity_sounds.h"
+#include "entity_templates.h"
 
 static const char *SOUND_SCRIPTS_FILE = "sound/soundscripts.json";
 static CSoundScripts g_soundScripts;
@@ -84,6 +85,11 @@ void SoundScripts_Load( void )
 		ALERT( at_error, "%s\n", message.c_str( ));
 }
 
+bool SoundScripts_Read( std::string_view text, std::string_view fileName, config::ErrorList &errors )
+{
+	return g_soundScripts.Read( text, fileName, errors );
+}
+
 const config::ErrorList &SoundScripts_Errors( void )
 {
 	return g_soundScriptErrors;
@@ -136,14 +142,22 @@ void SoundScripts_PrecacheCommon( void )
 	CBaseEntity::PrecacheSoundScript( "Weapon.Pickup", SOUND_ITEM_PICKUP );
 }
 
+static void PrecacheScript( const char *name, const sound_script_t *script )
+{
+	// the usual one too, others of the same class may use it
+	PrecacheWaves( script );
+	if( const std::string *own = EntityTemplates_SoundScript( EntityTemplates_Current(), name ))
+		PrecacheWaves( g_soundScripts.DefineCopy( *own, *script ));
+}
+
 void CBaseEntity::PrecacheSoundScript( const sound_script_default_t &standard )
 {
-	PrecacheWaves( g_soundScripts.Define( standard ));
+	PrecacheScript( standard.name, g_soundScripts.Define( standard ));
 }
 
 void CBaseEntity::PrecacheSoundScript( const char *name, const sound_script_default_t &base )
 {
-	PrecacheWaves( g_soundScripts.Define( name, base ));
+	PrecacheScript( name, g_soundScripts.Define( name, base ));
 }
 
 struct chosen_sound_t
@@ -154,12 +168,23 @@ struct chosen_sound_t
 	int	pitch;
 };
 
-static bool ChooseSound( const char *name, const sound_modifier_t &modifier, const char *className, chosen_sound_t &sound )
+// what the template of the entity uses instead
+static const sound_script_t *FindScript( const CBaseEntity *entity, const char *name )
 {
-	sound.script = g_soundScripts.Find( name );
+	if( const std::string *own = EntityTemplates_SoundScript( entity, name ))
+	{
+		if( const sound_script_t *script = g_soundScripts.Find( *own ))
+			return script;
+	}
+	return g_soundScripts.Find( name );
+}
+
+static bool ChooseSound( const char *name, const sound_modifier_t &modifier, const CBaseEntity *entity, chosen_sound_t &sound )
+{
+	sound.script = FindScript( entity, name );
 	if( !sound.script )
 	{
-		ALERT( at_warning, "%s: sound script \"%s\" was not precached\n", className, name );
+		ALERT( at_warning, "%s: sound script \"%s\" was not precached\n", STRING( entity->pev->classname ), name );
 		return false;
 	}
 
@@ -181,7 +206,7 @@ static bool ChooseSound( const char *name, const sound_modifier_t &modifier, con
 int CBaseEntity::EmitSoundScript( const char *name, const sound_modifier_t &modifier )
 {
 	chosen_sound_t sound;
-	if( !ChooseSound( name, modifier, GetClassname(), sound ))
+	if( !ChooseSound( name, modifier, this, sound ))
 		return -1;
 
 	const std::string &wave = sound.script->waves[sound.index];
@@ -195,7 +220,7 @@ int CBaseEntity::EmitSoundScript( const char *name, const sound_modifier_t &modi
 int CBaseEntity::EmitAmbientSoundScript( const Vector &origin, const char *name, const sound_modifier_t &modifier )
 {
 	chosen_sound_t sound;
-	if( !ChooseSound( name, modifier, GetClassname(), sound ))
+	if( !ChooseSound( name, modifier, this, sound ))
 		return -1;
 
 	const std::string &wave = sound.script->waves[sound.index];
@@ -208,7 +233,7 @@ int CBaseEntity::EmitAmbientSoundScript( const Vector &origin, const char *name,
 
 void CBaseEntity::StopSoundScript( const char *name )
 {
-	if( const sound_script_t *script = g_soundScripts.Find( name ))
+	if( const sound_script_t *script = FindScript( this, name ))
 	{
 		for( const std::string &wave : script->waves )
 		{

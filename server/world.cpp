@@ -23,6 +23,8 @@
 #include "extdll.h"
 #include "util.h"
 #include "cbase.h"
+#include "entity_templates.h"
+#include "visuals.h"
 #include "nodes.h"
 #include "soundent.h"
 #include "client.h"
@@ -665,6 +667,8 @@ void CWorld :: Precache( void )
 	g_pLastSpawn = NULL;
 	g_pWorld = this;	
 	SoundScripts_Load();
+	Visuals_Load();
+	EntityTemplates_Load();
 
 	if ( pev->gravity > 0.0f )
 		CVAR_SET_FLOAT( "sv_gravity", pev->gravity );

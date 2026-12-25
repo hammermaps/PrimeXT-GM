@@ -216,6 +216,7 @@
 @BaseClass base(Target, Targetname, Reflection, RenderFields, Angles) color(0 200 200) = MonsterNoBody
 [
 	health(integer) : "Initial Health (0 = normal)"
+	ent_template(string) : "Template (templates/entities.json)"
 	model(studio) : "Custom Model"
 	skin(integer) : "Skin"
 	//body(integer) : "Body"
@@ -239,6 +240,12 @@
 		14 : "Faction A"
 		15 : "Faction B"
 		16 : "Faction C"
+		17 : "Race X Predator"
+		18 : "Race X Shock"
+		19 : "Player Ally Military"
+		20 : "Human Blackops"
+		21 : "Snark"
+		22 : "Gargantua"
 	]
 	TriggerTarget(String) : "TriggerTarget"
     TriggerCondition(Choices) : "Trigger Condition" : 0 =
@@ -293,6 +300,12 @@
 		14 : "Faction A"
 		15 : "Faction B"
 		16 : "Faction C"
+		17 : "Race X Predator"
+		18 : "Race X Shock"
+		19 : "Player Ally Military"
+		20 : "Human Blackops"
+		21 : "Snark"
+		22 : "Gargantua"
 	]
 	TriggerTarget(String) : "TriggerTarget"
     TriggerCondition(Choices) : "Trigger Condition" : 0 =
@@ -856,6 +869,12 @@
 		14 : "Faction A"
 		15 : "Faction B"
 		16 : "Faction C"
+		17 : "Race X Predator"
+		18 : "Race X Shock"
+		19 : "Player Ally Military"
+		20 : "Human Blackops"
+		21 : "Snark"
+		22 : "Gargantua"
 	]
 	m_iPlayerReact(choices) : "Reaction to player" : -1 =
 	[
@@ -1604,6 +1623,12 @@
 		14 : "Faction A"
 		15 : "Faction B"
 		16 : "Faction C"
+		17 : "Race X Predator"
+		18 : "Race X Shock"
+		19 : "Player Ally Military"
+		20 : "Human Blackops"
+		21 : "Snark"
+		22 : "Gargantua"
 	]
 	m_bloodColor(choices) : "Blood Color" : 0 =
 	[
@@ -4208,6 +4233,12 @@
 		14 : "Faction A"
 		15 : "Faction B"
 		16 : "Faction C"
+		17 : "Race X Predator"
+		18 : "Race X Shock"
+		19 : "Player Ally Military"
+		20 : "Human Blackops"
+		21 : "Snark"
+		22 : "Gargantua"
 	]
 ]
 
@@ -4246,6 +4277,12 @@
 		14 : "Faction A"
 		15 : "Faction B"
 		16 : "Faction C"
+		17 : "Race X Predator"
+		18 : "Race X Shock"
+		19 : "Player Ally Military"
+		20 : "Human Blackops"
+		21 : "Snark"
+		22 : "Gargantua"
 	]
 ]
 
@@ -6141,6 +6178,12 @@
 		14 : "Faction A"
 		15 : "Faction B"
 		16 : "Faction C"
+		17 : "Race X Predator"
+		18 : "Race X Shock"
+		19 : "Player Ally Military"
+		20 : "Human Blackops"
+		21 : "Snark"
+		22 : "Gargantua"
 	]
 	spawnflags(Flags) =
 	[
@@ -6182,6 +6225,7 @@
 @PointClass base(Monster, Sequence) size(-16 -16 0, 16 16 72) studio("models/zombie.mdl") = monster_zombie : "Scientist Zombie" []
 @PointClass base(Targetname, Parent, Reflection, Angles) size(-16 -16 -16, 16 16 16) iconsprite("sprites/fgd/monstermaker.spr") = monstermaker : "Monster Maker"
 [
+	ent_template(string) : "Template of the monsters (templates/entities.json)"
 	target(string) : "Target On Release" 
 	monstertype(string) : "Monster Type"
 	netname(string) : "Childrens' Name"

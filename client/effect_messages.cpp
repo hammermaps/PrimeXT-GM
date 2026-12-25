@@ -460,6 +460,77 @@ static int __MsgFunc_WeatherVolume( const char *pszName, int iSize, void *pbuf )
 	return 1;
 }
 
+// sprites with the look of a visual, see server/visuals.cpp
+static int __MsgFunc_VisualFx( const char *pszName, int iSize, void *pbuf )
+{
+	BEGIN_READ( pszName, pbuf, iSize );
+
+	const int type = READ_BYTE();
+	const Vector origin = ReadCoords();
+	const int sprite = READ_SHORT();
+	const int rendermode = READ_BYTE();
+	color24 color;
+	color.r = READ_BYTE();
+	color.g = READ_BYTE();
+	color.b = READ_BYTE();
+	const int alpha = READ_BYTE();
+	const int renderfx = READ_BYTE();
+	const float scale = READ_SHORT() / VISUAL_FX_UNIT;
+	const float framerate = READ_SHORT() / VISUAL_FX_UNIT;
+
+	model_t *model = gEngfuncs.pfnGetModelByIndex( sprite );
+	if( !model )
+		return 1;
+
+	const auto setLook = [&]( TEMPENTITY *temp )
+	{
+		entity_state_t &state = temp->entity.curstate;
+		state.rendermode = rendermode;
+		state.rendercolor = color;
+		state.renderamt = temp->entity.baseline.renderamt = alpha;
+		state.renderfx = renderfx;
+		state.scale = scale;
+	};
+	const float time = gEngfuncs.GetClientTime();
+
+	if( type == VISUAL_FX_SPRITE )
+	{
+		const float life = READ_BYTE() * 0.1f;
+		TEMPENTITY *temp = gEngfuncs.pEfxAPI->R_DefaultSprite( const_cast<Vector &>( origin ), sprite, framerate );
+		if( !temp )
+			return 1;
+		setLook( temp );
+		if( life > 0.0f )
+		{
+			temp->die = time + life;
+			temp->flags |= FTENT_SPRANIMATELOOP;
+		}
+		return 1;
+	}
+
+	// like R_Sprite_Spray of the engine
+	const Vector direction = ReadCoords();
+	const int count = READ_BYTE();
+	const float speed = READ_BYTE() * 2.0f;
+	const float noise = READ_BYTE() / 100.0f;
+	const float noiseUp = std::min( noise * 1.5f, 1.0f );
+	for( int i = 0; i < count; i++ )
+	{
+		TEMPENTITY *temp = gEngfuncs.pEfxAPI->CL_TempEntAlloc( const_cast<Vector &>( origin ), model );
+		if( !temp )
+			break;
+		setLook( temp );
+		temp->flags |= FTENT_SLOWGRAVITY | FTENT_FADEOUT;
+		temp->fadeSpeed = 2.0f;
+		temp->die = time + 0.35f;
+		temp->entity.curstate.framerate = 0.5f;
+		temp->entity.curstate.frame = RANDOM_LONG( 0, (int)temp->frameMax );
+		const Vector spread( RANDOM_FLOAT( -noise, noise ), RANDOM_FLOAT( -noise, noise ), RANDOM_FLOAT( 0.0f, noiseUp ));
+		temp->entity.baseline.origin = ( direction + spread ) * RANDOM_FLOAT( speed * 0.8f, speed * 1.2f );
+	}
+	return 1;
+}
+
 void EffectMessages_Init( void )
 {
 	HOOK_MESSAGE( DLight );
@@ -470,4 +541,5 @@ void EffectMessages_Init( void )
 	HOOK_MESSAGE( WeatherVolume );
 	HOOK_MESSAGE( Smoke );
 	HOOK_MESSAGE( BreakModel );
+	HOOK_MESSAGE( VisualFx );
 }

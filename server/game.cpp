@@ -21,6 +21,9 @@
 #include "entity_sounds.h"
 #include "meshdesc_factory.h"
 #include "cbase.h"
+#include "entity_templates.h"
+#include "visuals.h"
+#include "skill_values.h"
 #include "client.h"
 #include "user_messages.h"
 #include "sv_materials.h"
@@ -520,6 +523,9 @@ void GameDLLInit( void )
 	EntityDebug_Init();
 	GameFeatures_Init();
 	SoundScripts_Init();
+	Visuals_Init();
+	EntityTemplates_Init();
+	SkillValues_Init();
 
 #ifdef HAVE_STRINGPOOL
 	g_engfuncs.pfnAddServerCommand( "dump_strings", DumpStrings_f );

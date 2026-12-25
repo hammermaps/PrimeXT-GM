@@ -27,3 +27,9 @@ This system was originally introduced in Spirit of Half-Life. Its purpose was to
 | 14 | Class A (dislikes everyone except its own class) |
 | 15 | Class B (dislikes everyone except its own class) |
 | 16 | Class C (dislikes everyone except its own class) |
+| 17 | Race X predator (for example, pit drones) |
+| 18 | Race X with shock weapons (shock troopers) |
+| 19 | Military allies of the player |
+| 20 | Black Ops |
+| 21 | Snark |
+| 22 | Gargantua |
