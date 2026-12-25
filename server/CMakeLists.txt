@@ -46,6 +46,7 @@ list(APPEND SVDLL_SOURCES
 	"warpball.cpp"
 	"player_abilities.cpp"
 	"player_inventory.cpp"
+	"player_notes.cpp"
 	"skill_values.cpp"
 	"locus.cpp"
 	"mover_events.cpp"

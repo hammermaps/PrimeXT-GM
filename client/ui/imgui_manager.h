@@ -13,6 +13,7 @@ public:
     void Terminate();
     void NewFrame();
     bool KeyInput(bool keyDown, int keyNumber, const char *bindName);
+    bool IsCursorRequired() { return m_WindowSystem.CursorRequired(); }
     static void TextInputCallback(const char *text);
 
 private:

@@ -127,6 +127,10 @@ enum
 	INVENTORY_ITEM_COUNT_CHANGED,
 };
 
+#define MAX_JOURNAL_SECTIONS	8
+#define MAX_MESSAGE_BOXES	8
+#define SPECIAL_ITEMS		3	// antidotes, syringes against radiation, adrenaline
+
 class CBasePlayer : public CBaseMonster
 {
 	DECLARE_CLASS( CBasePlayer, CBaseMonster );
@@ -384,6 +388,23 @@ public:
 
 	int  GetMaxAmmo( int index ) const;
 	void SendWeaponLimits( void );
+
+	// notes on the screen (player_notes.cpp)
+	void ResendNotes( void );
+	void SendInventory( void );
+	void AddJournalRecord( string_t section, string_t record, bool notify );	// one for each section, an empty one removes it
+	void ShowMessageBox( CBaseEntity *pMessageBox, const Vector &origin, float distance );	// closes farther away, 0: never
+	void CloseMessageBox( int entityIndex );
+	void CheckMessageBoxes( void );
+	string_t	m_iszJournalSections[MAX_JOURNAL_SECTIONS];
+	string_t	m_iszJournalRecords[MAX_JOURNAL_SECTIONS];
+	EHANDLE		m_hMessageBoxes[MAX_MESSAGE_BOXES];
+	Vector		m_vecMessageBoxOrigins[MAX_MESSAGE_BOXES];
+	float		m_flMessageBoxDistances[MAX_MESSAGE_BOXES];
+	string_t	m_iszClientItems[MAX_INVENTORY_ITEMS + SPECIAL_ITEMS];	// what the client knows
+	int		m_iClientItemCounts[MAX_INVENTORY_ITEMS + SPECIAL_ITEMS];
+	bool		m_bSilentInventory;	// the next changes are not shown as picked up
+
 	int  GiveAmmo( int iAmount, char *szName, int iMax );
 	void SendAmmoUpdate(void);
 

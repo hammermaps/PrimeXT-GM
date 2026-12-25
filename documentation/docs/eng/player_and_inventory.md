@@ -43,6 +43,8 @@ The console command `dump_inventory` prints the file and everything the player h
 
 `player_inventory` fires `on_count_change` when the count has changed, `on_max_count_limit` when the player has the most already, `on_count_overflow` when only a part fits, and `on_item_limit` when there is no room for another kind. The flag `Ignore the most` turns the limit off.
 
+Which items are visible on the screen is described in [Hints, Message Boxes and the Journal](screen_texts.md#inventory-on-the-screen).
+
 ## Checks
 
 `player_hasitem` (`item_type`: suit, flashlight, night vision, any light, long jump module), `player_hasweapon` (`weapon_name`, empty for any weapon) and `player_hasinventory` (`item_name`) fire `pass_target` or `fail_target`. They can also be the `master` of another entity.

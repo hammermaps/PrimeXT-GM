@@ -63,5 +63,9 @@ extern int gmsgFog;
 extern int gmsgWeatherVolume;
 extern int gmsgVisualFx;
 extern int gmsgWeaponLimit;
+extern int gmsgInventory;
+extern int gmsgHudHint;
+extern int gmsgMessageBox;
+extern int gmsgJournal;
 
 void LinkUserMessages();

@@ -5,6 +5,7 @@
 #include "hud.h"
 #include "entity_debug.h"
 #include "captions.h"
+#include "hud_notes.h"
 #include "effect_messages.h"
 #include "utils.h"
 #include "parsemsg.h"
@@ -28,6 +29,7 @@ void CHud :: Init( void )
 	m_StatusIcons.Init();
 	EntityDebug_Init();
 	Captions_Init();
+	HudNotes_Init();
 	EffectMessages_Init();
  	m_SayText.Init();
 	m_Menu.Init();
@@ -196,6 +198,7 @@ void CHud :: VidInit( void )
 	m_StatusIcons.VidInit();
 	EntityDebug_VidInit();
 	Captions_VidInit();
+	HudNotes_VidInit();
 }
 
 void CHud::AddHudElem( CHudBase *phudelem )

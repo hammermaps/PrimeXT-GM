@@ -6,6 +6,9 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
 
+// message Inventory
+#define INVENTORY_SHOW_IN_HISTORY	BIT( 0 )
+
 // message WeaponLimit
 #define WEAPON_LIMIT_CLIP	0	// weapon id, size of the clip or 0 for the usual one
 #define WEAPON_LIMIT_AMMO	1	// type of the ammo, most that can be carried

@@ -5,6 +5,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 */
 
 #include "config_file.h"
+#include <cstdio>
 #include <algorithm>
 #include <cctype>
 #include <cerrno>
@@ -284,4 +285,37 @@ std::string config::WrapJson( const std::string &name, const rapidjson::Value &v
 bool config::NoCase::operator()( std::string_view a, std::string_view b ) const
 {
 	return std::lexicographical_compare( a.begin(), a.end(), b.begin(), b.end(), []( char x, char y ) { return ToLower( x ) < ToLower( y ); } );
+}
+
+bool config::ParseColor( const rapidjson::Value &value, int ( &color )[3] )
+{
+	int result[3];
+	if( value.IsArray( ))
+	{
+		for( int i = 0; i < 3; i++ )
+			result[i] = value[i].GetInt();
+	}
+	else if( value.IsInt( ))
+	{
+		if( value.GetInt() < 0 || value.GetInt() > 0xFFFFFF )
+			return false;
+		for( int i = 0; i < 3; i++ )
+			result[i] = ( value.GetInt() >> ( 16 - i * 8 )) & 0xFF;
+	}
+	else
+	{
+		const std::string text( value.GetString(), value.GetStringLength( ));
+		int end = 0;
+		if( text.size() == 7 && std::sscanf( text.c_str(), "#%2x%2x%2x%n", (unsigned *)&result[0], (unsigned *)&result[1], (unsigned *)&result[2], &end ) == 3 && end == 7 )
+			;
+		else if( std::sscanf( text.c_str(), "%d %d %d%n", &result[0], &result[1], &result[2], &end ) != 3 || end != (int)text.size( ))
+			return false;
+	}
+	for( int i = 0; i < 3; i++ )
+	{
+		if( result[i] < 0 || result[i] > 255 )
+			return false;
+	}
+	std::copy( result, result + 3, color );
+	return true;
 }

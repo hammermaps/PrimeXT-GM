@@ -97,39 +97,6 @@ namespace
 		return FindValue( list, value.GetString(), result );
 	}
 
-	// [255, 128, 0], "255 128 0", "#FF8000" or 0xFF8000 as a number
-	bool ReadColor( const rapidjson::Value &value, int ( &color )[3] )
-	{
-		int result[3];
-		if( value.IsArray( ))
-		{
-			for( int i = 0; i < 3; i++ )
-				result[i] = value[i].GetInt();
-		}
-		else if( value.IsInt( ))
-		{
-			if( value.GetInt() < 0 || value.GetInt() > 0xFFFFFF )
-				return false;
-			for( int i = 0; i < 3; i++ )
-				result[i] = ( value.GetInt() >> ( 16 - i * 8 )) & 0xFF;
-		}
-		else
-		{
-			const std::string text( value.GetString(), value.GetStringLength( ));
-			int end = 0;
-			if( text.size() == 7 && std::sscanf( text.c_str(), "#%2x%2x%2x%n", (unsigned *)&result[0], (unsigned *)&result[1], (unsigned *)&result[2], &end ) == 3 && end == 7 )
-				;
-			else if( std::sscanf( text.c_str(), "%d %d %d%n", &result[0], &result[1], &result[2], &end ) != 3 || end != (int)text.size( ))
-				return false;
-		}
-		for( int i = 0; i < 3; i++ )
-		{
-			if( result[i] < 0 || result[i] > 255 )
-				return false;
-		}
-		std::copy( result, result + 3, color );
-		return true;
-	}
 }
 
 void visual_t::CompleteFrom( const visual_t &other )
@@ -211,7 +178,7 @@ bool CVisualSet::Read( std::string_view text, std::string_view fileName, config:
 		}
 		if( value.HasMember( "color" ))
 		{
-			if( ReadColor( value["color"], visual.color ))
+			if( config::ParseColor( value["color"], visual.color ))
 				visual.defined |= VISUAL_COLOR;
 			else
 				Report( "color", "must be [red, green, blue], \"red green blue\" or \"#RRGGBB\"" );

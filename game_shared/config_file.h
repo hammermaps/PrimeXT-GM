@@ -43,6 +43,8 @@ namespace config
 	// 90, "90,110", [90, 110] or { "min": 90, "max": 110 }. The types must have been checked by a schema.
 	// The result is only changed on success.
 	bool ParseRange( const rapidjson::Value &value, float lowest, float highest, float &minimum, float &maximum );
+	// [255, 128, 0], "255 128 0", "#FF8000" or 0xFF8000 as a number; an array must have been checked by a schema
+	bool ParseColor( const rapidjson::Value &value, int ( &color )[3] );
 	// { "name": value } as text, to give a part of a document to the reader of another file
 	std::string WrapJson( const std::string &name, const rapidjson::Value &value );
 

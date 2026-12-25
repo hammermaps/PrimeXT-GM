@@ -28,6 +28,7 @@
 #include "triangleapi.h"
 #include "mobility_int.h"
 #include "imgui_manager.h"
+#include "hud_notes.h"
 #include "meshdesc_factory.h"
 #include "events/game_event_manager.h"
 #include "weapon_predicting_context.h"
@@ -347,6 +348,8 @@ extern "C" void DLLEXPORT HUD_Frame( double time )
 
 extern "C" int DLLEXPORT HUD_Key_Event( int down, int keynum, const char *pszCurrentBinding )
 {
+	if (down && !g_ImGuiManager.IsCursorRequired() && HudNotes_KeyDown(keynum, pszCurrentBinding))
+		return 0;
 	return g_ImGuiManager.KeyInput(down != 0, keynum, pszCurrentBinding) ? 1 : 0;
 }
 

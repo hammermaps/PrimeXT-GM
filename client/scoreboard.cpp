@@ -21,6 +21,7 @@
 #include "hud.h"
 #include "utils.h"
 #include "parsemsg.h"
+#include "hud_notes.h"
 
 hud_player_info_t		g_PlayerInfoList[MAX_PLAYERS+1];	// player info from the engine
 extra_player_info_t		g_PlayerExtraInfo[MAX_PLAYERS+1];	// additional player info sent directly to the client dll
@@ -547,6 +548,8 @@ void CHudScoreboard :: UserCmd_HideScores( void )
 
 bool CHudScoreboard::IsVisible() const
 {
+	if (HudNotes_JournalIsOpen())
+		return false;
 	if (m_iShowscoresHeld || gHUD.m_Health.m_iHealth <= 0 || gHUD.m_iIntermission)
 		return true;
 	else

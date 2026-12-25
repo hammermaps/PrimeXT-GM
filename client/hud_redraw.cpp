@@ -16,6 +16,7 @@
 #include "hud.h"
 #include "entity_debug.h"
 #include "captions.h"
+#include "hud_notes.h"
 #include "utils.h"
 
 #define MAX_LOGO_FRAMES 56
@@ -81,6 +82,8 @@ int CHud :: Redraw( float flTime, int intermission )
 			}
 			pList = pList->pNext;
 		}
+		if( !intermission && !( m_iHideHUDDisplay & HIDEHUD_ALL ))
+			HudNotes_Draw( m_flTimeDelta );
 		Captions_Draw( m_flTimeDelta );	// also without the suit or with a hidden HUD
 	}
 

@@ -12,7 +12,7 @@ only names with an entry in sound/captions.txt are shown.
 #include "parsemsg.h"
 #include "captions.h"
 #include "caption_file.h"
-#include "filesystem_utils.h"
+#include "hud_text.h"
 #include <algorithm>
 #include <string>
 #include <vector>
@@ -32,24 +32,15 @@ static cvar_t *cl_subtitles;
 static CCaptionFile g_captions;
 static std::vector<shown_caption_t> g_shown;
 
-static bool ReadTextFile( const std::string &path, std::string &text )
-{
-	std::vector<uint8_t> data;
-	if( !fs::FileExists( path ) || !fs::LoadFileToBuffer( path, data ))
-		return false;
-	text.assign( data.begin(), data.end( ));
-	return true;
-}
-
 static void LoadCaptions( void )
 {
 	config::ErrorList errors;
 	std::string text;
 
 	g_captions.Clear();
-	if( ReadTextFile( "sound/captions_profiles.txt", text ))
+	if( HudText_ReadFile( "sound/captions_profiles.txt", text ))
 		g_captions.ReadProfiles( text, "sound/captions_profiles.txt", errors );
-	if( ReadTextFile( "sound/captions.txt", text ))
+	if( HudText_ReadFile( "sound/captions.txt", text ))
 		g_captions.ReadCaptions( text, "sound/captions.txt", errors );
 
 	// a translation may contain only a part of the captions
@@ -57,7 +48,7 @@ static void LoadCaptions( void )
 	if( language && *language )
 	{
 		const std::string path = std::string( "sound/captions_" ) + language + ".txt";
-		if( ReadTextFile( path, text ))
+		if( HudText_ReadFile( path, text ))
 			g_captions.ReadCaptions( text, path, errors );
 	}
 
@@ -90,34 +81,6 @@ static int __MsgFunc_Caption( const char *pszName, int iSize, void *pbuf )
 	return 1;
 }
 
-static int TextWidth( const std::string &text )
-{
-	int width = 0, height = 0;
-	GetConsoleStringSize( text.c_str(), &width, &height );
-	return width;
-}
-
-static std::vector<std::string> SplitLines( const std::string &text, int maxWidth )
-{
-	std::vector<std::string> lines( 1 );
-	for( size_t start = 0; start < text.size( ); )
-	{
-		const size_t end = std::min( text.find( ' ', start ), text.size( ));
-		const std::string word = text.substr( start, end - start );
-		start = end + 1;
-		if( word.empty( ))
-			continue;
-
-		std::string &line = lines.back();
-		const std::string longer = line.empty() ? word : line + " " + word;
-		if( line.empty() || TextWidth( longer ) <= maxWidth )
-			line = longer;
-		else
-			lines.push_back( word );
-	}
-	return lines;
-}
-
 void Captions_Init( void )
 {
 	cl_subtitles = CVAR_REGISTER( "cl_subtitles", "1", FCVAR_ARCHIVE );
@@ -139,8 +102,7 @@ void Captions_Draw( float timeDelta )
 	if( g_shown.empty() || cl_subtitles->value == 0.0f )
 		return;
 
-	int unused = 0, lineHeight = 0;
-	GetConsoleStringSize( "Ag", &unused, &lineHeight );
+	const int lineHeight = HudText_LineHeight();
 	const int border = std::max( lineHeight / 2, 2 );
 	const int maxWidth = std::min( ScreenWidth * 8 / 10, lineHeight * 40 );
 
@@ -151,11 +113,11 @@ void Captions_Draw( float timeDelta )
 			continue;
 		if( shown.screenWidth != ScreenWidth )
 		{
-			shown.lines = SplitLines( shown.caption.text, maxWidth );
+			shown.lines = HudText_Split( shown.caption.text, maxWidth );
 			shown.screenWidth = ScreenWidth;
 		}
 		for( const std::string &line : shown.lines )
-			width = std::max( width, TextWidth( line ));
+			width = std::max( width, HudText_Width( line ));
 		lineCount += (int)shown.lines.size();
 		blocks++;
 	}
@@ -175,8 +137,7 @@ void Captions_Draw( float timeDelta )
 			continue;
 		for( const std::string &line : shown.lines )
 		{
-			DrawSetTextColor( shown.caption.color.r / 255.0f, shown.caption.color.g / 255.0f, shown.caption.color.b / 255.0f );
-			DrawConsoleString( x, y, (char *)line.c_str( ));
+			HudText_Draw( x, y, line, shown.caption.color.r, shown.caption.color.g, shown.caption.color.b );
 			y += lineHeight;
 		}
 		y += gap;

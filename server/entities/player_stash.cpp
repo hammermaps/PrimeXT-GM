@@ -172,6 +172,7 @@ void CPlayerStash::StashWeapons( CBasePlayer *pPlayer )
 void CPlayerStash::Unstash( CBasePlayer *pPlayer )
 {
 	pPlayer->m_bHidePickups = FBitSet( pev->spawnflags, SF_PLAYERSTASH_HIDE_PICKUPS ) != 0;
+	pPlayer->m_bSilentInventory = pPlayer->m_bHidePickups;
 
 	if( m_iHealthPolicy > POLICY_NONE )
 	{

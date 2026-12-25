@@ -112,6 +112,11 @@ BEGIN_DATADESC( CBasePlayer )
 	
 	DEFINE_AUTO_ARRAY( m_rgAmmo, FIELD_INTEGER ),
 	DEFINE_AUTO_ARRAY( m_iMaxAmmo, FIELD_INTEGER ),
+	DEFINE_AUTO_ARRAY( m_iszJournalSections, FIELD_STRING ),
+	DEFINE_AUTO_ARRAY( m_iszJournalRecords, FIELD_STRING ),
+	DEFINE_AUTO_ARRAY( m_hMessageBoxes, FIELD_EHANDLE ),
+	DEFINE_AUTO_ARRAY( m_vecMessageBoxOrigins, FIELD_POSITION_VECTOR ),
+	DEFINE_AUTO_ARRAY( m_flMessageBoxDistances, FIELD_FLOAT ),
 	DEFINE_FIELD( m_idrowndmg, FIELD_INTEGER ),
 	DEFINE_FIELD( m_idrownrestored, FIELD_INTEGER ),
 	DEFINE_FIELD( m_tSneaking, FIELD_TIME ),
@@ -4425,6 +4430,7 @@ void CBasePlayer :: UpdateClientData( void )
 		MESSAGE_BEGIN( MSG_ONE, gmsgResetHUD, NULL, pev );
 			WRITE_BYTE( 0 );
 		MESSAGE_END();
+		ResendNotes();	// the client has forgotten them
 
 		if ( !m_fGameHUDInitialized )
 		{
@@ -4785,6 +4791,8 @@ void CBasePlayer :: UpdateClientData( void )
 
 
 	SendAmmoUpdate();
+	SendInventory();
+	CheckMessageBoxes();
 	if( m_bSendWeaponLimits )
 		SendWeaponLimits();
 

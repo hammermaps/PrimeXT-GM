@@ -465,6 +465,11 @@ void ClientCommand( edict_t *pEntity )
 	{
 		GetClassPtr((CBasePlayer *)pev)->SelectItem((char *)CMD_ARGV(1));
 	}
+	else if ( FStrEq( pcmd, "close_messagebox" ))
+	{
+		if( CMD_ARGC() > 1 )
+			GetClassPtr((CBasePlayer *)pev)->CloseMessageBox( atoi( CMD_ARGV( 1 )));
+	}
 	else if ( FStrEq( pcmd, "setpos" ))
 	{
 		if( CMD_ARGC() >= 4 )
