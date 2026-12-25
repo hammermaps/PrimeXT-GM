@@ -798,7 +798,7 @@ void CStudioBoneSetup :: InitPose( Vector pos[], Vector4D q[] )
 	for( int i = 0; i < m_pStudioHeader->numbones; i++, pbone++ )
 	{
 		// skip unused bones
-		if( !IsBoneUsed( pbone + i ))
+		if( !IsBoneUsed( pbone ))
 			continue;
 
 		// check if we can use aligned quaternion instead of euler angles
