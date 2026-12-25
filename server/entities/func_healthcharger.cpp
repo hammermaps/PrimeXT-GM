@@ -15,6 +15,7 @@
 // Wall mounted health kit
 //-------------------------------------------------------------
 #include "func_healthcharger.h"
+#include "game_features.h"
 
 LINK_ENTITY_TO_CLASS(func_healthcharger, CWallHealth);
 
@@ -78,7 +79,7 @@ void CWallHealth::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE u
 	CBasePlayer *pPlayer = (CBasePlayer *)pActivator;
 
 	// if the player doesn't have the suit, or there is no juice left, make the deny noise
-	if(( m_iJuice <= 0 ) || !pPlayer->HasWeapon( WEAPON_SUIT ))
+	if(( m_iJuice <= 0 ) || ( !pPlayer->HasWeapon( WEAPON_SUIT ) && !g_features.nosuit_allow_healthcharger ))
 	{
 		if (m_flSoundTime <= gpGlobals->time)
 		{

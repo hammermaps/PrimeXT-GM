@@ -1,0 +1,21 @@
+/*
+ * Switches for the behaviour of the game, read from features/featureful_server.cfg.
+ * Names and meaning are those of halflife-featureful. Without the file the defaults apply.
+ * Copyright (C) 2026 PrimeXT contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+#pragma once
+
+struct game_features_t
+{
+	int	player_maxhealth = 100;
+	int	player_maxarmor = 100;
+	bool	suit_sentences = true;			// messages of the suit, except the logon
+	bool	nosuit_allow_healthcharger = false;	// health chargers work without the suit
+	int	scientist_random_heads = 4;		// heads to choose from if the map sets none
+};
+
+extern game_features_t g_features;
+
+void GameFeatures_Init( void );				// reads the file and registers the command "game_features"
+void GameFeatures_ReportErrors( entvars_t *pevPlayer );	// tells the player if configuration files have errors

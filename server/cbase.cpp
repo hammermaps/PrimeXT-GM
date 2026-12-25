@@ -26,6 +26,7 @@
 #include	"game.h"
 #include "user_messages.h"
 #include "beam.h"
+#include "game_features.h"
 
 //#define USE_ENGINE_TOUCH_TRIGGERS
 
@@ -1194,11 +1195,11 @@ int CBaseEntity :: TakeArmor( float flArmor, int suit )
 	if (!pev->takedamage)
 		return 0;
 
-	if ( pev->armorvalue >= MAX_NORMAL_BATTERY )
+	if ( pev->armorvalue >= g_features.player_maxarmor )
 		return 0;
 
 	pev->armorvalue += flArmor;
-	pev->armorvalue = Q_min(pev->armorvalue, MAX_NORMAL_BATTERY);
+	pev->armorvalue = Q_min(pev->armorvalue, g_features.player_maxarmor);
 
 	return 1;
 }

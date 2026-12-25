@@ -38,6 +38,7 @@ list(APPEND SVDLL_SOURCES
 	"saverestore.cpp"
 	"skill.cpp"
 	"entity_debug.cpp"
+	"game_features.cpp"
 	"sound.cpp"
 	"soundent.cpp"
 	"spectator.cpp"
@@ -57,6 +58,7 @@ list(APPEND SVDLL_SOURCES
 list(APPEND SVDLL_SOURCES
 	"${CMAKE_SOURCE_DIR}/game_shared/bone_setup.cpp"
 	"${CMAKE_SOURCE_DIR}/game_shared/common.cpp"
+	"${CMAKE_SOURCE_DIR}/game_shared/config_file.cpp"
 	"${CMAKE_SOURCE_DIR}/game_shared/ikcontext.cpp"
 	"${CMAKE_SOURCE_DIR}/game_shared/mathlib.cpp"
 	"${CMAKE_SOURCE_DIR}/game_shared/matrix.cpp"
@@ -188,7 +190,8 @@ endif()
 
 # link dependency libraries
 find_package(fmt CONFIG REQUIRED)
-target_link_libraries(${PROJECT_NAME} PRIVATE fmt::fmt)
+find_package(RapidJSON CONFIG REQUIRED)
+target_link_libraries(${PROJECT_NAME} PRIVATE fmt::fmt rapidjson)
 target_link_libraries(${PROJECT_NAME} PRIVATE pxwm_runtime pxwm_meta)
 
 if(ENABLE_PHYSX)

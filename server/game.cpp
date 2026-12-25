@@ -17,6 +17,7 @@
 #include "util.h"
 #include "game.h"
 #include "entity_debug.h"
+#include "game_features.h"
 #include "meshdesc_factory.h"
 #include "cbase.h"
 #include "client.h"
@@ -516,6 +517,7 @@ void GameDLLInit( void )
 	g_engfuncs.pfnAddServerCommand( "dump_entity_names", DumpEntityNames_f );
 	g_engfuncs.pfnAddServerCommand( "dump_entities", DumpEntities_f );
 	EntityDebug_Init();
+	GameFeatures_Init();
 
 #ifdef HAVE_STRINGPOOL
 	g_engfuncs.pfnAddServerCommand( "dump_strings", DumpStrings_f );

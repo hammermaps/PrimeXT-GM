@@ -17,6 +17,7 @@
 //=========================================================
 
 #include	"scientist.h"
+#include "game_features.h"
 
 LINK_ENTITY_TO_CLASS( monster_scientist, CScientist );
 
@@ -585,7 +586,7 @@ void CScientist :: Spawn( void )
 
 	if ( pev->body == -1 )
 	{// -1 chooses a random head
-		pev->body = RANDOM_LONG(0, NUM_SCIENTIST_HEADS-1);// pick a head, any head
+		pev->body = RANDOM_LONG(0, g_features.scientist_random_heads-1);// pick a head, any head
 	}
 
 	// Luther is black, make his hands black
@@ -1054,7 +1055,7 @@ void CDeadScientist :: Spawn( )
 
 	if ( pev->body == -1 )
 	{// -1 chooses a random head
-		pev->body = RANDOM_LONG(0, NUM_SCIENTIST_HEADS-1);// pick a head, any head
+		pev->body = RANDOM_LONG(0, g_features.scientist_random_heads-1);// pick a head, any head
 	}
 	// Luther is black, make his hands black
 	if ( pev->body == HEAD_LUTHER )
@@ -1118,7 +1119,7 @@ void CSittingScientist :: Spawn( )
 
 	if ( pev->body == -1 )
 	{// -1 chooses a random head
-		pev->body = RANDOM_LONG(0, NUM_SCIENTIST_HEADS-1);// pick a head, any head
+		pev->body = RANDOM_LONG(0, g_features.scientist_random_heads-1);// pick a head, any head
 	}
 	// Luther is black, make his hands black
 	if ( pev->body == HEAD_LUTHER )

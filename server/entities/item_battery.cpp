@@ -13,6 +13,7 @@
 *
 ****/
 #include "item_battery.h"
+#include "game_features.h"
 
 LINK_ENTITY_TO_CLASS(item_battery, CItemBattery);
 
@@ -46,13 +47,13 @@ BOOL CItemBattery::MyTouch( CBasePlayer *pPlayer )
 		return FALSE;
 	}
 
-	if ((pPlayer->pev->armorvalue < MAX_NORMAL_BATTERY) && pPlayer->HasWeapon( WEAPON_SUIT ))
+	if ((pPlayer->pev->armorvalue < g_features.player_maxarmor) && pPlayer->HasWeapon( WEAPON_SUIT ))
 	{
 		int pct;
 		char szcharge[64];
 
 		pPlayer->pev->armorvalue += gSkillData.batteryCapacity;
-		pPlayer->pev->armorvalue = Q_min(pPlayer->pev->armorvalue, MAX_NORMAL_BATTERY);
+		pPlayer->pev->armorvalue = Q_min(pPlayer->pev->armorvalue, g_features.player_maxarmor);
 
 		if (pev->noise) EMIT_SOUND( pPlayer->edict(), CHAN_ITEM, STRING(pev->noise), 1, ATTN_NORM ); //LRC
 		else EMIT_SOUND( pPlayer->edict(), CHAN_ITEM, "items/gunpickup2.wav", 1, ATTN_NORM );
@@ -64,7 +65,7 @@ BOOL CItemBattery::MyTouch( CBasePlayer *pPlayer )
 			
 		// Suit reports new power level
 		// For some reason this wasn't working in release build -- round it.
-		pct = (int)( (float)(pPlayer->pev->armorvalue * 100.0) * (1.0/MAX_NORMAL_BATTERY) + 0.5);
+		pct = (int)( (float)(pPlayer->pev->armorvalue * 100.0) / g_features.player_maxarmor + 0.5);
 		pct = (pct / 5);
 		if (pct > 0)
 			pct--;

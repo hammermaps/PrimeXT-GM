@@ -25,6 +25,7 @@
 
 #include "cbase.h"
 #include "player.h"
+#include "game_features.h"
 #include "trains.h"
 #include "nodes.h"
 #include "weapons.h"
@@ -2377,6 +2378,10 @@ void CBasePlayer::SetSuitUpdate(char *name, int fgroup, int iNoRepeatTime)
 	if ( !HasWeapon( WEAPON_SUIT ))
 		return;
 
+	// clearing the queue (no name) is always possible
+	if ( name && !g_features.suit_sentences )
+		return;
+
 	if ( g_pGameRules->IsMultiplayer() )
 	{
 		// due to static channel design, etc. We don't play HEV sounds in multiplayer right now.
@@ -2887,7 +2892,7 @@ ReturnSpot:
 void CBasePlayer::Spawn( void )
 {
 	pev->classname		= MAKE_STRING("player");
-	pev->health		= 100;
+	pev->health		= g_features.player_maxhealth;
 	pev->armorvalue		= 0;
 	pev->takedamage		= DAMAGE_AIM;
 	pev->solid		= SOLID_SLIDEBOX;
@@ -4242,6 +4247,7 @@ void CBasePlayer :: UpdateClientData( void )
 	if (m_fInitHUD)
 	{
 		m_fInitHUD = FALSE;
+		GameFeatures_ReportErrors( pev );
 		gInitHUD = FALSE;
 
 		MESSAGE_BEGIN( MSG_ONE, gmsgResetHUD, NULL, pev );
