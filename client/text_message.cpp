@@ -162,21 +162,21 @@ int CHudTextMessage::MsgFunc_TextMsg( const char *pszName, int iSize, void *pbuf
 	int msg_dest = READ_BYTE();
 
 	static char szBuf[6][128];
-	char *msg_text = LookupString( READ_STRING(), &msg_dest );
-	msg_text = strcpy( szBuf[0], msg_text );
+	char *msg_text = szBuf[0];
+	Q_strncpy( msg_text, LookupString( READ_STRING(), &msg_dest ), sizeof( szBuf[0] ));
 
 	// keep reading strings and using C format strings for subsituting the strings into the localised text string
-	char *sstr1 = LookupString( READ_STRING() );
-	sstr1 = strcpy( szBuf[1], sstr1 );
+	char *sstr1 = szBuf[1];
+	Q_strncpy( sstr1, LookupString( READ_STRING() ), sizeof( szBuf[1] ));
 	StripEndNewlineFromString( sstr1 );  // these strings are meant for subsitution into the main strings, so cull the automatic end newlines
-	char *sstr2 = LookupString( READ_STRING() );
-	sstr2 = strcpy( szBuf[2], sstr2 );
+	char *sstr2 = szBuf[2];
+	Q_strncpy( sstr2, LookupString( READ_STRING() ), sizeof( szBuf[2] ));
 	StripEndNewlineFromString( sstr2 );
-	char *sstr3 = LookupString( READ_STRING() );
-	sstr3 = strcpy( szBuf[3], sstr3 );
+	char *sstr3 = szBuf[3];
+	Q_strncpy( sstr3, LookupString( READ_STRING() ), sizeof( szBuf[3] ));
 	StripEndNewlineFromString( sstr3 );
-	char *sstr4 = LookupString( READ_STRING() );
-	sstr4 = strcpy( szBuf[4], sstr4 );
+	char *sstr4 = szBuf[4];
+	Q_strncpy( sstr4, LookupString( READ_STRING() ), sizeof( szBuf[4] ));
 	StripEndNewlineFromString( sstr4 );
 	char *psz = szBuf[5];
 
