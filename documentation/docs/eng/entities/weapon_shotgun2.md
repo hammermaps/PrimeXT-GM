@@ -1,0 +1,9 @@
+<!-- generated from primext.fgd by scripts/fgd_docs.py, do not edit: write a page by hand instead -->
+
+# weapon_shotgun2
+
+Second shotgun of templates/weapons.json (a point entity).
+
+## Common keys
+
+It also has the keys of [Weapon](common_keys.md#weapon), [Targetname](common_keys.md#targetname), [Appearflags](common_keys.md#appearflags), [Angles](common_keys.md#angles), [Targetx](common_keys.md#targetx), [Target](common_keys.md#target), [Parent](common_keys.md#parent), [Reflection](common_keys.md#reflection).
