@@ -52,3 +52,14 @@ These monsters come from halflife-featureful. Their models and sounds are not pa
 ## Tor
 
 `monster_alien_tor` is a warrior with a staff. It stabs and swings, slams the ground when the player is close and shoots bursts of beams that lift the victim. It calls up to three alien grunts at a time. Its armor takes most of the damage of bullets and blows.
+
+## Kingpin
+
+`monster_kingpin` is a leader of Xen. It swipes, throws balls of plasma that follow their victim and sets clusters of lightning near it. A shield takes all damage until it is used up and fills up again from a reserve of the same size.
+
+| Key | Meaning |
+| --- | --- |
+| `teleport_target` | Name of the entities it may teleport to. It goes to the free one closest to its enemy when it cannot reach it or hears a grenade. |
+| `second_chance` | 1: flees once when badly hurt and gets a full shield. |
+
+With spawnflag 32768 it leaves through a portal instead of dying. A `monstermaker` passes the keys on when they are written as `#teleport_target`. `env_plasmacluster` sets a cluster by itself.

@@ -54,6 +54,9 @@ The console command `dump_visuals [beginning of the name]` shows all visuals of 
 | `Voltigore.ChargeBeam`, `.DeathBeam` | `monster_alien_voltigore` |
 | `ChargedBolt.Sprite`, `.Beam`, `.HitBeam` | `charged_bolt` |
 | `Archer.PowerupLight`, `.ZapLight` | `monster_archer` |
+| `Kingpin.PlasmaBall`, `.Trail`, `.ShockInner`, `.ShockOuter`, `.EntLight` | `kingpin_plasma_ball` |
+| `Kingpin.PlasmaCluster.Sprite`, `.Leftover`, `.Beam`, `.BeamAlt`, `.Particle`, `.ParticleAlt`, `.EntLight` | `env_plasmacluster` |
+| `Kingpin.Glow`, `.Teleport`, `.TeleportTrailBeam`, `.Escape`, `.EscapeEnd`, `.EscapeWave`, `.DeathBeam`, `.DeathEndBeam`, `.EscapeBeam`, `.EscapeEndBeam`, `.PlasmaClusterBeam` | `monster_kingpin` |
 | `Tor.Slam`, `Tor.Beam`, `Tor.Beam2`, `Tor.SummonBeam`, `Tor.SummonSprite` | `monster_alien_tor` |
 | `Flybee.ZapWave` | `monster_flybee` |
 | `Floater.Blow`, `.BlowAlt`, `.BlowSpray`, `.BlowLight` | `monster_floater` |

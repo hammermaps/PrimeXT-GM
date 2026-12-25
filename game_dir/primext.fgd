@@ -7253,6 +7253,20 @@
 @PointClass base(Monster, Sequence) size(-12 -12 0, 12 12 24) studio("models/stukabat.mdl") = monster_stukabat : "Stukabat" []
 @PointClass base(Monster, Sequence) size(-24 -24 0, 24 24 24) studio("models/flybee.mdl") = monster_flybee : "Flybee" []
 @PointClass base(Monster, Sequence) size(-24 -24 0, 24 24 72) studio("models/Tor.mdl") = monster_alien_tor : "Tor" []
+@PointClass base(Monster, Sequence) size(-16 -16 0, 16 16 72) studio("models/kingpin.mdl") = monster_kingpin : "Kingpin"
+[
+	teleport_target(target_destination) : "Spots it teleports to"
+	second_chance(choices) : "Flees once when badly hurt" : 0 =
+	[
+		0 : "No"
+		1 : "Yes"
+	]
+	spawnflags(Flags) =
+	[
+		32768 : "Leaves through a portal instead of dying" : 0
+	]
+]
+@PointClass base(Targetname) = env_plasmacluster : "Cluster of lightning, starts when triggered or at once without a name" []
 @PointClass base(Monster, Sequence) size(-12 -12 0, 12 12 12) studio("models/archer.mdl") = monster_archer : "Archer (swims)" []
 @PointClass base(Monster, RenderFields, Sequence) size(-16 -16 -36, 16 16 36) studio() = monster_generic : "Generic Script Monster" 
 [
