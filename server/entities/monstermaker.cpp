@@ -65,6 +65,7 @@ static const monster_hull_t MONSTER_HULLS[] =
 	{ "monster_flybee", 24, 0, 24 },
 	{ "monster_alien_tor", 24, 0, 72 },
 	{ "monster_kingpin", 16, 0, 72 },
+	{ "monster_robocop", 40, 0, 200 },
 	{ "monster_archer", 12, 0, 12 },
 	{ "monster_archerfish", 12, 0, 12 },
 	{ "monster_floater", 16, 0, 36 },

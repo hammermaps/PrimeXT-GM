@@ -7266,6 +7266,7 @@
 		32768 : "Leaves through a portal instead of dying" : 0
 	]
 ]
+@PointClass base(Monster, Sequence) size(-40 -40 0, 40 40 200) studio("models/robocop.mdl") = monster_robocop : "RoboCop" []
 @PointClass base(Targetname) = env_plasmacluster : "Cluster of lightning, starts when triggered or at once without a name" []
 @PointClass base(Monster, Sequence) size(-12 -12 0, 12 12 12) studio("models/archer.mdl") = monster_archer : "Archer (swims)" []
 @PointClass base(Monster, RenderFields, Sequence) size(-16 -16 -36, 16 16 36) studio() = monster_generic : "Generic Script Monster" 

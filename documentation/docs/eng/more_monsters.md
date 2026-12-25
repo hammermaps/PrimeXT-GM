@@ -63,3 +63,7 @@ These monsters come from halflife-featureful. Their models and sounds are not pa
 | `second_chance` | 1: flees once when badly hurt and gets a full shield. |
 
 With spawnflag 32768 it leaves through a portal instead of dying. A `monstermaker` passes the keys on when they are written as `#teleport_target`. `env_plasmacluster` sets a cluster by itself.
+
+## RoboCop
+
+`monster_robocop` is a walking machine about three times as tall as the player. Up close it slams its fist and shakes everything around it. Farther away it follows its enemy with a laser and lets the marked place explode. Only explosions, energy and crushing hurt it, bullets glance off. When it breaks down it sheds its plates and burns.

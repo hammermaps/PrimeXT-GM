@@ -103,6 +103,7 @@ Sounds in the column "Based on" pass on their changes: `NPC.AttackHit` changes t
 | monster_kingpin | `Kingpin.` `Idle`, `Alert`, `Pain`, `Die`, `AttackHit`, `AttackMiss`, `TeleportEnter`, `TeleportExit`, `Escape`, `EscapeEnd`, `PlasmaClusterAttack`, `PlasmaBall.Impact`, `PlasmaBall.Ambience`, `PlasmaCluster.Start`, `PlasmaCluster.Burst`, `PlasmaCluster.Zap` | |
 | monster_alien_tor | `Tor.` `Attack`, `Idle`, `Alert`, `Pain`, `Die`, `LeftFoot`, `RightFoot`, `Slam`, `Shoot`, `Summon`, `SummonPortal`, `SummonSpawn`, `AttackHit`, `AttackMiss` | |
 | monster_flybee | `Flybee.` `Idle`, `Alert`, `Attack`, `Bite`, `Pain`, `Die`, `Beam`, `Zap`, `Electro` | |
+| monster_robocop | `RoboCop.` `Die`, `Charge`, `Fist`, `Laser`, `Step`, `Spark` | |
 | monster_stukabat | `Stukabat.` `Attack`, `AttackHit`, `AttackMiss`, `Flap`, `BombHit`; `Idle`, `Alert`, `Pain`, `Die` are silent unless defined | |
 | monster_babygarg | `BabyGarg.` `Idle`, `Alert`, `Attack`, `AttackHit`, `AttackMiss`, `Pain`, `Die`, `Footstep`, `Breath`, `StompSound`, `BeamAttackOn`, `BeamAttackRun`, `BeamAttackOff` | |
 | monster_hwgrunt | `HWGrunt.` `Pain`, `Die`, `Shoot`, `Spinup`, `Spindown` | |
