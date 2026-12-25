@@ -1114,6 +1114,14 @@
 ]
 
 
+@PointClass base(Targetname) = env_time : "Time of day for clocks, kept across levels"
+[
+	time(string) : "Start time (hours minutes seconds)" : "12 0 0"
+	scale(string) : "Speed (1 = real time)" : "1"
+	target(target_destination) : "env_counter for hours and minutes"
+	netname(target_destination) : "env_counter for hours, minutes and seconds"
+]
+
 @PointClass base(Targetname, Target, Parent, Global,Reflection, RenderFields, Angles) iconsprite("sprites/fgd/env_counter.spr") = env_counter  : "Sprite Counter" 
 [
 	model(string): "Decimal Model/Sprite" : "sprites/decimal.spr"
@@ -2046,6 +2054,29 @@
 	]
 	speed(string) : "Conveyor Speed" : "100"
 	_minlight(string) : "Minimum light level"
+]
+
+@SolidClass base(Targetname, Parent, Reflection, Angles, Global, RenderFields, ZHLT) = func_transporter : "Conveyor Belt with changeable speed"
+[
+	spawnflags(flags) =
+	[
+		1 : "Start On" : 1
+		2 : "Solid" : 1
+	]
+	speed(string) : "Speed (units per second)" : "100"
+	master(target_destination) : "Master"
+	_minlight(string) : "Minimum light level"
+]
+
+@PointClass base(Targetname) = conveyor_setspeed : "Changes the speed of a func_transporter"
+[
+	target(target_destination) : "Target func_transporter"
+	speed(string) : "New speed (-10000 to 10000)" : "100"
+	time(string) : "Time to reach it (seconds)" : "0"
+	spawnflags(flags) =
+	[
+		1 : "Print debug messages" : 0
+	]
 ]
 
 @SolidClass = func_detail : "Detail brushes"
@@ -4550,6 +4581,46 @@
 		2: "Toggle"
 	]
 	value(string): "Send Value (depr.)"
+]
+
+@SolidClass base(Targetname, Parent, Filter) = trigger_dsp_zone : "Trigger: Room sound only while the player is inside"
+[
+	roomtype(choices) : "Room Type" : 0 =
+	[
+		0 : "(Disable all filters)"
+		1 : "Generic (no filters)"
+		2 : "Metal Small"
+		3 : "Metal Medium"
+		4 : "Metal Large"
+		5 : "Tunnel Small"
+		6 : "Tunnel Medium"
+		7 : "Tunnel Large"
+		8 : "Chamber Small"
+		9 : "Chamber Medium"
+		10: "Chamber Large"
+		11: "Bright Small"
+		12: "Bright Medium"
+		13: "Bright Large"
+		14: "Water 1"
+		15: "Water 2"
+		16: "Water 3"
+		17: "Concrete Small"
+		18: "Concrete Medium"
+		19: "Concrete Large"
+		20: "Big 1"
+		21: "Big 2"
+		22: "Big 3"
+		23: "Cavern Small"
+		24: "Cavern Medium"
+		25: "Cavern Large"
+		26: "Weirdo 1"
+		27: "Weirdo 2"
+		28: "Weirdo 3"
+	]
+]
+
+@PointClass base(Targetname, Targetx) = trigger_hideweapon : "Trigger: Hide or show the weapon of the player"
+[
 ]
 
 @SolidClass base(Targetname, Targetx, Parent) = trigger_sound : "Brush-based DSP Sound"

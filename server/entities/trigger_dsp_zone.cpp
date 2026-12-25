@@ -25,6 +25,8 @@ void CTriggerDSPZone :: KeyValue( KeyValueData *pkvd )
 		pev->impulse = atoi(pkvd->szValue);
 		pkvd->fHandled = TRUE;
 	}
+	else
+		BaseClass::KeyValue( pkvd );
 }
 
 void CTriggerDSPZone :: FireOnEntry( CBaseEntity *pOther )
