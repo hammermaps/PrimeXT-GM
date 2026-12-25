@@ -229,6 +229,15 @@ for tool in mdldec studiomdl; do
 	fi
 done
 
+# pxterrain and pxmap2mdl (.NET 10), see scripts/build_pxmaptools.sh
+PXMAPTOOLS_BUILD="${PXMAPTOOLS_BUILD_DIR:-$ROOT/build/pxmaptools}"
+if [ -d "$PXMAPTOOLS_BUILD" ]; then
+	mkdir -p "$MOD/sdk/pxmaptools"
+	cp -a "$PXMAPTOOLS_BUILD"/. "$MOD/sdk/pxmaptools/"
+else
+	echo "warning: $PXMAPTOOLS_BUILD missing, pxterrain and pxmap2mdl are not staged" >&2
+fi
+
 # HammerTime map editor (external utils/hammertime dependency): publish output
 # is staged at the staged game root under mod/hammertime, as requested for the
 # editor, rather than under mod/sdk.
