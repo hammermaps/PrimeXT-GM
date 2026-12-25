@@ -5,7 +5,7 @@ Plays a music file for the player who activates it.
 ## Properties
 
 - **`Name`** - Entity name
-- **`Music file`** - Path in the game folder, for example `media/music.ogg`. Supported formats are `.mp3`, `.ogg` (Vorbis), `.opus` and `.wav`. Without an extension the game looks for all of them, without a folder it looks into `media`. Without a file the entity stops the music of any other entity.
+- **`Music file`** - Path in the game folder, for example `media/music.ogg`. Supported formats are `.mp3`, `.ogg` (Vorbis), `.opus`, `.flac` and `.wav`. Without an extension the game looks for all of them, without a folder it looks into `media`. Without a file the entity stops the music of any other entity.
 
 ## Spawnflags
 

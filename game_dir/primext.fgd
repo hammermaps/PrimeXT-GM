@@ -4931,7 +4931,7 @@
 	]
 ]
 
-@PointClass base(Targetname) iconsprite("sprites/fgd/cd_audio.spr") = trigger_audio : "Trigger: Play music (mp3, ogg, opus, wav)"
+@PointClass base(Targetname) iconsprite("sprites/fgd/cd_audio.spr") = trigger_audio : "Trigger: Play music (mp3, ogg, opus, flac, wav)"
 [
 	message(string) : "Music file (empty = stop music)" : "media/"
 	spawnflags(flags) =
