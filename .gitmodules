@@ -14,3 +14,7 @@
 [submodule "utils/hammertime"]
 	path = utils/hammertime
 	url = https://github.com/hammermaps/hammertime.git
+[submodule "external/halflife-featureful"]
+	path = external/halflife-featureful
+	url = https://github.com/FreeSlave/halflife-featureful
+	branch = featureful
