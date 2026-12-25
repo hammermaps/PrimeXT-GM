@@ -261,6 +261,7 @@ public:
 	EHANDLE		m_pMonitor;
 	EHANDLE		m_pHoldableItem;
 	EHANDLE		m_pVehicle;
+	EHANDLE		m_hDrivenVehicle;	// func_vehicle
 	float		m_fDeadTime;			// the time at which the player died  (used in PlayerDeathThink())
 
 	BOOL		m_fNoPlayerSound;	// a debugging feature. Player makes no sound if this is true. 

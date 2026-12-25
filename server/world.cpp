@@ -75,6 +75,12 @@ public:
 	virtual void	*CreateStaticBodyFromEntity( CBaseEntity *pObject ) { return NULL; }
 	virtual void	*CreateTriggerFromEntity( CBaseEntity *pEntity ) { return NULL; }
 	virtual void	*CreateVehicle( CBaseEntity *pObject, string_t scriptName = 0 ) { return NULL; }
+	virtual int	CreateRaycastVehicle( const vehicle_setup_t &setup ) { return 0; }
+	virtual void	RemoveRaycastVehicle( int id ) {}
+	virtual void	SetVehicleInput( int id, float throttle, float steer ) {}
+	virtual void	SetVehicleOccupied( int id, bool occupied ) {}
+	virtual void	SetVehiclePose( int id, const Vector &origin, const Vector &angles, float keepVelocity ) {}
+	virtual bool	GetVehicleState( int id, Vector &origin, Vector &angles, float &speed ) { return false; }
 	virtual void	*RestoreBody( CBaseEntity *pEntity ) { return NULL; }
 	virtual void	SaveBody( CBaseEntity *pObject ) {}
 	virtual void	SetOrigin( CBaseEntity *pEntity, const Vector &origin ) {}

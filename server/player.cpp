@@ -29,6 +29,7 @@
 #include "game_features.h"
 #include "skill_values.h"
 #include "trains.h"
+#include "func_vehicle.h"
 #include "nodes.h"
 #include "weapon_templates.h"
 #include "weapons.h"
@@ -161,6 +162,7 @@ BEGIN_DATADESC( CBasePlayer )
 	DEFINE_FIELD( m_pMonitor, FIELD_EHANDLE ),
 	DEFINE_FIELD( m_pHoldableItem, FIELD_EHANDLE ),
 	DEFINE_FIELD( m_pVehicle, FIELD_EHANDLE ),
+	DEFINE_FIELD( m_hDrivenVehicle, FIELD_EHANDLE ),
 	DEFINE_FIELD( m_iHideHUD, FIELD_INTEGER ),
 	DEFINE_FIELD( m_iFOV, FIELD_INTEGER ),
 
@@ -1519,10 +1521,22 @@ void CBasePlayer::PlayerUse ( void )
 			{
 				m_afPhysicsFlags &= ~PFLAG_ONTRAIN;
 				m_iTrain = TRAIN_NEW|TRAIN_OFF;
+				m_hDrivenVehicle = NULL;
 				return;
 			}
 			else
 			{	// Start controlling the train!
+				CBaseEntity *pGround = CBaseEntity::Instance( pev->groundentity );
+
+				if( pGround && FClassnameIs( pGround->pev, "func_vehicle" ) && !(pev->button & IN_JUMP) && FBitSet( pev->flags, FL_ONGROUND )
+					&& static_cast<CFuncVehicle *>( pGround )->StartDriving( this ))
+				{
+					m_hDrivenVehicle = pGround;
+					m_afPhysicsFlags |= PFLAG_ONTRAIN;
+					m_iTrain = TRAIN_NEW|TRAIN_NEUTRAL;
+					return;
+				}
+
 				CFuncTrackTrain *pTrain = CFuncTrackTrain::Instance( pev->groundentity );
 
 				if ( pTrain && !(pev->button & IN_JUMP) && FBitSet(pev->flags, FL_ONGROUND) && (pTrain->ObjectCaps() & FCAP_DIRECTIONAL_USE) && pTrain->OnControls( this ))
@@ -2034,7 +2048,27 @@ void CBasePlayer::PreThink(void)
 	}
 
 	// Train speed control
-	if ( m_afPhysicsFlags & PFLAG_ONTRAIN )
+	if (( m_afPhysicsFlags & PFLAG_ONTRAIN ) && m_hDrivenVehicle != NULL )
+	{
+		CFuncVehicle *pVehicle = static_cast<CFuncVehicle *>( (CBaseEntity *)m_hDrivenVehicle );
+
+		if( pev->button & IN_JUMP )
+		{
+			m_afPhysicsFlags &= ~PFLAG_ONTRAIN;
+			m_iTrain = TRAIN_NEW|TRAIN_OFF;
+			m_hDrivenVehicle = NULL;
+		}
+		else
+		{
+			pVehicle->Drive( this );
+			SetAbsVelocity( g_vecZero );
+
+			const int gear = TrainSpeed( (int)pVehicle->GetDriveSpeed(), (int)pVehicle->GetTopSpeed( ));
+			if( gear != ( m_iTrain & ~( TRAIN_ACTIVE|TRAIN_NEW )))
+				m_iTrain = gear | TRAIN_ACTIVE | TRAIN_NEW;
+		}
+	}
+	else if ( m_afPhysicsFlags & PFLAG_ONTRAIN )
 	{
 		CFuncTrackTrain *pTrain = CFuncTrackTrain::Instance( pev->groundentity );
 		float vel;

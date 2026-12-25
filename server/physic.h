@@ -15,10 +15,22 @@ GNU General Public License for more details.
 #ifndef PHYSIC_H
 #define PHYSIC_H
 
+#include "vector.h"
+
 class Vector;
 class Vector4D;
 class CBaseEntity;
 class matrix4x4;
+
+// a vehicle of the physics: its nose is at -X of the local bounds
+struct vehicle_setup_t
+{
+	float	rideHeight;		// height of the origin over the ground
+	Vector	origin, angles;
+	Vector	mins, maxs;		// around the origin
+	float	maxSpeed, reverseSpeed;
+	float	acceleration, deceleration;	// units per second squared
+};
 
 class IPhysicLayer
 {
@@ -44,6 +56,14 @@ public:
 	virtual void	*CreateStaticBodyFromEntity( CBaseEntity *pObject ) = 0;
 	virtual void	*CreateVehicle( CBaseEntity *pObject, int scriptName = 0 ) = 0;
 	virtual void	*CreateTriggerFromEntity( CBaseEntity *pEntity ) = 0;
+
+	// vehicles are bodies of their own, an entity follows them; 0 = none
+	virtual int		CreateRaycastVehicle( const vehicle_setup_t &setup ) = 0;
+	virtual void	RemoveRaycastVehicle( int id ) = 0;
+	virtual void	SetVehicleInput( int id, float throttle, float steer ) = 0;
+	virtual void	SetVehicleOccupied( int id, bool occupied ) = 0;
+	virtual void	SetVehiclePose( int id, const Vector &origin, const Vector &angles, float keepVelocity ) = 0;
+	virtual bool	GetVehicleState( int id, Vector &origin, Vector &angles, float &speed ) = 0;
 	virtual void	*RestoreBody( CBaseEntity *pEntity ) = 0;
 	virtual void	SaveBody( CBaseEntity *pObject ) = 0;
 	virtual void	SetOrigin( CBaseEntity *pEntity, const Vector &origin ) = 0;

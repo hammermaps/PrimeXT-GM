@@ -31,6 +31,10 @@ public:
 	void SetDebrisFlag(bool state) { m_debrisFlag = state; }
 	bool HasMonsterFlag() const { return m_monsterFlag; }
 	void SetMonsterFlag(bool state) { m_monsterFlag = state; }
+	bool HasCharacterFlag() const { return m_characterFlag; }
+	void SetCharacterFlag(bool state) { m_characterFlag = state; }
+	bool HasVehicleFlag() const { return m_vehicleFlag; }
+	void SetVehicleFlag(bool state) { m_vehicleFlag = state; }
 
 	physx::PxFilterData ToNativeType() const;
 
@@ -38,4 +42,6 @@ private:
 	bool m_conveyorFlag;
 	bool m_debrisFlag;
 	bool m_monsterFlag;
+	bool m_characterFlag;
+	bool m_vehicleFlag;
 };

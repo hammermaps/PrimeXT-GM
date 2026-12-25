@@ -57,6 +57,12 @@ public:
 	void	*CreateStaticBodyFromEntity( CBaseEntity *pObject );
 	void	*CreateVehicle( CBaseEntity *pObject, string_t scriptName = 0 );
 	void	*CreateTriggerFromEntity( CBaseEntity *pEntity );
+	int		CreateRaycastVehicle( const vehicle_setup_t &setup );
+	void	RemoveRaycastVehicle( int id );
+	void	SetVehicleInput( int id, float throttle, float steer );
+	void	SetVehicleOccupied( int id, bool occupied );
+	void	SetVehiclePose( int id, const Vector &origin, const Vector &angles, float keepVelocity );
+	bool	GetVehicleState( int id, Vector &origin, Vector &angles, float &speed );
 	void	*RestoreBody( CBaseEntity *pEntity );
 	void	SaveBody( CBaseEntity *pObject );
 	bool	Initialized( void ) { return (m_pPhysics != NULL); }
@@ -104,6 +110,22 @@ private:
 	bool TracingStateChanges(physx::PxActor *actor) const;
 	void HandleEvents();
 	void ApplyWaterForces();
+	void StepVehicles( float dt );
+	void ClearVehicles();
+
+	struct Vehicle
+	{
+		physx::PxRigidDynamic *body = nullptr;
+		vehicle_setup_t setup;
+		Vector wheels[4];
+		float wheelHeight = 0.0f;
+		float throttle = 0.0f;
+		float steer = 0.0f;
+		bool occupied = false;
+	};
+	std::map<int, Vehicle> m_vehicles;
+	int m_iLastVehicle = 0;
+	float m_flVehicleDensity;	// heavier than crates
 	int	ConvertEdgeToIndex( model_t *model, int edge );
 	physx::PxConvexMesh	*ConvexMeshFromBmodel( entvars_t *pev, int modelindex );
 	physx::PxConvexMesh	*ConvexMeshFromStudio( entvars_t *pev, int modelindex, int32_t body, int32_t skin );

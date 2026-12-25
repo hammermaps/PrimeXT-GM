@@ -4861,6 +4861,46 @@
 	]
 ]
 
+@SolidClass base(Targetname, Global, RenderFields) = func_vehicle : "Drivable vehicle (PhysX). Needs an origin brush, its nose points to -X."
+[
+	target(target_destination) : "First path_track: start place and direction"
+	speed(integer) : "Top speed" : 165
+	reverse_speed(integer) : "Top speed backwards (0 = 35% of the top speed)" : 0
+	acceleration(integer) : "Acceleration (1-10)" : 5
+	deceleration(integer) : "Deceleration without throttle" : 20
+	startspeed(integer) : "Not zero: rolls off at the start, the sign is the direction" : 0
+	length(integer) : "Length of the body" : 0
+	width(integer) : "Width of the body" : 0
+	height(integer) : "Height above the path" : 0
+	dmg(integer) : "Push on what blocks it" : 0
+	sounds(choices) : "Engine sound" : 3 =
+	[
+		1 : "plats/vehicle1.wav"
+		2 : "plats/vehicle2.wav"
+		3 : "plats/vehicle3.wav"
+		4 : "plats/vehicle4.wav"
+		5 : "plats/vehicle6.wav"
+		6 : "plats/vehicle7.wav"
+	]
+	volume(integer) : "Volume (10 = full)" : 10
+	brake_sound(sound) : "Sound when it stops"
+	ignition_sound(sound) : "Sound when the driver takes over"
+	stop_sound_at_halt(choices) : "Stop the engine sound when standing without driver" : 0 = [ 0 : "Yes" 1 : "Yes, with brake sound" ]
+	touch_proxy_name(string) : "Name of a point that moves with the vehicle"
+	spawnflags(flags) =
+	[
+		2 : "No controls" : 0
+		8 : "Passable" : 0
+	]
+]
+
+@SolidClass = func_vehiclecontrols : "Area from which a func_vehicle is driven"
+[
+	target(target_destination) : "Name of the func_vehicle"
+]
+
+@PointClass base(Targetname, Target) = trigger_vehiclecontrols : "Switches the controls of a func_vehicle or func_tracktrain on and off" []
+
 @SolidClass base(Targetname, Targetx) = trigger_usetool : "Zone in which a tool works"
 [
 	toolname(string) : "Tool (weapon_camera, weapon_radio, weapon_blowtorch, weapon_tool)" : ""

@@ -191,6 +191,19 @@ void CPhysicPhysX :: InitPhysic( void )
 		PxFilterObjectAttributes attributes0, PxFilterData filterData0,
 		PxFilterObjectAttributes attributes1, PxFilterData filterData1,
 		PxPairFlags& pairFlags, const void* constantBlock, PxU32 constantBlockSize) -> PxFilterFlags {
+			// a vehicle passes triggers and characters: the game moves them out of its way
+			const CollisionFilterData first(filterData0);
+			const CollisionFilterData second(filterData1);
+			if (first.HasVehicleFlag() || second.HasVehicleFlag())
+			{
+				if (first.HasCharacterFlag() || second.HasCharacterFlag()
+					|| PxFilterObjectIsTrigger(attributes0) || PxFilterObjectIsTrigger(attributes1))
+					return PxFilterFlag::eSUPPRESS;
+
+				pairFlags = PxPairFlag::eCONTACT_DEFAULT | PxPairFlag::eDETECT_CCD_CONTACT;
+				return PxFilterFlag::eDEFAULT;
+			}
+
 		    if (PxFilterObjectIsTrigger(attributes0) || PxFilterObjectIsTrigger(attributes1))
 			{
 				pairFlags = PxPairFlag::eTRIGGER_DEFAULT;
@@ -222,6 +235,7 @@ void CPhysicPhysX :: InitPhysic( void )
 		};
 	
 	m_pScene = m_pPhysics->createScene(sceneDesc);
+	m_flVehicleDensity = k_DefaultDensity * 0.5f;
 
 	if (DebugEnabled())
 	{
@@ -247,6 +261,7 @@ void CPhysicPhysX :: InitPhysic( void )
 void CPhysicPhysX :: FreePhysic( void )
 {
 	ClearPxwmOwnerMeshes();
+	ClearVehicles();
 	if (m_pScene) m_pScene->release();
 	if (m_pCooking) m_pCooking->release();
 	if (m_pDispatcher) m_pDispatcher->release();
@@ -314,6 +329,7 @@ void CPhysicPhysX :: Update( float flTimeDelta )
 		m_flAccumulator -= stepSize;
 		m_holdableController->ApplyForces();
 		ApplyWaterForces();	// a force lasts for one step
+		StepVehicles( stepSize );
 		m_pScene->simulate(stepSize);
 		m_pScene->fetchResults(true);
 
@@ -1337,12 +1353,10 @@ void *CPhysicPhysX :: CreateBoxFromEntity( CBaseEntity *pObject )
 		return NULL;
 	}
 
-	if( FBitSet( pObject->pev->flags, FL_MONSTER ) && !pObject->IsPlayer( ))
-	{
-		CollisionFilterData filterData;
-		filterData.SetMonsterFlag( true );
-		pShape->setSimulationFilterData( filterData.ToNativeType( ));
-	}
+	CollisionFilterData filterData;
+	filterData.SetCharacterFlag( true );
+	filterData.SetMonsterFlag( FBitSet( pObject->pev->flags, FL_MONSTER ) && !pObject->IsPlayer( ));
+	pShape->setSimulationFilterData( filterData.ToNativeType( ));
 
 	Vector origin = (pObject->IsMonster()) ? Vector( 0, 0, pObject->pev->maxs.z / 2.0f ) : g_vecZero;
 	origin += pObject->GetAbsOrigin();
@@ -2907,6 +2921,8 @@ void CPhysicPhysX :: FreeWorld()
 {
 	if( !m_pScene )
 		return;
+
+	ClearVehicles();
 
 	PxActorTypeFlags actorFlags = (
 		PxActorTypeFlag::eRIGID_STATIC |
