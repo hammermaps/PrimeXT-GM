@@ -4797,6 +4797,35 @@
 	health(integer) : "Minimum health" : 0 : "Does not save if the player has less"
 ]
 
+@PointClass base(Targetname) size(-12 -12 -12, 12 12 12) = motion_manager : "Move and turn entities in every frame"
+[
+	target(target_destination) : "Entity to affect (*locus without one)" : ""
+	m_iszPosition(string) : "Position (empty = no change)" : ""
+	m_iPosMode(choices) : "Meaning of Position" : 0 =
+	[
+		0 : "Set position"
+		1 : "Offset position (per second)"
+		2 : "Set velocity"
+		3 : "Accelerate by"
+		4 : "Follow position"
+	]
+	m_iszFacing(string) : "Facing (empty = no change)" : ""
+	m_iFaceMode(choices) : "Meaning of Facing" : 0 =
+	[
+		0 : "Face direction"
+		1 : "Rotate by the angles of a direction (per second)"
+		2 : "Rotate by (pitch yaw roll, per second)"
+		3 : "Set angular velocity (pitch yaw roll)"
+		4 : "Copy the angles of an entity"
+	]
+	spawnflags(flags) =
+	[
+		1 : "Debug" : 0
+		16 : "Obey trigger mode" : 1
+		32 : "Start on" : 0
+	]
+]
+
 @PointClass base(Targetname) size(-12 -12 -12, 12 12 12) = trigger_motion : "Set place and movement"
 [
 	target(string) : "Entity" : "" : "*locus for the activator"
