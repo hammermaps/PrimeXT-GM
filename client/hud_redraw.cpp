@@ -15,6 +15,7 @@
 
 #include "hud.h"
 #include "entity_debug.h"
+#include "captions.h"
 #include "utils.h"
 
 #define MAX_LOGO_FRAMES 56
@@ -80,6 +81,7 @@ int CHud :: Redraw( float flTime, int intermission )
 			}
 			pList = pList->pNext;
 		}
+		Captions_Draw( m_flTimeDelta );	// also without the suit or with a hidden HUD
 	}
 
 	// are we in demo mode? do we need to draw the logo in the top corner?
