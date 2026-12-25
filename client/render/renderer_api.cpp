@@ -13,6 +13,7 @@ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 GNU General Public License for more details.
 */
 
+#include "gl_sky_clouds.h"
 #include "gl_local.h"
 #include "gl_cvars.h"
 #include "gl_precipitation.h"
@@ -61,6 +62,7 @@ static const client_renderer_api_t g_ClientRendererAPI =
 	R_SetupRain,
 	R_SetFog,
 	R_SetPrecipVolume,
+	R_SetSkyClouds,
 	R_GetPostFxEnabled,
 	R_SetPostFxEnabled,
 	R_ImGuiBackendInit,

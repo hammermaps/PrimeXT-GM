@@ -463,6 +463,33 @@ static int __MsgFunc_WeatherVolume( const char *pszName, int iSize, void *pbuf )
 	return 1;
 }
 
+static int __MsgFunc_SkyClouds( const char *pszName, int iSize, void *pbuf )
+{
+	BEGIN_READ( pszName, pbuf, iSize );
+
+	sky_clouds_t clouds = {};
+	clouds.active = READ_BYTE() != 0;
+	if( clouds.active )
+	{
+		clouds.coverage = READ_BYTE() / 255.0f;
+		clouds.darkness = READ_BYTE() / 255.0f;
+		clouds.overcast = READ_BYTE() / 255.0f;
+		clouds.brightness = READ_BYTE() / 85.0f;
+		clouds.speed = READ_SHORT() / 100.0f;
+		clouds.yaw = READ_SHORT();
+		clouds.scale = READ_SHORT() / 100.0f;
+		clouds.horizon = READ_BYTE();
+		clouds.lightning = READ_BYTE();
+		clouds.tint = ReadColor();
+		Q_strncpy( clouds.texture, READ_STRING(), sizeof( clouds.texture ));
+	}
+	clouds.fadeTime = READ_SHORT() / 10.0f;
+
+	if( RendererAPI().IsInitialized( ))
+		RendererAPI().SetSkyClouds( clouds );
+	return 1;
+}
+
 // sprites with the look of a visual, see server/visuals.cpp
 static int __MsgFunc_VisualFx( const char *pszName, int iSize, void *pbuf )
 {
@@ -542,6 +569,7 @@ void EffectMessages_Init( void )
 	HOOK_MESSAGE( SpriteShot );
 	HOOK_MESSAGE( Fog );
 	HOOK_MESSAGE( WeatherVolume );
+	HOOK_MESSAGE( SkyClouds );
 	HOOK_MESSAGE( Smoke );
 	HOOK_MESSAGE( BreakModel );
 	HOOK_MESSAGE( VisualFx );

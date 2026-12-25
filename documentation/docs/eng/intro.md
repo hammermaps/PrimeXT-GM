@@ -24,6 +24,7 @@ Based on XashXT, and therefore inherits all the functionality from XashXT and Sp
 - Cubemap reflections
 - HDR rendering, automatic exposure correction (eye adaptation effect)
 - 3D skybox
+- Drifting clouds and lightning on the sky that follow the weather ([env_clouds](./entities/env_clouds.md))
 - Landscape generator ([pxterrain](./tools/pxterrain.md)) and walkable models made from map brushes ([pxmap2mdl](./tools/pxmap2mdl.md))
 - Bloom, color correction post-processing effects
 - Depth-of-field post-processing effect

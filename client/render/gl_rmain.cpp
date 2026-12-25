@@ -18,6 +18,7 @@ GNU General Public License for more details.
 #include "entity_types.h"
 #include "gl_local.h"
 #include "gl_weather_surface.h"
+#include "gl_sky_clouds.h"
 #include <mathlib.h>
 #include "gl_aurora.h"
 #include "gl_rpart.h"
@@ -1173,6 +1174,7 @@ int HUD_RenderFrame( const struct ref_viewpass_s *rvp )
 		}
 	}
 	R_WeatherSurfacesFrame();
+	R_SkyCloudsFrame();
 	R_RenderScene( &defVP, refParams );
 
 	defVP = R_ScaleViewport( *rvp );

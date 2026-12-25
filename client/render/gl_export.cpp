@@ -19,6 +19,7 @@ GNU General Public License for more details.
 #include "gl_local.h"
 #include "gl_effect_lights.h"
 #include "gl_weather_surface.h"
+#include "gl_sky_clouds.h"
 #include <stringlib.h>
 #include "gl_world.h"
 #include "gl_decals.h"
@@ -1071,6 +1072,7 @@ bool GL_Init( void )
 	R_InitCubemaps();
 	R_InitWeather();
 	R_InitWeatherSurfaces();
+	R_InitSkyClouds();
 	DecalsInit();
 	R_GrassInit();
 	R_FoliageInit();

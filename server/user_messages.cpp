@@ -21,6 +21,7 @@ int gmsgStreaks = 0;
 int gmsgSplash = 0;
 int gmsgFog = 0;
 int gmsgWeatherVolume = 0;
+int gmsgSkyClouds = 0;
 int gmsgVisualFx = 0;
 int gmsgWeaponLimit = 0;
 int gmsgInventory = 0;
@@ -140,6 +141,7 @@ void LinkUserMessages()
 	gmsgSplash = REG_USER_MSG("Splash", -1);
 	gmsgFog = REG_USER_MSG("Fog", 20);
 	gmsgWeatherVolume = REG_USER_MSG("WeatherVolume", -1);
+	gmsgSkyClouds = REG_USER_MSG("SkyClouds", -1);
 	gmsgInventory = REG_USER_MSG("Inventory", -1);
 	gmsgHudHint = REG_USER_MSG("HudHint", -1);
 	gmsgMessageBox = REG_USER_MSG("MessageBox", -1);

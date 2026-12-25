@@ -344,6 +344,9 @@ namespace
 		pglTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT );
 	}
 
+	float g_sky_amount = 0.0f;
+	bool g_sky_snow = false;
+
 	float Approach( float value, float target, float step )
 	{
 		return value < target ? Q_min( value + step, target ) : Q_max( value - step, target );
@@ -364,6 +367,7 @@ void R_InitWeatherSurfaces( void )
 void R_WeatherSurfacesNewMap( void )
 {
 	g_weather = WeatherState();
+	g_sky_amount = 0.0f;
 	R_PrecipitationNewMap();
 	g_pending.clear();
 	g_static_models.clear();
@@ -461,12 +465,21 @@ void R_WeatherSurfacesNewMap( void )
 	else g_static_models.clear();
 }
 
+void R_WeatherSky( float &amount, bool &snow )
+{
+	amount = g_sky_amount;
+	snow = g_sky_snow;
+}
+
 void R_WeatherSurfacesSetup( const rain_params_t &params )
 {
+	const float amount = sqrtf( bound( 0.0f, params.dripsPerSecond / FULL_DRIPS, 1.0f ));
+	// the weather of the map may also be created while it runs
+	g_sky_amount = amount;
+	g_sky_snow = params.weatherMode == MODE_SNOW;
 	if( !g_weather.present )
 		return;
 
-	const float amount = sqrtf( bound( 0.0f, params.dripsPerSecond / FULL_DRIPS, 1.0f ));
 	g_weather.snow_mode = params.weatherMode == MODE_SNOW;
 	if( amount > 0.0f )
 		( g_weather.snow_mode ? g_weather.snow_target : g_weather.wet_target ) = amount;

@@ -73,3 +73,5 @@ These have an effect with the flag "Localized" and in `func_rainvolume`/`func_sn
 - Flag 128: no splashes on water. Flag 512: fall through water.
 
 The drops and flakes are drawn by the renderer.
+
+Rain of the whole map also brings clouds over the sky, see [env_clouds](./env_clouds.md).

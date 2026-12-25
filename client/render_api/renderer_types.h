@@ -52,6 +52,19 @@ typedef struct precip_volume_s
 	float	flakeScale, speedScale;	// 1 = usual
 } precip_volume_t;
 
+// clouds of env_clouds, see gl_sky_clouds.cpp
+typedef struct
+{
+	bool	active;		// false: the clouds of the weather, if there is any
+	float	coverage, darkness, overcast, brightness;	// 0 - 1, brightness up to 3
+	float	speed, yaw, scale;	// 1 = usual
+	float	horizon;	// degrees above the horizon where they start
+	float	lightning;	// flashes per minute
+	float	fadeTime;	// seconds
+	Vector	tint;		// 0 - 1
+	char	texture[64];	// picture that repeats, empty = the built-in one
+} sky_clouds_t;
+
 // light types
 #define LIGHT_SPOT	0	// standard projection light
 #define LIGHT_OMNI	1	// omnidirectional light

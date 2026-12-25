@@ -5,6 +5,7 @@
 
 #include "gl_common.h"
 #include "gl_local.h"
+#include "gl_sky_clouds.h"
 #include "gl_shader.h"
 #include "gl_cvars.h"
 #include "gl_debug.h"
@@ -432,7 +433,9 @@ static void GL_DrawSkySide( word hProgram, int skyside )
 	}
 
 	Vector sky_color = (tr.sun_light_enabled) ? tr.sun_diffuse : tr.sky_ambient * (1.0f/128.0f) * tr.diffuseFactor;
-	sky_color = sky_color * tr.worldSkySun;
+	sky_color = sky_color * tr.worldSkySun * R_SkyCloudsSunFactor();
+	if( FBitSet( RI->params, RP_WATERPASS ))
+		sky_color = g_vecZero;	// no sun in reflections
 	Vector sky_vec = tr.sky_normal.Normalize();
 	
 	if (sky_vec.Length() < 0.01f) {
@@ -466,6 +469,34 @@ static void GL_DrawSkySide( word hProgram, int skyside )
 		case UT_FOGRANGE:
 			u->SetValue( tr.fogStart, tr.fogHeight );
 			break;
+		case UT_CLOUDMAP:
+			u->SetValue( R_SkyCloudsTexture().ToInt( ));
+			break;
+		case UT_CLOUDPARAMS:
+		{
+			const sky_clouds_state_t &clouds = R_SkyCloudsState();
+			u->SetValue( clouds.coverage, clouds.darkness, clouds.overcast, clouds.scale );
+			break;
+		}
+		case UT_CLOUDOFFSET:
+		{
+			const float *offset = R_SkyCloudsState().offset;
+			u->SetValue( offset[0], offset[1], offset[2], offset[3] );
+			break;
+		}
+		case UT_CLOUDCOLOR:
+		{
+			const sky_clouds_state_t &clouds = R_SkyCloudsState();
+			const Vector color = clouds.tint * clouds.brightness;
+			u->SetValue( color.x, color.y, color.z, clouds.horizon );
+			break;
+		}
+		case UT_CLOUDFLASH:
+		{
+			const sky_clouds_state_t &clouds = R_SkyCloudsState();
+			u->SetValue( clouds.flashDir.x, clouds.flashDir.y, clouds.flashDir.z, clouds.flash );
+			break;
+		}
 		case UT_ZFAR:
 			u->SetValue( RI->view.farClip );
 			break;
@@ -507,7 +538,10 @@ void R_DrawSkyBox()
 	if( tr.waterlevel >= 3 || FBitSet( RI->params, RP_SKYVIEW ))
 		fogDenstity = 0.0f;
 
-	if (drawSun)
+	// reflections show the clouds too
+	const bool clouds = !FBitSet( RI->params, RP_SKYVIEW )
+		&& ( R_SkyCloudsState().coverage > 0.0f || R_SkyCloudsState().overcast > 0.0f );
+	if (drawSun || clouds)
 	{
 		int type = tr.sun_light_enabled ? 1 : 0;
 		hSkyShader = g_skyCube.texture.Initialized() ? tr.skyboxCube[type] : tr.skyboxEnv[type];

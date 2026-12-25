@@ -2653,6 +2653,24 @@
 		1: "Start active" : 0
 	]
 ]
+@PointClass base(Targetname, Angles) iconsprite("sprites/env.spr") size(16 16 16) = env_clouds : "Clouds that drift over the sky"
+[
+	coverage(string) : "Share of the sky behind clouds (0-1)" : "0.5"
+	darkness(string) : "Dark undersides (0-1)" : "0.5"
+	overcast(string) : "Grey out the sky picture (0-1)" : "0"
+	brightness(string) : "Brightness (0-3)" : "1"
+	rendercolor(color255) : "Color (0 0 0 = white)" : "0 0 0"
+	windspeed(string) : "Wind speed (1 = usual)" : "1"
+	cloudscale(string) : "Size of the clouds (1 = usual)" : "1"
+	horizon(string) : "Start above the horizon (degrees)" : "3"
+	lightning(string) : "Lightning flashes per minute" : "0"
+	texture(string) : "Own cloud picture (gray, repeating)" : ""
+	fadetime(string) : "Seconds to change" : "10"
+	spawnflags(flags) =
+	[
+		1: "Start active" : 0
+	]
+]
 @PointClass base(Targetname) iconsprite("sprites/env.spr") size(16 16 16) = env_fog : "Fog that can be turned on and off"
 [
 	rendercolor(color255) : "Color" : "200 200 200"
