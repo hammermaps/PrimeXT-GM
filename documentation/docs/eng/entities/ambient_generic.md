@@ -9,6 +9,8 @@ Supported audio file formats: `.mp3`, `.wav`, `.ogg`, `.opus`
 - **`Name`** - Entity name
 - **`Parent`** - Name of the entity this entity will be attached to
 - **`Sound File Path`** - Path to the sound file relative to the game directory (for example, `media/title1.opus`)
+- **`Entity to play from`** - The sound comes from this entity instead (also `!activator`), for example from a monster
+- **`Channel of that entity`** - A new sound on the same channel of the entity replaces the old one. Voices of monsters use `Voice`
 - **`Volume`** - Sound volume. Values (0 - 10), where 10 is the loudest
 - **`Dynamic Presets`** - Various sound presets
 - **`Start Volume`** - Initial sound volume
