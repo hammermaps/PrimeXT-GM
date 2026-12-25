@@ -345,7 +345,19 @@ void HUD_MuzzleFlash( const cl_entity_t *e, const Vector &pos, const Vector &fwd
 	if( !( pTemp = gEngfuncs.pEfxAPI->CL_TempEntAllocHigh((float *)&pos, MODEL_HANDLE(modelIndex))))
 		return;
 
-	VectorAngles( -fwd, flash_angles );
+	// The direction is taken from the bone to the attachment, and not every model has that bone behind
+	// the muzzle (the minigun has it below, so the flash went up). A weapon in the hand points ahead.
+	Vector direction = fwd;
+	if( e == gEngfuncs.GetViewModel( ))
+	{
+		Vector view, forward;
+		gEngfuncs.GetViewAngles( view );
+		gEngfuncs.pfnAngleVectors( view, forward, NULL, NULL );
+		if( DotProduct( direction, forward ) < 0.7f )
+			direction = forward;
+	}
+
+	VectorAngles( -direction, flash_angles );
 	scale *= mul;
 
 	pTemp->entity.curstate.rendermode = kRenderGlow;
