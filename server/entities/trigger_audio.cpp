@@ -1,5 +1,5 @@
 /*
-trigger_mp3audio.cpp - starts and stops music for the player that activates it
+trigger_audio.cpp - starts and stops music for the player that activates it
 Copyright (C) 2026 PrimeXT contributors
 SPDX-License-Identifier: GPL-3.0-or-later
 */
@@ -9,12 +9,12 @@ SPDX-License-Identifier: GPL-3.0-or-later
 #include "cbase.h"
 #include "client.h"
 
-#define SF_MP3AUDIO_REMOVE_ON_FIRE	BIT( 0 )
-#define SF_MP3AUDIO_LOOPED		BIT( 1 )
+#define SF_TRIGGER_AUDIO_REMOVE_ON_FIRE	BIT( 0 )
+#define SF_TRIGGER_AUDIO_LOOPED		BIT( 1 )
 
-class CTriggerMp3Audio : public CPointEntity
+class CTriggerAudio : public CPointEntity
 {
-	DECLARE_CLASS( CTriggerMp3Audio, CPointEntity );
+	DECLARE_CLASS( CTriggerAudio, CPointEntity );
 public:
 	STATE GetState( void ) override { return m_playing ? STATE_ON : STATE_OFF; }
 	void Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value ) override;
@@ -25,13 +25,14 @@ private:
 	BOOL m_playing = FALSE;
 };
 
-LINK_ENTITY_TO_CLASS( trigger_mp3audio, CTriggerMp3Audio );
+LINK_ENTITY_TO_CLASS( trigger_audio, CTriggerAudio );
+LINK_ENTITY_TO_CLASS( trigger_mp3audio, CTriggerAudio );	// name in halflife-featureful
 
-BEGIN_DATADESC( CTriggerMp3Audio )
+BEGIN_DATADESC( CTriggerAudio )
 	DEFINE_FIELD( m_playing, FIELD_BOOLEAN ),
 END_DATADESC()
 
-void CTriggerMp3Audio::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
+void CTriggerAudio::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
 {
 	CBaseEntity *player = pActivator && pActivator->IsPlayer() ? pActivator : NULL;
 	if( !player && gpGlobals->maxClients == 1 )
@@ -43,7 +44,7 @@ void CTriggerMp3Audio::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_T
 	const bool start = !FStringNull( pev->message ) && useType != USE_OFF && ( useType == USE_ON || !m_playing );
 	if( start && strpbrk( GetMessage(), "\";\r\n" ))
 	{
-		ALERT( at_error, "trigger_mp3audio \"%s\": invalid file name\n", GetTargetname( ));
+		ALERT( at_error, "%s \"%s\": invalid file name\n", GetClassname(), GetTargetname( ));
 		return;
 	}
 	m_playing = start;
@@ -55,11 +56,11 @@ void CTriggerMp3Audio::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_T
 		return;
 	}
 
-	if( FBitSet( pev->spawnflags, SF_MP3AUDIO_LOOPED ))
+	if( FBitSet( pev->spawnflags, SF_TRIGGER_AUDIO_LOOPED ))
 		CLIENT_COMMAND( player->edict(), "music \"%s\" \"%s\"\n", GetMessage(), GetMessage( ));
 	else
 		CLIENT_COMMAND( player->edict(), "music \"%s\"\n", GetMessage( ));
 
-	if( FBitSet( pev->spawnflags, SF_MP3AUDIO_REMOVE_ON_FIRE ))
+	if( FBitSet( pev->spawnflags, SF_TRIGGER_AUDIO_REMOVE_ON_FIRE ))
 		UTIL_Remove( this );
 }
