@@ -20,7 +20,7 @@ The file `scripts/effect_lights.json` in the game folder says what glows:
 }
 ```
 
-`entities` are the files of sprites and models, `beams` the sprites of beams. Upper and lower case don't matter.
+`entities` are the files of sprites and models, `beams` the sprites of beams. Beams shorter than 64 units are weaker, in proportion to their length. Upper and lower case don't matter.
 
 | Key | Meaning |
 | --- | --- |

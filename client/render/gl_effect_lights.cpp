@@ -26,6 +26,7 @@ static constexpr int FIRST_SLOT = MAX_DLIGHTS - MAX_EFFECT_DLIGHTS;
 static constexpr int ENGINE_ELIGHTS = 128;
 static constexpr float MERGE_DISTANCE = 48.0f;	// sprites at the same place are one effect
 static constexpr float KEEP_TIME = 0.1f;	// an own light is removed as soon as its effect is gone
+static constexpr float FULL_BEAM_LENGTH = 64.0f;
 static constexpr float BEAM_IMPORTANCE = 0.25f;	// a ball with beams has the color of the ball
 static const char *FILE_NAME = "scripts/effect_lights.json";
 
@@ -175,6 +176,7 @@ static void AddBeam( int key, const light_source_t &source, const Vector &start,
 {
 	const float length = ( end - start ).Length();
 	amount = sqrtf( amount );	// even dim beams are drawn quite bright
+	amount *= Q_min(( end - start ).Length() / FULL_BEAM_LENGTH, 1.0f );	// a spark between two contacts is no lightning
 	if( start == g_vecZero || end == g_vecZero )
 		return;	// not known yet
 	AddSource( key, source, end, color, amount, 1.0f, BEAM_IMPORTANCE );
