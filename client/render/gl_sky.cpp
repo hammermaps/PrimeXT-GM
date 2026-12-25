@@ -432,6 +432,7 @@ static void GL_DrawSkySide( word hProgram, int skyside )
 	}
 
 	Vector sky_color = (tr.sun_light_enabled) ? tr.sun_diffuse : tr.sky_ambient * (1.0f/128.0f) * tr.diffuseFactor;
+	sky_color = sky_color * tr.worldSkySun;
 	Vector sky_vec = tr.sky_normal.Normalize();
 	
 	if (sky_vec.Length() < 0.01f) {

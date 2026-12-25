@@ -461,7 +461,7 @@ bool CBasePostEffects :: ProcessSunShafts( void )
 	if( !FBitSet( world->features, WORLD_HAS_SKYBOX ))
 		return false;
 
-	if( tr.sky_normal == g_vecZero )
+	if( tr.sky_normal == g_vecZero || tr.worldSkySun <= 0.0f )
 		return false;
 
 	// update blur params
@@ -472,6 +472,7 @@ bool CBasePostEffects :: ProcessSunShafts( void )
 	else m_vecSunLightColor = tr.sky_ambient * (1.0f/128.0f) * tr.diffuseFactor;
 	Vector sunPos = tr.cached_vieworigin + tr.sky_normal * 1000.0;
 	ColorNormalize( m_vecSunLightColor, m_vecSunLightColor );
+	m_vecSunLightColor = m_vecSunLightColor * tr.worldSkySun;
 
 	Vector ndc, view;
 

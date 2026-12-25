@@ -50,6 +50,7 @@
 	fog(color255): "Global Fog (R G B D)" : "0 0 0 0"
 	fog_start(string) : "Fog starts at this distance" : "0"
 	fog_height(string) : "Fog height on the sky (0 = covers all of it)" : "0"
+	sky_sun(string) : "Sun disc and sun shafts (0 = off, 1 = full)" : "1"
 ]
 
 //

@@ -148,7 +148,9 @@ If no HD decal group matches a classic Half-Life name such as `{lambda06`, the d
 ## Skyboxes
 A skybox consists of 6 textures, one for each face. Each face uses a specific suffix to identify which skybox face the texture belongs to.
 
-Suffixes: `bk`, `dn`, `ft`, `lf`, `rt`, `up`. Place these textures in the **`gfx\env`** folder. They can use DDS or TGA format.
+Suffixes: `bk`, `dn`, `ft`, `lf`, `rt`, `up`. Place these textures in the **`gfx\env`** folder. They can use DDS, KTX2, TGA, PNG or BMP format; if a face exists in several, the first in this order is used. [pxterrain](./tools/pxterrain.md) can paint such skies.
+
+The game draws a sun disc and light shafts where the sun of `light_environment` stands. If the picture already shows a sun, set `sky_sun` of [worldspawn](./entities/worldspawn.md) to 0.
 
 HDR skyboxes are also supported. To use one, package the HDR skybox textures in DDS format with BC6H compression.
 

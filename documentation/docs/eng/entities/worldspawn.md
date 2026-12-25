@@ -27,3 +27,4 @@ World entity (a brush entity).
 | `fog` | color255 | Global Fog (R G B D) | 0 0 0 0 |
 | `fog_start` | string | Fog starts at this distance | 0 |
 | `fog_height` | string | Fog height on the sky (0 = covers all of it) | 0 |
+| `sky_sun` | string | Sun disc and light shafts drawn over the sky, 0 to 1. Use 0 if the sky picture already has a sun | 1 |
