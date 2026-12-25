@@ -23,6 +23,7 @@
 #include	"schedule.h"
 #include	"soundent.h"
 #include	"entity_sounds.h"
+#include	"defaultai.h"
 
 // in the order of TALKGROUPNAMES
 #define TRAINEE_GROUPS( p )	{ p "_ANSWER", p "_QUESTION", p "_IDLE", p "_STARE", p "_OK", p "_WAIT", p "_POK", \
@@ -48,6 +49,7 @@ public:
 	void PainSound( void );
 	void DeathSound( void );
 	Schedule_t *GetSchedule( void );
+	void StartTask( Task_t *pTask );
 
 protected:
 	virtual const char *Model( void ) { return "models/recruit.mdl"; }
@@ -148,4 +150,32 @@ Schedule_t *CRecruit::GetSchedule( void )
 	}
 
 	return CTalkMonster::GetSchedule();
+}
+
+// Without a weapon there is nothing to hold: if no cover is found, simply run away from the enemy.
+void CRecruit::StartTask( Task_t *pTask )
+{
+	CTalkMonster::StartTask( pTask );
+
+	if( pTask->iTask != TASK_FIND_COVER_FROM_ENEMY || !HasConditions( bits_COND_TASK_FAILED ) || m_hEnemy == NULL )
+		return;
+
+	Vector away = GetAbsOrigin() - m_hEnemy->GetAbsOrigin();
+	const float yaw = UTIL_VecToYaw( away );
+	static const float turns[] = { 0.0f, 45.0f, -45.0f, 90.0f, -90.0f };
+
+	for( float distance = 384.0f; distance >= 96.0f; distance *= 0.5f )
+	{
+		for( float turn : turns )
+		{
+			UTIL_MakeVectors( Vector( 0, yaw + turn, 0 ));
+
+			if( MoveToLocation( ACT_RUN, 0, GetAbsOrigin() + gpGlobals->v_forward * distance ))
+			{
+				ClearConditions( bits_COND_TASK_FAILED );
+				TaskComplete();
+				return;
+			}
+		}
+	}
 }
