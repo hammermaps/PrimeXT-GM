@@ -21,5 +21,11 @@ class CTriggerPlayerFreeze : public CBaseDelay
 	DECLARE_CLASS( CTriggerPlayerFreeze, CBaseDelay );
 public:
 	void Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value );
+	void KeyValue( KeyValueData *pkvd );
 	int ObjectCaps( void ) { return BaseClass::ObjectCaps() & ~FCAP_ACROSS_TRANSITION; }
+
+	DECLARE_DATADESC();
+
+	enum { FREEZE_BY_TRIGGER = 2 };
+	int m_iFreezeType = FREEZE_BY_TRIGGER;	// -1 release, 0 toggle, 1 freeze
 };

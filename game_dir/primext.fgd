@@ -5514,10 +5514,35 @@
 		1: "Start At Player" : 1
 		2: "Follow Player" : 1
 		4: "Freeze Player" : 0
+		8: "Hide HUD" : 0
+		64: "No acceleration" : 0
+		256: "Player can't be hurt" : 0
+		512: "Ignore hold time" : 0
+		1024: "Only living player" : 0
+		4096: "Don't fire look target" : 0
+		8192: "Don't slow down if player isn't frozen" : 0
+		16384: "Move to first path corner" : 0
+		32768: "Look at target from the start" : 0
+		65536: "Always look exactly at target" : 0
 	]
 	speed(string) : "Initial Speed" : "0"
 	acceleration(string) : "Acceleration units/sec^2" : "500"
 	deceleration(string) : "Stop Deceleration units/sec^2" : "500"
+	turnspeed(string) : "Turning speed" : "40"
+	stop_by_player_input(choices) : "Player can end it" : 0 =
+	[
+		0 : "No"
+		1 : "With the use key"
+	]
+	movement_continuation(choices) : "Next time" : 0 =
+	[
+		0 : "Start of the path, from the last place"
+		1 : "Start of the path, from the first place"
+		2 : "Go on where it stopped"
+	]
+	m_iszTargetWhenPlayerStartsUsing(target_destination) : "Target when it starts"
+	m_iszTargetWhenPlayerStopsUsing(target_destination) : "Target when it ends" : "" : "The player is the activator"
+	m_iszTurnedOffTarget(target_destination) : "Target when turned off" : "" : "The camera is the activator"
 ]
 
 @SolidClass base(Targetname, Parent) = trigger_cdaudio : "Trigger CD Audio"
@@ -5760,7 +5785,16 @@
 ]
 
 
-@PointClass base(Targetname, Targetx) iconsprite("sprites/fgd/player_freeze.spr") = trigger_playerfreeze : "Trigger Player Freeze" []
+@PointClass base(Targetname, Targetx) iconsprite("sprites/fgd/player_freeze.spr") = trigger_playerfreeze : "Trigger Player Freeze"
+[
+	use_type(choices) : "Action" : 2 =
+	[
+		-1 : "Release"
+		0 : "Toggle"
+		1 : "Freeze"
+		2 : "Trigger type: On freezes, Off releases"
+	]
+]
 
 @SolidClass base(Targetname, Angles, Parent) = trigger_push : "Trigger player push"
 [

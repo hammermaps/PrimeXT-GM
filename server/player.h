@@ -139,6 +139,10 @@ public:
 	float		m_flSndRoomtype;
 	float		m_flFallVelocity;
 	BOOL		m_fSafeFall;	// the next landing does no damage
+
+	EHANDLE		m_hCamera;		// active trigger_camera
+	bool		m_bCameraProtects;	// no damage as long as it is active
+	bool		m_bCameraEndsByUse;	// the use key ends it
 	
 	int		m_rgItems[MAX_ITEMS];
 	int		m_fKnownItem;		// True when a new item needs to be added

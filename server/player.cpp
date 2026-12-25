@@ -116,6 +116,9 @@ BEGIN_DATADESC( CBasePlayer )
 	DEFINE_FIELD( m_bitsHUDDamage, FIELD_INTEGER ),
 	DEFINE_FIELD( m_flFallVelocity, FIELD_FLOAT ),
 	DEFINE_FIELD( m_fSafeFall, FIELD_BOOLEAN ),
+	DEFINE_FIELD( m_hCamera, FIELD_EHANDLE ),
+	DEFINE_FIELD( m_bCameraProtects, FIELD_BOOLEAN ),
+	DEFINE_FIELD( m_bCameraEndsByUse, FIELD_BOOLEAN ),
 	DEFINE_FIELD( m_iTargetVolume, FIELD_INTEGER ),
 	DEFINE_FIELD( m_iWeaponVolume, FIELD_INTEGER ),
 	DEFINE_FIELD( m_iExtraSoundTypes, FIELD_INTEGER ),
@@ -334,6 +337,9 @@ int CBasePlayer :: TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, 
 	float flRatio;
 	float flBonus;
 	float flHealthPrev = pev->health;
+
+	if( m_bCameraProtects && m_hCamera != NULL )
+		return 0;
 
 	flBonus = ARMOR_BONUS;
 	flRatio = ARMOR_RATIO;
@@ -1354,6 +1360,12 @@ void CBasePlayer::PlayerUse ( void )
 	// Hit Use on a train?
 	if ( m_afButtonPressed & IN_USE )
 	{
+		if( m_bCameraEndsByUse && m_hCamera != NULL )
+		{
+			m_hCamera->Use( this, this, USE_OFF, 0 );
+			return;
+		}
+
 		if ( m_pTank != NULL )
 		{
 			// Stop controlling the tank

@@ -18,23 +18,36 @@
 
 LINK_ENTITY_TO_CLASS( trigger_playerfreeze, CTriggerPlayerFreeze );
 
+BEGIN_DATADESC( CTriggerPlayerFreeze )
+	DEFINE_KEYFIELD( m_iFreezeType, FIELD_INTEGER, "use_type" ),
+END_DATADESC()
+
+void CTriggerPlayerFreeze::KeyValue( KeyValueData *pkvd )
+{
+	if( FStrEq( pkvd->szKeyName, "use_type" ))
+	{
+		m_iFreezeType = Q_atoi( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
+	else
+		BaseClass::KeyValue( pkvd );
+}
+
 void CTriggerPlayerFreeze::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
 {
-	if ( !pActivator || !pActivator->IsPlayer() )
-		pActivator = CBaseEntity::Instance(INDEXENT( 1 ));
-
-	bool playerFrozen = FBitSet( pActivator->pev->flags, FL_FROZEN );
-	if( !pActivator || !ShouldToggle( useType, playerFrozen ))
+	if( !pActivator || !pActivator->IsPlayer( ))
+		pActivator = UTIL_PlayerByIndex( 1 );
+	if( !pActivator )
 		return;
 
-	CBasePlayer *pPlayer = static_cast<CBasePlayer*>(pActivator);
+	// the key replaces the trigger type
+	if( m_iFreezeType != FREEZE_BY_TRIGGER )
+		useType = ( m_iFreezeType < 0 ) ? USE_OFF : ( m_iFreezeType > 0 ) ? USE_ON : USE_TOGGLE;
 
-	if (useType == USE_TOGGLE)
-		pPlayer->EnableControl(playerFrozen ? true : false);
-	else if (useType == USE_ON)
-		pPlayer->EnableControl(false);
-	else if (useType == USE_OFF)
-		pPlayer->EnableControl(true);
+	const bool frozen = FBitSet( pActivator->pev->flags, FL_FROZEN ) != 0;
+	if( !ShouldToggle( useType, frozen ))
+		return;
 
+	static_cast<CBasePlayer *>( pActivator )->EnableControl( frozen );
 	SUB_UseTargets( pActivator, USE_TOGGLE, 0 );
 }
