@@ -476,6 +476,10 @@ const char *EntityTemplates_Sound( const CBaseEntity *entity, const char *sample
 
 const char *EntityTemplates_GibModel( const CBaseEntity *entity )
 {
+	const CBaseMonster *monster = const_cast<CBaseEntity *>( entity )->MyMonsterPointer();
+	if( monster && !FStringNull( monster->m_iszGibModel ))
+		return STRING( monster->m_iszGibModel );
+
 	const entity_template_t *source = TemplateOf( entity );
 	const visual_t *visual = source ? g_visuals.Find( source->gibVisual ) : nullptr;
 	return visual && !visual->model.empty() ? visual->model.c_str() : nullptr;
@@ -491,6 +495,10 @@ void EntityTemplates_Precache( CBaseEntity *entity )
 {
 	if( !FStringNull( entity->m_iszTemplate ) && !Find( entity->m_iszTemplate ))
 		ALERT( at_warning, "%s \"%s\": there is no template \"%s\"\n", entity->GetClassname(), entity->GetTargetname(), STRING( entity->m_iszTemplate ));
+
+	const CBaseMonster *monster = entity->MyMonsterPointer();
+	if( monster && !FStringNull( monster->m_iszGibModel ))
+		PRECACHE_MODEL( STRING( monster->m_iszGibModel ));
 
 	const entity_template_t *source = TemplateOf( entity );
 	if( !source )

@@ -17,6 +17,7 @@
 #include	"aflockspawn.h"
 #include	"aflock.h"
 #include "entity_sounds.h"
+#include "key_reader.h"
 
 LINK_ENTITY_TO_CLASS( monster_flyer_flock, CFlockingFlyerFlock );
 
@@ -28,6 +29,11 @@ static const sound_script_default_t SOUND_ALERT = { "FlockingFlyer.Alert", CHAN_
 BEGIN_DATADESC( CFlockingFlyerFlock )
 	DEFINE_FIELD( m_cFlockSize, FIELD_INTEGER ),
 	DEFINE_FIELD( m_flFlockRadius, FIELD_FLOAT ),
+	DEFINE_FIELD( m_values.flySpeed, FIELD_FLOAT ),
+	DEFINE_FIELD( m_values.turnRate, FIELD_FLOAT ),
+	DEFINE_FIELD( m_values.checkDist, FIELD_FLOAT ),
+	DEFINE_FIELD( m_values.tooCloseDist, FIELD_FLOAT ),
+	DEFINE_FIELD( m_values.tooFarDist, FIELD_FLOAT ),
 END_DATADESC()
 
 //=========================================================
@@ -44,7 +50,9 @@ void CFlockingFlyerFlock :: KeyValue( KeyValueData *pkvd )
 		m_flFlockRadius = atof(pkvd->szValue);
 		pkvd->fHandled = TRUE;
 	}
-	else
+	else if (!ReadKey( pkvd, "flySpeed", m_values.flySpeed ) && !ReadKey( pkvd, "turnRate", m_values.turnRate )
+		&& !ReadKey( pkvd, "checkDist", m_values.checkDist ) && !ReadKey( pkvd, "tooCloseDist", m_values.tooCloseDist )
+		&& !ReadKey( pkvd, "tooFarDist", m_values.tooFarDist ))
 	{
 		BaseClass::KeyValue( pkvd );
 	}
@@ -65,7 +73,7 @@ void CFlockingFlyerFlock :: Spawn( )
 void CFlockingFlyerFlock :: Precache( )
 {
 	//PRECACHE_MODEL("models/aflock.mdl");		
-	PRECACHE_MODEL("models/boid.mdl");		
+	PRECACHE_MODEL( !FStringNull( pev->model ) ? STRING( pev->model ) : "models/boid.mdl" );		
 
 	PrecacheFlockSounds();
 }
@@ -108,6 +116,9 @@ void CFlockingFlyerFlock :: SpawnFlock( void )
 
 		UTIL_SetOrigin(pBoid, vecSpot);
 		pBoid->pev->movetype = MOVETYPE_FLY;
+		pBoid->pev->model = pev->model;
+		pBoid->pev->scale = pev->scale;
+		pBoid->m_values = m_values;
 		pBoid->SpawnCommonCode();
 		pBoid->pev->flags &= ~FL_ONGROUND;
 		pBoid->SetAbsVelocity( g_vecZero );

@@ -227,6 +227,8 @@ int DispatchSpawn( edict_t *pent )
 			if ( pEntity->pev->flags & FL_KILLME )
 				return -1;
 			values.Finish( pEntity );
+			if ( CBaseMonster *pMonster = pEntity->MyMonsterPointer( ))
+				pMonster->ApplySpawnKeys();	// stronger than the template
 		}
 
 		// Handle global stuff here

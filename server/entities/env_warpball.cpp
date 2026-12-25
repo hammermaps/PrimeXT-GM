@@ -32,12 +32,12 @@ void CEnvWarpBall :: KeyValue( KeyValueData *pkvd )
 		pev->button = atoi(pkvd->szValue);
 		pkvd->fHandled = TRUE;
 	}
-	if (FStrEq(pkvd->szKeyName, "warp_target"))
+	else if (FStrEq(pkvd->szKeyName, "warp_target"))
 	{
 		pev->message = ALLOC_STRING(pkvd->szValue);
 		pkvd->fHandled = TRUE;
 	}
-	if (FStrEq(pkvd->szKeyName, "damage_delay"))
+	else if (FStrEq(pkvd->szKeyName, "damage_delay"))
 	{
 		pev->frags = atof(pkvd->szValue);
 		pkvd->fHandled = TRUE;
@@ -57,23 +57,21 @@ void CEnvWarpBall::Precache( void )
 
 void CEnvWarpBall::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
 {
+	CBaseEntity *pTarget = UTIL_FindEntityByTargetname( NULL, STRING( pev->message ));
+	CBaseEntity *pSource = pTarget ? pTarget : this;
+
+	PlayAt( pSource->GetAbsOrigin(), pSource );
+}
+
+void CEnvWarpBall::PlayAt( const Vector &origin, CBaseEntity *pSource )
+{
 	int iTimes = 0;
 	int iDrawn = 0;
 	TraceResult tr;
 	Vector vecDest;
 	CBeam *pBeam;
-	CBaseEntity *pEntity = UTIL_FindEntityByTargetname ( NULL, STRING(pev->message));
-	CBaseEntity *pSource = pEntity ? pEntity : this;
-		
-	if( pEntity ) // target found ?
-	{
-		vecOrigin = pEntity->GetAbsOrigin();
-	}
-	else
-	{         //use as center
-		vecOrigin = GetAbsOrigin();
-	}	
 
+	vecOrigin = origin;
 	pSource->EmitSoundScript( "WarpBall.Start" );
 	UTIL_ScreenShake( vecOrigin, 6, 160, 1.0, pev->button );
 	CSprite *pSpr = CSprite::SpriteCreate( "sprites/Fexplo1.spr", vecOrigin, TRUE );

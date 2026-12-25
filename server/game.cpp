@@ -23,6 +23,7 @@
 #include "cbase.h"
 #include "entity_templates.h"
 #include "visuals.h"
+#include "warpball.h"
 #include "skill_values.h"
 #include "client.h"
 #include "user_messages.h"
@@ -524,6 +525,7 @@ void GameDLLInit( void )
 	GameFeatures_Init();
 	SoundScripts_Init();
 	Visuals_Init();
+	Warpballs_Init();
 	EntityTemplates_Init();
 	SkillValues_Init();
 

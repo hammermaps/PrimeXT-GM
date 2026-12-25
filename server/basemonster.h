@@ -108,6 +108,27 @@ public:
 	int		m_iTriggerCondition;// for scripted AI, this is the condition that will cause the activation of the monster's TriggerTarget
 	string_t		m_iszTriggerTarget;// name of target that should be fired. 
 
+	// keys of the map, 0 changes nothing
+	int		m_iTriggerAltCondition;	// fires the same target
+	string_t		m_iszTriggerOnDeath;
+	string_t		m_iszGibModel;
+	int		m_iCustomBlood;	// BLOOD_COLOR_*
+	float		m_flCustomFieldOfView;
+	Vector		m_vecCustomMins, m_vecCustomMaxs;
+	int		m_iSoundMask;	// -1 hears nothing
+	int		m_iPrisonerTo;	// class that neither attacks nor is attacked
+	int		m_iIgnoredBy;	// class that doesn't attack
+	int		m_iGibPolicy;	// GIB_POLICY_*
+	BOOL		m_fReverseRelationship;	// allies become enemies and the other way round
+
+	enum { GIB_POLICY_DEFAULT = 0, GIB_POLICY_PREFER_GIB, GIB_POLICY_PREFER_NOGIB };
+
+	void		ApplySpawnKeys( void );	// after Spawn, which has set the usual values
+	int		HeardSounds( void );	// sound mask with the key of the map
+	bool		IsPrisonerFor( CBaseEntity *pOther );	// one of them is the prisoner of the other
+	bool		FCheckAITrigger( int condition );
+	bool		ActsOutOfPVS( void ) const;	// also acts without a player nearby
+
 	Vector		m_HackedGunPos;	// HACK until we can query end of gun
 
 	BOOL		m_bHaveWeapons;	// user-specified weapon bits (don't save\restore this)

@@ -19,6 +19,7 @@ LINK_ENTITY_TO_CLASS(func_rotating, CFuncRotating);
 
 BEGIN_DATADESC(CFuncRotating)
 	DEFINE_FIELD(m_bStopAtStartPos, FIELD_BOOLEAN),
+	DEFINE_KEYFIELD(m_iObeyTriggerMode, FIELD_INTEGER, "m_iObeyTriggerMode"),
 	DEFINE_FIELD(m_flFanFriction, FIELD_FLOAT),
 	DEFINE_FIELD(m_flAttenuation, FIELD_FLOAT),
 	DEFINE_FIELD(m_flTargetSpeed, FIELD_FLOAT),
@@ -49,6 +50,11 @@ void CFuncRotating::KeyValue(KeyValueData* pkvd)
 	else if (FStrEq(pkvd->szKeyName, "sounds"))
 	{
 		m_sounds = ALLOC_STRING(pkvd->szValue);
+		pkvd->fHandled = TRUE;
+	}
+	else if (FStrEq(pkvd->szKeyName, "m_iObeyTriggerMode"))
+	{
+		m_iObeyTriggerMode = Q_atoi(pkvd->szValue);
 		pkvd->fHandled = TRUE;
 	}
 	else if (FStrEq(pkvd->szKeyName, "volume"))
@@ -540,6 +546,10 @@ void CFuncRotating::Use(CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE 
 	if (IsLockedByMaster(pActivator))
 		return;
 
+	// while it slows down it counts as switched off
+	if (m_iObeyTriggerMode && (useType == USE_ON || useType == USE_OFF) && (useType == USE_ON) == (m_flTargetSpeed != 0.0f))
+		return;
+
 	m_bStopAtStartPos = false;
 
 	if (useType == USE_SET)
@@ -580,7 +590,7 @@ void CFuncRotating::Use(CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE 
 		return;
 	}
 
-	if (pev->speed != 0)
+	if (m_iObeyTriggerMode ? m_flTargetSpeed != 0 : pev->speed != 0)
 		SetTargetSpeed(0);
 	else SetTargetSpeed(m_flMaxSpeed);
 }

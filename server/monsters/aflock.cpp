@@ -20,6 +20,11 @@
 LINK_ENTITY_TO_CLASS( monster_flyer, CFlockingFlyer );
 
 BEGIN_DATADESC( CFlockingFlyer )
+	DEFINE_FIELD( m_values.flySpeed, FIELD_FLOAT ),
+	DEFINE_FIELD( m_values.turnRate, FIELD_FLOAT ),
+	DEFINE_FIELD( m_values.checkDist, FIELD_FLOAT ),
+	DEFINE_FIELD( m_values.tooCloseDist, FIELD_FLOAT ),
+	DEFINE_FIELD( m_values.tooFarDist, FIELD_FLOAT ),
 	DEFINE_FIELD( m_pSquadLeader, FIELD_CLASSPTR ),
 	DEFINE_FIELD( m_pSquadNext, FIELD_CLASSPTR ),
 	DEFINE_FIELD( m_fTurning, FIELD_BOOLEAN ),
@@ -57,7 +62,7 @@ void CFlockingFlyer :: Spawn( )
 void CFlockingFlyer :: Precache( )
 {
 	//PRECACHE_MODEL("models/aflock.mdl");
-	PRECACHE_MODEL("models/boid.mdl");
+	PRECACHE_MODEL( !FStringNull( pev->model ) ? STRING( pev->model ) : "models/boid.mdl" );
 	CFlockingFlyerFlock::PrecacheFlockSounds();
 }
 
@@ -140,7 +145,7 @@ void CFlockingFlyer :: SpawnCommonCode( )
 	m_flFieldOfView	= 0.2;
 
 	//SET_MODEL(ENT(pev), "models/aflock.mdl");
-	SET_MODEL(ENT(pev), "models/boid.mdl");
+	SET_MODEL(ENT(pev), !FStringNull( pev->model ) ? STRING( pev->model ) : "models/boid.mdl");
 
 //	UTIL_SetSize(pev, Vector(0,0,0), Vector(0,0,0));
 	UTIL_SetSize(pev, Vector(-5,-5,0), Vector(5,5,2));
@@ -219,7 +224,7 @@ void CFlockingFlyer :: Start( void )
 	ResetSequenceInfo( );
 	BoidAdvanceFrame( );
 
-	pev->speed = AFLOCK_FLY_SPEED;// no delay!
+	pev->speed = FlySpeed();// no delay!
 }
 
 //=========================================================
@@ -267,7 +272,7 @@ void CFlockingFlyer :: SpreadFlock( )
 	CFlockingFlyer *pList = m_pSquadLeader;
 	while ( pList )
 	{
-		if ( pList != this && ( GetAbsOrigin() - pList->GetAbsOrigin() ).Length() <= AFLOCK_TOO_CLOSE )
+		if ( pList != this && ( GetAbsOrigin() - pList->GetAbsOrigin() ).Length() <= TooClose() )
 		{
 			// push the other away
 			vecDir = ( pList->GetAbsOrigin() - GetAbsOrigin() );
@@ -297,7 +302,7 @@ void CFlockingFlyer :: SpreadFlock2 ( )
 	CFlockingFlyer *pList = m_pSquadLeader;
 	while ( pList )
 	{
-		if ( pList != this && ( GetAbsOrigin() - pList->GetAbsOrigin() ).Length() <= AFLOCK_TOO_CLOSE )
+		if ( pList != this && ( GetAbsOrigin() - pList->GetAbsOrigin() ).Length() <= TooClose() )
 		{
 			vecDir = ( GetAbsOrigin() - pList->GetAbsOrigin() );
 			vecDir = vecDir.Normalize();
@@ -332,7 +337,7 @@ BOOL CFlockingFlyer :: FPathBlocked( )
 	fBlocked = FALSE;// assume the way ahead is clear
 
 	// check for obstacle ahead
-	UTIL_TraceLine(GetAbsOrigin(), GetAbsOrigin() + gpGlobals->v_forward * AFLOCK_CHECK_DIST, ignore_monsters, ENT(pev), &tr);
+	UTIL_TraceLine(GetAbsOrigin(), GetAbsOrigin() + gpGlobals->v_forward * CheckDist(), ignore_monsters, ENT(pev), &tr);
 	if (tr.flFraction != 1.0)
 	{
 		m_flLastBlockedTime = gpGlobals->time;
@@ -340,14 +345,14 @@ BOOL CFlockingFlyer :: FPathBlocked( )
 	}
 
 	// extra wide checks
-	UTIL_TraceLine(GetAbsOrigin() + gpGlobals->v_right * 12, GetAbsOrigin() + gpGlobals->v_right * 12 + gpGlobals->v_forward * AFLOCK_CHECK_DIST, ignore_monsters, ENT(pev), &tr);
+	UTIL_TraceLine(GetAbsOrigin() + gpGlobals->v_right * 12, GetAbsOrigin() + gpGlobals->v_right * 12 + gpGlobals->v_forward * CheckDist(), ignore_monsters, ENT(pev), &tr);
 	if (tr.flFraction != 1.0)
 	{
 		m_flLastBlockedTime = gpGlobals->time;
 		fBlocked = TRUE;
 	}
 
-	UTIL_TraceLine(GetAbsOrigin() - gpGlobals->v_right * 12, GetAbsOrigin() - gpGlobals->v_right * 12 + gpGlobals->v_forward * AFLOCK_CHECK_DIST, ignore_monsters, ENT(pev), &tr);
+	UTIL_TraceLine(GetAbsOrigin() - gpGlobals->v_right * 12, GetAbsOrigin() - gpGlobals->v_right * 12 + gpGlobals->v_forward * CheckDist(), ignore_monsters, ENT(pev), &tr);
 	if (tr.flFraction != 1.0)
 	{
 		m_flLastBlockedTime = gpGlobals->time;
@@ -395,7 +400,7 @@ void CFlockingFlyer :: FlockLeaderThink( void )
 
 		m_fPathBlocked = FALSE;
 
-		if (pev->speed <= AFLOCK_FLY_SPEED )
+		if (pev->speed <= FlySpeed() )
 			pev->speed+= 5;
 
 		SetAbsVelocity( gpGlobals->v_forward * pev->speed );
@@ -411,11 +416,11 @@ void CFlockingFlyer :: FlockLeaderThink( void )
 	if ( !m_fTurning)// something in the way and boid is not already turning to avoid
 	{
 		// measure clearance on left and right to pick the best dir to turn
-		UTIL_TraceLine(GetAbsOrigin(), GetAbsOrigin() + gpGlobals->v_right * AFLOCK_CHECK_DIST, ignore_monsters, ENT(pev), &tr);
+		UTIL_TraceLine(GetAbsOrigin(), GetAbsOrigin() + gpGlobals->v_right * CheckDist(), ignore_monsters, ENT(pev), &tr);
 		vecDist = (tr.vecEndPos - GetAbsOrigin());
 		flRightSide = vecDist.Length();
 
-		UTIL_TraceLine(GetAbsOrigin(), GetAbsOrigin() - gpGlobals->v_right * AFLOCK_CHECK_DIST, ignore_monsters, ENT(pev), &tr);
+		UTIL_TraceLine(GetAbsOrigin(), GetAbsOrigin() - gpGlobals->v_right * CheckDist(), ignore_monsters, ENT(pev), &tr);
 		vecDist = (tr.vecEndPos - GetAbsOrigin());
 		flLeftSide = vecDist.Length();
 
@@ -423,7 +428,7 @@ void CFlockingFlyer :: FlockLeaderThink( void )
 		if ( flRightSide > flLeftSide )
 		{
 			Vector avelocity = GetLocalAvelocity();
-			avelocity.y = -AFLOCK_TURN_RATE;
+			avelocity.y = -TurnRate();
 			SetLocalAvelocity( avelocity );
 			m_fTurning = TRUE;
 		}
@@ -431,7 +436,7 @@ void CFlockingFlyer :: FlockLeaderThink( void )
 		else if ( flLeftSide > flRightSide )
 		{
 			Vector avelocity = GetLocalAvelocity();
-			avelocity.y = AFLOCK_TURN_RATE;
+			avelocity.y = TurnRate();
 			SetLocalAvelocity( avelocity );
 			m_fTurning = TRUE;
 		}
@@ -443,13 +448,13 @@ void CFlockingFlyer :: FlockLeaderThink( void )
 			if ( RANDOM_LONG( 0, 1 ) == 0 )
 			{
 				Vector avelocity = GetLocalAvelocity();
-				avelocity.y = AFLOCK_TURN_RATE;
+				avelocity.y = TurnRate();
 				SetLocalAvelocity( avelocity );
 			}
 			else
 			{
 				Vector avelocity = GetLocalAvelocity();
-				avelocity.y = -AFLOCK_TURN_RATE;
+				avelocity.y = -TurnRate();
 				SetLocalAvelocity( avelocity );
 			}
 		}
@@ -518,13 +523,13 @@ void CFlockingFlyer :: FlockFollowerThink( void )
 	if ( FInViewCone ( m_pSquadLeader ) )
 	{
 		// if we're too far away, speed up
-		if ( flDistToLeader > AFLOCK_TOO_FAR )
+		if ( flDistToLeader > TooFar() )
 		{
 			m_flGoalSpeed = m_pSquadLeader->GetAbsVelocity().Length() * 1.5;
 		}
 
 		// if we're too close, slow down
-		else if ( flDistToLeader < AFLOCK_TOO_CLOSE )
+		else if ( flDistToLeader < TooClose() )
 		{
 			m_flGoalSpeed = m_pSquadLeader->GetAbsVelocity().Length() * 0.5;
 		}
@@ -541,16 +546,16 @@ void CFlockingFlyer :: FlockFollowerThink( void )
 	SetAbsVelocity( GetAbsVelocity().Normalize());
 
 	// if we are too far from leader, average a vector towards it into our current velocity
-	if ( flDistToLeader > AFLOCK_TOO_FAR )
+	if ( flDistToLeader > TooFar() )
 	{
 		vecDirToLeader = vecDirToLeader.Normalize();
 		SetAbsVelocity( (GetAbsVelocity() + vecDirToLeader) * 0.5 ); 	
 	}
 
 	// clamp speeds and handle acceleration
-	if ( m_flGoalSpeed > AFLOCK_FLY_SPEED * 2 )
+	if ( m_flGoalSpeed > FlySpeed() * 2 )
 	{
-		m_flGoalSpeed  = AFLOCK_FLY_SPEED * 2;
+		m_flGoalSpeed  = FlySpeed() * 2;
 	}
 
 	if ( pev->speed < m_flGoalSpeed )
@@ -589,11 +594,11 @@ void CFlockingFlyer :: FlockFollowerThink( void )
 			UTIL_MakeVectors ( GetAbsAngles() );
 
 			// measure clearance on left and right to pick the best dir to turn
-			UTIL_TraceLine(GetAbsOrigin(), GetAbsOrigin() + gpGlobals->v_right * AFLOCK_CHECK_DIST, ignore_monsters, ENT(pev), &tr);
+			UTIL_TraceLine(GetAbsOrigin(), GetAbsOrigin() + gpGlobals->v_right * CheckDist(), ignore_monsters, ENT(pev), &tr);
 			vecDist = (tr.vecEndPos - GetAbsOrigin());
 			flRightSide = vecDist.Length();
 
-			UTIL_TraceLine(GetAbsOrigin(), GetAbsOrigin() - gpGlobals->v_right * AFLOCK_CHECK_DIST, ignore_monsters, ENT(pev), &tr);
+			UTIL_TraceLine(GetAbsOrigin(), GetAbsOrigin() - gpGlobals->v_right * CheckDist(), ignore_monsters, ENT(pev), &tr);
 			vecDist = (tr.vecEndPos - GetAbsOrigin());
 			flLeftSide = vecDist.Length();
 

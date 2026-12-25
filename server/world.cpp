@@ -25,6 +25,7 @@
 #include "cbase.h"
 #include "entity_templates.h"
 #include "visuals.h"
+#include "warpball.h"
 #include "nodes.h"
 #include "soundent.h"
 #include "client.h"
@@ -668,6 +669,7 @@ void CWorld :: Precache( void )
 	g_pWorld = this;	
 	SoundScripts_Load();
 	Visuals_Load();
+	Warpballs_Load();
 	EntityTemplates_Load();
 
 	if ( pev->gravity > 0.0f )

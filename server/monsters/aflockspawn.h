@@ -21,6 +21,7 @@
 #include	"util.h"
 #include	"cbase.h"
 #include	"monsters.h"
+#include	"aflock.h"
 
 class CFlockingFlyerFlock : public CBaseMonster
 {
@@ -38,4 +39,5 @@ public:
 
 	int		m_cFlockSize;
 	float	m_flFlockRadius;
+	flock_values_t	m_values;
 };

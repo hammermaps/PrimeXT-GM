@@ -603,6 +603,11 @@ void CBaseMonster::BecomeDead( void )
 
 BOOL CBaseMonster::ShouldGibMonster( int iGib )
 {
+	if ( m_iGibPolicy == GIB_POLICY_PREFER_GIB && iGib != GIB_NEVER )
+		return TRUE;
+	if ( m_iGibPolicy == GIB_POLICY_PREFER_NOGIB && iGib != GIB_ALWAYS )
+		return FALSE;
+
 	if ( ( iGib == GIB_NORMAL && pev->health < GIB_HEALTH_VALUE ) || ( iGib == GIB_ALWAYS ) )
 		return TRUE;
 	
@@ -712,6 +717,13 @@ void CBaseMonster :: Killed( entvars_t *pevAttacker, int iGib )
 	if ( pOwner )
 	{
 		pOwner->DeathNotice( pev );
+	}
+
+	if ( !FStringNull( m_iszTriggerOnDeath ))
+	{
+		const string_t target = m_iszTriggerOnDeath;
+		m_iszTriggerOnDeath = iStringNull;
+		UTIL_FireTargets( target, pevAttacker ? CBaseEntity::Instance( pevAttacker ) : NULL, this, USE_TOGGLE );
 	}
 
 	if	( ShouldGibMonster( iGib ) )

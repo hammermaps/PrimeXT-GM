@@ -52,6 +52,9 @@ struct sound_modifier_t
 	int	flags = 0;		// SND_CHANGE_PITCH and so on, to change a loop that is already playing. Takes the first wave
 };
 
+// a number or "norm", "idle", "static", "none"; false if the name is unknown
+bool ReadAttenuation( const rapidjson::Value &value, float &attenuation );
+
 class CSoundScripts
 {
 public:

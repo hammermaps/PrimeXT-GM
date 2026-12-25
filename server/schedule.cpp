@@ -385,7 +385,7 @@ void CBaseMonster :: RunTask ( Task_t *pTask )
 	case TASK_WAIT_PVS:
 		{
 			// a script can try again without a player nearby
-			if ( !FNullEnt(FIND_CLIENT_IN_PVS(edict())) || ( m_pCine && FBitSet( m_pCine->pev->spawnflags, SF_SCRIPT_RETRY_OUT_OF_PVS )))
+			if ( ActsOutOfPVS() || !FNullEnt(FIND_CLIENT_IN_PVS(edict())) || ( m_pCine && FBitSet( m_pCine->pev->spawnflags, SF_SCRIPT_RETRY_OUT_OF_PVS )))
 			{
 				TaskComplete();
 			}
@@ -466,7 +466,12 @@ void CBaseMonster :: RunTask ( Task_t *pTask )
 				SetThink( NULL );
 				StopAnimation();
 
-				if ( !BBoxFlat() )
+				if ( FBitSet( pev->spawnflags, SF_MONSTER_NONSOLID_CORPSE ))
+				{
+					pev->solid = SOLID_NOT;
+					UTIL_SetSize ( pev, g_vecZero, g_vecZero );
+				}
+				else if ( !BBoxFlat() )
 				{
 					// a bit of a hack. If a corpses' bbox is positioned such that being left solid so that it can be attacked will
 					// block the player on a slope or stairs, the corpse is made nonsolid. 

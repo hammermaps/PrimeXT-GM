@@ -33,6 +33,13 @@ private:
 	int	m_bloodColor = 0;
 	int	m_triggerCondition = 0;	// -1 resets
 	int	m_provoked = 0;
+	int	m_actOutOfPVS = 0;
+	int	m_ignorePush = 0;
+	int	m_altCondition = 0;	// -1 resets, as in the next three
+	int	m_prisonerTo = 0;
+	int	m_ignoredBy = 0;
+	int	m_gibPolicy = 0;
+	int	m_soundMask = 0;	// -2 resets
 	string_t	m_iszTriggerTarget = iStringNull;	// "null" removes it
 	string_t	m_iszUse = iStringNull;
 	string_t	m_iszUnUse = iStringNull;
@@ -51,6 +58,13 @@ BEGIN_DATADESC( CTriggerConfigureMonster )
 	DEFINE_KEYFIELD( m_bloodColor, FIELD_INTEGER, "bloodcolor" ),
 	DEFINE_KEYFIELD( m_triggerCondition, FIELD_INTEGER, "TriggerCondition" ),
 	DEFINE_KEYFIELD( m_provoked, FIELD_INTEGER, "provoked_state" ),
+	DEFINE_KEYFIELD( m_actOutOfPVS, FIELD_INTEGER, "act_out_of_pvs" ),
+	DEFINE_KEYFIELD( m_ignorePush, FIELD_INTEGER, "ignore_push_flag" ),
+	DEFINE_KEYFIELD( m_altCondition, FIELD_INTEGER, "TriggerAltCondition" ),
+	DEFINE_KEYFIELD( m_prisonerTo, FIELD_INTEGER, "prisonerto" ),
+	DEFINE_KEYFIELD( m_ignoredBy, FIELD_INTEGER, "ignoredby" ),
+	DEFINE_KEYFIELD( m_gibPolicy, FIELD_INTEGER, "gib_policy" ),
+	DEFINE_KEYFIELD( m_soundMask, FIELD_INTEGER, "soundmask" ),
 	DEFINE_KEYFIELD( m_iszTriggerTarget, FIELD_STRING, "TriggerTarget" ),
 	DEFINE_KEYFIELD( m_iszUse, FIELD_STRING, "UseSentence" ),
 	DEFINE_KEYFIELD( m_iszUnUse, FIELD_STRING, "UnUseSentence" ),
@@ -63,6 +77,9 @@ void CTriggerConfigureMonster::KeyValue( KeyValueData *pkvd )
 		&& !ReadKey( pkvd, "prisoner_flag", m_prisoner ) && !ReadKey( pkvd, "predisaster_flag", m_predisaster )
 		&& !ReadKey( pkvd, "dont_drop_gun_flag", m_dontDropGun ) && !ReadKey( pkvd, "classify", m_class )
 		&& !ReadKey( pkvd, "bloodcolor", m_bloodColor ) && !ReadKey( pkvd, "TriggerCondition", m_triggerCondition )
+		&& !ReadKey( pkvd, "act_out_of_pvs", m_actOutOfPVS ) && !ReadKey( pkvd, "ignore_push_flag", m_ignorePush )
+		&& !ReadKey( pkvd, "TriggerAltCondition", m_altCondition ) && !ReadKey( pkvd, "prisonerto", m_prisonerTo )
+		&& !ReadKey( pkvd, "ignoredby", m_ignoredBy ) && !ReadKey( pkvd, "gib_policy", m_gibPolicy ) && !ReadKey( pkvd, "soundmask", m_soundMask )
 		&& !ReadKey( pkvd, "provoked_state", m_provoked ) && !ReadStringKey( pkvd, "TriggerTarget", m_iszTriggerTarget )
 		&& !ReadStringKey( pkvd, "UseSentence", m_iszUse ) && !ReadStringKey( pkvd, "UnUseSentence", m_iszUnUse )
 		&& !ReadStringKey( pkvd, "RefusalSentence", m_iszDecline ))
@@ -94,6 +111,12 @@ static void ChangeFlag( int &flags, int bit, int change )
 		ClearBits( flags, bit );
 }
 
+static void ChangeValue( int &value, int change )
+{
+	if ( change != 0 )
+		value = Q_max( change, 0 );
+}
+
 void CTriggerConfigureMonster::Configure( CBaseMonster *pMonster )
 {
 	int &spawnflags = pMonster->pev->spawnflags;
@@ -103,6 +126,15 @@ void CTriggerConfigureMonster::Configure( CBaseMonster *pMonster )
 	ChangeFlag( spawnflags, SF_MONSTER_NO_WPN_DROP, m_dontDropGun );
 	ChangeFlag( spawnflags, SF_MONSTER_HITMONSTERCLIP, m_monsterClip );
 	ChangeFlag( pMonster->pev->flags, FL_MONSTERCLIP, m_monsterClip );
+
+	ChangeFlag( spawnflags, SF_MONSTER_ACT_OUT_OF_PVS, m_actOutOfPVS );
+	ChangeFlag( spawnflags, SF_MONSTER_IGNORE_PUSH, m_ignorePush );
+	ChangeValue( pMonster->m_iTriggerAltCondition, m_altCondition );
+	ChangeValue( pMonster->m_iPrisonerTo, m_prisonerTo );
+	ChangeValue( pMonster->m_iIgnoredBy, m_ignoredBy );
+	ChangeValue( pMonster->m_iGibPolicy, m_gibPolicy );
+	if ( m_soundMask != 0 )
+		pMonster->m_iSoundMask = m_soundMask == -2 ? 0 : m_soundMask;
 
 	if ( m_class != 0 )
 		pMonster->m_iClass = m_class == -2 ? 0 : m_class;

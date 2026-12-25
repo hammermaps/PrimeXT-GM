@@ -53,6 +53,10 @@
 #define SF_MONSTER_PREDISASTER		256 //this is a predisaster scientist or barney. Influences how they speak.
 #define SF_MONSTER_FADECORPSE			512 // Fade out corpse after death
 #define SF_MONSTER_NO_WPN_DROP		1024 //LRC- never drop your weapon (player can't pick it up.)
+#define SF_MONSTER_SPECIAL_FLAG			( 1 << 15 )	// meaning depends on the monster
+#define SF_MONSTER_NONSOLID_CORPSE		( 1 << 16 )
+#define SF_MONSTER_IGNORE_PUSH			( 1 << 19 )	// doesn't step aside for the player
+#define SF_MONSTER_ACT_OUT_OF_PVS		( 1 << 20 )	// also acts without a player nearby
 #define SF_MONSTER_FALL_TO_GROUND		0x80000000
 
 // specialty spawnflags

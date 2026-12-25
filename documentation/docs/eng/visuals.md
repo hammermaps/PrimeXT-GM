@@ -32,7 +32,7 @@ Only the values in the file change, the others stay as they are.
 
 A range is `[min, max]`, `"min,max"` or `{ "min": 1, "max": 2 }`; the game picks a random value for every effect.
 
-The console command `dump_visuals [beginning of the name]` shows all visuals of the current map with their values. Wrong values are ignored and reported like those of [sound scripts](sound_scripts.md#errors).
+The console command `dump_visuals [beginning of the name]` shows all visuals of the current map with their values. Wrong values are ignored and reported like those of [sound scripts](sound_scripts.md#finding-errors).
 
 ## Visuals of the game
 

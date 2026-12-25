@@ -33,6 +33,7 @@ float	CTalkMonster::g_talkWaitTime = 0;		// time delay until it's ok to speak: u
 // NOTE: m_voicePitch & m_szGrp should be fixed up by precache each save/restore
 
 BEGIN_DATADESC( CTalkMonster )
+	DEFINE_KEYFIELD( m_iFollowPolicy, FIELD_INTEGER, "followage_policy" ),
 	DEFINE_FIELD( m_bitsSaid, FIELD_INTEGER ),
 	DEFINE_FIELD( m_nSpeak, FIELD_INTEGER ),
 	DEFINE_FIELD( m_useTime, FIELD_TIME ),
@@ -949,7 +950,7 @@ void CTalkMonster :: Touch( CBaseEntity *pOther )
 
 		// Heuristic for determining if the player is pushing me away
 		float speed = fabs(pOther->GetAbsVelocity().x) + fabs(pOther->GetAbsVelocity().y);
-		if ( speed > 50 )
+		if ( speed > 50 && !FBitSet( pev->spawnflags, SF_MONSTER_IGNORE_PUSH ))
 		{
 			SetConditions( bits_COND_CLIENT_PUSH );
 			if ( m_MonsterState != MONSTERSTATE_SCRIPT )
@@ -1488,10 +1489,10 @@ void CTalkMonster :: FollowerUse( CBaseEntity *pActivator, CBaseEntity *pCaller,
 	if ( m_useTime > gpGlobals->time )
 		return;
 
-	if ( pCaller != NULL && pCaller->IsPlayer() )
+	if ( pCaller != NULL && pCaller->IsPlayer() && m_iFollowPolicy != FOLLOW_SCRIPTED )
 	{
 		// Pre-disaster followers can't be used
-		if ( IsLockedByMaster( pActivator ) || pev->spawnflags & SF_MONSTER_PREDISASTER )
+		if ( IsLockedByMaster( pActivator ) || pev->spawnflags & SF_MONSTER_PREDISASTER || m_iFollowPolicy == FOLLOW_SCRIPTED_DECLINE )
 		{
 			DeclineFollowing();
 		}
@@ -1544,7 +1545,12 @@ CTalkMonster::FOLLOW_RESULT CTalkMonster :: ScriptedFollow( CBaseEntity *pPlayer
 
 void CTalkMonster::KeyValue( KeyValueData *pkvd )
 {
-	if (FStrEq(pkvd->szKeyName, "UseSentence"))
+	if (FStrEq(pkvd->szKeyName, "followage_policy"))
+	{
+		m_iFollowPolicy = atoi(pkvd->szValue);
+		pkvd->fHandled = TRUE;
+	}
+	else if (FStrEq(pkvd->szKeyName, "UseSentence"))
 	{
 		m_iszUse = ALLOC_STRING(pkvd->szValue);
 		pkvd->fHandled = TRUE;

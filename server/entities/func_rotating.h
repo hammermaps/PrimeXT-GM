@@ -66,6 +66,7 @@ public:
 	DECLARE_DATADESC();
 
 private:
+	int	m_iObeyTriggerMode = 0;	// "on" and "off" are not a toggle
 	bool	m_bStopAtStartPos;
 	float	m_flFanFriction;
 	float	m_flAttenuation;

@@ -57,6 +57,14 @@ namespace
 	}
 }
 
+bool ReadAttenuation( const rapidjson::Value &value, float &attenuation )
+{
+	if( !value.IsNumber( ))
+		return FindValue( ATTENUATIONS, value.GetString(), attenuation );
+	attenuation = value.GetFloat();
+	return true;
+}
+
 void CSoundScripts::Clear()
 {
 	m_scripts.clear();
@@ -106,18 +114,9 @@ bool CSoundScripts::Read( std::string_view text, std::string_view fileName, conf
 		}
 		if( value.HasMember( "attenuation" ))
 		{
-			const rapidjson::Value &attenuation = value["attenuation"];
-			if( attenuation.IsNumber( ))
-			{
-				entry.script.attenuation = attenuation.GetFloat();
-				entry.hasAttenuation = true;
-			}
-			else
-			{
-				entry.hasAttenuation = FindValue( ATTENUATIONS, attenuation.GetString(), entry.script.attenuation );
-				if( !entry.hasAttenuation )
-					Report( "attenuation", "must be a number from 0 to 4, \"norm\", \"idle\", \"static\" or \"none\"" );
-			}
+			entry.hasAttenuation = ReadAttenuation( value["attenuation"], entry.script.attenuation );
+			if( !entry.hasAttenuation )
+				Report( "attenuation", "must be a number from 0 to 4, \"norm\", \"idle\", \"static\" or \"none\"" );
 		}
 		m_scripts.emplace( name, std::move( entry ));	// a name that exists twice was reported by ParseJson
 	}

@@ -32,5 +32,7 @@ public:
 	void Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value );
 	virtual int ObjectCaps( void ) { return BaseClass :: ObjectCaps() & ~FCAP_ACROSS_TRANSITION; }
 
+	void PlayAt( const Vector &origin, CBaseEntity *pSource );
+
 	Vector vecOrigin;
 };

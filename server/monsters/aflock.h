@@ -31,6 +31,16 @@
 #define		AFLOCK_TOO_CLOSE			100
 #define		AFLOCK_TOO_FAR				256
 
+// keys of monster_flyer_flock, 0 is the usual value
+struct flock_values_t
+{
+	float	flySpeed = 0.0f;
+	float	turnRate = 0.0f;	// degrees per second
+	float	checkDist = 0.0f;	// how far ahead it looks for walls
+	float	tooCloseDist = 0.0f;	// distances to the leader
+	float	tooFarDist = 0.0f;
+};
+
 class CFlockingFlyer : public CBaseMonster
 {
 	DECLARE_CLASS( CFlockingFlyer, CBaseMonster );
@@ -53,6 +63,13 @@ public:
 	void Poop ( void );
 	BOOL FPathBlocked( void );
 	//void KeyValue( KeyValueData *pkvd );
+
+	flock_values_t	m_values;
+	float FlySpeed( void ) const { return m_values.flySpeed > 0.0f ? m_values.flySpeed : AFLOCK_FLY_SPEED; }
+	float TurnRate( void ) const { return m_values.turnRate > 0.0f ? m_values.turnRate : AFLOCK_TURN_RATE; }
+	float CheckDist( void ) const { return m_values.checkDist > 0.0f ? m_values.checkDist : AFLOCK_CHECK_DIST; }
+	float TooClose( void ) const { return m_values.tooCloseDist > 0.0f ? m_values.tooCloseDist : AFLOCK_TOO_CLOSE; }
+	float TooFar( void ) const { return Q_max( TooClose(), m_values.tooFarDist > 0.0f ? m_values.tooFarDist : AFLOCK_TOO_FAR ); }
 
 	int IsLeader( void ) { return m_pSquadLeader == this; }
 	int	InSquad( void ) { return m_pSquadLeader != NULL; }

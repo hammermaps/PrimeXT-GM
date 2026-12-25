@@ -29,6 +29,7 @@
 #include "monsters.h"
 #include "animation.h"
 #include "saverestore.h"
+#include "key_reader.h"
 #include "weapons.h"
 #include "scriptevent.h"
 #include "scripted_sequence.h"
@@ -113,6 +114,18 @@ BEGIN_DATADESC( CBaseMonster )
 	DEFINE_FIELD( m_flDistLook, FIELD_FLOAT ),
 	DEFINE_KEYFIELD( m_iTriggerCondition, FIELD_INTEGER, "TriggerCondition" ),
 	DEFINE_KEYFIELD( m_iszTriggerTarget, FIELD_STRING, "TriggerTarget" ),
+	DEFINE_KEYFIELD( m_iTriggerAltCondition, FIELD_INTEGER, "TriggerAltCondition" ),
+	DEFINE_KEYFIELD( m_iszTriggerOnDeath, FIELD_STRING, "trigger_on_death" ),
+	DEFINE_KEYFIELD( m_iszGibModel, FIELD_STRING, "gibmodel" ),
+	DEFINE_KEYFIELD( m_iCustomBlood, FIELD_INTEGER, "bloodcolor" ),
+	DEFINE_KEYFIELD( m_flCustomFieldOfView, FIELD_FLOAT, "field_of_view" ),
+	DEFINE_KEYFIELD( m_vecCustomMins, FIELD_VECTOR, "minhullsize" ),
+	DEFINE_KEYFIELD( m_vecCustomMaxs, FIELD_VECTOR, "maxhullsize" ),
+	DEFINE_KEYFIELD( m_iSoundMask, FIELD_INTEGER, "soundmask" ),
+	DEFINE_KEYFIELD( m_iPrisonerTo, FIELD_INTEGER, "prisonerto" ),
+	DEFINE_KEYFIELD( m_iIgnoredBy, FIELD_INTEGER, "ignoredby" ),
+	DEFINE_KEYFIELD( m_iGibPolicy, FIELD_INTEGER, "gib_policy" ),
+	DEFINE_KEYFIELD( m_fReverseRelationship, FIELD_BOOLEAN, "is_player_ally" ),
 	DEFINE_FIELD( m_HackedGunPos, FIELD_VECTOR ),
 	DEFINE_FIELD( m_scriptState, FIELD_INTEGER ),
 	DEFINE_FIELD( m_pCine, FIELD_CLASSPTR ),
@@ -218,7 +231,7 @@ void CBaseMonster :: Listen ( void )
 	ClearConditions(bits_COND_HEAR_SOUND | bits_COND_SMELL | bits_COND_SMELL_FOOD);
 	m_afSoundTypes = 0;
 
-	iMySounds = ISoundMask();
+	iMySounds = HeardSounds();
 
 	if ( m_pSchedule )
 	{
@@ -339,6 +352,7 @@ void CBaseMonster :: Look ( int iDistance )
 			// !!!temporarily only considering other monsters and clients, don't see prisoners
 			if ( pSightEnt != this												&& 
 				 !FBitSet( pSightEnt->pev->spawnflags, SF_MONSTER_PRISONER )	&& 
+				 !IsPrisonerFor( pSightEnt )	&&
 				 pSightEnt->pev->health > 0 )
 			{
 				// the looker will want to consider this entity
@@ -1114,6 +1128,15 @@ int CBaseMonster :: CheckEnemy ( CBaseEntity *pEnemy )
 		ClearConditions( bits_COND_ENEMY_OCCLUDED );
 
 	if ( !pEnemy->IsAlive() )
+	{
+		SetConditions ( bits_COND_ENEMY_DEAD );
+		ClearConditions( bits_COND_SEE_ENEMY | bits_COND_ENEMY_OCCLUDED );
+		return FALSE;
+	}
+
+	// one of them became a prisoner in the meantime: look for another enemy
+	if ( FBitSet( pev->spawnflags, SF_MONSTER_PRISONER ) || IsPrisonerFor( pEnemy )
+		|| ( pEnemy->MyMonsterPointer() && FBitSet( pEnemy->pev->spawnflags, SF_MONSTER_PRISONER )))
 	{
 		SetConditions ( bits_COND_ENEMY_DEAD );
 		ClearConditions( bits_COND_SEE_ENEMY | bits_COND_ENEMY_OCCLUDED );
@@ -3112,6 +3135,37 @@ void CBaseMonster :: KeyValue( KeyValueData *pkvd )
 		m_iTriggerCondition = atoi( pkvd->szValue );
 		pkvd->fHandled = TRUE;
 	}
+	else if (ReadKey( pkvd, "TriggerAltCondition", m_iTriggerAltCondition ) || ReadStringKey( pkvd, "trigger_on_death", m_iszTriggerOnDeath )
+		|| ReadStringKey( pkvd, "gibmodel", m_iszGibModel ) || ReadStringKey( pkvd, "m_iszGibModel", m_iszGibModel )
+		|| ReadKey( pkvd, "field_of_view", m_flCustomFieldOfView ) || ReadKey( pkvd, "soundmask", m_iSoundMask )
+		|| ReadKey( pkvd, "prisonerto", m_iPrisonerTo ) || ReadKey( pkvd, "ignoredby", m_iIgnoredBy )
+		|| ReadKey( pkvd, "gib_policy", m_iGibPolicy ) || ReadKey( pkvd, "is_player_ally", m_fReverseRelationship )
+		|| ReadKey( pkvd, "classify", m_iClass ))
+	{
+		if( m_flCustomFieldOfView < -1.0f || m_flCustomFieldOfView >= 1.0f )
+		{
+			ALERT( at_error, "%s \"%s\": field_of_view must be from -1 to 1\n", GetClassname(), GetTargetname( ));
+			m_flCustomFieldOfView = 0.0f;
+		}
+	}
+	else if (ReadKey( pkvd, "bloodcolor", m_iCustomBlood ))
+	{
+		// 1 and 2 as in Sven Co-op
+		if( m_iCustomBlood == 1 )
+			m_iCustomBlood = BLOOD_COLOR_RED;
+		else if( m_iCustomBlood == 2 )
+			m_iCustomBlood = BLOOD_COLOR_YELLOW;
+	}
+	else if (FStrEq(pkvd->szKeyName, "minhullsize") )
+	{
+		m_vecCustomMins = Q_atov( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
+	else if (FStrEq(pkvd->szKeyName, "maxhullsize") )
+	{
+		m_vecCustomMaxs = Q_atov( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
 	else if (FStrEq(pkvd->szKeyName, "m_iClass") ) //LRC
 	{
 		m_iClass = atoi( pkvd->szValue );
@@ -3151,30 +3205,30 @@ void CBaseMonster :: KeyValue( KeyValueData *pkvd )
 //
 // Returns TRUE if the target is fired.
 //=========================================================
-BOOL CBaseMonster :: FCheckAITrigger ( void )
+bool CBaseMonster :: FCheckAITrigger ( int condition )
 {
-	BOOL fFireTarget;
+	bool fFireTarget;
 
-	if ( m_iTriggerCondition == AITRIGGER_NONE )
+	if ( condition == AITRIGGER_NONE )
 	{
 		// no conditions, so this trigger is never fired.
-		return FALSE; 
+		return false; 
 	}
 
-	fFireTarget = FALSE;
+	fFireTarget = false;
 
-	switch ( m_iTriggerCondition )
+	switch ( condition )
 	{
 	case AITRIGGER_SEEPLAYER_ANGRY_AT_PLAYER:
 		if ( m_hEnemy != NULL && m_hEnemy->IsPlayer() && HasConditions ( bits_COND_SEE_ENEMY ) )
 		{
-			fFireTarget = TRUE;
+			fFireTarget = true;
 		}
 		break;
 	case AITRIGGER_SEEPLAYER_UNCONDITIONAL:
 		if ( HasConditions ( bits_COND_SEE_CLIENT ) )
 		{
-			fFireTarget = TRUE;
+			fFireTarget = true;
 		}
 		break;
 	case AITRIGGER_SEEPLAYER_NOT_IN_COMBAT:
@@ -3183,25 +3237,25 @@ BOOL CBaseMonster :: FCheckAITrigger ( void )
 			 m_MonsterState != MONSTERSTATE_PRONE	&& 
 			 m_MonsterState != MONSTERSTATE_SCRIPT)
 		{
-			fFireTarget = TRUE;
+			fFireTarget = true;
 		}
 		break;
 	case AITRIGGER_TAKEDAMAGE:
 		if ( m_afConditions & ( bits_COND_LIGHT_DAMAGE | bits_COND_HEAVY_DAMAGE ) )
 		{
-			fFireTarget = TRUE;
+			fFireTarget = true;
 		}
 		break;
 	case AITRIGGER_DEATH:
 		if ( pev->deadflag != DEAD_NO )
 		{
-			fFireTarget = TRUE;
+			fFireTarget = true;
 		}
 		break;
 	case AITRIGGER_HALFHEALTH:
 		if ( IsAlive() && pev->health <= ( pev->max_health / 2 ) )
 		{
-			fFireTarget = TRUE;
+			fFireTarget = true;
 		}
 		break;
 /*
@@ -3216,19 +3270,19 @@ BOOL CBaseMonster :: FCheckAITrigger ( void )
 	case AITRIGGER_HEARWORLD:
 		if ( m_afConditions & bits_COND_HEAR_SOUND && m_afSoundTypes & bits_SOUND_WORLD )
 		{
-			fFireTarget = TRUE;
+			fFireTarget = true;
 		}
 		break;
 	case AITRIGGER_HEARPLAYER:
 		if ( m_afConditions & bits_COND_HEAR_SOUND && m_afSoundTypes & bits_SOUND_PLAYER )
 		{
-			fFireTarget = TRUE;
+			fFireTarget = true;
 		}
 		break;
 	case AITRIGGER_HEARCOMBAT:
 		if ( m_afConditions & bits_COND_HEAR_SOUND && m_afSoundTypes & bits_SOUND_COMBAT )
 		{
-			fFireTarget = TRUE;
+			fFireTarget = true;
 		}
 		break;
 	}
@@ -3238,11 +3292,76 @@ BOOL CBaseMonster :: FCheckAITrigger ( void )
 		// fire the target, then set the trigger conditions to NONE so we don't fire again
 		ALERT ( at_aiconsole, "AI Trigger Fire Target\n" );
 		UTIL_FireTargets( STRING( m_iszTriggerTarget ), this, this, USE_TOGGLE, 0 );
-		m_iTriggerCondition = AITRIGGER_NONE;
-		return TRUE;
+		m_iTriggerCondition = m_iTriggerAltCondition = AITRIGGER_NONE;
+		return true;
 	}
 
-	return FALSE;
+	return false;
+}
+
+BOOL CBaseMonster :: FCheckAITrigger ( void )
+{
+	return FCheckAITrigger( m_iTriggerCondition ) || FCheckAITrigger( m_iTriggerAltCondition );
+}
+
+bool CBaseMonster :: ActsOutOfPVS( void ) const
+{
+	return FBitSet( pev->spawnflags, SF_MONSTER_ACT_OUT_OF_PVS );
+}
+
+void CBaseMonster :: ApplySpawnKeys( void )
+{
+	if( m_iCustomBlood )
+		m_bloodColor = m_iCustomBlood;
+	if( m_flCustomFieldOfView )
+		m_flFieldOfView = m_flCustomFieldOfView;
+	if( m_vecCustomMins != g_vecZero || m_vecCustomMaxs != g_vecZero )
+	{
+		const Vector mins = m_vecCustomMins != g_vecZero ? m_vecCustomMins : pev->mins;
+		const Vector maxs = m_vecCustomMaxs != g_vecZero ? m_vecCustomMaxs : pev->maxs;
+		if( mins.x <= maxs.x && mins.y <= maxs.y && mins.z <= maxs.z )
+			UTIL_SetSize( pev, mins, maxs );
+		else
+			ALERT( at_error, "%s \"%s\": minhullsize is bigger than maxhullsize\n", GetClassname(), GetTargetname( ));
+	}
+	if( m_fReverseRelationship )
+	{
+		switch( Classify( ))
+		{
+		case CLASS_NONE:
+			break;
+		case CLASS_HUMAN_PASSIVE:
+		case CLASS_PLAYER_ALLY:
+		case CLASS_PLAYER_ALLY_MILITARY:
+			m_iClass = CLASS_HUMAN_MILITARY;
+			break;
+		default:
+			m_iClass = CLASS_PLAYER_ALLY;
+			break;
+		}
+	}
+}
+
+int CBaseMonster :: HeardSounds( void )
+{
+	if( m_iSoundMask == 0 )
+		return ISoundMask();
+	if( m_iSoundMask == -1 )
+		return bits_SOUND_NONE;
+	if( FBitSet( m_iSoundMask, bits_SOUND_REMOVE_FROM_DEFAULT ))
+		return ISoundMask() & ~m_iSoundMask;
+	return m_iSoundMask;
+}
+
+bool CBaseMonster :: IsPrisonerFor( CBaseEntity *pOther )
+{
+	if( m_iPrisonerTo && m_iPrisonerTo == pOther->Classify( ))
+		return true;
+	const CBaseMonster *pMonster = pOther->MyMonsterPointer();
+	if( !pMonster || ( !pMonster->m_iPrisonerTo && !pMonster->m_iIgnoredBy ))
+		return false;
+	const int myClass = Classify();
+	return myClass != CLASS_NONE && ( pMonster->m_iPrisonerTo == myClass || pMonster->m_iIgnoredBy == myClass );
 }
 
 //=========================================================	

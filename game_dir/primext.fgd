@@ -261,6 +261,83 @@
 		10: "See Player Unconditional"
 		11: "See Player, Not In Combat"
 	]
+	TriggerAltCondition(Choices) : "Second Trigger Condition" : 0 =
+	[
+		0 : "No Trigger"
+		1 : "See Player, Mad at Player"
+		2 : "Take Damage"
+		3 : "50% Health Remaining"
+		4 : "Death"
+		7 : "Hear World"
+		8 : "Hear Player"
+		9 : "Hear Combat"
+		10: "See Player Unconditional"
+		11: "See Player, Not In Combat"
+	]
+	trigger_on_death(target_destination) : "Fire on death" : "" : "In addition to the trigger target"
+	is_player_ally(choices) : "Is player ally" : 0 : "Enemies become allies of the player, allies become enemies" =
+	[
+		0 : "No"
+		1 : "Yes"
+	]
+	prisonerto(choices) : "Prisoner to" : 0 : "Neither side attacks the other" =
+	[
+		0 : "Nobody"
+		3 : "Scientist"
+		11 : "Barney"
+		4 : "Human Military"
+		1 : "Machine"
+		5 : "Alien Military"
+		6 : "Alien Passive"
+		7 : "Other Alien"
+		8 : "Headcrab"
+		9 : "Bullsquid"
+		14 : "Faction A"
+		15 : "Faction B"
+		16 : "Faction C"
+		17 : "Race X Predator"
+		18 : "Race X Shock"
+		19 : "Player Ally Military"
+		20 : "Human Blackops"
+	]
+	ignoredby(choices) : "Ignored by" : 0 : "Only this class doesn't attack" =
+	[
+		0 : "Nobody"
+		3 : "Scientist"
+		11 : "Barney"
+		4 : "Human Military"
+		1 : "Machine"
+		5 : "Alien Military"
+		6 : "Alien Passive"
+		7 : "Other Alien"
+		8 : "Headcrab"
+		9 : "Bullsquid"
+		14 : "Faction A"
+		15 : "Faction B"
+		16 : "Faction C"
+		17 : "Race X Predator"
+		18 : "Race X Shock"
+		19 : "Player Ally Military"
+		20 : "Human Blackops"
+	]
+	bloodcolor(choices) : "Blood color" : 0 =
+	[
+		0 : "Default"
+		-1 : "No blood"
+		1 : "Red"
+		2 : "Yellow"
+	]
+	gibmodel(studio) : "Gib model"
+	gib_policy(choices) : "Gibs" : 0 =
+	[
+		0 : "Depends on the damage"
+		1 : "Preferred"
+		2 : "Avoided"
+	]
+	field_of_view(string) : "Field of view" : "" : "Cosine of half the angle: 0.5 sees 120 degrees, -1 everything, 0 is the usual value"
+	soundmask(integer) : "Heard sounds" : 0 : "0 usual, -1 none, otherwise the sum of 1 combat, 2 world, 4 player, 8 carcass, 16 meat, 32 danger, 64 garbage. With 1024 these are removed from the usual ones"
+	minhullsize(string) : "Size, smallest corner" : "" : "-16 -16 0, empty is the usual size"
+	maxhullsize(string) : "Size, biggest corner"
 	spawnflags(Flags) = 
 	[
 		1 : "WaitTillSeen" 	: 0
@@ -271,6 +348,9 @@
 		128: "No yellow blobs"  : 0
 		256: "Pre-Disaster" 	: 0
 		512: "Fade Corpse"	: 0
+		65536: "Nonsolid corpse" : 0
+		524288: "Ignore player push" : 0
+		1048576: "Act out of PVS" : 0
 	]
 ]
 
@@ -321,6 +401,83 @@
 		10: "See Player Unconditional"
 		11: "See Player, Not In Combat"
 	]
+	TriggerAltCondition(Choices) : "Second Trigger Condition" : 0 =
+	[
+		0 : "No Trigger"
+		1 : "See Player, Mad at Player"
+		2 : "Take Damage"
+		3 : "50% Health Remaining"
+		4 : "Death"
+		7 : "Hear World"
+		8 : "Hear Player"
+		9 : "Hear Combat"
+		10: "See Player Unconditional"
+		11: "See Player, Not In Combat"
+	]
+	trigger_on_death(target_destination) : "Fire on death" : "" : "In addition to the trigger target"
+	is_player_ally(choices) : "Is player ally" : 0 : "Enemies become allies of the player, allies become enemies" =
+	[
+		0 : "No"
+		1 : "Yes"
+	]
+	prisonerto(choices) : "Prisoner to" : 0 : "Neither side attacks the other" =
+	[
+		0 : "Nobody"
+		3 : "Scientist"
+		11 : "Barney"
+		4 : "Human Military"
+		1 : "Machine"
+		5 : "Alien Military"
+		6 : "Alien Passive"
+		7 : "Other Alien"
+		8 : "Headcrab"
+		9 : "Bullsquid"
+		14 : "Faction A"
+		15 : "Faction B"
+		16 : "Faction C"
+		17 : "Race X Predator"
+		18 : "Race X Shock"
+		19 : "Player Ally Military"
+		20 : "Human Blackops"
+	]
+	ignoredby(choices) : "Ignored by" : 0 : "Only this class doesn't attack" =
+	[
+		0 : "Nobody"
+		3 : "Scientist"
+		11 : "Barney"
+		4 : "Human Military"
+		1 : "Machine"
+		5 : "Alien Military"
+		6 : "Alien Passive"
+		7 : "Other Alien"
+		8 : "Headcrab"
+		9 : "Bullsquid"
+		14 : "Faction A"
+		15 : "Faction B"
+		16 : "Faction C"
+		17 : "Race X Predator"
+		18 : "Race X Shock"
+		19 : "Player Ally Military"
+		20 : "Human Blackops"
+	]
+	bloodcolor(choices) : "Blood color" : 0 =
+	[
+		0 : "Default"
+		-1 : "No blood"
+		1 : "Red"
+		2 : "Yellow"
+	]
+	gibmodel(studio) : "Gib model"
+	gib_policy(choices) : "Gibs" : 0 =
+	[
+		0 : "Depends on the damage"
+		1 : "Preferred"
+		2 : "Avoided"
+	]
+	field_of_view(string) : "Field of view" : "" : "Cosine of half the angle: 0.5 sees 120 degrees, -1 everything, 0 is the usual value"
+	soundmask(integer) : "Heard sounds" : 0 : "0 usual, -1 none, otherwise the sum of 1 combat, 2 world, 4 player, 8 carcass, 16 meat, 32 danger, 64 garbage. With 1024 these are removed from the usual ones"
+	minhullsize(string) : "Size, smallest corner" : "" : "-16 -16 0, empty is the usual size"
+	maxhullsize(string) : "Size, biggest corner"
 	spawnflags(Flags) = 
 	[
 		1 : "WaitTillSeen" 	: 0
@@ -331,10 +488,19 @@
 		128: "No yellow blobs"  : 0
 		256: "Pre-Disaster" 	: 0
 		512: "Fade Corpse"	: 0
+		65536: "Nonsolid corpse" : 0
+		524288: "Ignore player push" : 0
+		1048576: "Act out of PVS" : 0
 	]
 ]
 @BaseClass = TalkMonster
 [
+	followage_policy(choices) : "Follows the player" : 0 =
+	[
+		0 : "When used"
+		1 : "Only by script, use does nothing"
+		2 : "Only by script, use is declined"
+	]
 	UseSentence(String) : "Use Sentence"
 	UnUseSentence(String) : "Un-Use Sentence"
 	RefusalSentence(String) : "Refusal Sentence"
@@ -2678,6 +2844,19 @@
 	damage_delay(string) : "Damage Delay" : ""
 ]
 
+@PointClass base(Targetname, Target, Parent) size(-32 -32 -32, 32 32 32) color(0 255 0) iconsprite("sprites/fgd/env_warpball.spr") = env_warpball_templated : "Teleport effect of templates/warpball.json"
+[
+	spawnflags(flags) =
+	[
+		1: "Remove On fire" : 0
+		2: "Kill Center" : 0
+	]
+	warpball_template(string) : "Template" : "auto"
+	simulated_classname(string) : "Monster the effect belongs to" : "" : "For templates that are chosen by class"
+	warp_target(string) : "Place" : "" : "Position or entity, empty is this entity"
+	damage_delay(string) : "Damage Delay" : ""
+]
+
 @SolidClass base(Breakable, Parent, Reflection, RenderFields, ZHLT) = func_breakable : "Breakable Object" 
 [
 	spawnflags(flags) =
@@ -3223,6 +3402,11 @@
 		3 : "Medium Rickety"
 		4 : "Fast Beating"
 		5 : "Slow Smooth"
+	]
+	m_iObeyTriggerMode(choices) : "Trigger modes" : 0 =
+	[
+		0 : "Every trigger toggles"
+		1 : "Obeys on and off"
 	]
 	message(sound) : "WAV Name"
 	spawnflags(flags) =
@@ -5830,6 +6014,11 @@
 [
 	iFlockSize(Integer) : "Flock Size" : 8
 	flFlockRadius(Integer) : "Flock Radius" : 128
+	flySpeed(integer) : "Speed" : 0 : "0 is the usual value, also below"
+	turnRate(integer) : "Turn rate (degrees per second)" : 0
+	checkDist(integer) : "Look ahead for walls" : 0
+	tooCloseDist(integer) : "Smallest distance to the leader" : 0
+	tooFarDist(integer) : "Biggest distance to the leader" : 0
 ]
 @PointClass base(Monster, Sequence) size(-16 -16 0, 16 16 72) studio() = monster_furniture : "Monster Furniture" 
 [
@@ -6233,6 +6422,13 @@
 [
 	ent_template(string) : "Template of the monsters (templates/entities.json)"
 	target(string) : "Target On Release" 
+	target_activator(choices) : "Activator of the target" : 0 =
+	[
+		-1 : "None"
+		0 : "This entity"
+		2 : "The monster"
+		3 : "Activator of this entity"
+	]
 	monstertype(string) : "Monster Type"
 	netname(string) : "Childrens' Name"
 	spawnflags(Flags) = 
@@ -6241,6 +6437,18 @@
 	// 	2 : "PVS On/Off" : 0  // not implemented
 		4 : "Cyclic" : 0
 		8 : "MonsterClip" : 0
+		16 : "Prisoner" : 0
+		32 : "Check the size of the monster" : 1
+		64 : "Cyclic: remember blocked ones" : 0
+		256 : "Pre-Disaster" : 0
+		1024 : "Don't drop weapon" : 0
+		4096 : "Face player" : 0
+		8192 : "Wait until provoked" : 0
+		16384 : "Don't check below" : 0
+		32768 : "Special flag of the monster" : 0
+		65536 : "Nonsolid corpse" : 0
+		524288 : "Ignore player push" : 0
+		1048576 : "Act out of PVS" : 0
 	]
 
 	// how many monsters the monstermaker can create (-1 = unlimited)
@@ -6249,10 +6457,229 @@
 	// if delay is -1, new monster will be made when last monster dies.
 	// else, delay is how often (seconds) a new monster will be dookied out.
 	delay(string) : "Frequency" : "5"
+	delay_after_blocked(string) : "Delay after blocked" : "" : "Seconds until the next attempt if the place was taken"
 
 	// maximum number of live children allowed at one time. (New ones will not be made until one dies)
 	// -1 no limit
 	m_imaxlivechildren(integer) : "Max live children" : 5
+	spawnorigin(string) : "Place" : "" : "Position, entity or calc_position. @name chooses one of the free entities with that name"
+	face_position(string) : "Look at" : "" : "Position or entity, *player is the nearest player"
+	yawdeviation(integer) : "Random turn (degrees)" : 0
+	make_blocker_move_away(choices) : "Monster at the place" : 0 =
+	[
+		0 : "Stays"
+		1 : "Walks away"
+		2 : "Runs away"
+	]
+	warpball(string) : "Teleport effect" : "" : "Template of templates/warpball.json or an env_warpball"
+	impulse(choices) : "Place of the effect" : 0 =
+	[
+		-1 : "Origin of the monster"
+		0 : "As in the template"
+		1 : "Center of the monster"
+	]
+	spawndelay(string) : "Delay between effect and monster" : "" : "Empty is that of the template, -1 is none"
+	new_model(studio) : "Model of the monsters"
+	health(integer) : "Health of the monsters" : 0
+	body(integer) : "Body of the monsters" : 0
+	skin(integer) : "Skin of the monsters" : 0
+	weapons(integer) : "Weapons of the monsters" : 0
+	classify(choices) : "Class of the monsters" : 0 =
+	[
+		0 : "Default"
+		3 : "Scientist"
+		11 : "Barney"
+		4 : "Human Military"
+		1 : "Machine"
+		5 : "Alien Military"
+		6 : "Alien Passive"
+		7 : "Other Alien"
+		8 : "Headcrab"
+		9 : "Bullsquid"
+		14 : "Faction A"
+		15 : "Faction B"
+		16 : "Faction C"
+		17 : "Race X Predator"
+		18 : "Race X Shock"
+		19 : "Player Ally Military"
+		20 : "Human Blackops"
+	]
+	respawn_as_playerally(choices) : "Player allies" : 0 =
+	[
+		0 : "No"
+		1 : "Yes"
+	]
+	change_rendermode(choices) : "Render mode of the monstermaker" : 0 =
+	[
+		0 : "Not for the monsters"
+		1 : "Also for the monsters"
+	]
+	gag(choices) : "Gag" : 0 =
+	[
+		0 : "No"
+		1 : "Yes"
+	]
+	trigger_target(string) : "Trigger target of the monsters"
+	trigger_condition(choices) : "Trigger condition of the monsters" : 0 =
+	[
+		0 : "No Trigger"
+		1 : "See Player, Mad at Player"
+		2 : "Take Damage"
+		3 : "50% Health Remaining"
+		4 : "Death"
+		7 : "Hear World"
+		8 : "Hear Player"
+		9 : "Hear Combat"
+		10: "See Player Unconditional"
+		11: "See Player, Not In Combat"
+	]
+	trigger_alt_condition(choices) : "Second trigger condition of the monsters" : 0 =
+	[
+		0 : "No Trigger"
+		1 : "See Player, Mad at Player"
+		2 : "Take Damage"
+		3 : "50% Health Remaining"
+		4 : "Death"
+		7 : "Hear World"
+		8 : "Hear Player"
+		9 : "Hear Combat"
+		10: "See Player Unconditional"
+		11: "See Player, Not In Combat"
+	]
+	trigger_on_death(target_destination) : "Monsters fire on death"
+	trigger_on_death_notice(target_destination) : "Fire when a monster has died" : "" : "Fired by the monstermaker"
+]
+
+@PointClass base(Targetname, Parent, Reflection, Angles) size(-16 -16 -16, 16 16 16) iconsprite("sprites/fgd/monstermaker.spr") = squadmaker : "Monster Maker (name of Sven Co-op)"
+[
+	ent_template(string) : "Template of the monsters (templates/entities.json)"
+	target(string) : "Target On Release" 
+	target_activator(choices) : "Activator of the target" : 0 =
+	[
+		-1 : "None"
+		0 : "This entity"
+		2 : "The monster"
+		3 : "Activator of this entity"
+	]
+	monstertype(string) : "Monster Type"
+	netname(string) : "Childrens' Name"
+	spawnflags(Flags) = 
+	[
+		1 : "Start ON" 	: 0
+	// 	2 : "PVS On/Off" : 0  // not implemented
+		4 : "Cyclic" : 0
+		8 : "MonsterClip" : 0
+		16 : "Prisoner" : 0
+		32 : "Check the size of the monster" : 1
+		64 : "Cyclic: remember blocked ones" : 0
+		256 : "Pre-Disaster" : 0
+		1024 : "Don't drop weapon" : 0
+		4096 : "Face player" : 0
+		8192 : "Wait until provoked" : 0
+		16384 : "Don't check below" : 0
+		32768 : "Special flag of the monster" : 0
+		65536 : "Nonsolid corpse" : 0
+		524288 : "Ignore player push" : 0
+		1048576 : "Act out of PVS" : 0
+	]
+
+	// how many monsters the monstermaker can create (-1 = unlimited)
+	monstercount(integer) : "Number of Monsters" : -1
+	
+	// if delay is -1, new monster will be made when last monster dies.
+	// else, delay is how often (seconds) a new monster will be dookied out.
+	delay(string) : "Frequency" : "5"
+	delay_after_blocked(string) : "Delay after blocked" : "" : "Seconds until the next attempt if the place was taken"
+
+	// maximum number of live children allowed at one time. (New ones will not be made until one dies)
+	// -1 no limit
+	m_imaxlivechildren(integer) : "Max live children" : 5
+	spawnorigin(string) : "Place" : "" : "Position, entity or calc_position. @name chooses one of the free entities with that name"
+	face_position(string) : "Look at" : "" : "Position or entity, *player is the nearest player"
+	yawdeviation(integer) : "Random turn (degrees)" : 0
+	make_blocker_move_away(choices) : "Monster at the place" : 0 =
+	[
+		0 : "Stays"
+		1 : "Walks away"
+		2 : "Runs away"
+	]
+	warpball(string) : "Teleport effect" : "" : "Template of templates/warpball.json or an env_warpball"
+	impulse(choices) : "Place of the effect" : 0 =
+	[
+		-1 : "Origin of the monster"
+		0 : "As in the template"
+		1 : "Center of the monster"
+	]
+	spawndelay(string) : "Delay between effect and monster" : "" : "Empty is that of the template, -1 is none"
+	new_model(studio) : "Model of the monsters"
+	health(integer) : "Health of the monsters" : 0
+	body(integer) : "Body of the monsters" : 0
+	skin(integer) : "Skin of the monsters" : 0
+	weapons(integer) : "Weapons of the monsters" : 0
+	classify(choices) : "Class of the monsters" : 0 =
+	[
+		0 : "Default"
+		3 : "Scientist"
+		11 : "Barney"
+		4 : "Human Military"
+		1 : "Machine"
+		5 : "Alien Military"
+		6 : "Alien Passive"
+		7 : "Other Alien"
+		8 : "Headcrab"
+		9 : "Bullsquid"
+		14 : "Faction A"
+		15 : "Faction B"
+		16 : "Faction C"
+		17 : "Race X Predator"
+		18 : "Race X Shock"
+		19 : "Player Ally Military"
+		20 : "Human Blackops"
+	]
+	respawn_as_playerally(choices) : "Player allies" : 0 =
+	[
+		0 : "No"
+		1 : "Yes"
+	]
+	change_rendermode(choices) : "Render mode of the monstermaker" : 0 =
+	[
+		0 : "Not for the monsters"
+		1 : "Also for the monsters"
+	]
+	gag(choices) : "Gag" : 0 =
+	[
+		0 : "No"
+		1 : "Yes"
+	]
+	trigger_target(string) : "Trigger target of the monsters"
+	trigger_condition(choices) : "Trigger condition of the monsters" : 0 =
+	[
+		0 : "No Trigger"
+		1 : "See Player, Mad at Player"
+		2 : "Take Damage"
+		3 : "50% Health Remaining"
+		4 : "Death"
+		7 : "Hear World"
+		8 : "Hear Player"
+		9 : "Hear Combat"
+		10: "See Player Unconditional"
+		11: "See Player, Not In Combat"
+	]
+	trigger_alt_condition(choices) : "Second trigger condition of the monsters" : 0 =
+	[
+		0 : "No Trigger"
+		1 : "See Player, Mad at Player"
+		2 : "Take Damage"
+		3 : "50% Health Remaining"
+		4 : "Death"
+		7 : "Hear World"
+		8 : "Hear Player"
+		9 : "Hear Combat"
+		10: "See Player Unconditional"
+		11: "See Player, Not In Combat"
+	]
+	trigger_on_death(target_destination) : "Monsters fire on death"
+	trigger_on_death_notice(target_destination) : "Fire when a monster has died" : "" : "Fired by the monstermaker"
 ]
 
 @PointClass base(Targetname) color(255 128 0) iconsprite("sprites/fgd/multi_manager.spr") = multi_manager : "MultiTarget Manager"
@@ -7016,10 +7443,27 @@
 		0 : "No change"
 		1 : "Set"
 	]
+	act_out_of_pvs(choices) : "Act out of PVS" : 0 =
+	[
+		-1 : "Clear"
+		0 : "No change"
+		1 : "Set"
+	]
+	ignore_push_flag(choices) : "Ignore player push" : 0 =
+	[
+		-1 : "Clear"
+		0 : "No change"
+		1 : "Set"
+	]
 	classify(integer) : "Class" : 0 : "0 doesn't change it, -2 is the default of the monster, otherwise the number as in the monster"
 	bloodcolor(integer) : "Color of the blood" : 0 : "0 doesn't change it, -1 is no blood, 247 is red, 195 is yellow"
 	TriggerCondition(integer) : "Trigger condition" : 0 : "0 doesn't change it, -1 removes it, otherwise the number as in the monster"
 	TriggerTarget(string) : "Trigger target" : "" : "Empty doesn't change it, null removes it"
+	TriggerAltCondition(integer) : "Second trigger condition" : 0 : "0 doesn't change it, -1 removes it"
+	prisonerto(integer) : "Prisoner to class" : 0 : "0 doesn't change it, -1 removes it"
+	ignoredby(integer) : "Ignored by class" : 0 : "0 doesn't change it, -1 removes it"
+	gib_policy(integer) : "Gibs" : 0 : "0 doesn't change it, -1 depends on the damage, 1 preferred, 2 avoided"
+	soundmask(integer) : "Heard sounds" : 0 : "0 doesn't change it, -1 none, -2 usual, otherwise the sum as in the monster"
 	provoked_state(choices) : "Provoked (allies)" : 0 =
 	[
 		-1 : "Clear"
