@@ -39,4 +39,32 @@ while IFS= read -r -d '' file; do
 	cp -a "$SRC/game/$file" "$MOD/primext/$target"
 	copied=$((copied + 1))
 done < <(cd "$SRC/game" && find . -type f -print0)
+# Our renderer draws rain and snow itself: the sprites of the weather, wind puffs
+# and light modes have no effect, so neither the files nor the keys are staged.
+for sprite in effects/rain.spr effects/ripple.spr effects/snowflake.spr gas_puff_01.spr; do
+	rm -f "$MOD/primext/sprites/$sprite" "$MOD/sdk/featureful/game/sprites/$sprite"
+done
+find "$MOD/sdk/featureful" -name '*.fgd' -print0 | xargs -0 -r python3 -I -c '
+import re, sys
+unused = re.compile(rb"\s*(windpuff_\w+|\w+_light_mode|(raindrop|splash|ripple|snowflake)_(sprite|width|height|life|size|min_size|max_size|rendermode|renderamt))\(")
+flakes = re.compile(rb"\s*snowflake_(min|max)_size\(")
+for path in sys.argv[1:]:
+    with open(path, "rb") as f:
+        lines = f.read().split(b"\n")
+    kept, skip, opened = [], False, False
+    for line in lines:
+        if not skip and unused.match(line) and not flakes.match(line):
+            if not line.split(b"//")[0].rstrip().endswith(b"="):
+                continue
+            skip, opened = True, False
+            continue
+        if skip:
+            opened = opened or line.strip() == b"["
+            if line.strip() == b"]" and opened:
+                skip = False
+            continue
+        kept.append(line)
+    with open(path, "wb") as f:
+        f.write(b"\n".join(kept))
+'
 echo "featureful content: $copied files copied, $kept already there"

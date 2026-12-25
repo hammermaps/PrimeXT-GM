@@ -72,4 +72,4 @@ These have an effect with the flag "Localized" and in `func_rainvolume`/`func_sn
 - `snowflake_min_size`/`snowflake_max_size`: size of the flakes, compared to the usual 2 to 2.5.
 - Flag 128: no splashes on water. Flag 512: fall through water.
 
-Sprites, wind puffs and light modes of featureful maps are ignored, the drops and flakes are drawn by the renderer.
+The drops and flakes are drawn by the renderer.
