@@ -78,8 +78,9 @@ Optional PXWM chunks written by these tools:
 | `AMBP` | Ambient light samples for models |
 | `LSRC` | Light sources of the radiosity run |
 | `MTEX` | Embedded textures |
+| `MLIT` | Baked vertex light of static models (`env_static`), 8-bit and HDR |
 
-Not transferred to PXWM yet: HDR light probes, baked lighting of static models and landscapes.
+Not transferred to PXWM yet: HDR light probes, lightmaps on static models and landscapes.
 
 The server command `dump_entities` writes the state of all entities, including the texture and material below each one, to `entities_<map>.txt` in the game directory. It is useful for comparing two builds of a map.
 

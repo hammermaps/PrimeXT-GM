@@ -17,6 +17,7 @@
 #include "stringlib.h"
 #include "worldformat/pxwm.h"
 #include "bsp_extdata.h"
+#include "hdr_vertexlight.h"
 
 #include <algorithm>
 #include <array>
@@ -1680,6 +1681,21 @@ namespace
 	}
 
 	// Source faces for surface lookups, sorted by the draw node they lie on.
+	// light at the vertices of env_static, the entities refer to it with "vlight_cache"
+	void ExportStaticModelLight(pxwm::World &world)
+	{
+		if (g_vlightdatasize <= 0 || !g_dvlightdata)
+			return;
+		world.model_light.push_back({ pxwm::kModelLightVlit, std::vector<uint8_t>(g_dvlightdata, g_dvlightdata + g_vlightdatasize) });
+
+		std::vector<BspExtData::ChunkView> chunks;
+		if (g_primextdata.empty() || !BspExtData::Parse(g_primextdata.data(), g_primextdata.size(), chunks))
+			return;
+		for (const BspExtData::ChunkView &chunk : chunks)
+			if (chunk.type == HdrVertexLighting::Chunk && chunk.version == HdrVertexLighting::Version)
+				world.model_light.push_back({ pxwm::kModelLightHvlt, std::vector<uint8_t>(chunk.data, chunk.data + chunk.size) });
+	}
+
 	void ExportSurfaceFaces(pxwm::World &world)
 	{
 		pxwm::SurfaceFaces &out = world.surface_faces;
@@ -1795,6 +1811,7 @@ bool WritePXWMFile(const char *source, std::string &error)
 	ExportClipHulls(world);
 	ExportVisibility(world);
 	ExportModelLighting(world);
+	ExportStaticModelLight(world);
 	ExportSurfaceFaces(world);
 	ExportTextures(world);
 	world.cubemaps.clear();

@@ -14,6 +14,7 @@ calls. Real format checks stay here (loader) and never leak into passes.
 #include "gl_common.h"
 #include "gl_local.h"
 #include "gl_cvars.h"
+#include "hdr_vertexlight.h"
 #include "gl_pxwm.h"
 #include "gl_pxwm_light.h"
 #include "box_tree.h"
@@ -1205,6 +1206,68 @@ namespace
 =============================================================================
 */
 
+/*
+====================
+LoadModelLight
+
+vertex light of env_static, used by CreateStudioCacheVL in the same way as on BSP30
+====================
+*/
+static void LoadModelLight( const pxwm::World &world )
+{
+	if( !::world )
+		return;
+
+	for( const pxwm::ModelLight &block : world.model_light )
+	{
+		if( block.format == pxwm::kModelLightVlit && !::world->vertex_lighting )
+		{
+			const size_t size = block.data.size(), table = offsetof( dvlightlump_t, dataofs );
+			const size_t head = offsetof( dmodelvertlight_t, verts );
+			dvlightlump_t *vl = size >= sizeof( dvlightlump_t ) - sizeof( vl->dataofs ) + sizeof( int32_t ) ? (dvlightlump_t *)Mem_Alloc( Q_max( size, sizeof( dvlightlump_t ))) : NULL;
+			bool valid = vl != NULL;
+
+			if( valid )
+			{
+				memcpy( vl, block.data.data(), size );
+				valid = vl->ident == VLIGHTIDENT && vl->version == VLIGHT_VERSION && vl->nummodels > 0
+					&& size_t( vl->nummodels ) <= ( size - table ) / sizeof( int32_t );
+			}
+			for( int i = 0; valid && i < vl->nummodels; i++ )
+			{
+				const int32_t ofs = vl->dataofs[i];
+				if( ofs == -1 )
+					continue;
+				valid = ofs >= 0 && size_t( ofs ) <= size && size - ofs >= head;
+				if( valid )
+				{
+					const dmodelvertlight_t *dml = (const dmodelvertlight_t *)((const byte *)vl + ofs );
+					valid = dml->numverts >= 0 && size_t( dml->numverts ) <= ( size - ofs - head ) / sizeof( dvertlight_t );
+				}
+			}
+			if( valid )
+				::world->vertex_lighting = vl;
+			else
+			{
+				if( vl ) Mem_Free( vl );
+				ALERT( at_warning, "PXWM renderer: invalid vertex light of static models\n" );
+			}
+		}
+		else if( block.format == pxwm::kModelLightHvlt && ::world->vertex_lighting && !::world->hdrVertexLighting )
+		{
+			BspExtData::ChunkView chunk = {};
+			HdrVertexLighting::Field field;
+			chunk.type = HdrVertexLighting::Chunk;
+			chunk.version = HdrVertexLighting::Version;
+			chunk.data = block.data.data();
+			chunk.size = block.data.size();
+			if( HdrVertexLighting::Parse( chunk, field ) && field.models.size() == size_t( ::world->vertex_lighting->nummodels ))
+				::world->hdrVertexLighting = new HdrVertexLighting::Field( std::move( field ));
+			else ALERT( at_warning, "PXWM renderer: invalid HDR vertex light of static models\n" );
+		}
+	}
+}
+
 void Pxwm_FreeWorld( void )
 {
 	world_scene_t &scene = g_pxwm.scene;
@@ -1232,6 +1295,10 @@ void Pxwm_FreeWorld( void )
 			::world->worldlights = NULL;
 			::world->numworldlights = 0;
 		}
+		if( ::world->vertex_lighting )
+			Mem_Free( ::world->vertex_lighting );
+		::world->vertex_lighting = NULL;
+		R_FreeHdrVertexLighting();
 		Mod_FreeCubemaps();
 		::world->num_cubemaps = 0;
 		::world->loading_cubemaps = false;
@@ -1292,6 +1359,8 @@ void Pxwm_LoadWorld( model_t *mod )
 	g_pxwm.cells = world.cells;
 	tr.numlightstyles = MAX_LIGHTSTYLES;
 	g_pxwm.probes = world.light_probes;
+
+	LoadModelLight( world );
 
 	// Publish WLGT lights as renderer worldlights so shared consumers
 	// (ambient sky light, decals) see the same static light set as on BSP30 worlds.

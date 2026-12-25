@@ -97,6 +97,8 @@ namespace
 		texture.name = "EMBEDDED";
 		texture.miptex.assign(48, 3);
 		world.textures.push_back(texture);
+		world.model_light.push_back({ pxwm::kModelLightVlit, std::vector<uint8_t>(300, 7) });
+		world.model_light.push_back({ pxwm::kModelLightHvlt, { 1, 2, 3 } });
 	}
 
 	void TestBakedData()
@@ -132,6 +134,8 @@ namespace
 		}
 		CHECK(parsed.ambient_groups.size() == 1 && parsed.ambient_probes.size() == 1 && parsed.ambient_probes[0].color[2][1] == 77);
 		CHECK(parsed.light_sources.size() == 1 && Near(parsed.light_sources[0].intensity[0], 300.0));
+		CHECK(parsed.model_light.size() == 2 && parsed.model_light[0].data == original.model_light[0].data
+			&& parsed.model_light[1].format == pxwm::kModelLightHvlt && parsed.model_light[1].data.size() == 3);
 		CHECK(parsed.textures.size() == 1 && parsed.textures[0].miptex == original.textures[0].miptex);
 
 		pxwm_meta_t meta;
