@@ -24,6 +24,7 @@ static const std::unordered_map<std::string_view, grapple_size_t> g_sizes =
 	{ "monster_bullchicken", GRAPPLE_MEDIUM },
 	{ "monster_cockroach", GRAPPLE_SMALL },
 	{ "monster_gargantua", GRAPPLE_LARGE },
+	{ "monster_gonome", GRAPPLE_LARGE },
 	{ "monster_gman", GRAPPLE_MEDIUM },
 	{ "monster_headcrab", GRAPPLE_SMALL },
 	{ "monster_houndeye", GRAPPLE_MEDIUM },
@@ -34,12 +35,16 @@ static const std::unordered_map<std::string_view, grapple_size_t> g_sizes =
 	{ "monster_leech", GRAPPLE_SMALL },
 	{ "monster_nihilanth", GRAPPLE_LARGE },
 	{ "monster_penguin", GRAPPLE_SMALL },
+	{ "monster_pitdrone", GRAPPLE_MEDIUM },
 	{ "monster_rat", GRAPPLE_SMALL },
 	{ "monster_scientist", GRAPPLE_MEDIUM },
+	{ "monster_shockroach", GRAPPLE_SMALL },
 	{ "monster_sitting_scientist", GRAPPLE_MEDIUM },
 	{ "monster_snark", GRAPPLE_SMALL },
 	{ "monster_tentacle", GRAPPLE_FIXED },
 	{ "monster_zombie", GRAPPLE_MEDIUM },
+	{ "monster_zombie_barney", GRAPPLE_MEDIUM },
+	{ "monster_zombie_soldier", GRAPPLE_MEDIUM },
 };
 
 grapple_size_t Grapple_SizeOf( CBaseEntity *entity )

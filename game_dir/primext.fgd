@@ -3537,6 +3537,8 @@
 		"hornet" : "Hornet"
 		"hornet dart" : "Hornet, straight"
 		"squidspit" : "Bullsquid spit"
+		"gonomeguts" : "Gonome guts"
+		"pitdronespike" : "Pit drone spike"
 		"bmortar" : "Big Momma mortar"
 		"controller_energy_ball" : "Controller energy ball"
 		"hvr_rocket" : "Apache rocket"
@@ -7032,6 +7034,14 @@
 	]
 ]
 @PointClass base(Monster, Sequence) size(-16 -16 0, 16 16 72) studio("models/zombie.mdl") = monster_zombie : "Scientist Zombie" []
+@PointClass base(Monster, Sequence) size(-16 -16 0, 16 16 72) studio("models/zombie_barney.mdl") = monster_zombie_barney : "Barney Zombie" []
+@PointClass base(Monster, Sequence) size(-16 -16 0, 16 16 72) studio("models/zombie_soldier.mdl") = monster_zombie_soldier : "Soldier Zombie" []
+@PointClass base(Monster, Sequence) size(-16 -16 0, 16 16 72) studio("models/gonome.mdl") = monster_gonome : "Gonome" []
+@PointClass base(Monster, Sequence) size(-16 -16 0, 16 16 48) studio("models/pit_drone.mdl") = monster_pitdrone : "Pit Drone"
+[
+	initammo(integer) : "Spikes" : 0 : "1 to 6 at the start, 0 is six, -1: never has any"
+]
+@PointClass base(Monster, Sequence) size(-12 -12 0, 12 12 4) studio("models/w_shock_rifle.mdl") = monster_shockroach : "Shock Roach" []
 @PointClass base(Targetname, Parent, Reflection, Angles) size(-16 -16 -16, 16 16 16) iconsprite("sprites/fgd/monstermaker.spr") = monstermaker : "Monster Maker"
 [
 	ent_template(string) : "Template of the monsters (templates/entities.json)"
@@ -7592,6 +7602,8 @@
 		"hornet" : "Hornet"
 		"hornet dart" : "Hornet, straight"
 		"squidspit" : "Bullsquid spit"
+		"gonomeguts" : "Gonome guts"
+		"pitdronespike" : "Pit drone spike"
 		"bmortar" : "Big Momma mortar"
 		"controller_energy_ball" : "Controller energy ball"
 		"hvr_rocket" : "Apache rocket"

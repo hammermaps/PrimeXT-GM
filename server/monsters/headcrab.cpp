@@ -199,7 +199,7 @@ void CHeadCrab :: HandleAnimEvent( MonsterEvent_t *pEvent )
 			}
 
 			if ( RANDOM_LONG(0,2) != 0 )
-				EmitSoundScript( "Headcrab.Attack", GetVoice() );
+				AttackSound();
 
 			SetAbsVelocity( vecJumpDir );
 			m_flNextAttack = gpGlobals->time + 2;
@@ -303,7 +303,7 @@ void CHeadCrab :: LeapTouch ( CBaseEntity *pOther )
 	// Don't hit if back on ground
 	if ( !FBitSet( pev->flags, FL_ONGROUND ) )
 	{
-		EmitSoundScript( "Headcrab.Bite", GetVoice() );
+		BiteSound();
 		
 		pOther->TakeDamage( pev, pev, GetDamageAmount(), DMG_SLASH );
 	}
@@ -331,7 +331,7 @@ void CHeadCrab :: StartTask ( Task_t *pTask )
 	{
 	case TASK_RANGE_ATTACK1:
 		{
-			EmitSoundScript( "Headcrab.Leap", GetVoice() );
+			LeapSound();
 			m_IdealActivity = ACT_RANGE_ATTACK1;
 			SetTouch( &CHeadCrab::LeapTouch );
 			break;
@@ -412,6 +412,21 @@ void CHeadCrab :: PainSound ( void )
 void CHeadCrab :: DeathSound ( void )
 {
 	EmitSoundScript( "Headcrab.Die", GetVoice() );
+}
+
+void CHeadCrab :: LeapSound ( void )
+{
+	EmitSoundScript( "Headcrab.Leap", GetVoice() );
+}
+
+void CHeadCrab :: AttackSound ( void )
+{
+	EmitSoundScript( "Headcrab.Attack", GetVoice() );
+}
+
+void CHeadCrab :: BiteSound ( void )
+{
+	EmitSoundScript( "Headcrab.Bite", GetVoice() );
 }
 
 Schedule_t* CHeadCrab :: GetScheduleOfType ( int Type )

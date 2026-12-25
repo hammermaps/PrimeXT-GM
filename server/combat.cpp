@@ -253,6 +253,10 @@ void CGib :: SpawnRandomGibs( entvars_t *pevVictim, int cGibs, int human )
 	int cSplat;
 	const CBaseEntity *pVictim = pevVictim ? CBaseEntity::Instance( pevVictim ) : NULL;
 	const char *ownModel = pVictim ? EntityTemplates_GibModel( pVictim ) : NULL;
+	CBaseMonster *pMonster = pevVictim ? CBaseEntity::Instance( pevVictim )->MyMonsterPointer() : NULL;
+	int ownCount;
+	if ( !ownModel && pMonster )
+		ownModel = pMonster->OwnGibs( ownCount );
 
 	for ( cSplat = 0 ; cSplat < cGibs ; cSplat++ )
 	{
@@ -331,6 +335,8 @@ BOOL CBaseMonster :: HasHumanGibs( void )
 
 	if ( myClass == CLASS_HUMAN_MILITARY ||
 		 myClass == CLASS_PLAYER_ALLY	||
+		 myClass == CLASS_PLAYER_ALLY_MILITARY ||
+		 myClass == CLASS_HUMAN_BLACKOPS ||
 		 myClass == CLASS_HUMAN_PASSIVE  ||
 		 myClass == CLASS_PLAYER )
 
@@ -349,6 +355,8 @@ BOOL CBaseMonster :: HasAlienGibs( void )
 		 myClass == CLASS_ALIEN_PASSIVE  ||
 		 myClass == CLASS_INSECT  ||
 		 myClass == CLASS_ALIEN_PREDATOR  ||
+		 myClass == CLASS_RACEX_PREDATOR ||
+		 myClass == CLASS_RACEX_SHOCK ||
 		 myClass == CLASS_ALIEN_PREY )
 
 		 return TRUE;
@@ -394,7 +402,9 @@ void CBaseMonster :: GibMonster( void )
 	{
 		if ( CVAR_GET_FLOAT("violence_agibs") != 0 )	// Should never get here, but someone might call it directly
 		{
-			CGib::SpawnRandomGibs( pev, 4, 0 );	// Throw alien gibs
+			int count = 4;
+			OwnGibs( count );
+			CGib::SpawnRandomGibs( pev, count, 0 );	// Throw alien gibs
 		}
 		gibbed = TRUE;
 	}

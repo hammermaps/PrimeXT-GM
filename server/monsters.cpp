@@ -1282,6 +1282,14 @@ BOOL CBaseMonster :: PopEnemy( )
 	return FALSE;
 }
 
+bool CBaseMonster :: HearsDanger( void )
+{
+	if( !HasConditions( bits_COND_HEAR_SOUND ))
+		return false;
+	CSound *pSound = PBestSound();
+	return pSound && FBitSet( pSound->m_iType, bits_SOUND_DANGER );
+}
+
 //=========================================================
 // SetActivity 
 //=========================================================
@@ -1289,7 +1297,7 @@ void CBaseMonster :: SetActivity ( Activity NewActivity )
 {
 	int	iSequence;
 
-	iSequence = LookupActivity ( NewActivity );
+	iSequence = SequenceForActivity( NewActivity );
 
 	// Set to the desired anim, or default anim if the desired is not present
 	if ( iSequence > ACTIVITY_NOT_AVAILABLE )

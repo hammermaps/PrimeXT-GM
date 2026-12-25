@@ -46,3 +46,6 @@ The console command `dump_visuals [beginning of the name]` shows all visuals of 
 | `SuitRecharge.Glass`, `.Beam` | `item_recharge` |
 | `NuclearBomb.Timer`, `.Button` | `item_nuclearbomb` |
 | `Op4Mortar.Trail` | `mortar_shell` |
+| `Gonome.Guts` | `gonomeguts` |
+| `Pitdrone.Spike`, `.SpikeTrail` | `pitdronespike` |
+| `Pitdrone.TinySpit` | `monster_pitdrone` |

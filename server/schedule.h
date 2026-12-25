@@ -164,6 +164,7 @@ typedef enum
 		TASK_FIND_FAR_NODE_COVER_FROM_ENEMY,// data for this one is there MINIMUM aceptable distance to the cover.
 		TASK_FIND_COVER_FROM_ORIGIN,
 		TASK_EAT,
+		TASK_GET_HEALTH_FROM_FOOD,	// data is the share of the full health
 		TASK_DIE,
 		TASK_WAIT_FOR_SCRIPT,
 		TASK_PLAY_SCRIPT,

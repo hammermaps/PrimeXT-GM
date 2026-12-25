@@ -47,6 +47,11 @@ public:
 	void HandleAnimEvent( MonsterEvent_t *pEvent );
 	int IgnoreConditions ( void );
 
+	virtual const char *DefaultModel( void ) { return "models/zombie.mdl"; }
+	virtual float DefaultHealth( void ) { return gSkillData.zombieHealth; }
+	virtual float OneSlashDamage( void ) { return gSkillData.zombieDmgOneSlash; }
+	virtual float BothSlashDamage( void ) { return gSkillData.zombieDmgBothSlash; }
+
 	float m_flNextFlinch;
 
 	void PainSound( void );

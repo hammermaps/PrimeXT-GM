@@ -56,6 +56,24 @@ static const skill_default_t g_skillDefaults[] =
 	{ "adrenaline_deathsaves", { 1, 1, 1 } },	// number of them
 	{ "healthcharger_rate", { 1, 1, 1 } },		// health in 0.1 seconds
 	{ "suitcharger_rate", { 1, 1, 1 } },		// the same for armor
+	{ "zombie_barney_health", { 50, 50, 100 } },
+	{ "zombie_barney_dmg_one_slash", { 10, 20, 20 } },
+	{ "zombie_barney_dmg_both_slash", { 25, 40, 40 } },
+	{ "zombie_soldier_health", { 60, 60, 120 } },
+	{ "zombie_soldier_dmg_one_slash", { 10, 20, 20 } },
+	{ "zombie_soldier_dmg_both_slash", { 25, 40, 40 } },
+	{ "gonome_health", { 85, 85, 160 } },
+	{ "gonome_dmg_one_slash", { 10, 20, 20 } },
+	{ "gonome_dmg_guts", { 10, 10, 15 } },
+	{ "gonome_dmg_one_bite", { 7, 14, 14 } },
+	{ "gonome_lock_player", { 0, 0, 0 } },		// 1: the player can't move while the gonome bites
+	{ "pitdrone_health", { 40, 40, 110 } },
+	{ "pitdrone_dmg_bite", { 15, 25, 25 } },	// both claws
+	{ "pitdrone_dmg_whip", { 25, 35, 35 } },	// one claw
+	{ "pitdrone_dmg_spit", { 10, 10, 15 } },
+	{ "shockroach_health", { 10, 10, 20 } },
+	{ "shockroach_dmg_bite", { 5, 10, 10 } },
+	{ "shockroach_lifespan", { 10, 10, 10 } },	// seconds, less than 0: does not die by itself
 	{ "eyescanner_sentence_delay", { 0, 0, 0 } },	// seconds between the sound and the sentence
 };
 

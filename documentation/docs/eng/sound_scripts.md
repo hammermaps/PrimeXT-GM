@@ -58,6 +58,10 @@ Sounds in the column "Based on" pass on their changes: `NPC.AttackHit` changes t
 | monster_cockroach | `Roach.` `Walk`, `Die`, `Smash` | |
 | monster_flyer_flock | `FlockingFlyer.` `Idle`, `Alert` | |
 | monster_gargantua | `Garg.` `Attack`, `AttackHit`, `AttackMiss`, `Pain`, `Footstep`, `Breath`, `StompSound`, `StompBuzz`, `BeamAttackOn`, `BeamAttackRun`, `BeamAttackOff` | |
+| monster_gonome | `Gonome.` `Idle`, `Alert`, `Pain`, `Die`, `AttackHit`, `AttackMiss`, `Bite` | |
+| | `Gonome.SpitTouch`, `Gonome.SpitHit` | `NPC.*` |
+| monster_pitdrone | `PitDrone.` `Idle`, `Alert`, `Pain`, `Die`, `AttackHit`, `AttackMiss`, `SpikeHitWorld`, `SpikeHitBody` | |
+| monster_shockroach | `Shockroach.` `Idle`, `Alert`, `Pain`, `Die`, `Leap`, `Attack`, `Bite` | |
 | monster_headcrab, monster_babycrab | `Headcrab.` `Idle`, `Alert`, `Pain`, `Attack`, `Leap`, `Bite`, `Die` | |
 | Hornets | `Hornet.` `Fire`, `Buzz`, `Die` | |
 | monster_houndeye | `HoundEye.` `Idle`, `Alert`, `Pain`, `Die`, `Warn`, `Warmup`, `Sonic`, `Anger1`, `Anger2` | |

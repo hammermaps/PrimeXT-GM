@@ -42,7 +42,7 @@ public:
 	void RunTask ( Task_t *pTask );
 	void StartTask ( Task_t *pTask );
 	void SetYawSpeed ( void );
-	void LeapTouch ( CBaseEntity *pOther );
+	virtual void LeapTouch ( CBaseEntity *pOther );
 	Vector Center( void );
 	Vector BodyTarget( const Vector &posSrc );
 	void PainSound( void );
@@ -56,6 +56,9 @@ public:
 	BOOL CheckRangeAttack2 ( float flDot, float flDist );
 	int TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType );
 
+	virtual void LeapSound( void );
+	virtual void AttackSound( void );
+	virtual void BiteSound( void );
 	virtual float GetDamageAmount( void ) { return gSkillData.headcrabDmgBite; }
 	virtual int GetVoicePitch( void ) { return 100; }
 	virtual float GetSoundVolue( void ) { return 1.0; }

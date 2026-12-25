@@ -276,6 +276,8 @@ public:
 		Task_t *GetTask ( void );
 		virtual MONSTERSTATE GetIdealState ( void );
 		virtual void SetActivity ( Activity NewActivity );
+		virtual int SequenceForActivity( Activity activity ) { return LookupActivity( activity ); }
+		bool HearsDanger( void );	// a grenade or something like it
 		void SetSequenceByName ( char *szSequence );
 		void SetState ( MONSTERSTATE State );
 		virtual void ReportAIState( void );
@@ -371,6 +373,7 @@ public:
 	Activity GetSmallFlinchActivity( void );
 	virtual void Killed( entvars_t *pevAttacker, int iGib );
 	virtual void GibMonster( void );
+	virtual const char *OwnGibs( int &count ) { return NULL; }	// model and number of gibs in place of the usual ones
 	virtual void UpdateOnRemove( void );
 	BOOL		ShouldGibMonster( int iGib );
 	void		CallGibMonster( void );

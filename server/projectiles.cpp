@@ -25,6 +25,8 @@
 #include "entities/shock_beam.h"
 #include "entities/displacer_ball.h"
 #include "entities/op4mortar.h"
+#include "entities/gonome_guts.h"
+#include "entities/pitdrone_spike.h"
 
 namespace
 {
@@ -121,6 +123,11 @@ namespace
 		return CSquidSpit::Shoot( launch.owner->pev, launch.origin, launch.direction * speed );
 	}
 
+	CBaseEntity *LaunchGuts( const projectile_launch_t &launch, float speed )
+	{
+		return CGonomeGuts::Shoot( launch.owner, launch.origin, launch.direction * speed );
+	}
+
 	CBaseEntity *LaunchMortar( const projectile_launch_t &launch, float speed )
 	{
 		return CBMortar::Shoot( launch.owner->edict(), launch.origin, launch.direction * speed );
@@ -156,6 +163,8 @@ namespace
 		{ "hornet", "hornet", 300.0f, LaunchClass<CLASS_HORNET> },
 		{ "hornet dart", "hornet", 1200.0f, LaunchDart },
 		{ "squidspit", "squidspit", 900.0f, LaunchSpit },
+		{ "gonomeguts", "gonomeguts", CGonomeGuts::SPEED, LaunchGuts },
+		{ "pitdronespike", "pitdronespike", CPitdroneSpike::SPEED, LaunchBall<CPitdroneSpike> },
 		{ "bmortar", "bmortar", 800.0f, LaunchMortar },
 		{ "controller_energy_ball", "controller_energy_ball", 0.0f, LaunchClass<CLASS_ENERGY_BALL> },
 		{ "spore", "spore", 800.0f, LaunchSpore<CSpore::THROWN> },

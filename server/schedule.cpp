@@ -25,6 +25,7 @@
 #include "nodes.h"
 #include "defaultai.h"
 #include "soundent.h"
+#include "game_features.h"
 
 extern CGraph WorldGraph;
 
@@ -1273,6 +1274,13 @@ case TASK_GET_PATH_TO_BESTSCENT:
 			break;
 		}
 
+	case TASK_GET_HEALTH_FROM_FOOD:
+		{
+			if ( g_features.monsters_eat_for_health )
+				TakeHealth( pev->max_health * pTask->flData, DMG_GENERIC );
+			TaskComplete();
+			break;
+		}
 	case TASK_EAT:
 		{
 			Eat( pTask->flData );
