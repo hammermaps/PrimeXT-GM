@@ -142,14 +142,17 @@ External replaceable textures are looked up as `.tga` and `.dds` (`IMAGE_EXISTS`
 
 ## Audio
 
-The sound library registers four file formats for both sound effects and streaming music (`xash3d/engine/common/soundlib/snd_utils.c`):
+The sound library registers five file formats for sound effects, speech and streaming music (`xash3d/engine/common/soundlib/snd_utils.c`):
 
 | Extension | Support and restrictions |
 |-----------|--------------------------|
-| `.wav` | RIFF/WAVE PCM (format tag 1), mono or stereo, 8-bit or 16-bit samples. MP3-in-WAV (tag 85) is also supported and redirected to the MP3 decoder. `cue ` and related loop markers are read when present. Compressed WAV formats (ADPCM etc.) are rejected. |
+| `.wav` | RIFF/WAVE PCM, mono or stereo, with 8, 16, 24 or 32 bit or 32-bit float samples. More than 16 bit are reduced to 16 when the file is loaded. MP3-in-WAV (tag 85) is also supported and redirected to the MP3 decoder. `cue ` and related loop markers are read when present. Compressed WAV formats (ADPCM etc.) are rejected. |
 | `.mp3` | MPEG Audio Layer III decoded with mpg123, converted to 16-bit signed PCM. ID3v2.4 tags are supported; ID3v1 tags are not (the loader asks for conversion to ID3v2.4). |
 | `.ogg` | Ogg Vorbis, 1 or 2 channels, decoded to 16-bit PCM. |
 | `.opus` | Ogg Opus, 1 or 2 channels, always 48 kHz; decoded to 16-bit PCM and resampled by the engine as needed. |
+| `.flac` | FLAC, 1 or 2 channels, any bit depth; decoded to 16-bit PCM. `LOOPSTART` comments set the start of the loop as in `.ogg` and `.opus`. |
+
+A sound can be replaced with a file of another format: if `sound/barney/hello.wav` does not exist, the engine takes `hello.mp3`, `hello.ogg`, `hello.opus` or `hello.flac` instead. Maps, sound scripts and sentences keep the old name. The mouths of characters move with all formats.
 
 The engine resamples decoded audio to its internal 44.1 kHz playback rate when necessary. Sound files are precached with the 2048-sound limit and mixed using the channel counts listed in [Engine Limits](./engine_limits.md#core-and-network-limits).
 

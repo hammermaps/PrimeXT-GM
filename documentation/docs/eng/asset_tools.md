@@ -193,6 +193,7 @@ Additional guidance:
 | `mp3` | `libmp3lame`, ID3v2.4 (`-id3v2_version 4 -write_id3v1 0`) | Engine does not support ID3v1; the script avoids writing it and removes ID3v1 tags |
 | `ogg` | `libvorbis`, default quality 6 (`--ogg-quality`) or `--bitrate` | Mono/stereo |
 | `opus` | `libopus`, default 128 kbps (`--bitrate`) | Mono/stereo; Opus is always 48 kHz internally, the engine resamples as needed |
+| `flac` | `flac`, 16 bit | Mono/stereo, without loss, about half the size of WAV |
 
 ```sh
 # Convert one file to Ogg Vorbis

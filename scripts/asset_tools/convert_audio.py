@@ -6,6 +6,7 @@ Wraps ffmpeg/ffprobe. Targets:
   mp3  - MPEG Layer III with ID3v2.4 tags (engine does not support ID3v1)
   ogg  - Ogg Vorbis, mono/stereo
   opus - Ogg Opus, mono/stereo (48 kHz internally)
+  flac - FLAC with 16 bit, mono/stereo
 """
 
 from __future__ import annotations
@@ -22,7 +23,7 @@ SOURCE_EXTS = {
     ".wav", ".mp3", ".ogg", ".opus", ".flac", ".m4a", ".aac", ".wma",
     ".aif", ".aiff", ".ape", ".mka",
 }
-TARGETS = {"wav": ".wav", "mp3": ".mp3", "ogg": ".ogg", "opus": ".opus"}
+TARGETS = {"wav": ".wav", "mp3": ".mp3", "ogg": ".ogg", "opus": ".opus", "flac": ".flac"}
 
 
 def die(message: str, code: int = 2) -> NoReturn:
@@ -120,6 +121,8 @@ def build_command(ffmpeg: str, src: Path, dest: Path, args, channels: int | None
     elif fmt == "opus":
         bitrate = args.bitrate or "128k"
         cmd += ["-c:a", "libopus", "-b:a", bitrate, "-f", "ogg"]
+    elif fmt == "flac":
+        cmd += ["-c:a", "flac", "-sample_fmt", "s16", "-f", "flac"]
     else:
         raise ValueError(f"unknown format {fmt}")
 
