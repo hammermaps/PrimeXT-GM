@@ -673,6 +673,9 @@ void CBaseDoor::Blocked( CBaseEntity *pOther )
 		return;
 	}
 
+	if( pOther->HandleDoorBlockage( this ))
+		return;
+
 	// if a door has a negative wait, it would never come back if blocked,
 	// so let it just squash the object to death real fast
 	if( m_flWait >= 0 )

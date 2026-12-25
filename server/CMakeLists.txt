@@ -40,6 +40,7 @@ list(APPEND SVDLL_SOURCES
 	"saverestore.cpp"
 	"skill.cpp"
 	"entity_debug.cpp"
+	"charger_type.cpp"
 	"entity_sounds.cpp"
 	"entity_templates.cpp"
 	"visuals.cpp"

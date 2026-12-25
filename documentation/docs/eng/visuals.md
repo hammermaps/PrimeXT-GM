@@ -42,4 +42,7 @@ The console command `dump_visuals [beginning of the name]` shows all visuals of 
 | `Spore.AmmoSprite` | `ammo_spore` |
 | `ShockBeam.Sprite`, `.Beam1`, `.Beam2`, `.Light`, `.Shell` | `shock_beam`; the shell surrounds a monster that was hit |
 | `DisplacerBall.Sprite`, `.ArmBeam`, `.HitBeam`, `.Ring`, `.Light` | `displacer_ball` |
+| `WallHealth.Tank` | `item_healthcharger` |
+| `SuitRecharge.Glass`, `.Beam` | `item_recharge` |
+| `NuclearBomb.Timer`, `.Button` | `item_nuclearbomb` |
 | `Op4Mortar.Trail` | `mortar_shell` |

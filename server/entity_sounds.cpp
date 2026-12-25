@@ -29,6 +29,8 @@ const sound_script_default_t SOUND_NPC_ATTACK_HIT = { "NPC.AttackHit", CHAN_WEAP
 const sound_script_default_t SOUND_NPC_ATTACK_MISS = { "NPC.AttackMiss", CHAN_WEAPON,
 	{ "zombie/claw_miss1.wav", "zombie/claw_miss2.wav" }, { 95, 105 } };
 
+extern int g_serveractive;
+
 // "SLV_IDLE" is a group of sentences, "!SLV_IDLE0" a single sentence, everything else a file
 static bool IsSentenceGroup( const std::string &wave )
 {
@@ -191,10 +193,10 @@ static bool ChooseSound( const char *name, const sound_modifier_t &modifier, con
 	}
 
 	const sound_script_t &script = *sound.script;
-	if( script.waves.empty( ))
+	if( script.waves.empty() && !modifier.wave )
 		return false;	// silenced by the file
 
-	const int count = (int)script.waves.size();
+	const int count = modifier.wave ? 1 : (int)script.waves.size();
 	sound.index = modifier.flags ? 0 : RANDOM_LONG( 0, count - 1 );
 	if( sound.index == modifier.avoidWave && count > 1 )
 		sound.index = ( sound.index + RANDOM_LONG( 1, count - 1 )) % count;
@@ -211,7 +213,7 @@ int CBaseEntity::EmitSoundScript( const char *name, const sound_modifier_t &modi
 	if( !ChooseSound( name, modifier, this, sound ))
 		return -1;
 
-	const std::string &wave = sound.script->waves[sound.index];
+	const std::string wave = modifier.wave ? modifier.wave : sound.script->waves[sound.index];
 	if( IsSentenceGroup( wave ))
 		SENTENCEG_PlayRndSz( edict(), wave.c_str(), sound.volume, sound.script->attenuation, modifier.flags, sound.pitch );
 	else
@@ -225,7 +227,7 @@ int CBaseEntity::EmitAmbientSoundScript( const Vector &origin, const char *name,
 	if( !ChooseSound( name, modifier, this, sound ))
 		return -1;
 
-	const std::string &wave = sound.script->waves[sound.index];
+	const std::string wave = modifier.wave ? modifier.wave : sound.script->waves[sound.index];
 	if( IsSentenceGroup( wave ))
 		SENTENCEG_PlayRndSz( edict(), wave.c_str(), sound.volume, sound.script->attenuation, modifier.flags, sound.pitch );
 	else
@@ -233,10 +235,18 @@ int CBaseEntity::EmitAmbientSoundScript( const Vector &origin, const char *name,
 	return sound.index;
 }
 
-void CBaseEntity::StopSoundScript( const char *name )
+void CBaseEntity::StopSoundScript( const char *name, const char *customWave )
 {
+	if( !g_serveractive )
+		return;	// the map ends, the strings of the entities are gone already
+
 	if( const sound_script_t *script = FindScript( this, name ))
 	{
+		if( customWave )
+		{
+			STOP_SOUND( edict(), script->channel, customWave );
+			return;
+		}
 		for( const std::string &wave : script->waves )
 		{
 			if( !IsSentenceGroup( wave ))

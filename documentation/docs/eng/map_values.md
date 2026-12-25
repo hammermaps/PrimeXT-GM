@@ -21,6 +21,7 @@ Some entities need a number, a position or a direction. You can write the value 
 | --- | --- | --- | --- |
 | Players, monsters, `func_breakable`, `func_pushable` | Health from 0 to 1 | Place | Movement |
 | `func_healthcharger`, `func_recharge` | Rest from 0 to 1 | Center | Movement |
+| `item_healthcharger`, `item_recharge` | Rest from 0 to 1 | Place | 0 |
 | `game_counter`, `trigger_counter`, [game_number](entities/game_number.md) | The number | Place | 0 |
 | [locus_variable](entities/locus_variable.md) | Remembered number | Remembered place | Remembered velocity |
 | `calc_*` | See the entity | See the entity | See the entity |

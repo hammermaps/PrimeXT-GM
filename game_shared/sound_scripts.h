@@ -50,6 +50,7 @@ struct sound_modifier_t
 	float	pitchShift = 0.0f;
 	int	avoidWave = -1;		// index that EmitSoundScript returned before, to not play the same wave twice
 	int	flags = 0;		// SND_CHANGE_PITCH and so on, to change a loop that is already playing. Takes the first wave
+	const char *wave = nullptr;	// chosen by the map instead of those of the script
 };
 
 // a number or "norm", "idle", "static", "none"; false if the name is unknown

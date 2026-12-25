@@ -547,7 +547,7 @@ public:
 	virtual bool TemplateIsForChildren( void ) const { return false; }	// the key "ent_template" is meant for what it creates
 	int EmitSoundScript( const char *name, const sound_modifier_t &modifier = sound_modifier_t( ));	// returns the index of the wave or -1
 	int EmitAmbientSoundScript( const Vector &origin, const char *name, const sound_modifier_t &modifier = sound_modifier_t( ));	// at a point, without a channel
-	void StopSoundScript( const char *name );
+	void StopSoundScript( const char *name, const char *customWave = nullptr );
 
 	// common member functions
 	void SUB_Remove( void );
@@ -571,6 +571,7 @@ public:
 	int	IsDormant( void );
 	int	IsWater( void );
 	virtual BOOL	IsLockedByMaster( void ) { return FALSE; }
+	virtual bool	HandleDoorBlockage( CBaseEntity *door ) { return false; }	// true: made room, the door goes on
 	virtual bool	IsUsefulFor( class CBasePlayer *pPlayer ) { return true; }	// for the look of object hints
 
 	static CBaseEntity *Instance( edict_t *pent )
@@ -974,6 +975,9 @@ public:
 	int ExtractBbox( int sequence, Vector &mins, Vector &maxs );
 	int GetHitboxSetByName( const char *szName );
 	void SetSequenceBox( void );
+	// box of the sequence turned with the entity, at least 2 * minHalfSide wide. The sides are
+	// 2 * forcedHalfSide wide instead of those of the model if it is above 0.
+	bool SetSequenceSafeBox( float minHalfSide, float forcedHalfSide = 0.0f );
 	CStudioBoneSetup *GetBoneSetup();
 
 	// animation needs

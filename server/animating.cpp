@@ -438,6 +438,38 @@ CStudioBoneSetup *CBaseAnimating :: GetBoneSetup( void )
 	return ::GetBaseBoneSetup( pev->modelindex, m_flPoseParameter );
 }
 
+bool CBaseAnimating::SetSequenceSafeBox( float minHalfSide, float forcedHalfSide )
+{
+	Vector mins, maxs;
+	if( !ExtractBbox( pev->sequence, mins, maxs ))
+		return false;
+	if( forcedHalfSide > 0.0f )
+	{
+		mins.x = mins.y = -forcedHalfSide;
+		maxs.x = maxs.y = forcedHalfSide;
+	}
+
+	const float yaw = DEG2RAD( GetAbsAngles().y );
+	const float c = cos( yaw ), s = sin( yaw );
+	Vector boxMins( -minHalfSide, -minHalfSide, Q_rint( mins.z )), boxMaxs( minHalfSide, minHalfSide, Q_rint( maxs.z ));
+	bool first = minHalfSide <= 0.0f;
+	for( float x : { mins.x, maxs.x } )
+	{
+		for( float y : { mins.y, maxs.y } )
+		{
+			const float corner[2] = { (float)Q_rint( c * x - s * y ), (float)Q_rint( s * x + c * y ) };
+			for( int i = 0; i < 2; i++ )
+			{
+				boxMins[i] = first ? corner[i] : Q_min( boxMins[i], corner[i] );
+				boxMaxs[i] = first ? corner[i] : Q_max( boxMaxs[i], corner[i] );
+			}
+			first = false;
+		}
+	}
+	UTIL_SetSize( pev, boxMins, boxMaxs );
+	return true;
+}
+
 //=========================================================
 //=========================================================
 

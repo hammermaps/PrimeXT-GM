@@ -90,8 +90,10 @@ Sounds in the column "Based on" pass on their changes: `NPC.AttackHit` changes t
 | item_healthkit, item_sodacan, item_airtank | `HealthKit.Pickup`, `ItemSoda.Bounce`, `AirTank.Supply`, `AirTank.Deny` | |
 | item_antidote, item_radiation, item_adrenaline | `Antidote.Pickup`, `Antirad.Pickup`, `Adrenaline.Pickup`; use: `Player.AntiradUse`, `Player.AdrenalineUse` | |
 | item_pickup, item_flashlight, item_nvgs | `Inventory.Pickup`, `Flashlight.Pickup` | `Item.Pickup` |
-| func_healthcharger | `WallHealth.` `Deny`, `Start`, `ChargingLoop`, `Recharge` | |
-| func_recharge | `SuitRecharge.` `Deny`, `Start`, `ChargingLoop` | |
+| func_healthcharger, item_healthcharger | `WallHealth.` `Deny`, `Start`, `ChargingLoop`, `Recharge`; the item also `Deploy` | |
+| func_recharge, item_recharge | `SuitRecharge.` `Deny`, `Start`, `ChargingLoop`, `Recharge`; the item also `Deploy` | `Recharge` is silent without the file |
+| item_eyescanner | `EyeScanner.` `Beep`, `Granted`, `Denied`, `GrantedSentence`, `DeniedSentence` | the sentences are silent without the file |
+| item_nuclearbomb | `NuclearBomb.` `On`, `Off`, `Ticking` | |
 | Grenades | `Grenade.Bounce`, `BaseGrenade.Debris`, `SatchelCharge.Bounce` | |
 | monster_tripmine | `TripmineGrenade.` `Deploy`, `Charge`, `Activate` | |
 | Projectiles | `RPG.RocketIgnite`, `Crossbow.BoltHitBody`, `Crossbow.BoltHitWorld` | |

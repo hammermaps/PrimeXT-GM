@@ -35,6 +35,9 @@ static const skill_default_t g_skillDefaults[] =
 	{ "adrenaline_health", { 25, 25, 25 } },	// health after the revival
 	{ "adrenaline_duration", { 3, 3, 3 } },		// seconds in which it prevents further deaths
 	{ "adrenaline_deathsaves", { 1, 1, 1 } },	// number of them
+	{ "healthcharger_rate", { 1, 1, 1 } },		// health in 0.1 seconds
+	{ "suitcharger_rate", { 1, 1, 1 } },		// the same for armor
+	{ "eyescanner_sentence_delay", { 0, 0, 0 } },	// seconds between the sound and the sentence
 };
 
 static std::string CvarName( const char *name, int level )

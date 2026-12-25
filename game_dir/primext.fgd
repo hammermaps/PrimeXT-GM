@@ -3129,11 +3129,30 @@
 	_minlight(string) : "Minimum light level"
 ]
 
-@SolidClass base(Global, Parent, Reflection, RenderFields, ZHLT) = func_healthcharger: "Wall health recharger" 
+@BaseClass base(Targetname, Global) = Recharger
 [
+	TriggerOnFirstUse(target_destination) : "Trigger On First Use"
+	TriggerOnEmpty(target_destination) : "Trigger On Empty"
+	TriggerOnRecharged(target_destination) : "Trigger On Recharged"
+	CustomJuice(integer) : "Amount (0 = skill value)" : 0
+]
+
+@BaseClass base(Recharger) = BrushRecharger
+[
+	spawnflags(flags) =
+	[
+		1 : "Starts empty" : 0
+		16 : "Direct use only" : 0
+	]
+	CustomStartSound(sound) : "Custom Start Sound"
+	CustomLoopSound(sound) : "Custom Loop Sound"
+	CustomDeniedSound(sound) : "Custom Denied Sound"
+	CustomRechargeSound(sound) : "Custom Recharge Sound"
 	dmdelay(integer) : "Deathmatch Recharge Delay" : 0
 	_minlight(string) : "Minimum light level"
 ]
+
+@SolidClass base(BrushRecharger, Parent, Reflection, RenderFields, ZHLT) = func_healthcharger: "Wall health recharger" []
 
 @SolidClass base(Targetname, Parent, Reflection, RenderFields, ZHLT) = func_illusionary : "Fake Wall/Light" 
 [
@@ -3349,11 +3368,7 @@
 	_minlight(string) : "Minimum light level"
 ]
 
-@SolidClass base(Global, Parent, Reflection, RenderFields, ZHLT) = func_recharge: "Battery recharger" 
-[
-	dmdelay(integer) : "Deathmatch recharge delay" : 0
-	_minlight(string) : "Minimum light level"
-]
+@SolidClass base(BrushRecharger, Parent, Reflection, RenderFields, ZHLT) = func_recharge: "Battery recharger" []
 
 @SolidClass base(Targetname, Global, Parent, Reflection, RenderFields, Angles, ZHLT, ButtonExtra) = func_rot_button : "RotatingButton" 
 [
@@ -5374,6 +5389,52 @@
 @PointClass size(-16 -16 0, 16 16 36) base(Weapon, Parent, Targetx, Reflection) studio("models/w_oxygen.mdl") = item_airtank : "Oxygen tank" [
 	master(target_destination) : "Master" 
 ]
+@BaseClass base(Recharger, Angles, Reflection) = ItemRecharger
+[
+	ent_template(string) : "Template (templates/entities.json)"
+	model(studio) : "Alternative Model"
+	collision_type(choices) : "Collision" : 0 =
+	[
+		0 : "Narrow box, the arm turns smoothly"
+		1 : "Box of the model, the arm turns in steps"
+	]
+]
+
+@PointClass size(-10 -16 0, 10 16 48) base(ItemRecharger) studio("models/health_charger_body.mdl") = item_healthcharger : "Wall health recharger with an arm" []
+@PointClass size(-10 -16 0, 10 16 48) base(ItemRecharger) studio("models/hev.mdl") = item_recharge : "Battery recharger with an arm" []
+
+@PointClass size(-12 -12 0, 12 12 72) base(Targetname, Global, Angles, Reflection) studio("models/eye_scanner.mdl") = item_eyescanner : "Retinal scanner"
+[
+	ent_template(string) : "Template (templates/entities.json)"
+	unlocked_target(target_destination) : "Target if unlocked"
+	locked_target(target_destination) : "Target if denied"
+	delay(string) : "Delay before trigger" : "0"
+	unlockersname(string) : "Name or class that may unlock"
+	model(studio) : "Alternative Model"
+	noise(sound) : "Custom Granted Sound"
+	noise1(sound) : "Custom Denied Sound"
+	noise2(sound) : "Custom Beep Sound"
+	granted_sentence(string) : "Granted Sentence"
+	denied_sentence(string) : "Denied Sentence"
+	sentence_delay(string) : "Delay before the sentence (0 = skill value)" : "0"
+	spawnflags(flags) =
+	[
+		4 : "Solid" : 0
+	]
+]
+
+@PointClass size(-16 -16 0, 16 16 36) base(Targetname, Global, Angles, Targetx, Reflection) studio("models/nuke_case.mdl") = item_nuclearbomb : "Nuclear bomb with a button and a timer"
+[
+	ent_template(string) : "Template (templates/entities.json)"
+	model(studio) : "Alternative Model"
+	initialstate(choices) : "Initial State" : 0 =
+	[
+		0 : "Off"
+		1 : "On"
+	]
+	wait(integer) : "Delay before next use (-1 = once)" : 1
+]
+
 @PointClass size(-16 -16 0, 16 16 36) base(Weapon, Parent, Targetx, Reflection) studio("models/w_antidote.mdl") = item_antidote : "Poison antidote, the suit uses it by itself"
 [
 	master(target_destination) : "Master"
