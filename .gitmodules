@@ -18,3 +18,7 @@
 	path = external/halflife-featureful
 	url = https://github.com/FreeSlave/halflife-featureful
 	branch = featureful
+[submodule "external/halflife-op4-updated"]
+	path = external/halflife-op4-updated
+	url = https://github.com/twhl-community/halflife-op4-updated
+	branch = master

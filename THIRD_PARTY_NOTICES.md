@@ -48,6 +48,7 @@ eine heuristische Bestandsaufnahme und ersetzen keine juristische Prüfung.
 | HLAM (`utils/hlam/` Submodul) | Half-Life Asset Manager License; Qt5/OpenAL-Runtime-Hinweise in HLAM-`LICENSE.md`/README | `mod/sdk/hlam/` beim Staging |
 | HammerTime (`utils/hammertime/` Submodul) | BSD-3-Clause | `LICENSES/HammerTime-BSD-3-Clause.txt` |
 | halflife-featureful (`external/halflife-featureful/` Submodul, nur Referenz, nicht gebaut) | Half Life 1 SDK LICENSE (nur kostenlose Weitergabe) | `external/halflife-featureful/LICENSE` |
+| Opposing Force Updated (`external/halflife-op4-updated/` Submodul, nur Referenz, nicht gebaut) | Half Life 1 SDK LICENSE (nur kostenlose Weitergabe) | `external/halflife-op4-updated/LICENSE` |
 | Tracy (`external/tracy/`) | BSD-3-Clause | `LICENSES/Tracy-BSD-3-Clause.txt` |
 | LZ4 (vcpkg-Abhängigkeit, PXWM-Kompression) | BSD-2-Clause | `LICENSES/LZ4-BSD-2-Clause.txt` |
 | PhysX (`physx` Feature, vcpkg) | NVIDIA PhysX License (vcpkg-Port) | `external/vcpkg/` bzw. vcpkg-Paket |
