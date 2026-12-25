@@ -16,7 +16,7 @@ Moves a monster entity to a specific location and/or plays a specified animation
 - **`Idle Animation`** - Idle animation
 - **`Search Radius`** - Selects a monster within this radius to run the **scripted_sequence**
 - **`Repeat Rate ms`** - How often to check whether a monster is within the search radius (in milliseconds)
-- **`Move to Position`** - Sets how, or whether, the monster moves before performing the animation
+- **`Move to Position`** - Sets how, or whether, the monster moves before performing the animation. *Instantaneous, when the script begins* moves it only when the monster really starts the script, *Instantaneous* already when the script takes over the monster
 
 ## Spawnflags
 
