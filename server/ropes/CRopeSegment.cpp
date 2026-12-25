@@ -44,14 +44,17 @@ void CRopeSegment :: Precache()
 {
 	BaseClass::Precache();
 
-	PRECACHE_MODEL( STRING( m_iszModelName ));
+	// the last sample of a rope has no model
+	if( m_iszModelName != NULL_STRING )
+		PRECACHE_MODEL( STRING( m_iszModelName ));
 }
 
 void CRopeSegment :: Spawn( void )
 {
 	Precache();
 
-	SET_MODEL( edict(), STRING( m_iszModelName ));
+	if( m_iszModelName != NULL_STRING )
+		SET_MODEL( edict(), STRING( m_iszModelName ));
 
 	pev->movetype = MOVETYPE_NOCLIP;
 	pev->solid = SOLID_TRIGGER;
