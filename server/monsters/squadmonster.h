@@ -17,6 +17,7 @@
 // form squads.
 //=========================================================
 
+#pragma once
 #define	SF_SQUADMONSTER_LEADER	32
 
 
@@ -73,7 +74,7 @@ public:
 	void ScheduleChange( void );
 	void Killed( entvars_t *pevAttacker, int iGib );
 	BOOL OccupySlot( int iDesiredSlot );
-	BOOL NoFriendlyFire( void );
+	virtual BOOL NoFriendlyFire( void );
 
 	// squad functions still left in base class
 	CSquadMonster *MySquadLeader( ) 

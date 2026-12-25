@@ -92,7 +92,7 @@ extern int g_fGruntQuestion;				// true if an idle grunt asked a question. Clear
 //=========================================================
 enum
 {
-	SCHED_GRUNT_SUPPRESS = LAST_COMMON_SCHEDULE + 1,
+	SCHED_GRUNT_SUPPRESS = LAST_TALKMONSTER_SCHEDULE + 1,
 	SCHED_GRUNT_ESTABLISH_LINE_OF_FIRE,// move to a location to set up an attack against the enemy. (usually when a friendly is in the way).
 	SCHED_GRUNT_COVER_AND_RELOAD,
 	SCHED_GRUNT_SWEEP,
@@ -103,6 +103,8 @@ enum
 	SCHED_GRUNT_WAIT_FACE_ENEMY,
 	SCHED_GRUNT_TAKECOVER_FAILED,// special schedule type that forces analysis of conditions and picks the best possible schedule to recover from this type of failure.
 	SCHED_GRUNT_ELOF_FAIL,
+
+	LAST_GRUNT_SCHEDULE
 };
 
 //=========================================================
@@ -110,20 +112,38 @@ enum
 //=========================================================
 enum 
 {
-	TASK_GRUNT_FACE_TOSS_DIR = LAST_COMMON_TASK + 1,
+	TASK_GRUNT_FACE_TOSS_DIR = LAST_TALKMONSTER_TASK + 1,
 	TASK_GRUNT_SPEAK_SENTENCE,
 	TASK_GRUNT_CHECK_FIRE,
+
+	LAST_GRUNT_TASK
 };
 
 //=========================================================
 // monster-specific conditions
 //=========================================================
-#define bits_COND_GRUNT_NOFIRE	( bits_COND_SPECIAL1 )
+#define bits_COND_GRUNT_NOFIRE	( bits_COND_SPECIAL3 )	// the others are used by the talk monster
 
-class CHGrunt : public CSquadMonster
+// The base class is there for the allied soldiers, who also talk and follow the player. Enemies skip what it does.
+class CHGrunt : public CTalkMonster
 {
-	DECLARE_CLASS( CHGrunt, CSquadMonster );
+	DECLARE_CLASS( CHGrunt, CTalkMonster );
 public:
+	CTalkMonster *MyTalkMonsterPointer( void ) override { return NULL; }
+	bool IsUsefulFor( CBasePlayer *pPlayer ) override { return false; }
+	void Touch( CBaseEntity *pOther ) override { CSquadMonster::Touch( pOther ); }
+	void Killed( entvars_t *pevAttacker, int iGib ) override { CSquadMonster::Killed( pevAttacker, iGib ); }
+	void StopFollowing( BOOL clearSchedule ) override {}
+	int CanPlaySentence( BOOL fDisregardState ) override { return CSquadMonster::CanPlaySentence( fDisregardState ); }
+	void PlaySentence( const char *pszSentence, float duration, float volume, float attenuation ) override
+	{
+		CSquadMonster::PlaySentence( pszSentence, duration, volume, attenuation );
+	}
+	void PlayScriptedSentence( const char *pszSentence, float duration, float volume, float attenuation, BOOL bConcurrent, CBaseEntity *pListener ) override
+	{
+		CSquadMonster::PlayScriptedSentence( pszSentence, duration, volume, attenuation, bConcurrent, pListener );
+	}
+
 	bool IsDisplaceable( void ) const override { return true; }
 	void Spawn( void );
 	void Precache( void );
@@ -143,13 +163,13 @@ public:
 	void PainSound( void );
 	void IdleSound ( void );
 	Vector GetGunPosition( void );
-	void Shoot ( void );
+	virtual void Shoot ( void );
 	virtual void Shotgun ( void );
 	void PrescheduleThink ( void );
 	void GibMonster( void );
 	void SpeakSentence( void );
 	
-	CBaseEntity *Kick( void );
+	virtual CBaseEntity *Kick( void );
 	Schedule_t *GetSchedule( void );
 	Schedule_t *GetScheduleOfType ( int Type );
 	void TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vecDir, TraceResult *ptr, int bitsDamageType);
@@ -172,6 +192,7 @@ protected:
 	virtual float GrenadeSpeed( void );
 	virtual float KickDamage( void );
 	virtual void SetHull( void );
+	virtual void AddDefaultWeapons( void );	// without the key "weapons", or with 0
 	virtual void Equip( void );			// clip and bodies of the model, for the weapons it has
 	virtual void PrecacheSounds( void );
 	virtual const char *SoundName( Sound sound );
@@ -181,6 +202,20 @@ protected:
 	virtual Schedule_t *RangeAttackSchedule( void );
 	virtual void DropGuns( bool gibbed );
 	virtual const char *GunToDrop( void );
+	virtual bool HasGun( void ) { return GetBodygroup( GUN_GROUP ) != GUN_NONE; }	// in its hands
+	virtual void HideGun( void ) { SetBodygroup( GUN_GROUP, GUN_NONE ); }
+	virtual void GrenadeThrown( bool launched );	// sets the time of the next one
+
+	struct shot_t
+	{
+		int count;
+		Vector spread;
+		float distance;
+		int bullet;		// BULLET_*
+		int tracerFreq, damage;	// damage 0 is the usual one of the bullet
+		int shell, shellSound;	// model and TE_BOUNCE_*
+	};
+	void FireShot( const shot_t &shot );	// one shot at the enemy
 
 	void Speak( int sentence );
 
@@ -197,8 +232,6 @@ public:
 	BOOL	m_fStanding;
 	BOOL	m_fFirstEncounter;// only put on the handsign show in the squad's first encounter.
 	int	m_cClipSize;
-
-	int	m_voicePitch;
 
 	int	m_iBrassShell;
 	int	m_iShotgunShell;
@@ -236,6 +269,13 @@ public:
 	void Precache( void );
 	void Use ( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value );
 	virtual char *TrooperName( void ) { return "monster_human_grunt"; }
+	virtual void ConfigureTrooper( CBaseMonster *pTrooper ) {}	// before its spawn
 	virtual void PrepareTrooper( CBaseMonster *pTrooper ) {}	// after its spawn
+	void KeyValue( KeyValueData *pkvd ) override;
 	int m_iSpriteTexture;	// Don't save, precache
+
+	DECLARE_DATADESC();
+
+private:
+	string_t m_iszTrooperName;	// targetname of the soldier
 };

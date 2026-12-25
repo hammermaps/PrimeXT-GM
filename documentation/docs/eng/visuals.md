@@ -50,5 +50,6 @@ The console command `dump_visuals [beginning of the name]` shows all visuals of 
 | `Pitdrone.Spike`, `.SpikeTrail` | `pitdronespike` |
 | `Pitdrone.TinySpit` | `monster_pitdrone` |
 | `ShockTrooper.MuzzleFlash` | `monster_shocktrooper` |
+| `TorchGrunt.Beam`, `.DynLight` | `monster_human_torch_ally` |
 | `Voltigore.ChargeBeam`, `.DeathBeam` | `monster_alien_voltigore` |
 | `ChargedBolt.Sprite`, `.Beam`, `.HitBeam` | `charged_bolt` |

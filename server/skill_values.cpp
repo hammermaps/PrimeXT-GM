@@ -75,6 +75,21 @@ static const skill_default_t g_skillDefaults[] =
 	{ "shockroach_dmg_bite", { 5, 10, 10 } },
 	{ "shockroach_lifespan", { 10, 10, 10 } },	// seconds, less than 0: does not die by itself
 	{ "762_bullet", { 35, 35, 40 } },	// sniper rifle of a monster
+	{ "357_bullet", { 32, 32, 32 } },	// Desert Eagle of a monster
+	{ "556_bullet", { 12, 12, 12 } },		// M249 of a monster
+	{ "hgrunt_ally_health", { 50, 50, 50 } },
+	{ "hgrunt_ally_kick", { 10, 10, 5 } },
+	{ "hgrunt_ally_pellets", { 5, 5, 3 } },
+	{ "hgrunt_ally_gspeed", { 600, 600, 600 } },
+	{ "hgrunt_ally_gren_launch_delay", { 6, 6, 6 } },	// seconds
+	{ "hgrunt_ally_gren_throw_delay", { 6, 6, 6 } },
+	{ "medic_ally_health", { 50, 50, 50 } },
+	{ "medic_ally_kick", { 10, 10, 5 } },
+	{ "medic_ally_gspeed", { 600, 600, 600 } },
+	{ "medic_ally_heal", { 200, 120, 75 } },	// health it can give in its life
+	{ "torch_ally_health", { 50, 50, 50 } },
+	{ "torch_ally_kick", { 10, 10, 5 } },
+	{ "torch_ally_gspeed", { 600, 600, 600 } },
 	{ "massassin_health", { 50, 50, 80 } },
 	{ "massassin_kick", { 15, 25, 25 } },
 	{ "massassin_gspeed", { 400, 600, 800 } },

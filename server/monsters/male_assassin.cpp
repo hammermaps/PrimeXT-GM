@@ -139,21 +139,7 @@ const char *CMaleAssassin::ShootSequence( void )
 // The grunt has a shotgun in this place.
 void CMaleAssassin::Shotgun( void )
 {
-	if( m_hEnemy == NULL && !InScriptedAction( ))
-		return;
-
-	const Vector origin = GetGunPosition();
-	const Vector direction = ShootAtEnemy( origin );
-
-	UTIL_MakeVectors( GetAbsAngles( ));
-	const Vector shellVelocity = gpGlobals->v_right * RANDOM_FLOAT( 40.0f, 90.0f ) + gpGlobals->v_up * RANDOM_FLOAT( 75.0f, 200.0f )
-		+ gpGlobals->v_forward * RANDOM_FLOAT( -40.0f, 40.0f );
-	EjectBrass( origin - direction * 24.0f, shellVelocity, GetAbsAngles().y, m_iBrassShell, TE_BOUNCE_SHELL );
-	FireBullets( 1, origin, direction, VECTOR_CONE_1DEGREES, SNIPER_DISTANCE, BULLET_PLAYER_762, 1, (int)SkillValue( "762_bullet" ));
-
-	SetBits( pev->effects, EF_MUZZLEFLASH );
-	m_cAmmoLoaded--;
-	SetBlending( 0, -UTIL_VecToAngles( direction ).x );
+	FireShot( { 1, VECTOR_CONE_1DEGREES, SNIPER_DISTANCE, BULLET_PLAYER_762, 1, (int)SkillValue( "762_bullet" ), m_iBrassShell, TE_BOUNCE_SHELL } );
 }
 
 // comes down on a rope

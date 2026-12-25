@@ -44,6 +44,7 @@ static const feature_t g_featureList[] =
 	{ "racex_dislike_alien_monsters", nullptr, &game_features_t::racex_dislike_alien_monsters, 0, 1 },
 	{ "monsters_eat_for_health", nullptr, &game_features_t::monsters_eat_for_health, 0, 1 },
 	{ "blackops_classify", nullptr, &game_features_t::blackops_classify, 0, 1 },
+	{ "medic_drop_healthkit", nullptr, &game_features_t::medic_drop_healthkit, 0, 1 },
 	{ "handle_tiny_creatures", &game_features_t::handle_tiny_creatures, nullptr, 0, 2 },
 	{ "scientist_random_heads", &game_features_t::scientist_random_heads, nullptr, 1, NUM_SCIENTIST_HEADS },
 };

@@ -18,6 +18,7 @@
 #ifndef MONSTERS_H
 #include "monsters.h"
 #endif
+#include "squadmonster.h"
 
 //=========================================================
 // Talking monster base class
@@ -96,9 +97,9 @@ enum
 	LAST_TALKMONSTER_TASK,			// MUST be last
 };
 
-class CTalkMonster : public CBaseMonster
+class CTalkMonster : public CSquadMonster
 {
-	DECLARE_CLASS( CTalkMonster, CBaseMonster );
+	DECLARE_CLASS( CTalkMonster, CSquadMonster );
 public:
 	bool IsDisplaceable( void ) const override { return true; }
 	void			TalkInit( void );				
@@ -144,6 +145,8 @@ public:
 	void			Talk( float flDuration );	
 	// For following
 	CTalkMonster		*MyTalkMonsterPointer( void ) { return this; }
+	// guards and scientists don't form squads
+	CSquadMonster		*MySquadMonsterPointer( void ) override { return FBitSet( m_afCapability, bits_CAP_SQUAD ) ? this : NULL; }
 	BOOL			CanFollow( void );
 	bool			IsUsefulFor( CBasePlayer *pPlayer ) override { return CanFollow() || IsFollowing(); }
 	// a script can also have the player as its target
@@ -162,6 +165,14 @@ public:
 	
 	virtual void		SetAnswerQuestion( CTalkMonster *pSpeaker );
 	virtual int		FriendNumber( int arrayNumber )	{ return arrayNumber; }
+	virtual const char	*FriendName( int arrayNumber )	{ return m_szFriends[FriendNumber( arrayNumber )]; }	// or NULL
+	virtual int		MaxFollowers( void )	{ return 1; }	// others that may follow the same player
+
+	// medics
+	virtual bool		ReadyToHeal( void )	{ return false; }
+	virtual void		StartHealing( CBaseEntity *pPatient ) {}
+	virtual void		PlayCallForMedic( void );
+	void			CallMedic( void );	// if badly wounded
 	
 	static char	*m_szFriends[TLK_CFRIENDS];	// array of friend names
 	static float	g_talkWaitTime;
@@ -179,6 +190,7 @@ public:
 	int		m_iszSpeakAs;		// Change the prefix for all this monster's speeches LRC
 
 	float		m_flLastSaidSmelled;	// last time we talked about something that stinks
+	float		m_flNextMedicCall;	// don't save, go to zero
 	float		m_flStopTalkTime;		// when in the future that I'll be done saying this sentence.
 
 	EHANDLE		m_hTalkTarget;		// who to look at while talking

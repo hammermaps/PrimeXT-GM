@@ -646,7 +646,7 @@ void CTalkMonster :: Killed( entvars_t *pevAttacker, int iGib )
 	// Don't finish that sentence
 	StopTalking();
 	SetUse( NULL );
-	CBaseMonster::Killed( pevAttacker, iGib );
+	CSquadMonster::Killed( pevAttacker, iGib );
 }
 
 
@@ -654,11 +654,12 @@ void CTalkMonster :: Killed( entvars_t *pevAttacker, int iGib )
 CBaseEntity	*CTalkMonster::EnumFriends( CBaseEntity *pPrevious, int listNumber, BOOL bTrace )
 {
 	CBaseEntity *pFriend = pPrevious;
-	char *pszFriend;
 	TraceResult tr;
 	Vector vecCheck;
 
-	pszFriend = m_szFriends[ FriendNumber(listNumber) ];
+	const char *pszFriend = FriendName( listNumber );
+	if ( !pszFriend )
+		return NULL;
 	while ((pFriend = UTIL_FindEntityByClassname( pFriend, pszFriend )))
 	{
 		if (pFriend == this || !pFriend->IsAlive())
@@ -870,7 +871,7 @@ CBaseEntity *CTalkMonster :: FindNearestFriend(BOOL fPlayer)
 	Vector vecStart = GetAbsOrigin();
 	Vector vecCheck;
 	int i;
-	char *pszFriend;
+	const char *pszFriend;
 	int cfriends;
 
 	vecStart.z = pev->absmax.z;
@@ -887,7 +888,7 @@ CBaseEntity *CTalkMonster :: FindNearestFriend(BOOL fPlayer)
 		if (fPlayer)
 			pszFriend = "player";
 		else
-			pszFriend = m_szFriends[FriendNumber(i)];
+			pszFriend = FriendName(i);
 
 		if (!pszFriend)
 			continue;
@@ -1396,6 +1397,49 @@ void CTalkMonster :: PrescheduleThink ( void )
 	{
 		SetConditions ( bits_COND_CLIENT_UNSEEN );
 	}
+	CallMedic();
+}
+
+void CTalkMonster :: PlayCallForMedic( void )
+{
+	if ( !FBitSet( m_bitsSaid, bit_saidWoundHeavy ))
+	{
+		PlaySentence( m_szGrp[TLK_MORTAL], 2, VOL_NORM, ATTN_NORM );
+		SetBits( m_bitsSaid, bit_saidWoundHeavy );
+	}
+}
+
+//=========================================================
+// CallMedic - the nearest medic that sees me comes to help
+//=========================================================
+void CTalkMonster :: CallMedic( void )
+{
+	constexpr float CALL_DISTANCE = 1024.0f, CALL_DELAY = 5.0f;
+
+	if ( pev->health > pev->max_health * 0.5f || gpGlobals->time < m_flNextMedicCall )
+		return;
+	if ( pev->deadflag != DEAD_NO || m_IdealMonsterState == MONSTERSTATE_SCRIPT || m_IdealMonsterState == MONSTERSTATE_PRONE
+		|| ( m_MonsterState != MONSTERSTATE_IDLE && m_MonsterState != MONSTERSTATE_ALERT ))
+		return;
+	m_flNextMedicCall = gpGlobals->time + CALL_DELAY;
+
+	CTalkMonster *pMedic = NULL;
+	float flNearest = CALL_DISTANCE;
+	for ( CBaseEntity *pEntity = NULL; ( pEntity = UTIL_FindEntityByClassname( pEntity, "monster_human_medic_ally" )) != NULL; )
+	{
+		CTalkMonster *pOther = pEntity->MyTalkMonsterPointer();
+		const float flDistance = ( pEntity->GetAbsOrigin() - GetAbsOrigin( )).Length();
+		if ( pOther && pOther != this && flDistance < flNearest && pOther->ReadyToHeal() && pOther->IRelationship( this ) <= R_NO && pOther->FVisible( this ))
+		{
+			pMedic = pOther;
+			flNearest = flDistance;
+		}
+	}
+	if ( !pMedic )
+		return;
+	if ( !IsTalking( ))
+		PlayCallForMedic();
+	pMedic->StartHealing( this );
 }
 
 // try to smell something
@@ -1498,7 +1542,7 @@ void CTalkMonster :: FollowerUse( CBaseEntity *pActivator, CBaseEntity *pCaller,
 		}
 		else if ( CanFollow() )
 		{
-			LimitFollowers( pCaller , 1 );
+			LimitFollowers( pCaller, MaxFollowers( ));
 
 			if ( m_afMemory & bits_MEMORY_PROVOKED )
 				ALERT( at_console, "I'm not following you, you evil person!\n" );
@@ -1537,7 +1581,7 @@ CTalkMonster::FOLLOW_RESULT CTalkMonster :: ScriptedFollow( CBaseEntity *pPlayer
 	if ( HasMemory( bits_MEMORY_PROVOKED ))
 		return FOLLOW_REFUSED;
 
-	LimitFollowers( pPlayer, 1 );
+	LimitFollowers( pPlayer, MaxFollowers( ));
 	StartFollowing( pPlayer, false );
 	SetBits( m_bitsSaid, bit_saidHelloPlayer );
 	return FOLLOW_STARTED;

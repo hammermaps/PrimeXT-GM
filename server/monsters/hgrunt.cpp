@@ -30,6 +30,8 @@
 #include "hgrunt.h"
 #include "env_beam.h"
 #include "entity_sounds.h"
+#include "entity_templates.h"
+#include "key_reader.h"
 #include "scripted_sequence.h"
 
 int g_fGruntQuestion;				// true if an idle grunt asked a question. Cleared when someone answers.
@@ -156,7 +158,7 @@ void CHGrunt :: GibMonster ( void )
 
 void CHGrunt::DropGuns( bool gibbed )
 {
-	if( GetBodygroup( GUN_GROUP ) == GUN_NONE || FBitSet( pev->spawnflags, SF_MONSTER_NO_WPN_DROP ))
+	if( !HasGun() || FBitSet( pev->spawnflags, SF_MONSTER_NO_WPN_DROP ))
 		return;
 
 	Vector	vecGunPos;
@@ -164,7 +166,7 @@ void CHGrunt::DropGuns( bool gibbed )
 	GetAttachment( 0, vecGunPos, vecGunAngles );
 
 	// switch to body group with no gun.
-	SetBodygroup( GUN_GROUP, GUN_NONE );
+	HideGun();
 
 	CBaseEntity *items[2] = { DropItem( (char *)GunToDrop(), vecGunPos, vecGunAngles ), NULL };
 	if( HasWeapon( HGRUNT_GRENADELAUNCHER ))
@@ -400,6 +402,7 @@ BOOL CHGrunt :: CheckRangeAttack2 ( float flDot, float flDist )
 			// crap, I might blow my own guy up. Don't throw a grenade and don't check again for a while.
 			m_flNextGrenadeCheck = gpGlobals->time + 1; // one full second.
 			m_fThrowGrenade = FALSE;
+			return m_fThrowGrenade;
 		}
 	}
 	
@@ -648,32 +651,15 @@ Vector CHGrunt :: GetGunPosition( )
 //=========================================================
 void CHGrunt :: Shoot ( void )
 {
-	if (m_hEnemy == NULL && !InScriptedAction())
-	{
-		return;
-	}
-
-	Vector vecShootOrigin = GetGunPosition();
-	Vector vecShootDir = ShootAtEnemy( vecShootOrigin );
-
-	UTIL_MakeVectors ( GetAbsAngles() );
-
-	Vector	vecShellVelocity = gpGlobals->v_right * RANDOM_FLOAT(40,90) + gpGlobals->v_up * RANDOM_FLOAT(75,200) + gpGlobals->v_forward * RANDOM_FLOAT(-40, 40);
-	EjectBrass ( vecShootOrigin - vecShootDir * 24, vecShellVelocity, GetAbsAngles().y, m_iBrassShell, TE_BOUNCE_SHELL); 
-	FireBullets(1, vecShootOrigin, vecShootDir, VECTOR_CONE_10DEGREES, 2048, BULLET_MONSTER_MP5 ); // shoot +-5 degrees
-
-	pev->effects |= EF_MUZZLEFLASH;
-	
-	m_cAmmoLoaded--;// take away a bullet!
-
-	Vector angDir = UTIL_VecToAngles( vecShootDir );
-	SetBlending( 0, -angDir.x );
+	FireShot( { 1, VECTOR_CONE_10DEGREES, 2048, BULLET_MONSTER_MP5, 4, 0, m_iBrassShell, TE_BOUNCE_SHELL } );	// +-5 degrees
 }
 
-//=========================================================
-// Shoot
-//=========================================================
 void CHGrunt :: Shotgun ( void )
+{
+	FireShot( { (int)gSkillData.hgruntShotgunPellets, VECTOR_CONE_15DEGREES, 2048, BULLET_PLAYER_BUCKSHOT, 0, 0, m_iShotgunShell, TE_BOUNCE_SHOTSHELL } );	// +-7.5 degrees
+}
+
+void CHGrunt :: FireShot( const shot_t &shot )
 {
 	if (m_hEnemy == NULL && !InScriptedAction())
 	{
@@ -685,9 +671,12 @@ void CHGrunt :: Shotgun ( void )
 
 	UTIL_MakeVectors ( GetAbsAngles() );
 
-	Vector	vecShellVelocity = gpGlobals->v_right * RANDOM_FLOAT(40,90) + gpGlobals->v_up * RANDOM_FLOAT(75,200) + gpGlobals->v_forward * RANDOM_FLOAT(-40, 40);
-	EjectBrass ( vecShootOrigin - vecShootDir * 24, vecShellVelocity, GetAbsAngles().y, m_iShotgunShell, TE_BOUNCE_SHOTSHELL); 
-	FireBullets(gSkillData.hgruntShotgunPellets, vecShootOrigin, vecShootDir, VECTOR_CONE_15DEGREES, 2048, BULLET_PLAYER_BUCKSHOT, 0 ); // shoot +-7.5 degrees
+	if ( shot.shell )
+	{
+		Vector	vecShellVelocity = gpGlobals->v_right * RANDOM_FLOAT(40,90) + gpGlobals->v_up * RANDOM_FLOAT(75,200) + gpGlobals->v_forward * RANDOM_FLOAT(-40, 40);
+		EjectBrass ( vecShootOrigin - vecShootDir * 24, vecShellVelocity, GetAbsAngles().y, shot.shell, shot.shellSound );
+	}
+	FireBullets( shot.count, vecShootOrigin, vecShootDir, shot.spread, shot.distance, shot.bullet, shot.tracerFreq, shot.damage );
 
 	pev->effects |= EF_MUZZLEFLASH;
 	
@@ -726,8 +715,7 @@ void CHGrunt :: HandleAnimEvent( MonsterEvent_t *pEvent )
 				m_vecTossVelocity = ScriptToss( GetGunPosition(), GrenadeSpeed(), false );
 			CGrenade::ShootTimed( pev, GetGunPosition(), m_vecTossVelocity, 3.5 );
 
-			m_fThrowGrenade = FALSE;
-			m_flNextGrenadeCheck = gpGlobals->time + 6;// wait six seconds before even looking again to see if a grenade can be thrown.
+			GrenadeThrown( false );
 			// !!!LATER - when in a group, only try to throw grenade if ordered.
 		}
 		break;
@@ -738,11 +726,7 @@ void CHGrunt :: HandleAnimEvent( MonsterEvent_t *pEvent )
 			if ( InScriptedAction() )
 				m_vecTossVelocity = ScriptToss( GetGunPosition(), GrenadeSpeed(), true );
 			CGrenade::ShootContact( pev, GetGunPosition(), m_vecTossVelocity );
-			m_fThrowGrenade = FALSE;
-			if (g_iSkillLevel == SKILL_HARD)
-				m_flNextGrenadeCheck = gpGlobals->time + RANDOM_FLOAT( 2, 5 );// wait a random amount of time before shooting again
-			else
-				m_flNextGrenadeCheck = gpGlobals->time + 6;// wait six seconds before even looking again to see if a grenade can be thrown.
+			GrenadeThrown( true );
 		}
 		break;
 
@@ -810,6 +794,15 @@ void CHGrunt :: HandleAnimEvent( MonsterEvent_t *pEvent )
 	}
 }
 
+void CHGrunt :: GrenadeThrown( bool launched )
+{
+	m_fThrowGrenade = FALSE;
+	if ( launched && g_iSkillLevel == SKILL_HARD )
+		m_flNextGrenadeCheck = gpGlobals->time + RANDOM_FLOAT( 2, 5 );// wait a random amount of time before shooting again
+	else
+		m_flNextGrenadeCheck = gpGlobals->time + 6;// wait six seconds before even looking again to see if a grenade can be thrown.
+}
+
 //=========================================================
 // Spawn
 //=========================================================
@@ -842,20 +835,19 @@ void CHGrunt :: Spawn()
 	m_HackedGunPos = Vector ( 0, 0, 55 );
 
 	if (!m_bHaveWeapons)
-	{
-		// initialize to original values
-		AddWeapon( HGRUNT_9MMAR );
-		AddWeapon( HGRUNT_HANDGRENADE );
-		// AddWeapon( HGRUNT_SHOTGUN );
-		// AddWeapon( HGRUNT_9MMAR );
-		// AddWeapon( HGRUNT_GRENADELAUNCHER );
-	}
+		AddDefaultWeapons();
 
 	Equip();
 
 	CTalkMonster::g_talkWaitTime = 0;
 
 	MonsterInit();
+}
+
+void CHGrunt::AddDefaultWeapons( void )
+{
+	AddWeapon( HGRUNT_9MMAR );
+	AddWeapon( HGRUNT_HANDGRENADE );
 }
 
 void CHGrunt::Equip( void )
@@ -1671,7 +1663,7 @@ DEFINE_CUSTOM_SCHEDULES( CHGrunt )
 	slGruntRepelLand,
 };
 
-IMPLEMENT_CUSTOM_SCHEDULES( CHGrunt, CSquadMonster );
+IMPLEMENT_CUSTOM_SCHEDULES( CHGrunt, CTalkMonster );
 
 //=========================================================
 // SetActivity 
@@ -1731,7 +1723,7 @@ void CHGrunt :: SetActivity ( Activity NewActivity )
 		iSequence = LookupActivity ( NewActivity );
 		break;
 	default:
-		iSequence = LookupActivity ( NewActivity );
+		iSequence = SequenceForActivity ( NewActivity );
 		break;
 	}
 	
@@ -2181,6 +2173,16 @@ Schedule_t* CHGrunt :: GetScheduleOfType ( int Type )
 
 LINK_ENTITY_TO_CLASS( monster_grunt_repel, CHGruntRepel );
 
+BEGIN_DATADESC( CHGruntRepel )
+	DEFINE_KEYFIELD( m_iszTrooperName, FIELD_STRING, "gruntname" ),
+END_DATADESC()
+
+void CHGruntRepel::KeyValue( KeyValueData *pkvd )
+{
+	if( !ReadStringKey( pkvd, "gruntname", m_iszTrooperName ))
+		CBaseMonster::KeyValue( pkvd );
+}
+
 void CHGruntRepel::Spawn( void )
 {
 	Precache( );
@@ -2202,10 +2204,48 @@ void CHGruntRepel::Use ( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE
 		return NULL;
 	*/
 
-	CBaseEntity *pEntity = Create( TrooperName(), GetAbsOrigin(), GetAbsAngles() );
+	CBaseEntity *pEntity = CreateEntityByName( TrooperName( ));
 	CBaseMonster *pGrunt = pEntity ? pEntity->MyMonsterPointer( ) : NULL;
 	if ( !pGrunt )
 		return;
+	pGrunt->SetAbsOrigin( GetAbsOrigin( ));
+	pGrunt->SetAbsAngles( GetAbsAngles( ));
+	pGrunt->m_fSetAngles = TRUE;
+	EntityTemplates_Inherit( pGrunt, this );
+
+	// everything the map says about the soldier
+	const int PASSED_FLAGS = SF_MONSTER_GAG | SF_MONSTER_HITMONSTERCLIP | SF_MONSTER_PRISONER | SF_SQUADMONSTER_LEADER | SF_MONSTER_PREDISASTER
+		| SF_MONSTER_FADECORPSE | SF_MONSTER_NO_WPN_DROP | SF_MONSTER_NONSOLID_CORPSE | SF_MONSTER_IGNORE_PUSH | SF_MONSTER_ACT_OUT_OF_PVS;
+	SetBits( pGrunt->pev->spawnflags, pev->spawnflags & PASSED_FLAGS );
+	pGrunt->pev->targetname = m_iszTrooperName;
+	pGrunt->pev->netname = pev->netname;
+	pGrunt->pev->health = pev->health;
+	pGrunt->pev->model = pev->model;
+	pGrunt->pev->weapons = pev->weapons;
+	memcpy( pGrunt->m_iWeapons, m_iWeapons, sizeof( m_iWeapons ));
+	pGrunt->m_bHaveWeapons = m_bHaveWeapons;
+	pGrunt->m_iClass = m_iClass;
+	pGrunt->m_iPlayerReact = m_iPlayerReact;
+	pGrunt->m_iszTriggerTarget = m_iszTriggerTarget;
+	pGrunt->m_iTriggerCondition = m_iTriggerCondition;
+	pGrunt->m_iTriggerAltCondition = m_iTriggerAltCondition;
+	pGrunt->m_iszTriggerOnDeath = m_iszTriggerOnDeath;
+	pGrunt->m_iszGibModel = m_iszGibModel;
+	pGrunt->m_iCustomBlood = m_iCustomBlood;
+	pGrunt->m_flCustomFieldOfView = m_flCustomFieldOfView;
+	pGrunt->m_vecCustomMins = m_vecCustomMins;
+	pGrunt->m_vecCustomMaxs = m_vecCustomMaxs;
+	pGrunt->m_iSoundMask = m_iSoundMask;
+	pGrunt->m_iPrisonerTo = m_iPrisonerTo;
+	pGrunt->m_iIgnoredBy = m_iIgnoredBy;
+	pGrunt->m_iGibPolicy = m_iGibPolicy;
+	pGrunt->m_fReverseRelationship = m_fReverseRelationship;
+	ConfigureTrooper( pGrunt );
+	if ( DispatchSpawn( pGrunt->edict( )) < 0 || FBitSet( pGrunt->pev->flags, FL_KILLME ))
+	{
+		UTIL_Remove( pGrunt );
+		return;
+	}
 	PrepareTrooper( pGrunt );
 	pGrunt->pev->movetype = MOVETYPE_FLY;
 	pGrunt->SetAbsVelocity( Vector( 0, 0, RANDOM_FLOAT( -196, -128 ) ));

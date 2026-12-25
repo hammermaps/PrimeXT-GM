@@ -82,6 +82,13 @@ Sounds in the column "Based on" pass on their changes: `NPC.AttackHit` changes t
 | monster_male_assassin | `Massn.` `Pain`, `Die` (both empty) | |
 | | `Massn.` `9MM`, `Sniper`, `GrenadeLaunch`, `Reload` | `NPC.*` |
 | monster_shocktrooper | `ShockTrooper.` `Fire`, `Pain`, `Die` | |
+| monster_human_grunt_ally | `HGruntAlly.` `Pain`, `Die`, `CallMedic`, `M249`, `ReloadM249` | |
+| | `HGruntAlly.` `9MM`, `Shotgun`, `GrenadeLaunch`, `Reload` | `NPC.*` |
+| monster_human_torch_ally | `TorchGrunt.` `Pain`, `Die`, `CallMedic` | `HGruntAlly.*` |
+| | `TorchGrunt.` `DesertEagle`, `ReloadDesertEagle` | `NPC.*` |
+| monster_human_medic_ally | `MedicGrunt.` `Pain`, `Die`, `CallMedic` | `HGruntAlly.*` |
+| | `MedicGrunt.` `DesertEagle`, `ReloadDesertEagle`, `Handgun`, `Reload` | `NPC.*` |
+| | `MedicGrunt.Heal` | |
 | monster_alien_voltigore | `Voltigore.` `Idle`, `Alert`, `Pain`, `Die`, `BeamAttack` | |
 | | `Voltigore.AttackHit`, `Voltigore.AttackMiss` | `NPC.*` |
 | monster_alien_babyvoltigore | `BabyVoltigore.` `Attack`, `Footstep` | |

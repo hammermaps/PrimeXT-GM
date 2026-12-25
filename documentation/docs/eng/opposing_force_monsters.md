@@ -17,6 +17,10 @@ PrimeXT has the code of these monsters, but not their models and sounds. They co
 | `monster_assassin_repel` | A male assassin that comes down on a rope when triggered | |
 | `monster_alien_voltigore` | Throws balls of lightning that hurt everything near their way, and hits with its claws. Lightning also comes out of it while it dies | `voltigore_health`, `voltigore_dmg_punch`, `voltigore_dmg_beam` (ball), `voltigore_dmg_explode` (while it dies, ten times a second) |
 | `monster_alien_babyvoltigore` | Only attacks with its claws and dies like other monsters | `babyvoltigore_health`, `babyvoltigore_dmg_punch` |
+| `monster_human_grunt_ally` | Soldier on the side of the player: fights like `monster_human_grunt` and follows like `monster_barney` | `hgrunt_ally_health`, `hgrunt_ally_kick`, `hgrunt_ally_pellets`, `hgrunt_ally_gspeed`, `hgrunt_ally_gren_throw_delay` and `hgrunt_ally_gren_launch_delay` (seconds between grenades), `556_bullet` (M249) |
+| `monster_human_torch_ally` | Like the soldier, with a Desert Eagle and a blow torch for scripts. The gas tank on the back explodes when it is hit | `torch_ally_health`, `torch_ally_kick`, `torch_ally_gspeed`, `357_bullet` |
+| `monster_human_medic_ally` | Like the soldier, with a pistol. Heals the player and other allies | `medic_ally_health`, `medic_ally_kick`, `medic_ally_gspeed`, `medic_ally_heal` (health it can give in all), `357_bullet` |
+| `monster_grunt_ally_repel`, `monster_torch_ally_repel`, `monster_medic_ally_repel` | The same soldiers, coming down on a rope when triggered | |
 
 - With `gonome_lock_player` 1, a player can't move while the gonome bites. The default is 0.
 - The key `initammo` of the pit drone is the number of spikes at the start, 1 to 6. With 0 it has six, with -1 it never has any.
@@ -27,3 +31,15 @@ PrimeXT has the code of these monsters, but not their models and sounds. They co
 - Gonomes, pit drones and voltigores eat dead bodies. This heals them if `monsters_eat_for_health` is on, see [Game Features File](game_features.md).
 - [env_blowercannon](entities/env_blowercannon.md) can fire `gonomeguts`, `pitdronespike` and `charged_bolt`.
 - Sounds and effects have names, see [Sound Scripts](sound_scripts.md) and [Visuals](visuals.md).
+
+## Allied soldiers
+
+- Up to six of them follow the player at the same time. Use makes one follow or stop. The keys `followage_policy`, `UseSentence`, `UnUseSentence`, `RefusalSentence`, `SpeakAs` and `master` work as for `monster_barney`.
+- They become enemies when the player shoots them on purpose, like guards do.
+- They don't shoot while the player or an ally is in the way, and throw no grenades near them.
+- `weapons` of the soldier adds up 1 (9mmAR), 2 (hand grenades), 4 (grenade launcher), 8 (shotgun) and 16 (M249); 0 is unarmed. Its `head` is 0 to 7, -1 (chosen by the weapon) or -2 (random).
+- `weapons` of the torch soldier adds up 1 (Desert Eagle), 2 (blow torch in the hand) and 4 (hand grenades). Its flame burns in the animations that have the events for it, for example `pull_torch_wgun` and `cut_door_nogun` in a `scripted_sequence`.
+- `weapons` of the medic adds up 1 (Desert Eagle), 2 (9mm handgun), 4 (needle only) and 8 (hand grenades). Its `head` is 0 (white), 1 (black) or -1 (random).
+- Use on a medic while the player is hurt starts the healing. Allies, guards and scientists with half of their health or less call a medic within 1024 units. Both end when the medicine of the medic is used up.
+- With `medic_drop_healthkit` a dead medic drops a health kit, see [Game Features File](game_features.md).
+- All soldiers on ropes, also `monster_grunt_repel` and `monster_assassin_repel`, take the keys of the soldier (`weapons`, `netname`, `health`, `model`, trigger keys and so on). `gruntname` becomes the `targetname` of the soldier.
