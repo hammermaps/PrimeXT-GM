@@ -1114,7 +1114,7 @@ bool CStudioModelRenderer :: CheckBoneCache( float f )
 
 	// make sure what all cached values are unchanged
 	if( cache->frame == f && cache->sequence == e->curstate.sequence && pos_valid && !memcmp( cache->blending, e->curstate.blending, 2 )
-	&& !memcmp( cache->controller, e->curstate.controller, 4 ) && cache->mouthopen == e->mouth.mouthopen && param_valid )
+	&& !memcmp( cache->controller, inst->m_controller, 4 ) && cache->mouthopen == e->mouth.mouthopen && param_valid )
 	{
 		if( cache->gaitsequence == e->curstate.gaitsequence && cache->gaitframe == e->curstate.fuser1 )
 			return true;
@@ -1135,13 +1135,18 @@ bool CStudioModelRenderer :: CheckBoneCache( float f )
 	// save rotationmatrix to GL-style array
 	inst->m_protationmatrix.CopyToArray( inst->m_glmatrix );
 
+	// a pose that is still blended from the last sequence is not the final one
+	bool blending = false;
+	for( const mstudioblendseq_t &blend : inst->m_seqblend )
+		blending |= blend.blendtime != 0.0f && blend.blendtime + blend.fadeout > tr.time;
+
 	// update bonecache
-	cache->frame = f;
+	cache->frame = blending ? -1.0f : f;
 	cache->mouthopen = e->mouth.mouthopen;
 	cache->sequence = e->curstate.sequence;
 	cache->transform = inst->m_protationmatrix;
 	memcpy( cache->blending, e->curstate.blending, 2 );
-	memcpy( cache->controller, e->curstate.controller, 4 );
+	memcpy( cache->controller, inst->m_controller, 4 );
 	memcpy( cache->poseparam, inst->m_poseparameter, sizeof( float ) * MAXSTUDIOPOSEPARAM );
 	cache->gaitsequence = e->curstate.gaitsequence;
 	cache->gaitframe = e->curstate.fuser1;
@@ -1228,6 +1233,7 @@ void CStudioModelRenderer :: StudioSetupBones( void )
 	float dadt = StudioEstimateInterpolant();
 	
 	StudioInterpolatePoseParams( e, dadt );
+	StudioInterpolateControllers( e, dadt );	// the cache compares the interpolated values
 
 	if( CheckBoneCache( f )) 
 		return; // using a cached bones no need transformations
@@ -1241,8 +1247,6 @@ void CStudioModelRenderer :: StudioSetupBones( void )
 	}
 
 	float cycle = f / m_boneSetup.LocalMaxFrame( e->curstate.sequence );
-	StudioInterpolateControllers( e, dadt );
-
 	m_boneSetup.InitPose( pos, q );
 	m_boneSetup.UpdateRealTime( tr.time );
 	if( CVAR_TO_BOOL( m_pCvarCompatible ))
@@ -1285,7 +1289,12 @@ void CStudioModelRenderer :: StudioSetupBones( void )
 
 	// run blends from previous sequences
 	for( int i = 0; i < MAX_SEQBLENDS; i++ )
+	{
+		// every accumulated pose drops the controllers
+		if( CVAR_TO_BOOL( m_pCvarCompatible ))
+			m_boneSetup.SetBoneControllers( adj );
 		BlendSequence( pos, q, &m_pModelInstance->m_seqblend[i] );
+	}
 
 	CIKContext auto_ik;
 	auto_ik.Init( &m_boneSetup, StudioGetAngles(), StudioGetOrigin(), 0.0f, 0 );
@@ -3266,7 +3275,14 @@ void CStudioModelRenderer :: DrawSingleMesh( CSolidEntry *entry, bool force, boo
 		{
 			if (!screenCopyRequired)
 			{
-				if (texFlagMasked && texHasAlpha && !texAlphaToCoverage)
+				const int rendermode = entry->m_pParentEntity->curstate.rendermode;
+				if (entry->IsTranslucent() && rendermode != kRenderNormal && rendermode != kRenderTransAlpha)
+				{
+					// the whole entity is transparent, holes of the texture stay holes
+					GL_AlphaTest(GL_FALSE);
+					GL_Blend(GL_TRUE);
+				}
+				else if (texFlagMasked && texHasAlpha && !texAlphaToCoverage)
 				{
 					GL_AlphaTest(GL_FALSE);
 					GL_Blend(GL_TRUE);
@@ -3830,10 +3846,12 @@ void CStudioModelRenderer :: RenderTransMesh( CTransEntry *entry )
 		GL_ClipPlane( true );
 	}
 
-	if( entry->m_pParentEntity->curstate.rendermode == kRenderGlow )
+	const int rendermode = entry->m_pParentEntity->curstate.rendermode;
+	if( rendermode == kRenderGlow || rendermode == kRenderTransAdd )
 	{
-		pglBlendFunc( GL_ONE, GL_ONE );
-		if( FBitSet( entry->m_pParentEntity->curstate.effects, EF_NODEPTHTEST ))
+		pglBlendFunc( GL_SRC_ALPHA, GL_ONE );
+		GL_DepthMask( GL_FALSE );
+		if( rendermode == kRenderGlow && FBitSet( entry->m_pParentEntity->curstate.effects, EF_NODEPTHTEST ))
 			pglDisable( GL_DEPTH_TEST );
 	}
 	else
@@ -3853,6 +3871,7 @@ void CStudioModelRenderer :: RenderTransMesh( CTransEntry *entry )
 	RenderGlowShell( entry );
 
 	pglEnable( GL_DEPTH_TEST );
+	GL_DepthMask( GL_TRUE );
 	GL_Blend( GL_FALSE );
 	GL_ClipPlane( true );
 }

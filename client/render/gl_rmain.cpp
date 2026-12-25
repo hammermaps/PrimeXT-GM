@@ -944,6 +944,10 @@ static int R_SortTransMeshes( const CTransEntry *a, const CTransEntry *b )
 	if( a->m_flViewDist < b->m_flViewDist )
 		return 1;
 
+	// the meshes of a model in their order: what is inside of a glass comes before the glass
+	if( a->m_bDrawType == DRAWTYPE_MESH && b->m_bDrawType == DRAWTYPE_MESH && a->m_pParentEntity == b->m_pParentEntity )
+		return a->m_pMesh < b->m_pMesh ? -1 : a->m_pMesh > b->m_pMesh ? 1 : 0;
+
 	return 0;
 }
 
