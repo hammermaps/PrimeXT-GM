@@ -1,0 +1,30 @@
+From 8e402cb192d456bd5949ce394018c99dc68480b5 Mon Sep 17 00:00:00 2001
+From: Lucas <godkiller_nt@hammermaps.de>
+Date: Fri, 25 Dec 2026 06:55:14 +0100
+Subject: [PATCH 16/16] Don't occupy a scripted_tanksequence that has no enemy
+
+If no enemy was found, the tank didn't start the sequence, but the
+sequence remembered the tank. The next trigger then only stopped the
+sequence, which could fire a shot and removed the entity.
+---
+ dlls/func_tank.cpp | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/dlls/func_tank.cpp b/dlls/func_tank.cpp
+index 260ed0fc..6094c560 100644
+--- a/dlls/func_tank.cpp
++++ b/dlls/func_tank.cpp
+@@ -1937,6 +1937,10 @@ void CTankSequence::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE
+ 				pTank->m_hSequenceEnemy = pEnemy;
+ 				pTank->StartSequence(this);
+ 			}
++			else
++			{
++				return;
++			}
+ 		}
+ 		else
+ 		{
+-- 
+2.43.0
+

@@ -1,0 +1,30 @@
+From 204aa963ab4cee1085012c8530c244388f029c23 Mon Sep 17 00:00:00 2001
+From: Lucas <godkiller_nt@hammermaps.de>
+Date: Fri, 25 Dec 2026 06:55:14 +0100
+Subject: [PATCH 14/16] Read the time limit of scripted_tanksequence
+
+The key m_fDuration was never read, so a sequence didn't end after the
+time limit and didn't trigger the target for the timeout.
+---
+ dlls/func_tank.cpp | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/dlls/func_tank.cpp b/dlls/func_tank.cpp
+index 3c774009..6c07d9b9 100644
+--- a/dlls/func_tank.cpp
++++ b/dlls/func_tank.cpp
+@@ -1876,6 +1876,11 @@ void CTankSequence::KeyValue( KeyValueData *pkvd )
+ 		m_iszEnemy = ALLOC_STRING(pkvd->szValue);
+ 		pkvd->fHandled = true;
+ 	}
++	else if (FStrEq(pkvd->szKeyName, "m_fDuration"))
++	{
++		m_fDuration = atof(pkvd->szValue);
++		pkvd->fHandled = true;
++	}
+ 	else
+ 		CBaseEntity::KeyValue( pkvd );
+ }
+-- 
+2.43.0
+

@@ -1,0 +1,29 @@
+From 0ce80e654fd049c40a97f8fb1ac7e7ec91b32ca2 Mon Sep 17 00:00:00 2001
+From: Lucas <godkiller_nt@hammermaps.de>
+Date: Fri, 25 Dec 2026 06:55:14 +0100
+Subject: [PATCH 15/16] Don't turn a tank in a sequence that says so
+
+With "Don't turn", or after the enemy was removed, the tank turned to the
+angles 0 0 0 instead of keeping its direction.
+---
+ dlls/func_tank.cpp | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/dlls/func_tank.cpp b/dlls/func_tank.cpp
+index 6c07d9b9..260ed0fc 100644
+--- a/dlls/func_tank.cpp
++++ b/dlls/func_tank.cpp
+@@ -831,6 +831,10 @@ void CFuncTank::TrackTarget()
+ 		UpdateSpot();
+ 		pev->nextthink = pev->ltime + 0.05f;
+ 
++		// Keep the current direction if there is nothing to aim at. The pitch is inverted below.
++		angles = pev->angles;
++		angles.x = -angles.x;
++
+ 		if (m_pSequence->m_iTurn == TSEQ_TURN_ENEMY)
+ 		{
+ 			CBaseEntity* pSequenceEnemy = m_hSequenceEnemy;
+-- 
+2.43.0
+
