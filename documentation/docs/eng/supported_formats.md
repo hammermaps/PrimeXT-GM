@@ -166,7 +166,9 @@ Video playback is implemented by the `func_screenmovie` entity and the engine's 
 
 | File/path | Format and limits |
 |-----------|-------------------|
-| `scripts/materials.def` | Text file of physical material blocks. Each block has an impact decal, up to 8 impact particle names, up to 8 impact sounds and up to 8 step sounds (`MAX_MAT_SOUNDS`); physical material names are 32-byte buffers. A built-in fallback is created when no `default` block exists. |
+| `scripts/materials.def` | Text file of physical material blocks. Each block has an impact decal, up to 16 impact particle names, 16 impact sounds and 16 step sounds (`MAX_MAT_SOUNDS`), volumes and step times; physical material names are 32-byte buffers. A built-in fallback is created when no `default` block exists. |
+| `sound/materials.txt` | Half-Life list of textures with a material letter, used for textures without an entry in `*.mat`. No limit for the number of lines. |
+| `features/materials.json` | Optional materials in the format of halflife-featureful, see [Working with Materials](./working_with_materials.md). |
 | `scripts/*.mat` | Text files describing visual surface materials; all files are loaded and merged. Supports `material`, `smoothness`, `reflectScale`, `refractScale`, `aberrationScale`, `reliefScale`, `swayHeight`, `detailScale`, `detailmap`, `diffuseMap`, `normalMap`, `glossMap` and legacy `glossExp`. Material names and map paths are 64-byte buffers. See [Working with Materials](./working_with_materials.md) for values and channel layouts. |
 | `gfx/decals/decalinfo.txt` | Text decal-group definitions consumed by the renderer. Each group can contain up to 512 entries (`MAX_GROUPENTRIES`); decal names are limited to 16 characters by the parser. Decal textures live in `gfx/decals/` and may use the `_norm`, `_gloss`/`_pbr`, `_hmap` suffixes. |
 | `*.aur` | Aurora particle-system text scripts referenced by `env_particle` (`env_particle` also supports raw `.aur` paths in its particle-file property). Parsed by the renderer's Aurora particle system; textures are referenced by name. |

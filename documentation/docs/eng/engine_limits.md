@@ -197,7 +197,7 @@ Malformed or unsupported HDR chunks are rejected and the renderer keeps using th
 | Ammo types and slots | 32 each | `MAX_AMMO_TYPES`, `MAX_AMMO_SLOTS` |
 | Teams / team name length | 32 / 16 bytes | `server/gamerules/teamplay_gamerules.h` |
 | AI graph nodes / initial visible links | 1024 / 128 | `server/nodes.cpp` |
-| Physical material sound/part lists | 8 entries each | `MAX_MAT_SOUNDS` (`game_shared/material.h`) |
+| Physical material sound/part lists | 16 entries each | `MAX_MAT_SOUNDS` (`game_shared/material.h`) |
 | Physical / visual material name buffers | 32 / 64 bytes | `matdef_t::name`, `matdesc_t::name` |
 | Landscape texture layers | 16 | `MAX_LANDSCAPE_LAYERS` |
 

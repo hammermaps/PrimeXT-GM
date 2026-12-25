@@ -41,13 +41,44 @@ This file lists all physical materials. Each entry connects a surface type to so
 | Property | What it does | Max count |
 |----------|-------------|-----------|
 | `impact_decal` | Decal group name (defined in `gfx/decals/decalinfo.txt`) | 1 |
-| `impact_parts` | Particle effects spawned on impact | 8 |
-| `impact_sound` | Sound files played when something hits this surface (path relative to `sound/`) | 8 |
-| `step_sound` | Sound files played when walking on this surface | 8 |
+| `impact_parts` | Particle effects spawned on impact | 16 |
+| `impact_sound` | Sound files played when something hits this surface (path relative to `sound/`) | 16 |
+| `impact_volume` | Volume of the impact sound, 0–1 (default 1) | 1 |
+| `impact_attenuation` | How fast the impact sound fades with distance, 0–4 (default 1) | 1 |
+| `impact_sparks` | `1`: every second hit makes sparks, like computers in Half-Life | 1 |
+| `crowbar_volume` | Volume of the crowbar itself on this surface, 0–1 (default 0.2) | 1 |
+| `step_sound` | Sound files played when walking on this surface. The right and the left foot take turns: right, left, right, left, ... | 16 |
+| `step_volume` | Volume when walking and when running (default `"0.2" "0.5"`) | 2 |
+| `step_time` | Milliseconds between two steps when walking and when running (default `"400" "300"`) | 2 |
+| `type` | Letters of this material in `sound/materials.txt`, see below | 7 |
+| `base` | Copies all values from a material further up in the file. Must be the first property | 1 |
 
-You can add any number of custom materials — just add a new block with a unique name, then bind it to textures via `.mat` files.
+All values of a property must be on the same line. You can add any number of custom materials — just add a new block with a unique name, then bind it to textures via `.mat` files.
 
-If no `"default"` block exists in the file, the engine creates a built-in fallback with concrete sounds.
+```
+"snow"
+{
+    "base"          "dirt"
+    "type"          "NO"
+    "step_sound"    "player/pl_snow1.wav" "player/pl_snow2.wav" "player/pl_snow3.wav" "player/pl_snow4.wav"
+}
+```
+
+Sounds that do not exist are skipped. If none of a list exists, the material keeps the sounds of its `base`, or takes those of `default`. That is why `snow` sounds like dirt until you add sounds for it: Half-Life has none.
+
+If no `"default"` block exists in the file, a built-in fallback with concrete sounds is used. Four materials are used by the game itself and have built-in values as well: `slosh` (shallow water), `wade` (deeper water), `ladder` and `flesh` (hits on characters).
+
+### Texture list of Half-Life (`sound/materials.txt`)
+
+Textures without a material in a `.mat` file are looked up in `sound/materials.txt`, the list that Half-Life and most mods use: a letter and the name of the texture in each line. The number of lines is not limited. The letter belongs to the material with the same `type`: `C` default, `M` metal, `D` dirt, `V` vent, `G` grate, `T` kafel (tile), `S` shlak, `W` wood, `P` electronic, `Y` glass, `F` flesh, `N` and `O` snow. Prefixes like `+0`, `-0`, `{` and `!` are ignored, and only the first 12 characters count.
+
+### Materials of halflife-featureful (`features/materials.json`)
+
+This optional file has the format of [halflife-featureful](https://github.com/FreeSlave/halflife-featureful) and changes or adds materials by their letter. It is read after `materials.def`. The values for wall puffs, particle colors, `allow_weapon_sparks` and `skip_some_steps` are accepted, but have no effect, because PrimeXT draws impacts with its own particles.
+
+### Finding mistakes
+
+The console command `dump_materials` prints all physical materials with their values, `dump_materials snow` only those that begin with `snow`. Mistakes in the files are printed to the console with file and line when the game starts, and the host sees a message after loading a map.
 
 ---
 
