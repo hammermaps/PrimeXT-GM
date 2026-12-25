@@ -6144,6 +6144,10 @@
 ]
 @PointClass base(Monster, Sequence) size(-14 -14 0, 14 14 36) studio("models/cleansuit_scientist.mdl") = monster_sitting_cleansuit_scientist : "Sitting Cleansuit Scientist" []
 @PointClass base(Monster, Sequence) size(-16 -16 0, 16 16 72) studio("models/loader.mdl") = monster_op4loader : "Power Loader (invulnerable)" []
+@PointClass base(Monster, Sequence) size(-24 -24 0, 24 24 64) studio("models/panthereye.mdl") = monster_panthereye : "Panthereye" []
+@PointClass base(Monster, Sequence) size(-24 -24 0, 24 24 64) studio("models/panthereye.mdl") = monster_panther : "Panthereye (other name)" []
+@PointClass base(Monster, Sequence) size(-16 -16 0, 16 16 36) studio("models/floater.mdl") = monster_floater : "Floater (bursts)" []
+@PointClass base(Monster, TalkMonster, Sequence) size(-16 -16 0, 16 16 72) studio("models/scientist.mdl") = monster_civilian : "Civilian" []
 @PointClass base(Monster, Sequence) size(-360 -360 -172, 360 360 8) studio("models/blkop_apache.mdl") = monster_blkop_apache : "Black Ops Apache"
 [
 	spawnflags(Flags) =

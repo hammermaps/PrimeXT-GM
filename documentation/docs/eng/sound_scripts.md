@@ -93,6 +93,10 @@ Sounds in the column "Based on" pass on their changes: `NPC.AttackHit` changes t
 | monster_human_medic_ally | `MedicGrunt.` `Pain`, `Die`, `CallMedic` | `HGruntAlly.*` |
 | | `MedicGrunt.` `DesertEagle`, `ReloadDesertEagle`, `Handgun`, `Reload` | `NPC.*` |
 | | `MedicGrunt.Heal` | |
+| monster_panthereye | `PantherEye.` `Idle`, `Die`, `Attack`, `LeapAttack` | |
+| | `PantherEye.AttackHit`, `PantherEye.AttackMiss` | `NPC.*` |
+| monster_floater | `Floater.` `Pain`, `Howl`, `Bloat`, `Explode` | |
+| monster_civilian | `Civilian.` `Pain`, `Die` | |
 | monster_alien_voltigore | `Voltigore.` `Idle`, `Alert`, `Pain`, `Die`, `BeamAttack` | |
 | | `Voltigore.AttackHit`, `Voltigore.AttackMiss` | `NPC.*` |
 | monster_alien_babyvoltigore | `BabyVoltigore.` `Attack`, `Footstep` | |

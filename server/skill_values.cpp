@@ -113,6 +113,15 @@ static const skill_default_t g_skillDefaults[] =
 	{ "voltigore_dmg_explode", { 40, 50, 60 } },	// while it dies, ten times a second
 	{ "babyvoltigore_health", { 60, 60, 120 } },
 	{ "babyvoltigore_dmg_punch", { 10, 15, 20 } },
+	{ "panthereye_health", { 150, 150, 150 } },
+	{ "panthereye_dmg_claw", { 20, 20, 20 } },
+	{ "floater_health", { 30, 40, 50 } },
+	{ "floater_explode", { 55, 60, 75 } },
+	{ "floater_basespeed", { 100, 100, 100 } },
+	{ "floater_extraspeed", { 400, 400, 400 } },	// added while it swells
+	{ "floater_bloat_time", { 2.1f, 2.1f, 2.1f } },
+	{ "floater_bloat_distance", { 128, 128, 128 } },
+	{ "civilian_health", { 0, 0, 0 } },	// 0: as the scientist
 	{ "eyescanner_sentence_delay", { 0, 0, 0 } },	// seconds between the sound and the sentence
 };
 
