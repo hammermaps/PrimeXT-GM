@@ -86,3 +86,6 @@ For an optimized build use `--preset linux-x64-release` instead (the debug build
 cmake --build .
 ```
 6) Compiled binaries will be located in `build` and `build\primext\bin` directories.
+
+### Map tools (optional)
+`pxterrain` (landscapes) and `pxmap2mdl` (models from map brushes) need the .NET 10 SDK. Build them with `scripts/build_pxmaptools.sh`, see the documentation in `documentation/docs/eng/tools/`.

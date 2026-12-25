@@ -21,6 +21,8 @@ Run these scripts from the repository root with Python 3.9+:
 | `scripts/asset_tools/check_assets.py` | Scans asset files and validates extensions, headers, dimensions, channels and limits | Python 3.9+; `ffprobe` optional (audio/video probing) |
 | `scripts/asset_tools/make_foliage_models.py` | Generates the example plants for [Vegetation](./vegetation.md) | Pillow and the devkit (`--tools <devkit>`) |
 
+For maps and models there are two tools of their own: [pxterrain](./tools/pxterrain.md) generates landscapes, skies and textures, [pxmap2mdl](./tools/pxmap2mdl.md) makes walkable models from the brushes of a map.
+
 Install the Python dependency and verify ffmpeg:
 
 ```sh

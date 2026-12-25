@@ -139,6 +139,8 @@ The engine image library (`xash3d/engine/common/imagelib/img_utils.c`) registers
 | `.mdl` / `.spr` | Embedded images | Image-loader paths for textures embedded in Studio models and sprite frames. |
 | `.lmp`, `.fnt`, `.pal` | Legacy UI/font/palette | Menu images (`.lmp`), Half-Life console font (`.fnt`, 256x256-style qfont layout) and palette data (`.pal`). |
 
+Skies (`gfx/env/<name><side>`) are searched as `.dds`, `.ktx2`, `.tga`, `.png` and `.bmp`, in this order.
+
 External replaceable textures are looked up as `.tga` and `.dds` (`IMAGE_EXISTS` in `client/enginecallback.h`). For the naming convention, additional map suffixes (`_norm`, `_gloss`/`_pbr`, `_luma`, `_hmap`, `_detail`) and skybox/decals setup, see [Working with Textures](./working_with_textures.md). Generic image dimension limits are 8192x8192 in the engine loader, while the actual limit is also bounded by the GPU's `GL_MAX_TEXTURE_SIZE`. Textures are in sRGB space and converted by the renderer shader.
 
 ## Audio
