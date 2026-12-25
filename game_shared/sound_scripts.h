@@ -64,6 +64,8 @@ public:
 	// The same sound under another name, so that the file can change it for one kind of entity:
 	// what the file sets for the base also applies to the derived script.
 	const sound_script_t *Define( const char *name, const sound_script_default_t &base );
+	// for a replacement that only one kind of entity uses
+	const sound_script_t *DefineCopy( std::string_view name, const sound_script_t &base );
 	// only scripts that are defined
 	const sound_script_t *Find( std::string_view name ) const;
 
@@ -73,12 +75,6 @@ public:
 	static const char *ChannelName( int channel );
 
 private:
-	struct NoCase
-	{
-		using is_transparent = void;
-		bool operator()( std::string_view a, std::string_view b ) const;
-	};
-
 	struct Entry
 	{
 		sound_script_t	script;
@@ -87,7 +83,7 @@ private:
 		bool		hasWaves = false, hasChannel = false, hasVolume = false, hasAttenuation = false, hasPitch = false;
 	};
 
-	const sound_script_t *Complete( const char *name, const sound_script_t &standard );
+	const sound_script_t *Complete( std::string_view name, const sound_script_t &standard );
 
-	std::map<std::string, Entry, NoCase> m_scripts;
+	std::map<std::string, Entry, config::NoCase> m_scripts;
 };

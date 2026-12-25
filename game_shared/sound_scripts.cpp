@@ -5,9 +5,6 @@ SPDX-License-Identifier: GPL-3.0-or-later
 */
 
 #include "sound_scripts.h"
-#include <algorithm>
-#include <cmath>
-#include <cstdlib>
 
 namespace
 {
@@ -58,50 +55,6 @@ namespace
 		}
 		return false;
 	}
-
-	bool ParseNumber( const std::string &text, float &value )
-	{
-		char *end = nullptr;
-		value = std::strtof( text.c_str(), &end );
-		return !text.empty() && end == text.c_str() + text.size() && std::isfinite( value );
-	}
-
-	// 90, "90,110", [90, 110] or { "min": 90, "max": 110 }
-	bool ParseRange( const rapidjson::Value &value, float minimum, float maximum, sound_range_t &range )
-	{
-		sound_range_t result = 0.0f;
-		if( value.IsNumber( ))
-			result = value.GetFloat();
-		else if( value.IsArray( ))
-			result = sound_range_t( value[0].GetFloat(), value[1].GetFloat( ));
-		else if( value.IsObject( ))
-			result = sound_range_t( value["min"].GetFloat(), value["max"].GetFloat( ));
-		else
-		{
-			const std::string text( value.GetString(), value.GetStringLength( ));
-			const size_t comma = text.find( ',' );
-			if( !ParseNumber( text.substr( 0, comma ), result.min ))
-				return false;
-			result.max = result.min;
-			if( comma != std::string::npos && !ParseNumber( text.substr( comma + 1 ), result.max ))
-				return false;
-		}
-
-		if( !( result.min >= minimum && result.max <= maximum && result.min <= result.max ))
-			return false;
-		range = result;
-		return true;
-	}
-
-	char ToLower( char c )
-	{
-		return ( c >= 'A' && c <= 'Z' ) ? char( c + 'a' - 'A' ) : c;
-	}
-}
-
-bool CSoundScripts::NoCase::operator()( std::string_view a, std::string_view b ) const
-{
-	return std::lexicographical_compare( a.begin(), a.end(), b.begin(), b.end(), []( char x, char y ) { return ToLower( x ) < ToLower( y ); } );
 }
 
 void CSoundScripts::Clear()
@@ -141,13 +94,13 @@ bool CSoundScripts::Read( std::string_view text, std::string_view fileName, conf
 		}
 		if( value.HasMember( "volume" ))
 		{
-			entry.hasVolume = ParseRange( value["volume"], 0.0f, 1.0f, entry.script.volume );
+			entry.hasVolume = config::ParseRange( value["volume"], 0.0f, 1.0f, entry.script.volume.min, entry.script.volume.max );
 			if( !entry.hasVolume )
 				Report( "volume", "must be a number or a range from 0 to 1" );
 		}
 		if( value.HasMember( "pitch" ))
 		{
-			entry.hasPitch = ParseRange( value["pitch"], 1.0f, 255.0f, entry.script.pitch );
+			entry.hasPitch = config::ParseRange( value["pitch"], 1.0f, 255.0f, entry.script.pitch.min, entry.script.pitch.max );
 			if( !entry.hasPitch )
 				Report( "pitch", "must be a number or a range from 1 to 255" );
 		}
@@ -171,11 +124,11 @@ bool CSoundScripts::Read( std::string_view text, std::string_view fileName, conf
 	return true;
 }
 
-const sound_script_t *CSoundScripts::Complete( const char *name, const sound_script_t &standard )
+const sound_script_t *CSoundScripts::Complete( std::string_view name, const sound_script_t &standard )
 {
-	auto it = m_scripts.find( std::string_view( name ));
+	auto it = m_scripts.find( name );
 	if( it == m_scripts.end( ))
-		it = m_scripts.emplace( name, Entry( )).first;
+		it = m_scripts.emplace( std::string( name ), Entry( )).first;
 
 	Entry &entry = it->second;
 	if( !entry.defined )
@@ -210,6 +163,13 @@ const sound_script_t *CSoundScripts::Define( const char *name, const sound_scrip
 	if( const sound_script_t *script = Find( name ))
 		return script;
 	return Complete( name, *Define( base ));
+}
+
+const sound_script_t *CSoundScripts::DefineCopy( std::string_view name, const sound_script_t &base )
+{
+	if( const sound_script_t *script = Find( name ))
+		return script;
+	return Complete( name, base );
 }
 
 const sound_script_t *CSoundScripts::Find( std::string_view name ) const

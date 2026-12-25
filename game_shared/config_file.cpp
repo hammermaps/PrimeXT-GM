@@ -9,6 +9,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 #include <cctype>
 #include <cerrno>
 #include <climits>
+#include <cmath>
 #include <cstdlib>
 #include <unordered_set>
 #include <rapidjson/error/en.h>
@@ -29,6 +30,18 @@ namespace
 	std::string_view SkipByteOrderMark( std::string_view text )
 	{
 		return text.substr( 0, 3 ) == "\xEF\xBB\xBF" ? text.substr( 3 ) : text;
+	}
+
+	bool ParseNumber( const std::string &text, float &value )
+	{
+		char *end = nullptr;
+		value = std::strtof( text.c_str(), &end );
+		return !text.empty() && end == text.c_str() + text.size() && std::isfinite( value );
+	}
+
+	char ToLower( char c )
+	{
+		return ( c >= 'A' && c <= 'Z' ) ? char( c + 'a' - 'A' ) : c;
 	}
 
 	template<typename TValue>	// the validator uses another allocator than a document
@@ -222,4 +235,53 @@ bool config::ParseBoolean( const std::string &text, bool &result )
 		return false;
 	result = isTrue;
 	return true;
+}
+
+bool config::ParseRange( const rapidjson::Value &value, float lowest, float highest, float &minimum, float &maximum )
+{
+	float low = 0.0f, high = 0.0f;
+	if( value.IsNumber( ))
+		low = high = value.GetFloat();
+	else if( value.IsArray( ))
+	{
+		low = value[0].GetFloat();
+		high = value[1].GetFloat();
+	}
+	else if( value.IsObject( ))
+	{
+		low = value["min"].GetFloat();
+		high = value["max"].GetFloat();
+	}
+	else
+	{
+		const std::string text( value.GetString(), value.GetStringLength( ));
+		const size_t comma = text.find( ',' );
+		if( !ParseNumber( text.substr( 0, comma ), low ))
+			return false;
+		high = low;
+		if( comma != std::string::npos && !ParseNumber( text.substr( comma + 1 ), high ))
+			return false;
+	}
+
+	if( !( low >= lowest && high <= highest && low <= high ))
+		return false;
+	minimum = low;
+	maximum = high;
+	return true;
+}
+
+std::string config::WrapJson( const std::string &name, const rapidjson::Value &value )
+{
+	rapidjson::StringBuffer buffer;
+	rapidjson::Writer<rapidjson::StringBuffer> writer( buffer );
+	writer.StartObject();
+	writer.Key( name.c_str(), (rapidjson::SizeType)name.size( ));
+	value.Accept( writer );
+	writer.EndObject();
+	return std::string( buffer.GetString(), buffer.GetSize( ));
+}
+
+bool config::NoCase::operator()( std::string_view a, std::string_view b ) const
+{
+	return std::lexicographical_compare( a.begin(), a.end(), b.begin(), b.end(), []( char x, char y ) { return ToLower( x ) < ToLower( y ); } );
 }

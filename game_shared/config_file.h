@@ -40,5 +40,18 @@ namespace config
 
 	// whole string must be valid, "10abc" is not a number
 	bool ParseInteger( const std::string &text, int &result );
+	// 90, "90,110", [90, 110] or { "min": 90, "max": 110 }. The types must have been checked by a schema.
+	// The result is only changed on success.
+	bool ParseRange( const rapidjson::Value &value, float lowest, float highest, float &minimum, float &maximum );
+	// { "name": value } as text, to give a part of a document to the reader of another file
+	std::string WrapJson( const std::string &name, const rapidjson::Value &value );
+
+	// order of names without upper and lower case, for std::map
+	struct NoCase
+	{
+		using is_transparent = void;
+		bool operator()( std::string_view a, std::string_view b ) const;
+	};
+
 	bool ParseBoolean( const std::string &text, bool &result );	// 0/1, true/false, yes/no, on/off
 }
