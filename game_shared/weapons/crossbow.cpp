@@ -164,7 +164,7 @@ void CCrossbowWeaponContext::FireSniperBolt()
 			UTIL_Sparks( tr.vecEndPos );
 		}
 
-		if( FClassnameIs( tr.pHit, "worldspawn" ))
+		if( ENTINDEX( tr.pHit ) == 0 )
 		{
 			// let the bolt sit around for a while if it hit static architecture
 			pBolt->pev->nextthink = gpGlobals->time + 5.0;
