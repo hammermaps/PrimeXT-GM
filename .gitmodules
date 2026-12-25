@@ -22,3 +22,6 @@
 	path = external/halflife-op4-updated
 	url = https://github.com/twhl-community/halflife-op4-updated
 	branch = master
+[submodule "external/spirit-of-half-life"]
+	path = external/spirit-of-half-life
+	url = https://github.com/sohl-modders/Spirit-of-Half-Life-1.9.git
