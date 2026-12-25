@@ -9,7 +9,7 @@ A brush entity representing a destructible object.
 - **`Target on break`** - Name of the object activated when this object is destroyed
 - **`Strength`** - Strength of the destructible object
 - **`Material type`** - Material type
-- **`Gibs direction`** - Direction the pieces scatter
+- **`Gibs direction`** - Direction the pieces scatter: `Random`, or `Relative to Attack` to throw them away from the attacker
 - **`Delay before fire`** - Time in seconds between the object's destruction and activation of the object specified by "Target on break"
 - **`Gib model`** - Model of the destructible object (.mdl)
 - **`Spawn on break`** - Object that appears after destruction
