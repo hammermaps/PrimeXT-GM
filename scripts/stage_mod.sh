@@ -292,4 +292,7 @@ done
 # Optional content of halflife-featureful for tests, only if it has been downloaded.
 MOD="$MOD" "$ROOT/scripts/stage_featureful.sh"
 
+# Data of Half-Life: Opposing Force for tests, only if the game is installed.
+MOD="$MOD" "$ROOT/scripts/stage_opfor.sh"
+
 echo "Staged into $MOD"
