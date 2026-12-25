@@ -15,6 +15,7 @@ GNU General Public License for more details.
 
 #include "gl_common.h"
 #include "gl_local.h"
+#include "gl_effect_lights.h"
 #include "world_scene.h"
 #include "gl_weather_surface.h"
 #include "gl_studio.h"
@@ -1087,6 +1088,7 @@ void GL_MapChanged( void )
 	g_pParticles.Clear();
 
 	CL_ClearDlights();
+	EffectLights_NewMap();
 
 	ClearDecals();
 

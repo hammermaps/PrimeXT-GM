@@ -25,6 +25,7 @@ GNU General Public License for more details.
 #include "gl_grass.h"
 #include "gl_cvars.h"
 #include "gl_lightgroup.h"
+#include "gl_effect_lights.h"
 #include <algorithm>
 
 /*
@@ -57,7 +58,7 @@ CDynLight *CL_AllocDlight( int key )
 	if( key )
 	{
 		dl = tr.dlights;
-		for( int i = 0; i < MAX_DLIGHTS; i++, dl++ )
+		for( int i = 0; i < MAX_ENGINE_DLIGHTS; i++, dl++ )
 		{
 			if( dl->key == key )
 			{
@@ -71,7 +72,7 @@ CDynLight *CL_AllocDlight( int key )
 
 	// then look for anything else
 	dl = tr.dlights;
-	for( int i = 0; i < MAX_DLIGHTS; i++, dl++ )
+	for( int i = 0; i < MAX_ENGINE_DLIGHTS; i++, dl++ )
 	{
 		if( dl->die < time && dl->key == 0 )
 		{
@@ -317,6 +318,8 @@ Vector R_LightsForPoint( const Vector &point, float radius )
 			continue;
 
 		atten = 1.0 - saturate( pow( dist * ( 1.0f / dl->radius ), 2.2f ));
+		if( FBitSet( dl->flags, DLF_SOFT ))
+			atten *= atten;
 		if( atten <= 0.0 ) continue; // fast reject
 
 		if( dl->type == LIGHT_SPOT )
@@ -543,7 +546,9 @@ void R_SetupDynamicLights( void )
 				memset( &light, 0, sizeof( light ));
 		}
 	}
-	else for( int lnum = 0; lnum < MAX_ENGINE_DLIGHTS; lnum++ )
+
+	const bool effectLights = EffectLights_Enabled();
+	for( int lnum = 0; lnum < MAX_ENGINE_DLIGHTS; lnum++ )
 	{
 		dl = GET_DYNAMIC_LIGHT( lnum );
 		pl = &tr.dlights[MAX_ENGINE_DLIGHTS+lnum];
@@ -551,7 +556,9 @@ void R_SetupDynamicLights( void )
 		// NOTE: here we copies dlight settings 'as-is'
 		// without reallocating by key because key may
 		// be set indirectly without call CL_AllocDlight
-		if( dl->die < GET_CLIENT_TIME() || !dl->radius )
+		// original maps keep their flashlight switched off, it is a light with the number of the player
+		const bool flashlight = world && FBitSet( world->features, WORLD_VANILLA_BSP ) && dl->key > 0 && dl->key <= gEngfuncs.GetMaxClients();
+		if( dl->die < GET_CLIENT_TIME() || !dl->radius || ( effectLights && dl->dark ) || flashlight )
 		{
 			// light is expired. Clear it
 			memset( pl, 0, sizeof( *pl ));
@@ -561,16 +568,19 @@ void R_SetupDynamicLights( void )
 		pl->key = dl->key;
 		pl->die = dl->die + tr.frametime;
 		pl->decay = dl->decay;
-		pl->color.x = dl->color.r * (1.0 / 255.0f);
-		pl->color.y = dl->color.g * (1.0 / 255.0f);
-		pl->color.z = dl->color.b * (1.0 / 255.0f);
+		pl->color.x = dl->color.r * ENGINE_LIGHT_SCALE;
+		pl->color.y = dl->color.g * ENGINE_LIGHT_SCALE;
+		pl->color.z = dl->color.b * ENGINE_LIGHT_SCALE;
 		pl->origin = dl->origin;
 		pl->radius = dl->radius;
 		pl->type = LIGHT_OMNI;
+		pl->flags = DLF_VANILLA;
 		pl->update = true;
 			
 		R_SetupLightProjection( pl );
 	}
+
+	EffectLights_Update();
 
 	pl = tr.dlights;
 
@@ -820,7 +830,7 @@ bool R_SetLightGroupUniform( uniform_t *u )
 			values[i][0] = pl->origin.x;
 			values[i][1] = pl->origin.y;
 			values[i][2] = pl->origin.z;
-			values[i][3] = 1.0f / pl->radius;
+			values[i][3] = pl->ShaderRadius();
 		}
 		u->SetValue( &values[0][0], Q_min( count, u->size ));
 		return true;

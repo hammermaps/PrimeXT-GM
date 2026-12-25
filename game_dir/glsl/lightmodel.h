@@ -33,7 +33,8 @@ struct LightingData
 	vec3 specular;
 };
 
-// used for spot/omni lights
+// used for spot/omni lights, radius is the inverse one. Lights of effects have a negative one,
+// they fade out without a visible edge.
 float LightAttenuation(vec3 lightVec, float radius)
 {
 #if 0
@@ -45,7 +46,8 @@ float LightAttenuation(vec3 lightVec, float radius)
 #else
 	// default attenuation model from P2:Savior
 	float distance = length(lightVec);
-	return 1.0 - saturate(pow(distance * radius, LIGHT_FALLOFF));
+	float atten = 1.0 - saturate(pow(distance * abs(radius), LIGHT_FALLOFF));
+	return radius < 0.0 ? atten * atten : atten;
 #endif
 }
 

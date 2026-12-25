@@ -16,6 +16,7 @@ GNU General Public License for more details.
 #include "gl_common.h"
 #include "entity_types.h"
 #include "gl_local.h"
+#include "gl_effect_lights.h"
 #include <mathlib.h>
 #include "gl_aurora.h"
 #include "gl_rpart.h"
@@ -563,6 +564,7 @@ qboolean R_AddEntity( struct cl_entity_s *clent, int entityType )
 		if( clent->curstate.renderamt <= 0.0f )
 			return true; // invisible
 	}
+	EffectLights_AddEntity( clent );
 #if 0
 	if( clent->model->type == mod_brush && CVAR_TO_BOOL( r_test ))
 		return true;

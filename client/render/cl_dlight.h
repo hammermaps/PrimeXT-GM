@@ -35,6 +35,7 @@ GNU General Public License for more details.
 #define DLF_PARENTENTITY_NOSHADOW	BIT( 7 )
 #define DLF_MOVIE					BIT( 8 )
 #define DLF_VANILLA					BIT( 9 )		// also on vanilla maps, where other lights are disabled
+#define DLF_SOFT					BIT( 10 )	// fades out smoothly at its radius
 
 class CDynLight
 {
@@ -92,6 +93,8 @@ public:
 		return false;
 	}
 
+	// for the shaders, see LightAttenuation: a negative value is a soft light
+	float ShaderRadius( void ) const { return ( flags & DLF_SOFT ) ? -1.0f / radius : 1.0f / radius; }
 	bool Active( void )
 	{
 		if( Expired( ))

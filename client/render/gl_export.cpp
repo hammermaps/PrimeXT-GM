@@ -17,6 +17,7 @@ GNU General Public License for more details.
 #include "gl_export.h"
 #include "gl_common.h"
 #include "gl_local.h"
+#include "gl_effect_lights.h"
 #include "gl_weather_surface.h"
 #include <stringlib.h>
 #include "gl_world.h"
@@ -1073,6 +1074,7 @@ bool GL_Init( void )
 	DecalsInit();
 	R_GrassInit();
 	R_FoliageInit();
+	EffectLights_Init();
 
 	return true;
 }

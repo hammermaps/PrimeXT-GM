@@ -39,6 +39,7 @@ extern cvar_t *cv_crosshair;
 extern cvar_t *r_shadows;
 extern cvar_t *r_light_batch;
 extern cvar_t *r_light_budget;
+extern cvar_t *r_effect_lights;
 extern cvar_t *r_lightmap_budget;
 extern cvar_t *r_texture_budget;
 extern cvar_t *r_geometry_budget;

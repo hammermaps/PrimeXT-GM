@@ -52,8 +52,9 @@ GNU General Public License for more details.
 #define MAX_LIGHTSTYLES		256			// styles that vertices can index, size of u_LightStyleValues
 #define MAX_WORLD_LIGHTSTYLES	4096		// PXWM limit, same as MAX_LIGHTSTYLES of the engine
 #define MAX_LIGHTMAPS		256			// Xash3D supports up to 256 lightmaps
-#define MAX_DLIGHTS 		64			// per one frame. unsigned int limit
+#define MAX_DLIGHTS 		96			// per one frame: own ones, those of the engine and of effects
 #define MAX_ENGINE_DLIGHTS 	32
+#define MAX_EFFECT_DLIGHTS	32			// gl_effect_lights.cpp
 #define MAX_LIGHTCACHE			8196	// unique models with instanced vertex lighting, TODO make growable
 #define MAX_SHADOWS				MAX_DLIGHTS
 #define MAX_LIGHT_GROUP		4			// omni lights per pass, see light_group.h

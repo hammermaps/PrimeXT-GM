@@ -54,6 +54,7 @@ typedef struct client_renderer_api_s
 	void	(*SetupLightParams)( CDynLight *pl, const Vector &origin, const Vector &angles, float radius, float fov, int type, int flags );
 	void	(*SetDlightColor)( CDynLight *pl, const Vector &color );
 	void	(*SetDlightDie)( CDynLight *pl, float die );
+	void	(*AddBeamLight)( const cl_entity_t *beam );	// for this frame, if effect_lights.json has its sprite
 
 	// studio models
 	struct engine_studio_api_s *(*GetEngineStudio)( void );

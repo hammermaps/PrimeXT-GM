@@ -622,7 +622,7 @@ void World_BindSurfaceUniforms( word hProgram, const world_surface_t &surface, b
 			}
 			break;
 		case UT_LIGHTORIGIN:
-			if( pl ) u->SetValue( pl->origin.x, pl->origin.y, pl->origin.z, ( 1.0f / pl->radius ));
+			if( pl ) u->SetValue( pl->origin.x, pl->origin.y, pl->origin.z, pl->ShaderRadius( ));
 			break;
 		case UT_LIGHTVIEWPROJMATRIX:
 			if( pl )

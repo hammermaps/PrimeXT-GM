@@ -25,7 +25,7 @@ For supported asset formats and their container layouts, see [Supported Formats]
 | User messages | 197 | `MAX_USER_MESSAGES`; engine reserves the remaining protocol message IDs |
 | Light styles | 4096 | `MAX_LIGHTSTYLES`; BSP30 maps can only use styles 0-254 because a face stores them as bytes. Style 255 marks a free slot and is never assigned. The renderer supports 256 lightmaps (`MAX_LIGHTMAPS`) |
 | Light styles per face | 4 | `MAXLIGHTMAPS` / `LM_STYLES`, for BSP30 and PXWM. If more styles reach a face, `pxrad` keeps the constant light and the strongest styles, and reports how many faces visibly lose light |
-| Dynamic lights (engine protocol) | 32 dlights + 128 entity lights | `MAX_DLIGHTS`, `MAX_ELIGHTS`; renderer processes up to 64 dynamic lights per frame (`MAX_DLIGHTS` in `client/render/gl_local.h`) |
+| Dynamic lights (engine protocol) | 32 dlights + 128 entity lights | `MAX_DLIGHTS`, `MAX_ELIGHTS`; renderer processes up to 96 dynamic lights per frame (`MAX_DLIGHTS` in `client/render/gl_local.h`) |
 | Decals rendered per level | 4096 | `MAX_RENDER_DECALS` |
 | Unique decal textures | 512 | `MAX_DECALS` (low-memory builds reduce this; see below) |
 | Player decal image size | 768x768 | `PLDECAL_MAXWIDTH` / `PLDECAL_MAXHEIGHT` (`xash3d/engine/common/imagelib/imagelib.h`) |

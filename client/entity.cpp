@@ -64,7 +64,10 @@ int DLLEXPORT HUD_AddEntity(int type, struct cl_entity_s *ent, const char *model
 	if( RendererAPI().UseCustomRenderer())
 	{
 		if( type == ET_BEAM )
+		{
+			RendererAPI().AddBeamLight( ent );
 			return 1;	// let the engine draw beams
+		}
 
 		RendererAPI().AddEntity( ent, type );
 
@@ -293,7 +296,7 @@ void DLLEXPORT HUD_CreateEntities( void )
 void DlightFlash( const Vector &origin, int index )
 {
 	CDynLight *pl = RendererAPI().AllocDlight( index );
-	RendererAPI().SetupLightParams( pl, origin, g_vecZero, 128.0f, 0.0f, LIGHT_OMNI, DLF_NOSHADOWS );
+	RendererAPI().SetupLightParams( pl, origin, g_vecZero, 128.0f, 0.0f, LIGHT_OMNI, DLF_NOSHADOWS | DLF_VANILLA );
 	RendererAPI().SetDlightColor( pl, Vector( 1.75f, 1.5f, 1.25f ));
 	RendererAPI().SetDlightDie( pl, GET_CLIENT_TIME() + 0.06f );
 }

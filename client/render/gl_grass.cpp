@@ -880,7 +880,7 @@ bool R_SetSceneUniform( uniform_t *u )
 		}
 		break;
 	case UT_LIGHTORIGIN:
-		if( pl ) u->SetValue( pl->origin.x, pl->origin.y, pl->origin.z, ( 1.0f / pl->radius ));
+		if( pl ) u->SetValue( pl->origin.x, pl->origin.y, pl->origin.z, pl->ShaderRadius( ));
 		break;
 	case UT_LIGHTVIEWPROJMATRIX:
 		if( pl )

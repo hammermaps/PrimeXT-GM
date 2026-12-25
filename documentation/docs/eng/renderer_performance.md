@@ -18,6 +18,7 @@ The console command `r_quality <low|medium|high|ultra>` does the same as the sli
 | `r_render_scale` | 0.65 | 0.85 | 1 | 1 |
 | `r_shadows` | 1 | 4 | 4 | 4 |
 | `r_light_budget` | 4 | 8 | 16 | 0 |
+| `r_effect_lights` | 8 | 16 | 24 | 32 |
 | `r_lightmap_budget` | 64 | 128 | 0 | 0 |
 | `r_texture_budget` | 256 | 512 | 0 | 0 |
 | `r_geometry_budget` | 64 | 128 | 0 | 0 |
@@ -54,6 +55,7 @@ The command only sets these values, the level isn't stored itself. Single settin
 
 - `r_shadows`: 0 is off, 1 has hard edges. The soft filter 4 is faster and smoother than 2 and 3.
 - `r_light_budget` (default 16): how many dynamic lights are drawn at most. The renderer keeps those that are bright and large on the screen, the others fade out within a quarter of a second. The own flashlight always stays, sunlight isn't counted. 0 removes the limit.
+- `r_effect_lights` (default 24, at most 32): how many explosions, projectiles, beams and other glowing effects give light, see [effect lights](effect_lights.md). 0 turns them off.
 - `r_lightmap_budget` (default 0): video memory in MB for the lightmaps of PXWM maps, 0 keeps all of them loaded. HDR lightmaps are not covered by the limit and always stay loaded. With a limit, the pages around the player are loaded ahead and those that were not used for the longest time are dropped. A page that is missing when it is drawn is loaded at once, so the picture does not change; if more pages are visible than fit, the limit is exceeded. `r_lightmap_stream` prints what is loaded. The largest test map uses 263 MB without and about 64 MB with a limit of 64. The limit only helps when video memory is short, it does not raise the frame rate otherwise.
 - `r_texture_budget` (default 0): video memory in MB for the material textures of PXWM maps, 0 loads all of them completely. With a limit, every texture of 256 pixels or more keeps only its small mip levels, and the levels that are needed for the distance to the player are read in the background. A texture can be less sharp for a moment after a fast move; if the limit is too small for the visible textures, all of them become less sharp. Load the map again after changing the value from 0 to a limit. Textures of models, decals, grass, detail textures and BSP30 maps are not covered. The mip levels are stored in `cache/textures` in the game directory, which can be deleted at any time while the game is not running. `r_texture_stream` prints what is loaded.
 - `r_geometry_budget` (default 0): video memory in MB for the geometry of PXWM maps, 0 keeps all of it loaded. With a limit, the geometry around the player is loaded ahead and the parts that were not used for the longest time are dropped. Missing parts are loaded when they are drawn, so the picture does not change. If more is visible than fits, the buffers grow and shrink again later. Grass, plants and models are not covered. The largest test map has 109 MB of geometry. `r_geometry_stream` prints what is loaded.
