@@ -70,6 +70,7 @@ public:
 	void DoUpdateOrientation( const Vector &curAngles, const Vector &angles, float flInterval );
 	float GetSpeed( void ) { return m_flDesiredSpeed; }
 	float GetMaxSpeed( void ) { return m_maxSpeed; }
+	string_t m_iszProxyName;	// key "touch_proxy_name", only read before the train starts
 	void SetMaxSpeed( float fNewSpeed ) { m_maxSpeed = fNewSpeed; }
 
 	DECLARE_DATADESC();

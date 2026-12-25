@@ -47,6 +47,7 @@ class CBarney : public CTalkMonster
 	DECLARE_CLASS( CBarney, CTalkMonster );
 public:
 	void Spawn( void );
+	void KeyValue( KeyValueData *pkvd ) override;
 	void Precache( void );
 	void SetYawSpeed( void );
 	int  ISoundMask( void );
@@ -82,6 +83,7 @@ public:
 
 	int	m_iBaseBody; //LRC - for barneys with different bodies
 	BOOL	m_fGunDrawn;
+	int	m_iGunStart;		// key "bodystate": -1 random, 0 holstered, 1 drawn
 	float	m_painTime;
 	float	m_checkAttackTime;
 	BOOL	m_lastAttackCheck;

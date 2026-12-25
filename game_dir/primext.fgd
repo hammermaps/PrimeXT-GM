@@ -3750,6 +3750,7 @@
 	volume(integer) : "Volume (10 = loudest)" : 10
 	bank(string) : "Bank angle on turns" : "0"
 	_minlight(string) : "Minimum light level"
+	touch_proxy_name(string) : "Name of a point that follows the train"
 ]
 
 @SolidClass = func_traincontrols : "Train Controls"
@@ -5517,6 +5518,7 @@
 	[
 		1 : "Run To Node" : 0
 		2 : "Wait Indefinitely" : 0
+		4: "Forget enemies" : 0
 	]
 	target(target_destination) : "Next node"
 	radius(string) : "Radius" : "0"
@@ -5526,6 +5528,13 @@
 	reachsequence(string) : "Sequence on approach" : ""
 	health(string) : "Health on approach" : ""
 	presequence(string) : "Sequence before approach" : ""
+	laycrabs(choices) : "Lay headcrabs from here on" : 0 =
+	[
+		0: "No change"
+		1: "On"
+		2: "Off"
+		3: "Toggle"
+	]
 ]
 
 @PointClass size(-8 -8 0, 8 8 32) iconsprite("sprites/fgd/info.spr") = info_compile_parameters : "Compile Options"
@@ -6269,6 +6278,22 @@
 	[
 		1024 : "Don't Drop Wpn" : 0
 	]
+	tolerance(choices) : "Tolerance to friendly fire" : 0 =
+	[
+		0: "Default"
+		1: "Angry at once"
+		2: "Low"
+		3: "Average"
+		4: "High"
+		5: "Never angry"
+		6: "Never angry, no alerts"
+	]
+	bodystate(choices) : "Gun at start" : 0 =
+	[
+		-1: "Random"
+		0: "Holstered"
+		1: "Drawn"
+	]
 ]
 @BaseClass base(Reflection, Targetname, Appearflags, RenderFields, Angles) = DeadMonster
 [
@@ -6337,6 +6362,16 @@
 		1 : "Drawn"
 		2 : "Donut"
 	]
+	tolerance(choices) : "Tolerance to friendly fire" : 0 =
+	[
+		0: "Default"
+		1: "Angry at once"
+		2: "Low"
+		3: "Average"
+		4: "High"
+		5: "Never angry"
+		6: "Never angry, no alerts"
+	]
 ]
 @PointClass base(Monster, TalkMonster, Sequence) size(-16 -16 0, 16 16 72) studio("models/recruit.mdl") = monster_recruit : "Recruit (boot camp)" []
 @PointClass base(Monster, TalkMonster, Sequence) size(-16 -16 0, 16 16 72) studio("models/drill.mdl") = monster_drillsergeant : "Drill Sergeant" []
@@ -6350,12 +6385,28 @@
 		2 : "Luther"
 		3 : "Slick"
 	]
+	tolerance(choices) : "Tolerance to friendly fire" : 0 =
+	[
+		0: "Default"
+		1: "Angry at once"
+		2: "Low"
+		3: "Average"
+		4: "High"
+		5: "Never angry"
+		6: "Never angry, no alerts"
+	]
 ]
 @PointClass base(Monster, Sequence) size(-14 -14 0, 14 14 36) studio("models/cleansuit_scientist.mdl") = monster_sitting_cleansuit_scientist : "Sitting Cleansuit Scientist" []
 @PointClass base(Monster, Sequence) size(-16 -16 0, 16 16 72) studio("models/loader.mdl") = monster_op4loader : "Power Loader (invulnerable)" []
 @PointClass base(Monster, Sequence) size(-24 -24 0, 24 24 64) studio("models/panthereye.mdl") = monster_panthereye : "Panthereye" []
 @PointClass base(Monster, Sequence) size(-24 -24 0, 24 24 64) studio("models/panthereye.mdl") = monster_panther : "Panthereye (other name)" []
-@PointClass base(Monster, Sequence) size(-16 -16 0, 16 16 36) studio("models/floater.mdl") = monster_floater : "Floater (bursts)" []
+@PointClass base(Monster, Sequence) size(-16 -16 0, 16 16 36) studio("models/floater.mdl") = monster_floater : "Floater (bursts)"
+[
+	spawnflags(flags) =
+	[
+		64: "Wait until provoked" : 0
+	]
+]
 @PointClass base(Monster, TalkMonster, Sequence) size(-16 -16 0, 16 16 72) studio("models/scientist.mdl") = monster_civilian : "Civilian" []
 @PointClass base(Monster, Sequence) size(-16 -16 0, 16 16 72) studio("models/rgrunt.mdl") = monster_robogrunt : "Robo Grunt"
 [
@@ -6742,6 +6793,16 @@
 		71 : "interogation_idle"
 		72 : "shoot_shotgun"
 	]
+	tolerance(choices) : "Tolerance to friendly fire" : 0 =
+	[
+		0: "Default"
+		1: "Angry at once"
+		2: "Low"
+		3: "Average"
+		4: "High"
+		5: "Never angry"
+		6: "Never angry, no alerts"
+	]
 ]
 @PointClass base(RepelAlly) size(-16 -16 0, 16 16 72) studio("models/hgrunt_opfor.mdl") = monster_grunt_ally_repel : "Human Grunt (Ally, Repel)"
 [
@@ -6915,6 +6976,16 @@
 		50 : "cut_door_wgun"
 		51 : "cut_door_nogun"
 	]
+	tolerance(choices) : "Tolerance to friendly fire" : 0 =
+	[
+		0: "Default"
+		1: "Angry at once"
+		2: "Low"
+		3: "Average"
+		4: "High"
+		5: "Never angry"
+		6: "Never angry, no alerts"
+	]
 ]
 @PointClass base(RepelAlly) size(-16 -16 0, 16 16 72) studio("models/hgrunt_torch.mdl") = monster_torch_ally_repel : "Human Engineer (Ally, Repel)"
 [
@@ -7051,6 +7122,16 @@
 		44 : "repel_die"
 		45 : "open_floor_grate"
 		46 : "heal_crouch"
+	]
+	tolerance(choices) : "Tolerance to friendly fire" : 0 =
+	[
+		0: "Default"
+		1: "Angry at once"
+		2: "Low"
+		3: "Average"
+		4: "High"
+		5: "Never angry"
+		6: "Never angry, no alerts"
 	]
 ]
 @PointClass base(RepelAlly) size(-16 -16 0, 16 16 72) studio("models/hgrunt_medic.mdl") = monster_medic_ally_repel : "Human Medic (Ally, Repel)"
@@ -7438,6 +7519,10 @@
 @PointClass base(Monster, Sequence) size(-95 -95 0, 95 95 190) studio("models/big_mom.mdl") = monster_bigmomma : "Big Mamma" 
 [
 	netname(string) : "First node" : ""
+	spawnflags(flags) =
+	[
+		1024: "No headcrabs" : 0
+	]
 ]
 @PointClass base(Monster, Sequence) size(-16 -16 0, 16 16 72) studio("models/floater.mdl") = monster_bloater : "Bloater" []
 @PointClass base(Monster, Sequence) size(-32 -32 0, 32 32 64) studio("models/bullsquid.mdl") = monster_bullchicken : "BullChicken" []
@@ -7619,6 +7704,7 @@
 		80 : "pipetoss"
 		81 : "plunger"
 	]
+	standgroundrange(string) : "Stand ground until the enemy is this close" : "0"
 ]
 @PointClass base(Monster, Sequence) size(-32 -32 0, 32 32 64) studio("models/icky.mdl") = monster_ichthyosaur : "Ichthyosaur" []
 @PointClass base(Monster, Sequence) size(-6 -6 0, 6 6 6) studio("models/leech.mdl") = monster_leech : "Leech" []
@@ -7792,6 +7878,16 @@
 		125 : "gluonshow"
 		126 : "crouch"
 		127 : "kneel"
+	]
+	tolerance(choices) : "Tolerance to friendly fire" : 0 =
+	[
+		0: "Default"
+		1: "Angry at once"
+		2: "Low"
+		3: "Average"
+		4: "High"
+		5: "Never angry"
+		6: "Never angry, no alerts"
 	]
 ]
 @PointClass base(MonsterNoBody) size(-14 -14 22, 14 14 72) studio("models/scientist.mdl") = monster_sitting_scientist : "Sitting Scientist" 

@@ -29,6 +29,15 @@
 #include	"game.h"
 
 // AI Nodes for Big Momma
+#define SF_INFOBM_FORGET_ENEMIES	0x0004	// calm down on arrival
+
+// pev->weapons, key "laycrabs"
+#define LAYCRABS_ON		1
+#define LAYCRABS_OFF		2
+#define LAYCRABS_TOGGLE		3
+
+#define SF_BIGMOMMA_NOBABYCRABS	1024	// flag of monster_bigmomma
+
 class CInfoBM : public CPointEntity
 {
 	DECLARE_CLASS( CInfoBM, CPointEntity );

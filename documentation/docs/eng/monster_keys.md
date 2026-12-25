@@ -27,3 +27,15 @@ All monsters have these keys in addition to the usual ones. [monstermaker](entit
 | 65536 | The corpse isn't solid. |
 | 524288 | The player can't push the monster away. |
 | 1048576 | The monster also acts without a player nearby. This costs time, use it only where it is needed. |
+
+## Behaviour of single monsters
+
+| Key | Monsters | Meaning |
+| --- | --- | --- |
+| `tolerance` | Barney, Otis, scientists, allied soldiers | How much fire from the player they take: 1 angry at once, 2 the usual, 3 and 4 more, 5 and 6 never |
+| `bodystate` | `monster_barney`, `monster_otis` | Gun at start: -1 random, 0 holstered, 1 drawn |
+| `standgroundrange` | `monster_human_grunt` | Shoots from its place until the enemy is this close |
+| `laycrabs` | `info_bigmomma` | From this node on: 1 lay headcrabs, 2 don't, 3 toggle |
+
+`info_bigmomma` with flag 4 makes Big Momma forget its enemies on arrival, `monster_bigmomma` with flag 1024 lays no headcrabs.
+`func_tracktrain` with `touch_proxy_name` has a point of that name following it.

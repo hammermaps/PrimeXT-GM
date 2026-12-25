@@ -354,6 +354,9 @@ void CBigMomma::DeathNotice( entvars_t *pevChild )
 
 BOOL CBigMomma::CanLayCrab(void)
 {
+	if( FBitSet( pev->spawnflags, SF_BIGMOMMA_NOBABYCRABS ))
+		return FALSE;
+
 	if (m_crabTime < gpGlobals->time && m_crabCount < BIG_MAXCHILDREN)
 	{
 		// Don't spawn crabs inside each other
@@ -739,6 +742,22 @@ void CBigMomma::StartTask( Task_t *pTask )
 
 	case TASK_WAIT_NODE:
 		m_flWait = gpGlobals->time + GetNodeDelay();
+
+		if( FBitSet( m_hTargetEnt->pev->spawnflags, SF_INFOBM_FORGET_ENEMIES ))
+		{
+			m_hEnemy = NULL;
+			for( int i = 0; i < MAX_OLD_ENEMIES; i++ )
+				m_hOldEnemy[i] = NULL;
+			SetState( MONSTERSTATE_ALERT );
+		}
+
+		if( m_hTargetEnt->pev->weapons == LAYCRABS_ON )
+			ClearBits( pev->spawnflags, SF_BIGMOMMA_NOBABYCRABS );
+		else if( m_hTargetEnt->pev->weapons == LAYCRABS_OFF )
+			SetBits( pev->spawnflags, SF_BIGMOMMA_NOBABYCRABS );
+		else if( m_hTargetEnt->pev->weapons == LAYCRABS_TOGGLE )
+			pev->spawnflags ^= SF_BIGMOMMA_NOBABYCRABS;
+
 		if ( m_hTargetEnt->pev->spawnflags & SF_INFOBM_WAIT )
 			ALERT( at_aiconsole, "BM: Wait at node %s forever\n", STRING(pev->netname) );
 		else

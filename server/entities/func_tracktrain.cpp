@@ -115,6 +115,11 @@ void CFuncTrackTrain :: KeyValue( KeyValueData *pkvd )
 		m_eOrientationType = Q_atoi( pkvd->szValue );
 		pkvd->fHandled = TRUE;
 	}
+	else if( FStrEq( pkvd->szKeyName, "touch_proxy_name" ))
+	{
+		m_iszProxyName = ALLOC_STRING( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
 	else if( FStrEq( pkvd->szKeyName, "bank" ))
 	{
 		m_flBank = Q_atof( pkvd->szValue );
@@ -975,6 +980,15 @@ void CFuncTrackTrain :: Find( void )
 
 	Teleport( &nextPos, &nextAngles, NULL );
 	SetLocalAvelocity( g_vecZero );
+
+	if( !FStringNull( m_iszProxyName ))
+	{
+		// a point entity that follows the train and can be targeted
+		CBaseEntity *pProxy = CBaseEntity::Create( "func_tracktrain_proxy", GetAbsOrigin(), GetAbsAngles(), edict( ));
+		if( pProxy )
+			pProxy->pev->targetname = m_iszProxyName;
+		m_iszProxyName = iStringNull;
+	}
 
 	ArriveAtNode( m_ppath );
 	pev->speed = m_startSpeed;

@@ -21,6 +21,7 @@ Track Train (a brush entity).
 | `volume` | integer | Volume (10 = loudest) | 10 |
 | `bank` | string | Bank angle on turns | 0 |
 | `_minlight` | string | Minimum light level |  |
+| `touch_proxy_name` | string | Name of a point that follows the train |  |
 
 ## Spawnflags
 

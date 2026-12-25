@@ -130,6 +130,7 @@ class CHGrunt : public CTalkMonster
 	DECLARE_CLASS( CHGrunt, CTalkMonster );
 public:
 	CTalkMonster *MyTalkMonsterPointer( void ) override { return NULL; }
+	void KeyValue( KeyValueData *pkvd ) override;
 	bool IsUsefulFor( CBasePlayer *pPlayer ) override { return false; }
 	void Touch( CBaseEntity *pOther ) override { CSquadMonster::Touch( pOther ); }
 	void Killed( entvars_t *pevAttacker, int iGib ) override { CSquadMonster::Killed( pevAttacker, iGib ); }
@@ -230,6 +231,8 @@ public:
 
 	BOOL	m_fThrowGrenade;
 	BOOL	m_fStanding;
+	bool	m_fStandingGround;	// shoots from its place until the enemy is this close
+	float	m_flStandGroundRange;
 	BOOL	m_fFirstEncounter;// only put on the handsign show in the squad's first encounter.
 	int	m_cClipSize;
 

@@ -314,7 +314,7 @@ int CAllyGrunt::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, flo
 		return result;
 
 	// It can be crossfire if there is an enemy.
-	if( m_hEnemy == NULL && ( HasMemory( bits_MEMORY_SUSPICIOUS ) || UTIL_IsFacing( pevAttacker, GetAbsOrigin( ))))
+	if( m_hEnemy == NULL && PlayerHitProvokes( pevAttacker ))
 	{
 		PlaySentence( SpeechGroup( "MAD" ), 4.0f, VOL_NORM, ATTN_NORM );
 		Remember( bits_MEMORY_PROVOKED );

@@ -16,6 +16,7 @@ Big Mamma Node (a point entity).
 | `reachsequence` | string | Sequence on approach |  |
 | `health` | string | Health on approach |  |
 | `presequence` | string | Sequence before approach |  |
+| `laycrabs` | choices | Lay headcrabs from here on: 0 = No change, 1 = On, 2 = Off, 3 = Toggle | 0 |
 
 ## Spawnflags
 
@@ -23,6 +24,7 @@ Big Mamma Node (a point entity).
 | --- | --- |
 | 1 | Run To Node |
 | 2 | Wait Indefinitely |
+| 4 | Forget enemies |
 
 ## Common keys
 

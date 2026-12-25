@@ -51,6 +51,8 @@ BEGIN_DATADESC( CHGrunt )
 	DEFINE_FIELD( m_fThrowGrenade, FIELD_BOOLEAN ),
 	DEFINE_FIELD( m_fStanding, FIELD_BOOLEAN ),
 	DEFINE_FIELD( m_fFirstEncounter, FIELD_BOOLEAN ),
+	DEFINE_FIELD( m_fStandingGround, FIELD_BOOLEAN ),
+	DEFINE_KEYFIELD( m_flStandGroundRange, FIELD_FLOAT, "standgroundrange" ),
 	DEFINE_FIELD( m_cClipSize, FIELD_INTEGER ),
 	DEFINE_FIELD( m_voicePitch, FIELD_INTEGER ),
 	DEFINE_FIELD( m_iSentence, FIELD_INTEGER ),
@@ -306,8 +308,22 @@ BOOL CHGrunt :: CheckMeleeAttack1 ( float flDot, float flDist )
 // occluded (throw grenade over wall, etc). We must 
 // disqualify the machine gun attack if the enemy is occluded.
 //=========================================================
+void CHGrunt::KeyValue( KeyValueData *pkvd )
+{
+	if( FStrEq( pkvd->szKeyName, "standgroundrange" ))
+	{
+		m_flStandGroundRange = Q_atof( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
+	else
+		BaseClass::KeyValue( pkvd );
+}
+
 BOOL CHGrunt :: CheckRangeAttack1 ( float flDot, float flDist )
 {
+	if( m_fStandingGround && m_flStandGroundRange >= flDist )
+		m_fStandingGround = false;
+
 	if ( !HasConditions( bits_COND_ENEMY_OCCLUDED ) && flDist <= 2048 && flDot >= 0.5 && NoFriendlyFire() )
 	{
 		TraceResult	tr;
@@ -830,6 +846,7 @@ void CHGrunt :: Spawn()
 	m_afCapability		= bits_CAP_SQUAD | bits_CAP_TURN_HEAD | bits_CAP_DOORS_GROUP;
 
 	m_fEnemyEluded		= FALSE;
+	m_fStandingGround	= m_flStandGroundRange > 0.0f;
 	m_fFirstEncounter	= TRUE;// this is true when the grunt spawns, because he hasn't encountered an enemy yet.
 
 	m_HackedGunPos = Vector ( 0, 0, 55 );
@@ -1852,6 +1869,15 @@ Schedule_t *CHGrunt :: GetSchedule( void )
 			{
 				// call base class, all code to handle dead enemies is centralized there.
 				return CBaseMonster :: GetSchedule();
+			}
+
+			if( m_fStandingGround )
+			{
+				if( HasConditions( bits_COND_NO_AMMO_LOADED ))
+					return GetScheduleOfType( SCHED_RELOAD );
+				if( HasConditions( bits_COND_CAN_RANGE_ATTACK1 ))
+					return GetScheduleOfType( SCHED_RANGE_ATTACK1 );
+				return GetScheduleOfType( SCHED_STANDOFF );
 			}
 
 // new enemy

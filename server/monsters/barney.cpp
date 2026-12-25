@@ -34,6 +34,7 @@ static const sound_script_default_t SOUND_FIRE_PYTHON = { "Barney.FirePython", C
 BEGIN_DATADESC( CBarney )
 	DEFINE_FIELD( m_iBaseBody, FIELD_INTEGER ), //LRC
 	DEFINE_FIELD( m_fGunDrawn, FIELD_BOOLEAN ),
+	DEFINE_KEYFIELD( m_iGunStart, FIELD_INTEGER, "bodystate" ),
 	DEFINE_FIELD( m_painTime, FIELD_TIME ),
 	DEFINE_FIELD( m_checkAttackTime, FIELD_TIME ),
 	DEFINE_FIELD( m_lastAttackCheck, FIELD_BOOLEAN ),
@@ -357,6 +358,17 @@ void CBarney :: HandleAnimEvent( MonsterEvent_t *pEvent )
 	}
 }
 
+void CBarney::KeyValue( KeyValueData *pkvd )
+{
+	if( FStrEq( pkvd->szKeyName, "bodystate" ))
+	{
+		m_iGunStart = Q_atoi( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
+	else
+		BaseClass::KeyValue( pkvd );
+}
+
 //=========================================================
 // Spawn
 //=========================================================
@@ -380,8 +392,8 @@ void CBarney :: Spawn()
 	m_MonsterState		= MONSTERSTATE_NONE;
 
 	m_iBaseBody = pev->body; //LRC
-	pev->body			= m_iBaseBody + BARNEY_BODY_GUNHOLSTERED; // gun in holster
-	m_fGunDrawn			= FALSE;
+	m_fGunDrawn = m_iGunStart < 0 ? RANDOM_LONG( 0, 1 ) : m_iGunStart > 0;
+	pev->body = m_iBaseBody + ( m_fGunDrawn ? BARNEY_BODY_GUNDRAWN : BARNEY_BODY_GUNHOLSTERED );
 
 	m_afCapability		= bits_CAP_HEAR | bits_CAP_TURN_HEAD | bits_CAP_DOORS_GROUP;
 
@@ -482,7 +494,7 @@ int CBarney :: TakeDamage( entvars_t* pevInflictor, entvars_t* pevAttacker, floa
 		if ( m_hEnemy == NULL )
 		{
 			// If the player was facing directly at me, or I'm already suspicious, get mad
-			if( (m_afMemory & bits_MEMORY_SUSPICIOUS) || UTIL_IsFacing( pevAttacker, GetAbsOrigin() ))
+			if( PlayerHitProvokes( pevAttacker ))
 			{
 				// Alright, now I'm pissed!
 				char line[32];

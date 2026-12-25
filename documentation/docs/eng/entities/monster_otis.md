@@ -10,6 +10,7 @@ Otis (a point entity).
 | --- | --- | --- | --- |
 | `head` | choices | Head: -1 = Random, 0 = With hair, 1 = Bald | -1 |
 | `bodystate` | choices | Gun: -1 = Random, 0 = In holster, 1 = Drawn, 2 = Donut | 0 |
+| `tolerance` | choices | Tolerance to friendly fire: 0 = Default, 1 = Angry at once, 2 = Low, 3 = Average, 4 = High, 5 = Never angry, 6 = Never angry, no alerts | 0 |
 
 ## Common keys
 

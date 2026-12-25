@@ -102,6 +102,11 @@ class CTalkMonster : public CSquadMonster
 	DECLARE_CLASS( CTalkMonster, CSquadMonster );
 public:
 	bool IsDisplaceable( void ) const override { return true; }
+	// the key "tolerance": how much friendly fire it takes
+	bool			PlayerHitProvokes( entvars_t *pevAttacker );
+	short			m_iTolerance;		// 0 is the usual behaviour
+	short			m_cPlayerHits;
+	float			m_flLastPlayerHit;
 	void			TalkInit( void );				
 	CBaseEntity		*FindNearestFriend(BOOL fPlayer);
 	float			TargetDistance( void );

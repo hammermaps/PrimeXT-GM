@@ -41,6 +41,9 @@ BEGIN_DATADESC( CTalkMonster )
 	DEFINE_KEYFIELD( m_iszUnUse, FIELD_STRING, "UnUseSentence" ),
 	DEFINE_KEYFIELD( m_iszDecline, FIELD_STRING, "RefusalSentence" ), //LRC
 	DEFINE_KEYFIELD( m_iszSpeakAs, FIELD_STRING, "SpeakAs" ), //LRC
+	DEFINE_KEYFIELD( m_iTolerance, FIELD_SHORT, "tolerance" ),
+	DEFINE_FIELD( m_cPlayerHits, FIELD_SHORT ),
+	DEFINE_FIELD( m_flLastPlayerHit, FIELD_TIME ),
 	DEFINE_FIELD( m_flLastSaidSmelled, FIELD_TIME ),
 	DEFINE_FIELD( m_flStopTalkTime, FIELD_TIME ),
 	DEFINE_FIELD( m_hTalkTarget, FIELD_EHANDLE ),
@@ -1260,6 +1263,29 @@ void CTalkMonster :: SetAnswerQuestion( CTalkMonster *pSpeaker )
 	m_hTalkTarget = (CBaseMonster *)pSpeaker;
 }
 
+// 1: at the first hit, 2: a deliberate hit (default), 3: the second deliberate
+// hit, 4: three in quick succession, 5 and 6: never
+bool CTalkMonster::PlayerHitProvokes( entvars_t *pevAttacker )
+{
+	if( m_iTolerance == 1 )
+		return true;
+	if( m_iTolerance >= 5 )
+		return false;
+
+	// deliberate if the player looks at us or has hit before
+	const bool deliberate = HasMemory( bits_MEMORY_SUSPICIOUS ) || UTIL_IsFacing( pevAttacker, GetAbsOrigin( ));
+	if( m_iTolerance == 4 && gpGlobals->time - m_flLastPlayerHit >= 4.0f )
+		m_cPlayerHits = 0;
+	const int hits = m_cPlayerHits++;
+	m_flLastPlayerHit = gpGlobals->time;
+
+	if( m_iTolerance == 3 )
+		return deliberate && hits >= 1;
+	if( m_iTolerance == 4 )
+		return deliberate && hits >= 2;
+	return deliberate;
+}
+
 int CTalkMonster :: TakeDamage( entvars_t* pevInflictor, entvars_t* pevAttacker, float flDamage, int bitsDamageType)
 {
 	if ( IsAlive() )
@@ -1607,6 +1633,11 @@ void CTalkMonster::KeyValue( KeyValueData *pkvd )
 	else if (FStrEq(pkvd->szKeyName, "RefusalSentence")) //LRC
 	{
 		m_iszDecline = ALLOC_STRING(pkvd->szValue);
+		pkvd->fHandled = TRUE;
+	}
+	else if (FStrEq(pkvd->szKeyName, "tolerance"))
+	{
+		m_iTolerance = Q_atoi( pkvd->szValue );
 		pkvd->fHandled = TRUE;
 	}
 	else if (FStrEq(pkvd->szKeyName, "SpeakAs")) //LRC

@@ -9,6 +9,8 @@ Barney (a point entity).
 | Key | Type | Meaning | Default |
 | --- | --- | --- | --- |
 | `frags` | choices | Weapon: 0 = Glock (normal), 1 = Python 357 | 0 |
+| `tolerance` | choices | Tolerance to friendly fire: 0 = Default, 1 = Angry at once, 2 = Low, 3 = Average, 4 = High, 5 = Never angry, 6 = Never angry, no alerts | 0 |
+| `bodystate` | choices | Gun at start: -1 = Random, 0 = Holstered, 1 = Drawn | 0 |
 
 ## Spawnflags
 

@@ -9,6 +9,7 @@ Cleansuit Scientist (a point entity).
 | Key | Type | Meaning | Default |
 | --- | --- | --- | --- |
 | `body` | choices | Head: -1 = Random, 0 = Glasses, 1 = Einstein, 2 = Luther, 3 = Slick | -1 |
+| `tolerance` | choices | Tolerance to friendly fire: 0 = Default, 1 = Angry at once, 2 = Low, 3 = Average, 4 = High, 5 = Never angry, 6 = Never angry, no alerts | 0 |
 
 ## Common keys
 

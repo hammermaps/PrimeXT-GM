@@ -50,6 +50,11 @@ void CInfoBM::KeyValue( KeyValueData* pkvd )
 		pev->netname = ALLOC_STRING(pkvd->szValue);
 		pkvd->fHandled = TRUE;
 	}
+	else if (FStrEq(pkvd->szKeyName, "laycrabs"))
+	{
+		pev->weapons = Q_atoi( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
 	else if (FStrEq(pkvd->szKeyName, "presequence"))
 	{
 		m_preSequence = ALLOC_STRING(pkvd->szValue);
