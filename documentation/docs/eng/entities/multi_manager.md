@@ -14,3 +14,4 @@ This entity can activate 1 to 16 other entities after specified delays. To use i
 - **`Loop`** - Loops
 - **`Kill after fire`** - Remove after activation
 - **`Start On`** - Initially on
+- A delay can have a suffix that sets the trigger type: `1.5#off`, `#on`, `#toggle`, `#kill` removes the target, `#forward` passes on the received type and `#reverse` turns it around.

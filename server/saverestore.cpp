@@ -602,6 +602,16 @@ void CSave :: WriteFunction( DATAMAP *pRootMap, const char *pname, void **data, 
 		ALERT( at_error, "Invalid function pointer in class %s!\n", pRootMap->dataClassName );
 }
 
+const TYPEDESCRIPTION *UTIL_FindEntvarsField( const char *name )
+{
+	for( const TYPEDESCRIPTION &field : gEntvarsDescription )
+	{
+		if( !Q_stricmp( field.fieldName, name ))
+			return &field;
+	}
+	return NULL;
+}
+
 void EntvarsKeyvalue( entvars_t *pev, KeyValueData *pkvd )
 {
 	TYPEDESCRIPTION *pField;

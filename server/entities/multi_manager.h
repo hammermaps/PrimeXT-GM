@@ -52,6 +52,17 @@ public:
 	float	m_startTime;			// Time we started firing
 	int	m_iTargetName[MAX_MULTI_TARGETS];	// list if indexes into global string array
 	float	m_flTargetDelay[MAX_MULTI_TARGETS];	// delay (in seconds) from time of manager fire to target fire
+	int	m_iTargetUse[MAX_MULTI_TARGETS];	// how a target is activated
+	int	m_iReceivedUse;		// how this entity was activated
+
+protected:
+	enum { TARGET_TOGGLE = 0, TARGET_ON, TARGET_OFF, TARGET_KILL, TARGET_FORWARD, TARGET_REVERSE };
+
+	// a delay can have a suffix for the use type: "1.5#off"
+	static float ReadDelay( const char *text, int &use );
+	USE_TYPE GetTargetUse( int index ) const;
+	bool PassesUse( void ) const;	// has targets that depend on the received type
+
 private:
 	inline BOOL IsClone( void )
 	{

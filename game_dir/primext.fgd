@@ -3096,6 +3096,297 @@
 ]
 
 //
+// logic with states, numbers and time
+//
+
+@PointClass base(Targetname) color(170 179 43) size(-12 -12 -12, 12 12 12) = calc_state : "Combine two states"
+[
+	spawnflags(flags) =
+	[
+		2: "Debug mode" : 0
+	]
+	left_operand(string) : "First entity"
+	right_operand(string) : "Second entity"
+	operation(choices) : "Operation" : 0 =
+	[
+		0 : "And"
+		1 : "Or"
+		2 : "Not and"
+		3 : "Not or"
+		4 : "Different"
+		5 : "Equal"
+	]
+	left_fallback(choices) : "If the first one is missing" : 0 =
+	[
+		0 : "Error"
+		1 : "Is off"
+		2 : "Is on"
+	]
+	right_fallback(choices) : "If the second one is missing" : 0 =
+	[
+		0 : "Error"
+		1 : "Is off"
+		2 : "Is on"
+	]
+	target(target_destination) : "Target" : "" : "Activated with On or Off"
+	fire_when_false(target_destination) : "Target if off"
+	fire_when_true(target_destination) : "Target if on"
+]
+
+@PointClass base(Targetname) size(-12 -12 -12, 12 12 12) = env_state : "Remember a state"
+[
+	spawnflags(flags) =
+	[
+		1: "Start on" : 0
+		2: "Debug mode" : 0
+	]
+	target(target_destination) : "Target" : "" : "Activated with On or Off after each change"
+	fire_when_on(target_destination) : "Target when on"
+	fire_when_off(target_destination) : "Target when off"
+	turnontime(string) : "Time to switch on" : "0" : "Seconds until it is on"
+	turnofftime(string) : "Time to switch off" : "0" : "Seconds until it is off"
+	master(string) : "Master"
+]
+
+@PointClass base(Targetname) size(-12 -12 -12, 12 12 12) = multi_sequence : "Activate targets one after another"
+[
+	spawnflags(flags) =
+	[
+		1: "Multithreaded" : 0
+		4: "Loop" : 0
+		8: "Kill after fire" : 0
+		16: "Start On" : 0
+	]
+	master(string) : "Master"
+	delay(string) : "Delay of all targets"
+	target1(target_destination) : "Target 1"
+	delay1(string) : "Delay before 1" : "0"
+	target2(target_destination) : "Target 2"
+	delay2(string) : "Delay before 2" : "0"
+	target3(target_destination) : "Target 3"
+	delay3(string) : "Delay before 3" : "0"
+	target4(target_destination) : "Target 4"
+	delay4(string) : "Delay before 4" : "0"
+	target5(target_destination) : "Target 5"
+	delay5(string) : "Delay before 5" : "0"
+	target6(target_destination) : "Target 6"
+	delay6(string) : "Delay before 6" : "0"
+	target7(target_destination) : "Target 7"
+	delay7(string) : "Delay before 7" : "0"
+	target8(target_destination) : "Target 8"
+	delay8(string) : "Delay before 8" : "0"
+	target9(target_destination) : "Target 9"
+	delay9(string) : "Delay before 9" : "0"
+	target10(target_destination) : "Target 10"
+	delay10(string) : "Delay before 10" : "0"
+	target11(target_destination) : "Target 11"
+	delay11(string) : "Delay before 11" : "0"
+	target12(target_destination) : "Target 12"
+	delay12(string) : "Delay before 12" : "0"
+	target13(target_destination) : "Target 13"
+	delay13(string) : "Delay before 13" : "0"
+	target14(target_destination) : "Target 14"
+	delay14(string) : "Delay before 14" : "0"
+	target15(target_destination) : "Target 15"
+	delay15(string) : "Delay before 15" : "0"
+	target16(target_destination) : "Target 16"
+	delay16(string) : "Delay before 16" : "0"
+]
+
+@PointClass base(Targetname) size(-12 -12 -12, 12 12 12) = multi_trigger : "Activate several targets"
+[
+	spawnflags(flags) =
+	[
+		1: "Multithreaded" : 0
+		4: "Loop" : 0
+		8: "Kill after fire" : 0
+		16: "Start On" : 0
+	]
+	master(string) : "Master"
+	delay(string) : "Delay of all targets"
+	target1(target_destination) : "Target 1"
+	delay1(string) : "Delay 1" : "0"
+	target2(target_destination) : "Target 2"
+	delay2(string) : "Delay 2" : "0"
+	target3(target_destination) : "Target 3"
+	delay3(string) : "Delay 3" : "0"
+	target4(target_destination) : "Target 4"
+	delay4(string) : "Delay 4" : "0"
+	target5(target_destination) : "Target 5"
+	delay5(string) : "Delay 5" : "0"
+	target6(target_destination) : "Target 6"
+	delay6(string) : "Delay 6" : "0"
+	target7(target_destination) : "Target 7"
+	delay7(string) : "Delay 7" : "0"
+	target8(target_destination) : "Target 8"
+	delay8(string) : "Delay 8" : "0"
+	target9(target_destination) : "Target 9"
+	delay9(string) : "Delay 9" : "0"
+	target10(target_destination) : "Target 10"
+	delay10(string) : "Delay 10" : "0"
+	target11(target_destination) : "Target 11"
+	delay11(string) : "Delay 11" : "0"
+	target12(target_destination) : "Target 12"
+	delay12(string) : "Delay 12" : "0"
+	target13(target_destination) : "Target 13"
+	delay13(string) : "Delay 13" : "0"
+	target14(target_destination) : "Target 14"
+	delay14(string) : "Delay 14" : "0"
+	target15(target_destination) : "Target 15"
+	delay15(string) : "Delay 15" : "0"
+	target16(target_destination) : "Target 16"
+	delay16(string) : "Delay 16" : "0"
+]
+
+@PointClass base(Targetname) size(-12 -12 -12, 12 12 12) = trigger_changevalue : "Change a key of an entity"
+[
+	spawnflags(flags) =
+	[
+		1: "Without X" : 0
+		2: "Without Y" : 0
+		4: "Without Z" : 0
+	]
+	target(target_destination) : "Entities"
+	m_iszValueName(string) : "Key"
+	m_iszNewValue(string) : "Value"
+	value_type(choices) : "The value is a" : 0 : "Numbers, positions and velocities can come from other entities" =
+	[
+		0 : "Text"
+		1 : "Number"
+		2 : "Position"
+		3 : "Velocity"
+	]
+	m_iszValueType(choices) : "Operation" : 0 =
+	[
+		0 : "Replace"
+		1 : "Add"
+		3 : "Subtract"
+		2 : "Multiply"
+		4 : "Divide"
+		12 : "Rest of a division"
+		16 : "Power"
+		30 : "Smaller number"
+		31 : "Greater number"
+		5 : "Bits: and"
+		6 : "Bits: or"
+		13 : "Bits: either or"
+		15 : "Bits: clear"
+		11 : "Append text"
+	]
+	message(target_destination) : "Target" : "" : "Activated afterwards, for example another trigger_changevalue"
+]
+
+@PointClass base(Targetname) size(-12 -12 -12, 12 12 12) = trigger_check_state : "Ask for a state"
+[
+	entity(string) : "Entity"
+	target(target_destination) : "Target" : "" : "Activated with On or Off"
+	fire_if_off(target_destination) : "Target if off"
+	fire_if_on(target_destination) : "Target if on"
+	fire_if_absent(target_destination) : "Target if missing" : "" : "Activated if the entity does not exist"
+]
+
+@PointClass base(Targetname) size(-12 -12 -12, 12 12 12) = trigger_compare : "Compare two numbers"
+[
+	initial_value(string) : "First number" : "0"
+	compare_value(string) : "Second number" : "0"
+	testtype(choices) : "Test" : 0 : "What the first number must be compared with the second" =
+	[
+		0 : "Equal"
+		1 : "Greater or equal"
+		2 : "Greater"
+		3 : "Less or equal"
+		4 : "Less"
+		5 : "Not equal"
+	]
+	pass_target(target_destination) : "Target if passed"
+	fail_target(target_destination) : "Target if not passed"
+	trigger_on_equal(target_destination) : "Target if equal"
+	trigger_on_not_equal(target_destination) : "Target if not equal"
+	trigger_on_less(target_destination) : "Target if less"
+	trigger_on_greater(target_destination) : "Target if greater"
+	trigger_on_fail(target_destination) : "Target without a result" : "" : "Activated if a number is missing, for example because the entity does not exist"
+]
+
+@PointClass base(Targetname) size(-12 -12 -12, 12 12 12) = trigger_random : "Activate a random target"
+[
+	spawnflags(flags) =
+	[
+		1: "Start on" : 0
+		2: "Only one target" : 0
+		4: "Reusable" : 0
+		8: "Timed" : 0
+		16: "Unique" : 0
+		32: "No repetition" : 0
+		64: "Fixed order" : 0
+		128: "Fixed delays" : 0
+	]
+	target1(target_destination) : "Target 1"
+	target2(target_destination) : "Target 2"
+	target3(target_destination) : "Target 3"
+	target4(target_destination) : "Target 4"
+	target5(target_destination) : "Target 5"
+	target6(target_destination) : "Target 6"
+	target7(target_destination) : "Target 7"
+	target8(target_destination) : "Target 8"
+	target9(target_destination) : "Target 9"
+	target10(target_destination) : "Target 10"
+	target11(target_destination) : "Target 11"
+	target12(target_destination) : "Target 12"
+	target13(target_destination) : "Target 13"
+	target14(target_destination) : "Target 14"
+	target15(target_destination) : "Target 15"
+	target16(target_destination) : "Target 16"
+	target_count(integer) : "Number of targets" : 0 : "Only needed if the last targets are empty, which means that nothing happens"
+	first_target(integer) : "First target" : 0 : "Number of the target that is used first, 0 for a random one"
+	min_delay(string) : "Minimum delay" : "1" : "Only with Timed"
+	max_delay(string) : "Maximum delay" : "1" : "Only with Timed"
+	trigger_number(integer) : "Limit" : 0 : "Only with Timed: stops after this number of targets, 0 for no limit"
+	trigger_on_limit(target_destination) : "Target at the limit"
+	trigger_on_exhaust(target_destination) : "Target after the last one" : "" : "Only with Unique: activated when all targets have been used"
+]
+
+@PointClass base(Targetname) size(-12 -12 -12, 12 12 12) = trigger_skill_test : "Test the difficulty"
+[
+	testtype(choices) : "Test" : 0 =
+	[
+		0 : "Equal"
+		1 : "Greater or equal"
+		2 : "Greater"
+		3 : "Less or equal"
+		4 : "Less"
+		5 : "Not equal"
+	]
+	comparand(choices) : "Difficulty" : 3 =
+	[
+		1 : "Easy"
+		2 : "Medium"
+		3 : "Hard"
+	]
+	target(target_destination) : "Target if passed"
+	target_on_fail(target_destination) : "Target if not passed"
+	trigger_on_easy(target_destination) : "Target on easy"
+	trigger_on_medium(target_destination) : "Target on medium"
+	trigger_on_hard(target_destination) : "Target on hard"
+]
+
+@PointClass base(Targetname) size(-12 -12 -12, 12 12 12) = trigger_timer : "Activate a target again and again"
+[
+	spawnflags(flags) =
+	[
+		1: "Start on" : 0
+		32: "No first delay" : 0
+		64: "Forward activator" : 0
+		128: "Fixed delays" : 0
+		256: "Keep the counter" : 0
+	]
+	target(target_destination) : "Target"
+	min_delay(string) : "Minimum delay" : "0.5"
+	max_delay(string) : "Maximum delay" : "1.0"
+	trigger_number(integer) : "Limit" : 0 : "Stops after this number of times, 0 for no limit"
+	trigger_on_limit(target_destination) : "Target at the limit"
+]
+
+//
 // game entities (requires Half-Life 1.0.0.9)
 //
 

@@ -24,6 +24,8 @@ BEGIN_DATADESC( CMultiManager )
 	DEFINE_FIELD( m_startTime, FIELD_TIME ),
 	DEFINE_AUTO_ARRAY( m_iTargetName, FIELD_STRING ),
 	DEFINE_AUTO_ARRAY( m_flTargetDelay, FIELD_FLOAT ),
+	DEFINE_AUTO_ARRAY( m_iTargetUse, FIELD_INTEGER ),
+	DEFINE_FIELD( m_iReceivedUse, FIELD_INTEGER ),
 	DEFINE_FUNCTION( ManagerThink ),
 #if _DEBUG
 	DEFINE_FUNCTION( ManagerReport ),
@@ -61,13 +63,64 @@ void CMultiManager :: KeyValue( KeyValueData *pkvd )
 
 			UTIL_StripToken( pkvd->szKeyName, tmp );
 			m_iTargetName[m_cTargets] = ALLOC_STRING( tmp );
-			m_flTargetDelay[m_cTargets] = Q_atof( pkvd->szValue );
+			m_flTargetDelay[m_cTargets] = ReadDelay( pkvd->szValue, m_iTargetUse[m_cTargets] );
 			m_cTargets++;
 			pkvd->fHandled = TRUE;
 		}
 	}
 }
 
+
+float CMultiManager::ReadDelay( const char *text, int &use )
+{
+	static const struct { const char *name; int use; } names[] =
+	{
+		{ "0", TARGET_OFF }, { "off", TARGET_OFF }, { "1", TARGET_ON }, { "on", TARGET_ON }, { "2", TARGET_KILL }, { "kill", TARGET_KILL },
+		{ "toggle", TARGET_TOGGLE }, { "forward", TARGET_FORWARD }, { "reverse", TARGET_REVERSE },
+	};
+
+	use = TARGET_TOGGLE;
+	if( const char *suffix = Q_strchr( text, '#' ))
+	{
+		bool found = false;
+		for( const auto &entry : names )
+		{
+			if( !Q_stricmp( suffix + 1, entry.name ))
+			{
+				use = entry.use;
+				found = true;
+			}
+		}
+		if( !found )
+			ALERT( at_error, "multi_manager: unknown use type in the delay \"%s\"\n", text );
+	}
+	return Q_atof( text );
+}
+
+USE_TYPE CMultiManager::GetTargetUse( int index ) const
+{
+	const USE_TYPE received = (USE_TYPE)m_iReceivedUse;
+
+	switch( m_iTargetUse[index] )
+	{
+	case TARGET_ON: return USE_ON;
+	case TARGET_OFF: return USE_OFF;
+	case TARGET_KILL: return USE_REMOVE;
+	case TARGET_FORWARD: return received;
+	case TARGET_REVERSE: return received == USE_ON ? USE_OFF : received == USE_OFF ? USE_ON : received;
+	default: return USE_TOGGLE;
+	}
+}
+
+bool CMultiManager::PassesUse( void ) const
+{
+	for( int i = 0; i < m_cTargets; i++ )
+	{
+		if( m_iTargetUse[i] == TARGET_FORWARD || m_iTargetUse[i] == TARGET_REVERSE )
+			return true;
+	}
+	return false;
+}
 
 void CMultiManager :: Spawn( void )
 {
@@ -89,10 +142,13 @@ void CMultiManager :: Spawn( void )
 				// swap out of order elements
 				int name = m_iTargetName[i];
 				float delay = m_flTargetDelay[i];
+				int use = m_iTargetUse[i];
 				m_iTargetName[i] = m_iTargetName[i-1];
 				m_flTargetDelay[i] = m_flTargetDelay[i-1];
+				m_iTargetUse[i] = m_iTargetUse[i-1];
 				m_iTargetName[i-1] = name;
 				m_flTargetDelay[i-1] = delay;
+				m_iTargetUse[i-1] = use;
 				swapped = 1;
 			}
 		}
@@ -130,7 +186,7 @@ void CMultiManager :: ManagerThink ( void )
 	time = gpGlobals->time - m_startTime;
 	while( m_index < m_cTargets && m_flTargetDelay[m_index] <= time )
 	{
-		UTIL_FireTargets( STRING( m_iTargetName[m_index] ), m_hActivator, this, USE_TOGGLE, pev->frags );
+		UTIL_FireTargets( STRING( m_iTargetName[m_index] ), m_hActivator, this, GetTargetUse( m_index ), pev->frags );
 		m_index++;
 	}
 
@@ -177,6 +233,7 @@ CMultiManager *CMultiManager::Clone( void )
 	pMulti->pev->spawnflags &= ~SF_MULTIMAN_THREAD; // g-cont. to prevent recursion
 	memcpy( pMulti->m_iTargetName, m_iTargetName, sizeof( m_iTargetName ));
 	memcpy( pMulti->m_flTargetDelay, m_flTargetDelay, sizeof( m_flTargetDelay ));
+	memcpy( pMulti->m_iTargetUse, m_iTargetUse, sizeof( m_iTargetUse ));
 	pMulti->m_cTargets = m_cTargets;
 
 	return pMulti;
@@ -192,13 +249,16 @@ void CMultiManager :: Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TY
 	if( IsLockedByMaster( ))
 		return;
 
+	if( m_iState == STATE_OFF || useType == USE_RESET )
+		m_iReceivedUse = useType;
+
  	if( useType == USE_SET )
  	{ 
 		m_index = 0; // reset fire index
 		while( m_index < m_cTargets )
 		{
 			// firing all targets instantly
-			UTIL_FireTargets( m_iTargetName[ m_index ], this, this, USE_TOGGLE );
+			UTIL_FireTargets( m_iTargetName[ m_index ], this, this, GetTargetUse( m_index ));
 			m_index++;
 			if( m_hActivator == this )
 				break; // break if current target - himself
@@ -241,9 +301,12 @@ void CMultiManager :: Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TY
 		return;
 	}
 
-	if( ShouldToggle( useType ))
+	// "off" stops a running manager, a waiting one passes it on
+	const bool passOff = useType == USE_OFF && m_iState == STATE_OFF && PassesUse();
+
+	if( passOff || ShouldToggle( useType ))
 	{
-		if( useType == USE_ON || useType == USE_TOGGLE || useType == USE_RESET )
+		if( passOff || useType == USE_ON || useType == USE_TOGGLE || useType == USE_RESET )
 		{
 			if( m_iState == STATE_OFF || useType == USE_RESET )
 			{

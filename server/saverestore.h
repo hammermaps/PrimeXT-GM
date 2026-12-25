@@ -162,4 +162,7 @@ private:
 
 extern CGlobalState gGlobalState;
 
+// field of entvars_t with this name, NULL if there is none
+extern const TYPEDESCRIPTION *UTIL_FindEntvarsField( const char *name );
+
 #endif//SAVERESTORE_H
