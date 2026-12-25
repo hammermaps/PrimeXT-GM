@@ -161,6 +161,7 @@ Vector CServerWeaponLayerImpl::FireBullets(int bullets, Vector origin, matrix3x3
 		{
 			CBaseEntity *pEntity = CBaseEntity::Instance(tr.pHit);
 
+			vecDir = vecDir.Normalize();
 			if ( damage )
 			{
 				pEntity->TraceAttack(player->pev, damage, vecDir, &tr, DMG_BULLET | ((damage > 16) ? DMG_ALWAYSGIB : DMG_NEVERGIB) );

@@ -841,8 +841,8 @@ Schedule_t *CScientist :: GetSchedule ( void )
 
 		if ( HasConditions(bits_COND_LIGHT_DAMAGE | bits_COND_HEAVY_DAMAGE))
 		{
-			// flinch if hurt
-			return GetScheduleOfType( SCHED_SMALL_FLINCH );
+			// flinch if hurt and turn to the attacker
+			return GetScheduleOfType( SCHED_ALERT_SMALL_FLINCH );
 		}
 
 		// Cower when you hear something scary
@@ -957,7 +957,8 @@ MONSTERSTATE CScientist :: GetIdealState ( void )
 			CBaseEntity *pEnemy = m_hEnemy;
 			if ( pEnemy != NULL )
 			{
-				if ( DisregardEnemy( pEnemy ) )		// After 15 seconds of being hidden, return to alert
+				// an enemy in sight is not forgotten, otherwise the panic starts anew each time
+				if ( !HasConditions( bits_COND_SEE_ENEMY ) && DisregardEnemy( pEnemy ) )		// After 15 seconds of being hidden, return to alert
 				{
 					// Strip enemy when going to alert
 					m_IdealMonsterState = MONSTERSTATE_ALERT;

@@ -1063,6 +1063,12 @@ void CTalkMonster :: IdleHeadTurn( const Vector &vecFriend )
 	 // turn head in desired direction only if ent has a turnable head
 	if (m_afCapability & bits_CAP_TURN_HEAD)
 	{
+		if (pev->deadflag != DEAD_NO)
+		{
+			SetBoneController( 0, 0 );
+			return;
+		}
+
 		float yaw = VecToYaw(vecFriend - GetAbsOrigin()) - GetAbsAngles().y;
 
 		if (yaw > 180) yaw -= 360;

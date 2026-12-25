@@ -76,7 +76,12 @@ BOOL CBaseMonster :: FScheduleDone ( void )
 //=========================================================
 void CBaseMonster :: ChangeSchedule ( Schedule_t *pNewSchedule )
 {
-	ASSERT( pNewSchedule != NULL );
+	if( !pNewSchedule )
+	{
+		// a monster without a schedule would crash the game
+		ALERT( at_error, "%s \"%s\" got no schedule (state %d), it will stand still\n", GetClassname(), GetTargetname(), m_MonsterState );
+		pNewSchedule = CBaseMonster::GetScheduleOfType( SCHED_FAIL );
+	}
 
 	m_pSchedule			= pNewSchedule;
 	m_iScheduleIndex	= 0;
@@ -1284,6 +1289,16 @@ case TASK_GET_PATH_TO_BESTSCENT:
 		{
 			if ( m_hTargetEnt != NULL )
 			{
+				if( m_pCine != NULL && m_pCine->m_fMoveTo == SCRIPT_MOVE_TELEPORT )
+				{
+					Vector vecAngles = GetLocalAngles();
+					vecAngles.y = m_hTargetEnt->GetAbsAngles().y;
+					SetLocalAngles( vecAngles );
+					SetLocalVelocity( g_vecZero );
+					SetLocalAvelocity( g_vecZero );
+					pev->ideal_yaw = vecAngles.y;
+					pev->effects |= EF_NOINTERP;
+				}
 				SetLocalOrigin( m_hTargetEnt->GetAbsOrigin() ); // Plant on target
 			}
 

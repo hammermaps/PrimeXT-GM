@@ -263,7 +263,7 @@ void CTriggerCamera :: Stop( void )
 		((CBasePlayer *)((CBaseEntity *)m_hPlayer))->EnableControl( TRUE );
 	}
 
-	if( FBitSet( pev->spawnflags, SF_CAMERA_PLAYER_HIDEHUD ))
+	if( m_hPlayer != NULL && FBitSet( pev->spawnflags, SF_CAMERA_PLAYER_HIDEHUD ))
 	{
 		((CBasePlayer *)((CBaseEntity *)m_hPlayer))->m_iHideHUD &= ~HIDEHUD_ALL;
 	}

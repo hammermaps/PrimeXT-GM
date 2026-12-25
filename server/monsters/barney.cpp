@@ -717,8 +717,8 @@ Schedule_t *CBarney :: GetSchedule ( void )
 	case MONSTERSTATE_IDLE:
 		if ( HasConditions(bits_COND_LIGHT_DAMAGE | bits_COND_HEAVY_DAMAGE))
 		{
-			// flinch if hurt
-			return GetScheduleOfType( SCHED_SMALL_FLINCH );
+			// flinch if hurt and turn to the attacker
+			return GetScheduleOfType( SCHED_ALERT_SMALL_FLINCH );
 		}
 
 		if ( m_hEnemy == NULL && IsFollowing() )

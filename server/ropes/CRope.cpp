@@ -72,8 +72,8 @@ void CRope :: KeyValue( KeyValueData* pkvd )
 	{
 		m_iSegments = atoi( pkvd->szValue );
 
-		if( m_iSegments >= MAX_SEGMENTS )
-			m_iSegments = MAX_SEGMENTS - 1;
+		// the simulation needs two of them
+		m_iSegments = bound( 2, m_iSegments, MAX_SEGMENTS - 1 );
 		pkvd->fHandled = true;
 	}
 	else if( FStrEq( pkvd->szKeyName, "bodymodel" ))

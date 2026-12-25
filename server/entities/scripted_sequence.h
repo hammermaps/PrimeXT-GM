@@ -37,6 +37,8 @@ enum SS_INTERRUPT
 	SS_INTERRUPT_AI,
 };
 
+#define SCRIPT_MOVE_TELEPORT	7	// m_fMoveTo: move the monster when it begins the script
+
 class CCineMonster : public CBaseMonster
 {
 	DECLARE_CLASS( CCineMonster, CBaseMonster );

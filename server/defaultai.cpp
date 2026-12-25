@@ -881,6 +881,24 @@ Schedule_t slFaceScript[] =
 	},
 };
 
+Task_t tlScriptedTeleport[] =
+{
+	{ TASK_PLANT_ON_SCRIPT,		(float)0		},
+	{ TASK_WAIT_FOR_SCRIPT,		(float)0		},
+	{ TASK_PLAY_SCRIPT,			(float)0		},
+};
+
+Schedule_t slTeleportToScript[] =
+{
+	{
+		tlScriptedTeleport,
+		ARRAYSIZE( tlScriptedTeleport ),
+		SCRIPT_BREAK_CONDITIONS,
+		0,
+		"TeleportToScript"
+	},
+};
+
 //=========================================================
 // Cower - this is what is usually done when attempts
 // to escape danger fail.
@@ -1013,6 +1031,7 @@ Schedule_t *CBaseMonster::m_scheduleList[] =
 	slRunToScript,
 	slWaitScript,
 	slFaceScript,
+	slTeleportToScript,
 	slCower,
 	slTakeCoverFromOrigin,
 	slTakeCoverFromBestSound,
@@ -1083,6 +1102,11 @@ Schedule_t* CBaseMonster :: GetScheduleOfType ( int Type )
 					return slRunToScript;
 				case 5:
 					return slFaceScript;
+				case SCRIPT_MOVE_TELEPORT:
+					return slTeleportToScript;
+				default:
+					ALERT( at_error, "%s \"%s\": unknown value %d for m_fMoveTo\n", m_pCine->GetClassname(), m_pCine->GetTargetname(), m_pCine->m_fMoveTo );
+					return slWaitScript;
 			}
 			break;
 		}

@@ -37,6 +37,7 @@ BEGIN_DATADESC( CGargantua )
 	DEFINE_AUTO_ARRAY( m_pFlame, FIELD_CLASSPTR ),
 	DEFINE_FIELD( m_flameX, FIELD_FLOAT ),
 	DEFINE_FIELD( m_flameY, FIELD_FLOAT ),
+	DEFINE_FIELD( m_fDeathEffect, FIELD_BOOLEAN ),
 END_DATADESC()
 
 const char *CGargantua::pAttackHitSounds[] = 
@@ -871,7 +872,11 @@ void CGargantua::StartTask( Task_t *pTask )
 	
 	case TASK_DIE:
 		m_flWaitFinished = gpGlobals->time + 1.6;
-		DeathEffect();
+		if ( !m_fDeathEffect )
+		{
+			m_fDeathEffect = TRUE;
+			DeathEffect();
+		}
 		// FALL THROUGH
 	default: 
 		CBaseMonster::StartTask( pTask );

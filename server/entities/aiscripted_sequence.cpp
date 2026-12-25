@@ -91,8 +91,14 @@ void CCineAI :: PossessEntity( void )
 			// UNDONE: Add a flag to do this so people can fixup physics after teleporting monsters
 			pTarget->pev->flags &= ~FL_ONGROUND;
 			break;
+		case SCRIPT_MOVE_TELEPORT:
+			// the schedule moves the monster, see TASK_PLANT_ON_SCRIPT
+			pTarget->m_scriptState = SCRIPT_WAIT;
+			pTarget->pev->flags &= ~FL_ONGROUND;
+			break;
 		default:
-			ALERT ( at_aiconsole, "aiscript:  invalid Move To Position value!" );
+			ALERT( at_error, "%s \"%s\": unknown value %d for m_fMoveTo\n", GetClassname(), GetTargetname(), m_fMoveTo );
+			pTarget->m_scriptState = SCRIPT_WAIT;
 			break;
 		}
 		

@@ -245,6 +245,10 @@ CPathTrack *CPathTrack::LookAhead(Vector &origin, float dist, int move, CPathTra
 		bForward = false;
 	}
 
+	// tracks at the same place use up no distance, a closed loop of them would never end
+	const int MAX_STALLED_STEPS = 32;
+	int stalled = 0;
+
 	// Move along the path, until we've gone 'dist' units or run out of path.
 	while (dist > 0)
 	{
@@ -262,6 +266,13 @@ CPathTrack *CPathTrack::LookAhead(Vector &origin, float dist, int move, CPathTra
 		// The next path track is valid. How far are we from it?
 		Vector dir = pcurrent->GetNextInDir(bForward)->GetLocalOrigin() - currentPos;
 		float length = dir.Length();
+
+		stalled = ( length < 0.03125f ) ? stalled + 1 : 0;
+		if (stalled > MAX_STALLED_STEPS)
+		{
+			ALERT( at_error, "path_track \"%s\": endless loop of tracks at the same place\n", GetTargetname() );
+			return NULL;
+		}
 
 		// If we are at the next node and there isn't one beyond it, return the next node.
 		if (!length && !ValidPath(pcurrent->GetNextInDir(bForward)->GetNextInDir(bForward), move))

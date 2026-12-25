@@ -887,17 +887,21 @@ Vector VecCheckSplatToss( entvars_t *pev, const Vector &vecSpot1, Vector vecSpot
 
 	// How high should the grenade travel (subtract 15 so the grenade doesn't hit the ceiling)?
 	float height = (vecApex.z - vecSpot1.z) - 15;
+	if (height <= 0 || flGravity <= 0)
+		return g_vecZero;
 	// How fast does the grenade need to travel to reach that height given gravity?
 	float speed = sqrt( 2 * flGravity * height );
 	
-	// How much time does it take to get there?
-	float time = speed / flGravity;
+	// How much time does it take to come down at the height of the target?
+	float discriminant = speed * speed - 2 * flGravity * (vecSpot2.z - vecSpot1.z);
+	if (discriminant < 0)
+		return g_vecZero;	// target is above the apex
+	float time = (speed + sqrt( discriminant )) / flGravity;
 	vecGrenadeVel = (vecSpot2 - vecSpot1);
 	vecGrenadeVel.z = 0;
-	float distance = vecGrenadeVel.Length();
 	
-	// Travel half the distance to the target in that time (apex is at the midpoint)
-	vecGrenadeVel = vecGrenadeVel * ( 0.5 / time );
+	// Travel the distance to the target in that time
+	vecGrenadeVel = vecGrenadeVel * ( 1.0f / time );
 	// Speed to offset gravity at the desired height
 	vecGrenadeVel.z = speed;
 

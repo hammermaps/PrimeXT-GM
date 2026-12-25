@@ -781,6 +781,7 @@
 		2 : "Run"
 		4 : "Instantaneous"
 		5 : "No - Turn to Face"
+		7 : "Instantaneous, when the script begins"
 	]
 	m_iFinishSchedule(Choices) : "AI Schedule when done" : 0 =
 	[
@@ -4106,6 +4107,7 @@
 		2 : "Run"
 		4 : "Instantaneous"
 		5 : "No - Turn to Face"
+		7 : "Instantaneous, when the script begins"
 	]
 	spawnflags(Flags) = 
 	[

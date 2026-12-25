@@ -270,7 +270,9 @@ void COsprey::UpdateGoal( )
 		m_vel2 = gpGlobals->v_forward * m_pGoalEnt->pev->speed;
 
 		m_startTime = m_startTime + m_dTime;
-		m_dTime = 2.0 * (m_pos1 - m_pos2).Length() / (m_vel1.Length() + m_pGoalEnt->pev->speed);
+		// two stops in a row have no speed at all, Flight() divides by the time
+		float flSpeed = m_vel1.Length() + m_pGoalEnt->pev->speed;
+		m_dTime = Q_max( 0.1f, 2.0f * (m_pos1 - m_pos2).Length() / ( flSpeed >= 1.0f ? flSpeed : 200.0f ));
 
 		if (m_ang1.y - m_ang2.y < -180)
 		{
@@ -288,8 +290,44 @@ void COsprey::UpdateGoal( )
 	}
 	else
 	{
-		ALERT( at_console, "osprey missing target");
+		ALERT( at_error, "%s \"%s\": target \"%s\" not found, it stays in place\n", GetClassname(), GetTargetname(), GetTarget() );
 	}
+}
+
+// stay in the air at the last position
+void COsprey::HoldPosition( void )
+{
+	m_pos1 = m_pos2;
+	m_ang1 = m_ang2;
+	m_vel1 = m_vel2 = g_vecZero;
+	m_startTime = gpGlobals->time;
+	m_dTime = 1.0f;
+}
+
+// the next path_corner, NULL at the end of the path.
+// Slow corners are for landing troops, they are left out as long as nobody has to be replaced
+CBaseEntity *COsprey::NextGoal( void )
+{
+	const int MAX_SKIPPED_CORNERS = 64;	// all corners of a closed path may be slow
+	CBaseEntity *pFirst = NULL;
+	CBaseEntity *pGoal = m_pGoalEnt;
+
+	for( int i = 0; i < MAX_SKIPPED_CORNERS; i++ )
+	{
+		if( FStringNull( pGoal->pev->target ))
+			return pFirst;
+
+		pGoal = UTIL_FindEntityByTargetname( NULL, STRING( pGoal->pev->target ));
+		if( !pGoal )
+			return pFirst;
+
+		if( pGoal->pev->speed >= 400 || HasDead( ))
+			return pGoal;
+
+		if( !pFirst )
+			pFirst = pGoal;
+	}
+	return pFirst;
 }
 
 
@@ -300,20 +338,31 @@ void COsprey::FlyThink( void )
 
 	if ( m_pGoalEnt == NULL && !FStringNull(pev->target) )// this monster has a target
 	{
-		m_pGoalEnt = CBaseEntity::Instance( FIND_ENTITY_BY_TARGETNAME ( NULL, STRING( pev->target ) ) );
+		m_pGoalEnt = UTIL_FindEntityByTargetname( NULL, STRING( pev->target ));
 		UpdateGoal( );
+		if( !m_pGoalEnt )
+			pev->target = NULL_STRING;	// report it only once
 	}
 
 	if (gpGlobals->time > m_startTime + m_dTime)
 	{
-		if (m_pGoalEnt->pev->speed == 0)
+		CBaseEntity *pNext = NULL;
+
+		if( m_pGoalEnt )
 		{
-			SetThink( &COsprey::DeployThink );
+			if (m_pGoalEnt->pev->speed == 0)
+			{
+				SetThink( &COsprey::DeployThink );
+			}
+			pNext = NextGoal();
 		}
-		do {
-			m_pGoalEnt = CBaseEntity::Instance( FIND_ENTITY_BY_TARGETNAME ( NULL, STRING( m_pGoalEnt->pev->target ) ) );
-		} while (m_pGoalEnt->pev->speed < 400 && !HasDead());
-		UpdateGoal( );
+
+		if( pNext )
+		{
+			m_pGoalEnt = pNext;
+			UpdateGoal( );
+		}
+		else HoldPosition();
 	}
 
 	Flight( );
@@ -423,7 +472,7 @@ void COsprey :: Killed( entvars_t *pevAttacker, int iGib )
 void COsprey::CrashTouch( CBaseEntity *pOther )
 {
 	// only crash if we hit something solid
-	if ( pOther->pev->solid == SOLID_BSP) 
+	if ( pOther->pev->solid == SOLID_BSP || pOther->pev->solid == SOLID_BBOX || pOther->pev->solid == SOLID_SLIDEBOX )
 	{
 		SetTouch( NULL );
 		m_startTime = gpGlobals->time;

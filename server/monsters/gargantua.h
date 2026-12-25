@@ -128,6 +128,7 @@ private:
 	float		m_streakTime;		// streak timer (don't send too many)
 	float		m_flameX;			// Flame thrower aim
 	float		m_flameY;			
+	BOOL		m_fDeathEffect;		// the explosions run only once, not again after loading
 };
 
 void SpawnExplosion( Vector center, float randomRange, float time, int magnitude );

@@ -60,12 +60,13 @@ void CMultiSource :: Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYP
 	}
 
 	// if we didn't find it, report error and leave
-	if( i > m_iTotal )
+	if( i == 0 || m_rgEntities[i - 1] != pCaller )
 	{
-		if( pCaller->GetTargetname( ))
-			ALERT( at_error, "multisource \"%s\": Used by non-member %s \"%s\"\n", GetTargetname(), pCaller->GetTargetname( ));
-		else ALERT( at_error, "multisource \"%s\": Used by non-member %s\n", GetTargetname(), pCaller->GetClassname( ));
-		return;	
+		ALERT( at_warning, "multisource \"%s\": Used by non-member %s \"%s\"\n", GetTargetname(),
+			pCaller ? pCaller->GetClassname() : "(none)", pCaller ? pCaller->GetTargetname() : "" );
+
+		// maps rely on it: in Half-Life a non-member switches the last member
+		if( i == 0 ) return;
 	}
 
 	// store the state before the change, so we can compare it to the new state

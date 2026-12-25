@@ -30,6 +30,6 @@ public:
 
 	DECLARE_DATADESC();
 private:
-	CLaser	*m_pLaser;
+	EHANDLE	m_hLaser;	// may be removed while the tank is in use
 	float	m_laserTime;
 };

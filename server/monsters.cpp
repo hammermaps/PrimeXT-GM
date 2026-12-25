@@ -179,6 +179,10 @@ void CBaseMonster :: BarnacleVictimBitten ( entvars_t *pevBarnacle )
 //=========================================================
 void CBaseMonster :: BarnacleVictimReleased ( void )
 {
+	// a corpse that falls out of the barnacle stays dead
+	if ( m_IdealMonsterState == MONSTERSTATE_DEAD )
+		return;
+
 	m_IdealMonsterState = MONSTERSTATE_IDLE;
 
 	SetAbsVelocity( g_vecZero );

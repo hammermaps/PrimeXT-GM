@@ -50,6 +50,8 @@ public:
 	void Killed( entvars_t *pevAttacker, int iGib );
 
 	void UpdateGoal( void );
+	void HoldPosition( void );
+	CBaseEntity *NextGoal( void );
 	BOOL HasDead( void );
 	void FlyThink( void );
 	void DeployThink( void );

@@ -286,6 +286,7 @@ void CCineMonster :: PossessEntity( void )
 		switch (m_fMoveTo)
 		{
 		case 0: 
+		case 5:	// turn to face
 			pTarget->m_scriptState = SCRIPT_WAIT; 
 			break;
 
@@ -314,6 +315,16 @@ void CCineMonster :: PossessEntity( void )
 			m_startTime = gpGlobals->time + 1E6;
 			// UNDONE: Add a flag to do this so people can fixup physics after teleporting monsters
 			// pTarget->pev->flags &= ~FL_ONGROUND;
+			break;
+
+		case SCRIPT_MOVE_TELEPORT:
+			// the schedule moves the monster, see TASK_PLANT_ON_SCRIPT
+			pTarget->m_scriptState = SCRIPT_WAIT;
+			pTarget->pev->flags &= ~FL_ONGROUND;
+			break;
+		default:
+			ALERT( at_error, "%s \"%s\": unknown value %d for m_fMoveTo\n", GetClassname(), GetTargetname(), m_fMoveTo );
+			pTarget->m_scriptState = SCRIPT_WAIT;
 			break;
 		}
 //		ALERT( at_aiconsole, "\"%s\" found and used (INT: %s)\n", STRING( pTarget->pev->targetname ), FBitSet(pev->spawnflags, SF_SCRIPT_NOINTERRUPT)?"No":"Yes" );

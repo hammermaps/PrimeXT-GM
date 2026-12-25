@@ -216,6 +216,7 @@ class CXenTreeTrigger : public CBaseEntity
 public:
 	void Touch( CBaseEntity *pOther );
 	static CXenTreeTrigger *TriggerCreate( edict_t *pOwner, const Vector &position );
+	int ObjectCaps( void ) { return BaseClass::ObjectCaps() & ~FCAP_ACROSS_TRANSITION; }	// the tree stays too
 };
 
 LINK_ENTITY_TO_CLASS( xen_ttrigger, CXenTreeTrigger );
