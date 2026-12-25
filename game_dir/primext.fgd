@@ -2956,6 +2956,7 @@
 		4: "Disable shadow (for lightmap)" : 0
 		8: "Disable vertex lighting" : 0
 		32: "Disable shadow (for dynamic lights)" : 0
+		64: "Solid if the model has a collision shape" : 0
 	]
 ]
 

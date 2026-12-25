@@ -22,6 +22,7 @@ GNU General Public License for more details.
 #include "bspfile.h"
 #include "triangleapi.h"
 #include "studio.h"
+#include "studio_collision.h"
 #include "pm_defs.h"
 #include "pm_movevars.h"
 #include "animation.h"
@@ -707,7 +708,9 @@ PxConvexMesh *CPhysicPhysX :: ConvexMeshFromStudio( entvars_t *pev, int modelind
 	}
 
 	mstudiobodyparts_t *pbodypart = (mstudiobodyparts_t *)((byte *)phdr + phdr->bodypartindex);
-	mstudiomodel_t *psubmodel = (mstudiomodel_t *)((byte *)phdr + pbodypart->modelindex);
+	const mstudiomodel_t *psubmodel = Studio_CollisionModel( phdr );
+	if( !psubmodel )
+		psubmodel = (const mstudiomodel_t *)((byte *)phdr + pbodypart->modelindex);
 	Vector *pstudioverts = (Vector *)((byte *)phdr + psubmodel->vertindex);
 	Vector *m_verts = new Vector[psubmodel->numverts];
 	byte *pvertbone = ((byte *)phdr + psubmodel->vertinfoindex);
@@ -824,6 +827,9 @@ PxTriangleMesh *CPhysicPhysX::TriangleMeshFromStudio(entvars_t *pev, int modelin
 		return NULL;
 	}
 
+	// everything in a collision shape is solid, no matter how its textures are drawn
+	const bool hasCollision = Studio_CollisionModel(phdr) != NULL;
+
 	mstudiotexture_t *ptexture = (mstudiotexture_t *)((byte *)phdr + phdr->textureindex);
 
 	for (int i = 0; i < phdr->numtextures; i++)
@@ -836,7 +842,7 @@ PxTriangleMesh *CPhysicPhysX::TriangleMeshFromStudio(entvars_t *pev, int modelin
 	}
 
 	// model is non-solid
-	if (!solidMeshes)
+	if (!solidMeshes && !hasCollision)
 	{
 		m_fDisableWarning = TRUE;
 		return NULL;
@@ -920,10 +926,9 @@ PxTriangleMesh *CPhysicPhysX::TriangleMeshFromStudio(entvars_t *pev, int modelin
 	int totalVertSize = 0;
 	for (int i = 0; i < phdr->numbodyparts; i++)
 	{
-		mstudiobodyparts_t *pbodypart = (mstudiobodyparts_t *)((byte *)phdr + phdr->bodypartindex) + i;
-		int32_t index = (pev->body / pbodypart->base) % pbodypart->nummodels;
-		mstudiomodel_t *psubmodel = (mstudiomodel_t *)((byte *)phdr + pbodypart->modelindex) + index;
-		totalVertSize += psubmodel->numverts;
+		const mstudiomodel_t *psubmodel = Studio_SolidModel(phdr, i, pev->body);
+		if (psubmodel)
+			totalVertSize += psubmodel->numverts;
 	}
 
 	Vector *verts = new Vector[totalVertSize * 8]; // allocate temporary vertices array
@@ -935,9 +940,9 @@ PxTriangleMesh *CPhysicPhysX::TriangleMeshFromStudio(entvars_t *pev, int modelin
 	for (int k = 0; k < phdr->numbodyparts; k++)
 	{
 		int i;
-		mstudiobodyparts_t *pbodypart = (mstudiobodyparts_t *)((byte *)phdr + phdr->bodypartindex) + k;
-		int32_t index = (pev->body / pbodypart->base) % pbodypart->nummodels;
-		mstudiomodel_t *psubmodel = (mstudiomodel_t *)((byte *)phdr + pbodypart->modelindex) + index;
+		const mstudiomodel_t *psubmodel = Studio_SolidModel(phdr, k, pev->body);
+		if (!psubmodel)
+			continue;
 		Vector *pstudioverts = (Vector *)((byte *)phdr + psubmodel->vertindex);
 		Vector *m_verts = new Vector[psubmodel->numverts];
 		byte *pvertbone = ((byte *)phdr + psubmodel->vertinfoindex);
@@ -957,7 +962,7 @@ PxTriangleMesh *CPhysicPhysX::TriangleMeshFromStudio(entvars_t *pev, int modelin
 			mstudiomesh_t *pmesh = (mstudiomesh_t *)((byte *)phdr + psubmodel->meshindex) + j;
 			short *ptricmds = (short *)((byte *)phdr + pmesh->triindex);
 
-			if (phdr->numtextures != 0 && phdr->textureindex != 0)
+			if (!hasCollision && phdr->numtextures != 0 && phdr->textureindex != 0)
 			{
 				// skip this mesh it's probably foliage or somewhat
 				const int flags = ptexture[pskinref[pmesh->skinref]].flags;

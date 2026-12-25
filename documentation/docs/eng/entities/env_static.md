@@ -15,7 +15,8 @@ An entity for placing studio models on a map. Use it for static models without a
 - **`Bake lightmap on model`** - Use a lightmap on the model (0 - disabled, 1 - enabled). This experimental option is disabled by default because the current implementation produces poor quality and is not recommended.
 
 ## Spawnflags
-- **`Solid`** - Enables model collision (interaction with other physical objects and the player)
+- **`Solid`** - Enables model collision (interaction with other physical objects and the player). If the model has a collision shape, it is used, otherwise the visible triangles.
+- **`Solid if the model has a collision shape`** - Like `Solid`, but models without a collision shape stay passable. See [pxmap2mdl](../tools/pxmap2mdl.md#the-collision-shape).
 - **`Drop to Floor`** - Lowers the model to floor level when it spawns if it is above the floor
 - **`Disable shadow (for lightmap)`** - Disables static shadows from the model during map compilation
 - **`Disable vertex lighting`** - Disables vertex lighting (when no lightmap is used)

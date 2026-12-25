@@ -22,8 +22,9 @@ GNU General Public License for more details.
 #define SF_STATIC_SOLID			BIT(0)
 #define SF_STATIC_DROPTOFLOOR	BIT(1)
 #define SF_STATIC_NOSHADOW		BIT(2)	// reserved for pxrad, disables shadows on lightmap
-#define SF_STATIC_NOVLIGHT		BIT(4)	// reserved for pxrad, disables vertex lighting
+#define SF_STATIC_NOVLIGHT		BIT(3)	// reserved for pxrad, disables vertex lighting
 #define SF_STATIC_NODYNSHADOWS	BIT(5)
+#define SF_STATIC_SOLIDSHAPE		BIT(6)	// solid if the model has a collision shape
 
 class CEnvStatic : public CBaseEntity
 {

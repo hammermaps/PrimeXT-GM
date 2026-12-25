@@ -15,6 +15,7 @@ GNU General Public License for more details.
 
 #include "env_static.h"
 #include "foliage_profiles.h"
+#include "studio_collision.h"
 
 LINK_ENTITY_TO_CLASS( env_static, CEnvStatic );
 LINK_ENTITY_TO_CLASS( env_foliage, CEnvFoliage );
@@ -126,6 +127,15 @@ void CEnvStatic :: Spawn( void )
 
 	Precache();
 	SET_MODEL( edict(), GetModel() );
+
+	if( FBitSet( pev->spawnflags, SF_STATIC_SOLIDSHAPE ))
+	{
+		const studiohdr_t *phdr = (const studiohdr_t *)GET_MODEL_PTR( edict() );
+		if( phdr && Studio_CollisionModel( phdr ))
+			SetBits( pev->spawnflags, SF_STATIC_SOLID );
+		else
+			ALERT( at_console, "env_static: %s has no collision shape, it is not solid\n", GetModel( ));
+	}
 
 	// tell the client about static entity
 	SetBits( pev->iuser1, CF_STATIC_ENTITY );

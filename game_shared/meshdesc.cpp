@@ -25,6 +25,7 @@ GNU General Public License for more details.
 #include "port.h"
 #include "filesystem_utils.h"
 #include "meshdesc_factory.h"
+#include "studio_collision.h"
 
 #ifdef CLIENT_DLL
 #include "utils.h"
@@ -1301,13 +1302,9 @@ bool CMeshDesc :: StudioConstructMesh( void )
 	// through all bodies to determine max vertices count
 	for( i = 0; i < phdr->numbodyparts; i++ )
 	{
-		mstudiobodyparts_t *pbodypart = (mstudiobodyparts_t *)((byte *)phdr + phdr->bodypartindex) + i;
-
-		int index = m_iBodyNumber / pbodypart->base;
-		index = index % pbodypart->nummodels;
-
-		mstudiomodel_t *psubmodel = (mstudiomodel_t *)((byte *)phdr + pbodypart->modelindex) + index;
-		totalVertSize += psubmodel->numverts;
+		const mstudiomodel_t *psubmodel = Studio_SolidModel( phdr, i, m_iBodyNumber );
+		if( psubmodel )
+			totalVertSize += psubmodel->numverts;
 	}
 
 	Vector *verts = new Vector[totalVertSize * 8]; // allocate temporary vertices array
@@ -1319,13 +1316,11 @@ bool CMeshDesc :: StudioConstructMesh( void )
 
 	for( int k = 0; k < phdr->numbodyparts; k++ )
 	{
-		mstudiobodyparts_t *pbodypart = (mstudiobodyparts_t *)((byte *)phdr + phdr->bodypartindex) + k;
-
-		int index = m_iBodyNumber / pbodypart->base;
-		index = index % pbodypart->nummodels;
+		const mstudiomodel_t *psubmodel = Studio_SolidModel( phdr, k, m_iBodyNumber );
+		if( !psubmodel )
+			continue;
 		int m_skinnum = bound( 0, m_iSkinNumber, MAXSTUDIOSKINS );
 
-		mstudiomodel_t *psubmodel = (mstudiomodel_t *)((byte *)phdr + pbodypart->modelindex) + index;
 		Vector *pstudioverts = (Vector *)((byte *)phdr + psubmodel->vertindex);
 		Vector *m_verts = new Vector[psubmodel->numverts];
 		byte *pvertbone = ((byte *)phdr + psubmodel->vertinfoindex);
