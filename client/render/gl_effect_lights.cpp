@@ -154,11 +154,12 @@ void EffectLights_AddEntity( const cl_entity_t *entity )
 		const std::vector<float> &frames = source->sprite.frames;
 		if( !frames.empty( ))
 			amount = frames[bound( 0, (int)state.frame, (int)frames.size() - 1 )];
-		if( state.rendermode != kRenderNormal )
-			amount *= bound( 0.0f, state.renderamt / 255.0f, 1.0f );
 		if( state.scale > 0.0f )
 			scale = state.scale;
 	}
+
+	if( state.rendermode != kRenderNormal )
+		amount *= bound( 0.0f, state.renderamt / 255.0f, 1.0f );	// invisible ones give no light
 
 	// attached sprites are drawn at the attachment
 	Vector origin = entity->origin;
