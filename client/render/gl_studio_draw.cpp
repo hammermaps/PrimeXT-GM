@@ -1753,6 +1753,13 @@ void CStudioModelRenderer :: StudioStaticLight( cl_entity_t *ent, mstudiolight_t
 	// refresh lighting every 0.1 secs
 	if( m_pModelInstance->light_update )
 	{
+		if( !m_pModelInstance->lightpointvalid || ( ent->origin - m_pModelInstance->lightorigin ).Length() > 1.0f )
+		{
+			m_pModelInstance->lightpointvalid = true;
+			m_pModelInstance->lightorigin = ent->origin;
+			m_pModelInstance->lightpoint = R_FreeLightPoint( ent->origin, m_pModelInstance->absmin, m_pModelInstance->absmax, ent->curstate.movetype == MOVETYPE_NONE );
+		}
+		const Vector &lightPoint = m_pModelInstance->lightpoint;
 		if (staticEntity && badVertexLightCache && !Pxwm_IsWorldLoaded() || !lightprobesAvailable && !worldmodel->lightdata)
 		{
 			float dynamic = r_dynamic->value;
@@ -1763,18 +1770,21 @@ void CStudioModelRenderer :: StudioStaticLight( cl_entity_t *ent, mstudiolight_t
 
 			// setup classic Half-Life lighting
 			r_dynamic->value = 0.0f; // ignore dlights
+			const Vector origin = ent->origin;
+			ent->origin = lightPoint;
 			IEngineStudio.StudioDynamicLight( ent, &lighting );
+			ent->origin = origin;
 			r_dynamic->value = dynamic;
 
 			m_pModelInstance->newlight.ambientlight = lighting.ambientlight;
 			m_pModelInstance->newlight.shadelight = lighting.shadelight;
 			m_pModelInstance->newlight.diffuse = lighting.color;
 			m_pModelInstance->newlight.normal = -Vector( lighting.plightvec );
-			R_PointAmbientFromLeaf( ent->origin, &m_pModelInstance->newlight );
+			R_PointAmbientFromLeaf( lightPoint, &m_pModelInstance->newlight );
 		}
 		else
 		{
-			R_LightForStudio( ent->origin, &m_pModelInstance->newlight, ambient_light );
+			R_LightForStudio( lightPoint, &m_pModelInstance->newlight, ambient_light );
 		}
 		R_FinishStudioLight( &m_pModelInstance->newlight );
 		if( world->num_cubemaps <= 0 )
@@ -1782,7 +1792,7 @@ void CStudioModelRenderer :: StudioStaticLight( cl_entity_t *ent, mstudiolight_t
 			const Vector center = ( m_pModelInstance->absmin + m_pModelInstance->absmax ) * 0.5f;
 			if( m_pModelInstance->sky < 0.0f || ( center - m_pModelInstance->skyorigin ).Length() > 24.0f )
 			{
-				m_pModelInstance->sky = R_MeasureSky( center );
+				m_pModelInstance->sky = R_MeasureSky( R_FreeLightPoint( center, m_pModelInstance->absmin, m_pModelInstance->absmax, false ));
 				m_pModelInstance->skyorigin = center;
 			}
 			m_pModelInstance->newlight.sky = m_pModelInstance->sky;

@@ -389,6 +389,9 @@ private:
 		mstudiolight_t		light;		// cached light values
 		float			sky;		// how much of the sky is in sight at skyorigin, < 0 = unknown
 		Vector			skyorigin;
+		Vector			lightpoint;	// place outside of walls that lights the model at lightorigin
+		Vector			lightorigin;
+		bool			lightpointvalid;
 		HdrProbes::Query *hdrProbeQuery;
 
 		float			lighttimecheck;

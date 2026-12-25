@@ -513,6 +513,7 @@ void CStudioModelRenderer :: ClearInstanceData( bool create )
 	memset( &m_pModelInstance->oldlight, 0, sizeof( mstudiolight_t ));
 	memset( &m_pModelInstance->newlight, 0, sizeof( mstudiolight_t ));
 	m_pModelInstance->sky = -1.0f;
+	m_pModelInstance->lightpointvalid = false;
 	memset( &m_pModelInstance->lights, 255, sizeof( byte[MAXDYNLIGHTS] ));
 	memset( &m_pModelInstance->m_controller, 0, sizeof( m_pModelInstance->m_controller ));
 	memset( &m_pModelInstance->m_seqblend, 0, sizeof( m_pModelInstance->m_seqblend ));

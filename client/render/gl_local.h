@@ -880,6 +880,7 @@ bool Pxwm_SampleLight( const Vector &point, mstudiolight_t *light );
 void R_PointAmbientFromLeaf( const Vector &point, mstudiolight_t *light );
 void R_FinishStudioLight( mstudiolight_t *light );
 float R_MeasureSky( const Vector &point );
+Vector R_FreeLightPoint( const Vector &origin, const Vector &absmin, const Vector &absmax, bool resting );
 namespace HdrProbes
 {
 	struct Query;

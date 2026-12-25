@@ -742,6 +742,62 @@ void R_FinishStudioLight( mstudiolight_t *light )
 
 /*
 =================
+R_FreeLightPoint
+
+There is no light inside of walls and floors. Models that stick in them
+get the light of the nearest place of their box that is free.
+Resting models may also reach through a thin floor into a dark hollow: the brighter side counts.
+=================
+*/
+Vector R_FreeLightPoint( const Vector &origin, const Vector &absmin, const Vector &absmax, bool resting )
+{
+	auto isFree = []( Vector point ) { return POINT_CONTENTS( point ) != CONTENTS_SOLID; };
+	const Vector center = ( absmin + absmax ) * 0.5f;
+	if( resting )
+	{
+		Vector top( center.x, center.y, absmax.z + 2.0f ), bottom( center.x, center.y, absmin.z - 2.0f );
+		pmtrace_t trace;
+		gEngfuncs.pEventAPI->EV_SetTraceHull( 2 );
+		gEngfuncs.pEventAPI->EV_PlayerTrace( top, bottom, PM_WORLD_ONLY, -1, &trace );
+		// not for models that just stand on the floor
+		if( !trace.startsolid && trace.fraction < 1.0f && trace.endpos.z > absmin.z + 4.0f )
+		{
+			auto brightness = []( const Vector &point )
+			{
+				mstudiolight_t light;
+				memset( &light, 0, sizeof( light ));
+				R_LightForStudio( point, &light, false );
+				return light.diffuse.Average() * ( light.ambientlight + light.shadelight );
+			};
+			const Vector below = isFree( origin ) && origin.z < trace.endpos.z ? origin : bottom;
+			return isFree( below ) && brightness( below ) > brightness( top ) ? below : top;
+		}
+	}
+	if( isFree( origin ))
+		return origin;
+
+	if( isFree( center ))
+		return center;
+
+	Vector best = origin;
+	float bestDistance = 1e30f;
+	for( int i = 0; i < 27; i++ )
+	{
+		// a bit outside, the box may end exactly at the wall
+		const Vector side( i % 3 - 1, i / 3 % 3 - 1, i / 9 - 1 );
+		const Vector point = center + side * (( absmax - absmin ) * 0.5f + Vector( 2.0f, 2.0f, 2.0f ));
+		const float distance = ( point - origin ).Length();
+		if( distance < bestDistance && isFree( point ))
+		{
+			best = point;
+			bestDistance = distance;
+		}
+	}
+	return best;
+}
+
+/*
+=================
 R_MeasureSky
 
 Without cubemaps on the map models reflect the sky. Below a roof there is nothing to see of it.
