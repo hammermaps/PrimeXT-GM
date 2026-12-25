@@ -44,3 +44,7 @@ These monsters come from halflife-featureful. Their models and sounds are not pa
 ## Archer
 
 `monster_archer` (also `monster_archerfish`) is a fish of Xen for water. It bites enemies in the water and throws lightning at those within 260 units. It does not hurt its own kind with it.
+
+## Flybee
+
+`monster_flybee` circles its enemy in the air and steers around walls. It shoots four balls of energy, throws lightning that bursts half a second later where it hits, rams and kicks. Flybees are not hurt by these bursts.
