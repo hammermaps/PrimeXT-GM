@@ -59,7 +59,17 @@ void CGrenade::Explode( TraceResult *pTrace, int bitsDamageType )
 	// Pull out of the wall a bit
 	if ( pTrace->flFraction != 1.0 )
 	{
-		SetAbsOrigin( pTrace->vecEndPos + (pTrace->vecPlaneNormal * (pev->dmg - 24) * 0.6f ));
+		// but not through the next one
+		TraceResult tr;
+		Vector vecStart = pTrace->vecEndPos + pTrace->vecPlaneNormal * 0.6f;
+		Vector vecEnd = vecStart + pTrace->vecPlaneNormal * Q_max( pev->dmg - 24.0f, 0.0f ) * 0.6f;
+		UTIL_TraceLine( vecStart, vecEnd, ignore_monsters, edict(), &tr );
+		if( tr.fStartSolid )
+			SetAbsOrigin( vecStart );
+		else if( tr.flFraction != 1.0f )
+			SetAbsOrigin( tr.vecEndPos + tr.vecPlaneNormal * 0.6f );
+		else
+			SetAbsOrigin( vecEnd );
 	}
 
 	Vector absOrigin = GetAbsOrigin();
@@ -432,7 +442,7 @@ CGrenade * CGrenade:: ShootTimed( entvars_t *pevOwner, Vector vecStart, Vector v
 	pGrenade->pev->friction = 0.8;
 
 	SET_MODEL( pGrenade->edict(), "models/w_grenade.mdl" );
-	pGrenade->pev->dmg = 100;
+	pGrenade->pev->dmg = gSkillData.plrDmgHandGrenade;
 
 	return pGrenade;
 }

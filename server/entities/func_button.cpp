@@ -218,7 +218,7 @@ void CBaseButton :: Spawn( void )
 
 void CBaseButton :: ButtonSpark( void )
 {
-	UTIL_DoSpark( pev, pev->mins );
+	UTIL_DoSpark( pev, pev->absmin );
 
 	// spark again at random interval
 	SetNextThink( 0.1f + RANDOM_FLOAT ( 0.0f, 1.5f ));

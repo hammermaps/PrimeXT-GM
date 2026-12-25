@@ -162,7 +162,7 @@ void CFuncMonitor :: Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYP
 
 	if( ShouldToggle( useType ))
 	{
-		if(( useType == USE_SET || useType == USE_RESET ) && pActivator->IsPlayer() && FBitSet( pev->spawnflags, SF_MONITOR_USEABLE ))
+		if(( useType == USE_SET || useType == USE_RESET ) && pActivator && pActivator->IsPlayer() && FBitSet( pev->spawnflags, SF_MONITOR_USEABLE ))
 		{
 			if( useType == USE_SET )
 			{

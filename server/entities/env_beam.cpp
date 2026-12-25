@@ -462,8 +462,9 @@ void CLightning::BeamUpdateVars( void )
 	CBaseEntity *pEnd = UTIL_FindEntityByTargetname( NULL, STRING( m_iszEndEntity ));
 	if( !pStart || !pEnd ) return;
 
-	pointStart = IsPointEntity( pStart );
-	pointEnd = IsPointEntity( pEnd );
+	// the beam itself has a model after a restore
+	pointStart = ( pStart == this ) || IsPointEntity( pStart );
+	pointEnd = ( pEnd == this ) || IsPointEntity( pEnd );
 
 	pev->skin = 0;
 	pev->sequence = 0;

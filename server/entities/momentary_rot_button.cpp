@@ -189,7 +189,7 @@ void CMomentaryRotButton :: ButtonUse( CBaseEntity *pActivator, CBaseEntity *pCa
 
 	if( useType == USE_SET )
 	{
-		if( pActivator->IsPlayer( ))
+		if( pActivator && pActivator->IsPlayer( ))
 		{
 			CBasePlayer *pPlayer = (CBasePlayer *)pActivator;
 

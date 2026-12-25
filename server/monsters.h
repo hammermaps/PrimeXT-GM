@@ -166,6 +166,7 @@ public:
 	int	m_cBloodDecals;
 	int	m_material;
 	float	m_lifeTime;
+	float	m_startFadeTime;	// fade even without coming to rest, some roll on an edge forever
 };
 
 

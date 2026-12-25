@@ -1154,7 +1154,7 @@ void CBasePlayer::WaterMove()
 	// make bubbles
 
 	air = (int)(pev->air_finished - gpGlobals->time);
-	if (!RANDOM_LONG(0,0x1f) && RANDOM_LONG(0,AIRTIME-1) >= air)
+	if (pev->waterlevel == 3 && !RANDOM_LONG(0,0x1f) && RANDOM_LONG(0,AIRTIME-1) >= air)
 	{
 		switch (RANDOM_LONG(0,3))
 			{
@@ -3066,7 +3066,7 @@ void CBasePlayer :: Precache( void )
 
 	memset( m_iClientWeapons, -1, MAX_WEAPON_BYTES );
 
-	m_bitsDamageType = 0;
+	// m_bitsDamageType is kept: this also runs after a restore, poison has to continue then
 	m_bitsHUDDamage = -1;
 
 	m_iClientBattery = -1;

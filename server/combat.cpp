@@ -45,6 +45,7 @@ extern entvars_t *g_pevLastInflictor;
 BEGIN_DATADESC( CGib )
 	DEFINE_FUNCTION( BounceGibTouch ),
 	DEFINE_FUNCTION( StickyGibTouch ),
+	DEFINE_FIELD( m_startFadeTime, FIELD_TIME ),
 	DEFINE_FUNCTION( WaitTillLand ),
 END_DATADESC()
 
@@ -743,10 +744,12 @@ void CGib :: WaitTillLand ( void )
 		return;
 	}
 
-	if( GetAbsVelocity() == g_vecZero || ( IsRigidBody() && WorldPhysic->IsBodySleeping( this )))
+	bool atRest = GetAbsVelocity() == g_vecZero || ( IsRigidBody() && WorldPhysic->IsBodySleeping( this ));
+
+	if( atRest || ( m_startFadeTime != 0.0f && m_startFadeTime <= gpGlobals->time ))
 	{
 		SetThink( &CBaseEntity::SUB_StartFadeOut );
-		SetNextThink( m_lifeTime );
+		SetNextThink( atRest ? m_lifeTime : 0.0f );
 
 		// If you bleed, you stink!
 		if( m_bloodColor != DONT_BLEED )
@@ -860,6 +863,7 @@ void CGib :: Spawn( const char *szGibModel )
 
 	SetNextThink( 4 );
 	m_lifeTime = 25;
+	m_startFadeTime = gpGlobals->time + 35.0f;
 	SetThink( &CGib::WaitTillLand );
 	SetTouch( &CGib::BounceGibTouch );
 

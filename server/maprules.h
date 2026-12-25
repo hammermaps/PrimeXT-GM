@@ -58,4 +58,5 @@ class CRuleBrushEntity : public CRuleEntity
 	DECLARE_CLASS( CRuleBrushEntity, CRuleEntity );
 public:
 	void	Spawn( void );
+	int	ObjectCaps( void ) { return BaseClass::ObjectCaps() & ~FCAP_ACROSS_TRANSITION; }	// the next map does not have the brush
 };

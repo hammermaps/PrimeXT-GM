@@ -59,7 +59,7 @@ void CBreakable::KeyValue( KeyValueData* pkvd )
 	// UNDONE_WC: explicitly ignoring these fields, but they shouldn't be in the map file!
 	if (FStrEq(pkvd->szKeyName, "explosion"))
 	{
-		if (!stricmp(pkvd->szValue, "directed"))
+		if (!stricmp(pkvd->szValue, "directed") || !strcmp(pkvd->szValue, "1"))
 			m_Explosion = expDirected;
 		else if (!stricmp(pkvd->szValue, "random"))
 			m_Explosion = expRandom;
@@ -540,7 +540,7 @@ int CBreakable :: TakeDamage( entvars_t* pevInflictor, entvars_t* pevAttacker, f
 		vecTemp = pevInflictor->origin - ( pev->absmin + ( pev->size * 0.5 ) );
 	}
 	
-	if (!IsBreakable())
+	if (!IsBreakable() || pev->takedamage == DAMAGE_NO)	// "Trigger Only"
 		return 0;
 
 	// Breakables take double damage from the crowbar
@@ -670,7 +670,7 @@ void CBreakable::Die( void )
 		
 	if( m_Explosion == expDirected )
 	{
-		vecVelocity = g_vecAttackDir * 200;
+		vecVelocity = g_vecAttackDir * -100;	// the vector points to the attacker
 	}
 	else
 	{

@@ -237,8 +237,9 @@ void CTriggerCamera::FollowTarget( void )
 
 	Vector vecAvel;
 
-	vecAvel.x = dx * 40 * gpGlobals->frametime;
-	vecAvel.y = dy * 40 * gpGlobals->frametime;
+	// the speed must not depend on the frame time, 0.01 is that of the original at 100 fps
+	vecAvel.x = dx * 40 * 0.01f;
+	vecAvel.y = dy * 40 * 0.01f;
 	vecAvel.z = 0;
 
 	SetLocalAvelocity( vecAvel );

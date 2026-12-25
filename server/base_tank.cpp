@@ -264,7 +264,7 @@ void CBaseTank :: Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE u
 	if( pev->spawnflags & SF_TANK_CANCONTROL )
 	{
 		// player controlled turret
-		if( pActivator->Classify() != CLASS_PLAYER )
+		if( !pActivator || pActivator->Classify() != CLASS_PLAYER )
 			return;
 
 		// g-cont. and ???
@@ -680,12 +680,14 @@ void CBaseTank :: AdjustAnglesForBarrel( Vector &angles, float distance )
 		if( m_barrelPos.y )
 		{
 			r2 = m_barrelPos.y * m_barrelPos.y;
-			angles.y += (180.0 / M_PI) * atan2( m_barrelPos.y, sqrt( d2 - r2 ) );
+			if( d2 > r2 ) // the target can be closer than the barrel is long
+				angles.y += (180.0 / M_PI) * atan2( m_barrelPos.y, sqrt( d2 - r2 ) );
 		}
 		if ( m_barrelPos.z )
 		{
 			r2 = m_barrelPos.z * m_barrelPos.z;
-			angles.x -= (180.0 / M_PI) * atan2( -m_barrelPos.z, sqrt( d2 - r2 ) );
+			if( d2 > r2 )
+				angles.x -= (180.0 / M_PI) * atan2( -m_barrelPos.z, sqrt( d2 - r2 ) );
 		}
 	}
 }

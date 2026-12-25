@@ -477,8 +477,8 @@ void CGlobalState :: EntityAdd( string_t globalname, string_t mapName, GLOBALEST
 	ASSERT( pNewEntity != NULL );
 	pNewEntity->pNext = m_pList;
 	m_pList = pNewEntity;
-	strcpy( pNewEntity->name, STRING( globalname ) );
-	strcpy( pNewEntity->levelName, STRING(mapName) );
+	Q_strncpy( pNewEntity->name, STRING( globalname ), sizeof( pNewEntity->name ));
+	Q_strncpy( pNewEntity->levelName, STRING( mapName ), sizeof( pNewEntity->levelName ));
 	pNewEntity->global_time = time;
 	pNewEntity->state = state;
 	m_listCount++;
@@ -593,7 +593,7 @@ void CGlobalState::EntityUpdate( string_t globalname, string_t mapname )
 	globalentity_t *pEnt = Find( globalname );
 
 	if ( pEnt )
-		strcpy( pEnt->levelName, STRING(mapname) );
+		Q_strncpy( pEnt->levelName, STRING( mapname ), sizeof( pEnt->levelName ));
 }
 
 
