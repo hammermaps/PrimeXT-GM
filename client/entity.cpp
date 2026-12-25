@@ -10,6 +10,7 @@
 #include <memory.h>
 
 #include "hud.h"
+#include "effect_messages.h"
 #include "entity_debug.h"
 #include "utils.h"
 #include "const.h"
@@ -280,6 +281,7 @@ void DLLEXPORT HUD_CreateEntities( void )
 	//GetClientVoiceMgr()->CreateEntities();
 	CEgonFireEvent::UpdateBeams();
 	EntityDebug_AddEntities();
+	EffectMessages_Frame();
 	CL_SmoothExternalBones();
 
 	// used to draw legs

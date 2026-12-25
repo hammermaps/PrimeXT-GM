@@ -1713,9 +1713,242 @@
 @PointClass sprite() base(Targetname, Parent) iconsprite("sprites/fgd/flare6.spr") = env_funnel : "Large Portal Funnel" 
 [
 	netname(sprite): "Sprite Name" : "sprites/flare6.spr"
+	message(string) : "Position" : "" : "Map value, this entity if empty"
 	spawnflags(flags) =
 	[
 		1: "Reverse" : 0
+		2: "Repeatable" : 0
+	]
+]
+
+@PointClass base(Targetname) size(-16 -16 -16, 16 16 16) = env_quakefx : "Particle effects of Quake"
+[
+	message(string) : "Position" : "" : "Map value, this entity if empty"
+	impulse(choices) : "Effect" : 4 =
+	[
+		4 : "Tar explosion"
+		10 : "Lava splash"
+		11 : "Teleport"
+		12 : "Explosion"
+		14 : "Implosion"
+		122 : "Particle burst"
+	]
+	frags(integer) : "Color of the burst (palette)" : 70
+	armortype(integer) : "Radius of burst and implosion" : 250
+	health(string) : "Duration of burst and implosion" : "1.0"
+	armorvalue(integer) : "Tracers of the implosion" : 10
+	spawnflags(flags) =
+	[
+		1: "Repeatable" : 0
+	]
+]
+
+@PointClass base(Targetname) = env_shockwave : "Shockwave"
+[
+	m_iszPosition(string) : "Position" : "" : "Map value, this entity if empty"
+	netname(sprite) : "Sprite" : "sprites/shockwave.spr"
+	rendercolor(color255): "Color": "188 220 255"
+	renderamt(integer) : "Opacity (0-255)": 255
+	m_iTime(integer) : "Duration (0.1 seconds)" : 2
+	m_iRadius(integer) : "Growth of the radius in a second" : 1000
+	m_iHeight(integer) : "Height of the wave" : 32
+	m_iScrollRate(integer) : "Scroll rate" : 0
+	m_iNoise(integer) : "Distortion" : 0
+	m_iFrameRate(integer) : "Framerate" : 0
+	m_iStartFrame(integer) : "First frame" : 0
+	m_cType(choices) : "Shape" : 0 =
+	[
+		0 : "Cylinder"
+		19 : "Torus"
+		20 : "Disk"
+	]
+	spawnflags(flags) =
+	[
+		1: "Centered" : 0
+		2: "Repeatable" : 0
+	]
+]
+
+@PointClass base(Targetname) color(255 255 128) = env_dlight : "Simple dynamic light"
+[
+	message(string) : "Position" : "" : "Map value or name of an entity, this entity if empty"
+	rendercolor(color255) : "Color (R G B)" : "255 255 255"
+	renderamt(integer) : "Radius" : 80
+	health(string) : "Duration (0 = until triggered)" : "0"
+	spawnflags(flags) =
+	[
+		1 : "Only once" : 0
+		2 : "Start on" : 0
+		4 : "Position moves" : 0
+		8 : "Position is the name of an entity" : 0
+	]
+]
+
+@PointClass base(Targetname, Angles) = env_streak : "Burst of tracers"
+[
+	count(integer) : "Count" : 20
+	speed(integer) : "Speed in the direction" : 50
+	scale(string) : "Length" : "1.0"
+	randomness(integer) : "Random speed" : 400
+	tracer_color(choices) : "Color" : 6 =
+	[
+		0: "White"
+		1: "Red"
+		2: "Green"
+		3: "Blue"
+		4: "Default"
+		5: "Golden"
+		6: "Orange"
+		7: "Purple"
+		8: "Yellow 1"
+		9: "Yellow 2"
+		10: "Yellow 3"
+		11: "Yellow 4"
+	]
+	minlife(string) : "Shortest life" : "0.1"
+	maxlife(string) : "Longest life" : "0.5"
+	pt_type(choices) : "Movement" : 1 =
+	[
+		1 : "Gravity"
+		2 : "Slow gravity"
+		3 : "Fire"
+		4 : "Explode"
+		5 : "Explode 2"
+		6 : "Blob"
+		7 : "Blob 2"
+		8 : "Slow gravity 2"
+		9 : "Gravity 2"
+	]
+	message(string) : "Position" : "" : "Map value, this entity if empty"
+	netname(string) : "Direction" : "" : "Map value"
+	spawnflags(flags) =
+	[
+		1: "Only once" : 0
+		2: "Angles are the direction" : 0
+	]
+]
+
+@PointClass base(Targetname, Angles) color(255 220 15) size(-8 -8 -8, 8 8 8) = env_splash : "Spray of particles"
+[
+	count(integer): "Count" : 40
+	rendercolor(color255) : "Color (R G B)" : "255 220 15"
+]
+
+@PointClass base(Targetname, Angles) size(-16 -16 -16, 16 16 16) = env_decal : "Decal sprayer"
+[
+	target(string) : "Position" : "" : "Map value, this entity if empty"
+	netname(string) : "Direction" : "" : "Map value, the angles if empty"
+	impulse(choices) : "Decal" : 0 =
+	[
+		0 : "Own (below)"
+		1 : "Gunshot"
+		2 : "Blood"
+		3 : "Alien blood"
+		4 : "Glass cracks"
+		5 : "Big gunshot"
+		6 : "Scorch mark"
+		7 : "Spit"
+		8 : "Small scorch mark"
+	]
+	texture(decal) : "Own decal"
+]
+
+@PointClass base(Targetname) size(-16 -16 -16, 16 16 16) = env_beamtrail : "Trail behind entities"
+[
+	target(target_source) : "Entities with a trail"
+	netname(sprite) : "Sprite" : "sprites/smoke.spr"
+	renderamt(integer) : "Brightness (1 - 255)" : 255
+	rendercolor(color255) : "Color (R G B)" : "255 255 255"
+	armorvalue(integer) : "Width" : 5
+	health(string) : "Time to fade" : "4.0"
+	spawnflags(flags) =
+	[
+		1: "Start off" : 0
+	]
+]
+
+@PointClass base(Targetname, Angles) flags(Angle) size(-8 -8 -8, 8 8 8) color(167 0 0) = env_extinguisher : "Blast of a fire extinguisher"
+[
+	target(target_destination) : "Target at start and end"
+	spawnflags(flags) =
+	[
+		1: "Repeatable" : 0
+	]
+]
+
+@SolidClass base(Targetname) = env_mirror : "Brush that is a mirror"
+[
+	rendermode(choices) : "Render mode while off" : 2 =
+	[
+		0: "Normal"
+		2: "Texture"
+	]
+	renderamt(integer) : "FX amount while off" : 255
+]
+
+@PointClass base(Targetname, RenderFields, Angles, Reflection) studio() size(-16 -16 -16, 16 16 16) color(0 128 255) = env_modeltrain : "Model on a path"
+[
+	target(target_source) : "First stop target"
+	model(studio) : "Model"
+	scale(string) : "Scale"
+	skin(integer) : "Skin" : 0
+	body(integer) : "Body" : 0
+	speed(integer) : "Speed (units per second)" : 100
+	dmg(integer) : "Damage on crush" : 0
+	noise(sound) : "Move sound"
+	noise1(sound) : "Stop sound"
+	volume(string) : "Volume" : "0.85"
+	idle_sequence(string) : "Sequence while it waits"
+	idle_framerate(string) : "Framerate while it waits" : "1.0"
+	move_sequence(string) : "Sequence while it moves"
+	move_framerate(string) : "Framerate while it moves" : "1.0"
+	turn_policy(choices) : "Turn to the next stop" : 0 =
+	[
+		0 : "Yes"
+		1 : "Only yaw"
+		2 : "No"
+	]
+	spawnflags(flags) =
+	[
+		8 : "Not solid" : 0
+	]
+]
+
+@PointClass base(Targetname, Angles) color(255 255 128) = particle_shooter : "Stream of sprites"
+[
+	direction(string) : "Direction" : "" : "Map value"
+	target(string) : "Shoot at" : "" : "Map value, used without a direction. The angles are used without both"
+	position(string) : "Position" : "" : "Map value, this entity if empty"
+	num_particles(integer) : "Count" : 10 : "-1 has no end"
+	fire_delay(string) : "Delay" : "0.2" : "-1 shoots all at once"
+	particle_life(string) : "Life" : "4.0"
+	particle_speed(string) : "Speed" : "200"
+	vel_variance(string) : "Variance of the direction (degrees)" : "12"
+	gravity(string) : "Gravity" : "0" : "1 is normal"
+	model(sprite) : "Sprite" : "sprites/xsmoke1.spr"
+	particle_size(string) : "Size" : "16"
+	fade_speed(string) : "Fade speed" : "0" : "0 fades over the whole life"
+	scale_speed(string) : "Growth" : "1.0"
+	framerate(string) : "Framerate" : "10"
+	rendermode(choices) : "Render mode" : 5 =
+	[
+		0: "Normal"
+		1: "Color"
+		2: "Texture"
+		3: "Glow"
+		4: "Solid"
+		5: "Additive"
+	]
+	renderamt(integer) : "FX amount (1 - 255)" : 190
+	rendercolor(color255) : "FX color (R G B)" : "255 255 255"
+	spawnflags(flags) =
+	[
+		1 : "Repeatable" : 0
+		2 : "Spiral" : 0
+		4 : "Collide with the world" : 0
+		16 : "Animate" : 0
+		32 : "Start on" : 0
+		64 : "Vanish when it hits something" : 0
 	]
 ]
 

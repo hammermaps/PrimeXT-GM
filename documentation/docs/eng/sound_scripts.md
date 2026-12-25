@@ -47,6 +47,7 @@ Sounds in the column "Based on" pass on their changes: `NPC.AttackHit` changes t
 | | `Vortigaunt.AttackHit`, `Vortigaunt.AttackMiss` | `NPC.*` |
 | monster_alien_controller | `Controller.` `Idle`, `Alert`, `Attack`, `Pain`, `Die` | |
 | | `Controller.HeadElectro`, `Controller.ZapElectro` (hits of its balls) | |
+| env_extinguisher | `Extinguisher.` `Start`, `Sizzle` | |
 | monster_apache | `Apache.` `Rotor`, `FireGun`, `RPG` | |
 | monster_barnacle | `Barnacle.` `Alert`, `Bite`, `Chew`, `Die` | |
 | monster_barney | `Barney.` `Pain`, `Die`, `FirePistol`, `FirePython` | |

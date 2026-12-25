@@ -55,6 +55,10 @@ extern int gmsgEntDebug;
 extern int gmsgCaption;
 extern int gmsgSmoke;
 extern int gmsgBreakModel;
+extern int gmsgDLight;
+extern int gmsgSpriteShot;
+extern int gmsgStreaks;
+extern int gmsgSplash;
 extern int gmsgFog;
 extern int gmsgWeatherVolume;
 

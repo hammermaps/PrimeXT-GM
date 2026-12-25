@@ -14,8 +14,10 @@
 ****/
 
 #include "env_funnel.h"
+#include "locus.h"
 
 #define SF_FUNNEL_REVERSE		1 // funnel effect repels particles instead of attracting them.
+#define SF_FUNNEL_REPEATABLE	2
 
 LINK_ENTITY_TO_CLASS( env_funnel, CEnvFunnel );
 
@@ -29,7 +31,9 @@ void CEnvFunnel :: Precache ( void )
 
 void CEnvFunnel::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
 {
-	Vector absOrigin = GetAbsOrigin();
+	Vector absOrigin;
+	if( !TryCalcLocus_Place( this, pActivator, pev->message, absOrigin ))
+		return;
 
 	MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
 		WRITE_BYTE( TE_LARGEFUNNEL );
@@ -49,6 +53,9 @@ void CEnvFunnel::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE us
 
 
 	MESSAGE_END();
+
+	if( FBitSet( pev->spawnflags, SF_FUNNEL_REPEATABLE ))
+		return;
 
 	SetThink( &CBaseEntity::SUB_Remove );
 	pev->nextthink = gpGlobals->time;

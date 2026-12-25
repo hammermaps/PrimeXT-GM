@@ -42,10 +42,13 @@ public:
 	void Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value );
 	STATE GetState( void ) { return m_iState; }
 
+	// the train starts to move to the next corner or stops
+	virtual void OnMove( bool moving ) {}
+
 	Vector CalcPosition( CBaseEntity *pTarg )
 	{
 		Vector nextPos = pTarg->GetLocalOrigin();
-		if( !FBitSet( pev->spawnflags, SF_TRAIN_SETORIGIN ))
+		if( IsBSPModel() && !FBitSet( pev->spawnflags, SF_TRAIN_SETORIGIN ))
 			nextPos -= (pev->mins + pev->maxs) * 0.5f;
 		return nextPos;
 	}

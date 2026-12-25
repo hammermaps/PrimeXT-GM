@@ -56,6 +56,7 @@ void CFuncTrain :: Stop( void )
 	m_iState = STATE_OFF;
 	SetMoveDone( NULL );
 	DontThink();
+	OnMove( false );
 
 	if( moved )
 		m_events.Fire( MOVER_STOP, m_hActivator, this );
@@ -136,6 +137,7 @@ void CFuncTrain :: Wait( void )
 		if( m_iState == STATE_ON )
 		{
 			m_iState = STATE_OFF;
+			OnMove( false );
 			m_events.Fire( MOVER_STOP, m_hActivator, this );
 		}
 	}
@@ -235,6 +237,7 @@ void CFuncTrain :: Next( void )
 
 		SetMoveDone( &CFuncTrain::Wait );
 		LinearMove( CalcPosition( pTarg ), pev->speed );
+		OnMove( true );
 
 		if( started )
 			m_events.Fire( MOVER_START, m_hActivator, this );

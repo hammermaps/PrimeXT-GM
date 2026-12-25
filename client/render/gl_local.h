@@ -32,6 +32,7 @@ GNU General Public License for more details.
 #include "cl_entity.h"
 #include "texture_handle.h"
 #include "enginefeatures.h"
+#include <vector>
 #include <utlarray.h>
 #include "vector.h"
 #include <matrix.h>
@@ -933,6 +934,8 @@ void R_Clear( int bitMask, bool skyPortalRendered = false );
 // gl_rmisc.cpp
 //
 void R_NewMap( void );
+std::vector<int> R_FindMirrorModels( const char *entities );
+bool R_IsMirrorSide( const Vector &normal, const Vector &mins, const Vector &maxs );
 void R_VidInit( void );
 void GL_UpdateHdrRendering();
 void CL_InitMaterials( void );

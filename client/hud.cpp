@@ -95,6 +95,7 @@ void CHud :: VidInit( void )
 	// Load Sprites
 	// ---------
 	m_hHudError = 0;
+	EffectMessages_Reset();
 	
 	if( ScreenWidth < 640 )
 		m_iRes = 320;

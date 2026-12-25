@@ -906,6 +906,55 @@ byte R_LightToTexGamma(byte input)
 	return static_cast<byte>(pow(a, 1.0f / tr.light_gamma) * 255.f);
 }
 
+/*
+=================
+R_FindMirrorModels
+
+numbers of the brush models of env_mirror, all their large faces are mirrors
+=================
+*/
+std::vector<int> R_FindMirrorModels( const char *entities )
+{
+	std::vector<int> models;
+	char key[1024], value[2048];
+	char *data = const_cast<char *>( entities );
+
+	if( !data || !Q_strstr( data, "env_mirror" ))
+		return models;
+
+	while(( data = COM_ParseFile( data, key )) != NULL && key[0] == '{' )
+	{
+		int model = 0;
+		bool mirror = false;
+
+		while(( data = COM_ParseFile( data, key )) != NULL && key[0] != '}' )
+		{
+			if(( data = COM_ParseFile( data, value )) == NULL )
+				return models;
+			if( !Q_strcmp( key, "classname" ))
+				mirror = !Q_strcmp( value, "env_mirror" );
+			else if( !Q_strcmp( key, "model" ) && value[0] == '*' )
+				model = Q_atoi( value + 1 );
+		}
+		if( mirror && model > 0 )
+			models.push_back( model );
+	}
+	return models;
+}
+
+// a mirror is a thin plate, only the two large sides reflect
+bool R_IsMirrorSide( const Vector &normal, const Vector &mins, const Vector &maxs )
+{
+	const Vector size = maxs - mins;
+	int axis = 0;
+	for( int i = 1; i < 3; i++ )
+	{
+		if( size[i] < size[axis] )
+			axis = i;
+	}
+	return fabs( normal[axis] ) > 0.7f;
+}
+
 static void R_ResetFog( void );
 
 // the server only sends color and density

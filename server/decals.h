@@ -70,6 +70,6 @@ typedef struct
 	int	index;
 } DLL_DECALLIST;
 
-//extern DLL_DECALLIST	gDecals[];
+extern DLL_DECALLIST	gDecals[];
 
 #endif// DECALS_H

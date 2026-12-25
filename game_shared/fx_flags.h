@@ -19,6 +19,20 @@ SPDX-License-Identifier: GPL-3.0-or-later
 #define PRECIP_VOL_NO_SPLASHES	(1<<3)
 #define PRECIP_VOL_MOVED		(1<<4)	// only the place has changed
 
+// body of env_mirror
+#define MIRROR_OFF		1
+
+// message "DLight"
+enum { DLIGHT_OFF = 0, DLIGHT_ON, DLIGHT_MOVE };
+
+// message "SpriteShot", spawnflags of particle_shooter
+#define PARTICLE_FL_REPEATABLE	(1<<0)
+#define PARTICLE_FL_SPIRAL		(1<<1)
+#define PARTICLE_FL_COLLIDE		(1<<2)
+#define PARTICLE_FL_ANIMATED	(1<<4)
+#define PARTICLE_FL_ACTIVE		(1<<5)
+#define PARTICLE_FL_KILL		(1<<6)	// as soon as it hits something
+
 // message "Fog"
 #define FOG_FL_ACTIVE		(1<<0)
 #define FOG_FL_SKY			(1<<1)

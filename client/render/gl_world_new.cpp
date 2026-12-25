@@ -16,6 +16,7 @@ GNU General Public License for more details.
 #include "gl_gpu_timer.h"
 #include "gl_common.h"
 #include "gl_local.h"
+#include "fx_flags.h"
 #include "pm_defs.h"
 #include "event_api.h"
 #include <stringlib.h>
@@ -1892,6 +1893,21 @@ static void Mod_LoadWorld( model_t *mod, const byte *buf )
 		Mod_SetupLeafLights();
 	}
 
+	for( int number : R_FindMirrorModels( worldmodel->entities ))
+	{
+		if( number >= worldmodel->numsubmodels )
+			continue;
+		const dmodel_t *bm = &worldmodel->submodels[number];
+		for( i = bm->firstface; i < bm->firstface + bm->numfaces; i++ )
+		{
+			msurface_t *surf = &worldmodel->surfaces[i];
+			if( !R_IsMirrorSide( surf->plane->normal, Vector( bm->mins ), Vector( bm->maxs )))
+				continue;
+			SetBits( world->features, WORLD_HAS_MIRRORS );
+			SetBits( surf->flags, SURF_REFLECT );
+		}
+	}
+
 	// mark surfaces for world features
 	for( i = 0; i < worldmodel->numsurfaces; i++ )
 	{
@@ -2307,6 +2323,9 @@ bool R_AddSurfaceToDrawList( msurface_t *surf, drawlist_t drawlist_type )
 
 		// check for restrictions
 		if (FBitSet(surf->flags, SURF_REFLECT) && !CVAR_TO_BOOL(r_allow_mirrors))
+			return false;
+
+		if (FBitSet(surf->flags, SURF_REFLECT) && surf->info->parent && surf->info->parent->curstate.body == MIRROR_OFF)
 			return false;
 
 		if (FBitSet(surf->flags, SURF_REFLECT_PUDDLE) && !CVAR_TO_BOOL(cv_realtime_puddles))

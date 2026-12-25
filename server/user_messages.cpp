@@ -15,6 +15,10 @@ int gmsgEntDebug = 0;
 int gmsgCaption = 0;
 int gmsgSmoke = 0;
 int gmsgBreakModel = 0;
+int gmsgDLight = 0;
+int gmsgParticle = 0;
+int gmsgStreaks = 0;
+int gmsgSplash = 0;
 int gmsgFog = 0;
 int gmsgWeatherVolume = 0;
 int gmsgInitHUD = 0;
@@ -51,7 +55,7 @@ int gmsgStatusText = 0;
 int gmsgStatusValue = 0;
 
 // g-cont. begin custom Xash messages
-int gmsgParticle = 0;
+int gmsgSpriteShot = 0;
 int gmsgKillPart = 0;
 int gmsgCustomDecal = 0;
 int gmsgStudioDecal = 0;
@@ -121,6 +125,10 @@ void LinkUserMessages()
 	gmsgCaption = REG_USER_MSG("Caption", -1);
 	gmsgSmoke = REG_USER_MSG("Smoke", -1);
 	gmsgBreakModel = REG_USER_MSG("BreakModel", -1);
+	gmsgDLight = REG_USER_MSG("DLight", -1);
+	gmsgSpriteShot = REG_USER_MSG("SpriteShot", -1);
+	gmsgStreaks = REG_USER_MSG("Streaks", -1);
+	gmsgSplash = REG_USER_MSG("Splash", -1);
 	gmsgFog = REG_USER_MSG("Fog", 20);
 	gmsgWeatherVolume = REG_USER_MSG("WeatherVolume", -1);
 }

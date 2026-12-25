@@ -22,6 +22,13 @@ bool TryCalcLocus_Ratio( CBaseEntity *asker, CBaseEntity *locus, const char *tex
 bool Locus_Clamp( CBaseEntity *asker, CBaseEntity *locus, float &value, string_t min, string_t max, int policy );
 
 // kind of a vector value in the key vector_type
+// place of an effect: that of the entity itself if the key is empty
+inline bool TryCalcLocus_Place( CBaseEntity *asker, CBaseEntity *locus, string_t place, Vector &result )
+{
+	result = asker->GetAbsOrigin();
+	return FStringNull( place ) || TryCalcLocus_Position( asker, locus, STRING( place ), result );
+}
+
 enum { LOCUS_VELOCITY = 0, LOCUS_POSITION, LOCUS_COLOR };
 bool TryCalcLocus_Vector( CBaseEntity *asker, CBaseEntity *locus, const char *text, Vector &result, int type );
 

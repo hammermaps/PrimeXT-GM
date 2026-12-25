@@ -15,6 +15,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 #include "fx_flags.h"
 #include "render_api/renderer_public.h"
 #include <algorithm>
+#include <unordered_map>
 
 static Vector ReadCoords( void )
 {
@@ -202,6 +203,220 @@ static Vector ReadColor( void )
 	return color * ( 1.0f / 255.0f );
 }
 
+// lights of env_dlight
+struct keyed_light_t
+{
+	Vector	origin, from;	// moves from one to the other
+	float	moved;
+	float	radius;
+	Vector	color;
+	int		entity;		// moves with it
+};
+
+static std::unordered_map<int, keyed_light_t> g_lights;
+constexpr float LIGHT_MOVE_TIME = 0.12f;	// a little more than the time between two messages
+constexpr float LIGHT_BRIGHTNESS = 2.0f;	// like env_dynlight
+
+static Vector LightOrigin( keyed_light_t &light )
+{
+	if( light.entity > 0 )
+	{
+		const cl_entity_t *entity = GET_ENTITY( light.entity );
+		if( entity && entity->curstate.messagenum == GET_LOCAL_PLAYER()->curstate.messagenum )
+			light.origin = light.from = entity->origin;
+	}
+	const float part = bound( 0.0f, ( GET_CLIENT_TIME() - light.moved ) / LIGHT_MOVE_TIME, 1.0f );
+	return light.from + ( light.origin - light.from ) * part;
+}
+
+void EffectMessages_Reset( void )
+{
+	g_lights.clear();
+}
+
+void EffectMessages_Frame( void )
+{
+	for( auto &entry : g_lights )
+	{
+		keyed_light_t &light = entry.second;
+		CDynLight *pl = RendererAPI().AllocDlight( entry.first );
+		if( !pl )
+			continue;
+		RendererAPI().SetupLightParams( pl, LightOrigin( light ), g_vecZero, light.radius, 0.0f, LIGHT_OMNI, DLF_NOSHADOWS | DLF_VANILLA );
+		RendererAPI().SetDlightColor( pl, light.color );
+		RendererAPI().SetDlightDie( pl, GET_CLIENT_TIME() + 0.05f );
+	}
+}
+
+static int __MsgFunc_DLight( const char *pszName, int iSize, void *pbuf )
+{
+	BEGIN_READ( pszName, pbuf, iSize );
+
+	const int key = READ_SHORT();
+	const int mode = READ_BYTE();
+	if( mode == DLIGHT_OFF )
+	{
+		g_lights.erase( key );
+		return 1;
+	}
+
+	const Vector origin = ReadCoords();
+	if( mode == DLIGHT_MOVE )
+	{
+		auto it = g_lights.find( key );
+		if( it != g_lights.end( ))
+		{
+			it->second.from = LightOrigin( it->second );
+			it->second.origin = origin;
+			it->second.moved = GET_CLIENT_TIME();
+		}
+		return 1;
+	}
+
+	keyed_light_t &light = g_lights[key];
+	light.origin = light.from = origin;
+	light.moved = 0.0f;
+	light.radius = READ_SHORT();
+	light.color = ReadColor() * LIGHT_BRIGHTNESS;
+	light.entity = READ_SHORT();
+	return 1;
+}
+
+static int __MsgFunc_Streaks( const char *pszName, int iSize, void *pbuf )
+{
+	BEGIN_READ( pszName, pbuf, iSize );
+
+	Vector origin = ReadCoords();
+	const Vector base = ReadCoords();
+	const int color = READ_BYTE();
+	const int count = READ_SHORT();
+	const float random = READ_SHORT();
+	const float min_life = READ_BYTE() * 0.1f;
+	const float max_life = READ_BYTE() * 0.1f;
+	const int type = READ_BYTE();
+	const float length = READ_BYTE() * 0.1f;
+
+	for( int i = 0; i < count; i++ )
+	{
+		Vector velocity = base;
+		for( int j = 0; j < 3; j++ )
+			velocity[j] += RANDOM_FLOAT( -random, random );
+
+		particle_t *particle = gEngfuncs.pEfxAPI->R_TracerParticles( origin, velocity, RANDOM_FLOAT( min_life, max_life ));
+		if( !particle )
+			break;
+		particle->type = (ptype_t)type;
+		particle->color = color;
+		particle->ramp = length;
+	}
+	return 1;
+}
+
+static int __MsgFunc_Splash( const char *pszName, int iSize, void *pbuf )
+{
+	BEGIN_READ( pszName, pbuf, iSize );
+
+	const int count = READ_SHORT();
+	const Vector origin = ReadCoords();
+	const Vector dir = ReadCoords();
+	const int r = READ_BYTE(), g = READ_BYTE(), b = READ_BYTE();
+	const short color = gEngfuncs.pEfxAPI->R_LookupColor( r, g, b );
+
+	for( int i = 0; i < count; i++ )
+	{
+		particle_t *particle = gEngfuncs.pEfxAPI->R_AllocParticle( NULL );
+		if( !particle )
+			break;
+		const float distance = RANDOM_FLOAT( 0.0f, 31.0f );
+		for( int j = 0; j < 3; j++ )
+		{
+			particle->org[j] = origin[j] + dir[j] * distance + RANDOM_FLOAT( -4.0f, 4.0f );
+			particle->vel[j] = RANDOM_FLOAT( -20.0f, 20.0f );
+		}
+		particle->type = pt_slowgrav;
+		particle->color = color;
+		particle->die = GET_CLIENT_TIME() + RANDOM_FLOAT( 0.6f, 0.8f );
+	}
+	return 1;
+}
+
+// fuser1: start, fuser2: first scale, fuser3: growth, fuser4: gravity, iuser1: spiral, iuser2: first renderamt,
+// vuser1: fade speed and life
+static void ParticleCallback( TEMPENTITY *temp, float frametime, float time )
+{
+	entity_state_t &state = temp->entity.curstate;
+	const float age = time - state.fuser1;
+
+	const float fade = state.vuser1.x > 0.0f ? age * state.vuser1.x : state.iuser2 * age / state.vuser1.y;
+	state.renderamt = Q_max( state.iuser2 - fade, 0.0f );
+	state.scale = Q_max( state.fuser2 + state.fuser3 * age, 0.0001f );	// 0 would be the full size
+	if( state.renderamt < 1 || state.scale <= 0.0001f )
+		temp->die = time;
+
+	temp->entity.baseline.origin.z -= frametime * 800.0f * state.fuser4;
+	if( state.iuser1 )
+	{
+		const float phase = float( state.iuser1 );
+		temp->entity.origin.x += sinf( time * 5.0f + phase ) * 120.0f * frametime;
+		temp->entity.origin.y += sinf( time * 7.5f + phase ) * 60.0f * frametime;
+	}
+}
+
+static int __MsgFunc_SpriteShot( const char *pszName, int iSize, void *pbuf )
+{
+	BEGIN_READ( pszName, pbuf, iSize );
+
+	Vector origin = ReadCoords();
+	const Vector velocity = ReadCoords();
+	model_t *sprite = gEngfuncs.pfnGetModelByIndex( READ_SHORT( ));
+	const int flags = READ_BYTE();
+	const int rendermode = READ_BYTE();
+	color24 color;
+	color.r = READ_BYTE();
+	color.g = READ_BYTE();
+	color.b = READ_BYTE();
+	const int renderamt = READ_BYTE();
+	const float life = READ_SHORT() * 0.1f;
+	const float size = READ_SHORT() * 0.1f;
+	const float gravity = READ_SHORT() * 0.01f;
+	const float fade_speed = READ_SHORT() * 0.1f;
+	const float scale_speed = READ_SHORT() * 0.1f;
+	const int framerate = READ_BYTE();
+
+	TEMPENTITY *temp = sprite ? gEngfuncs.pEfxAPI->CL_TempEntAlloc( origin, sprite ) : NULL;
+	if( !temp )
+		return 1;
+
+	// sizes are the half of a side in units, the speeds belong to 30 steps in a second
+	const float unit = 2.0f / Q_max( sprite->maxs.z - sprite->mins.z, 1.0f );
+	entity_state_t &state = temp->entity.curstate;
+	state.rendermode = rendermode;
+	state.renderfx = kRenderFxNone;
+	state.rendercolor = color;
+	state.renderamt = renderamt;
+	state.scale = size * unit;
+	state.fuser1 = GET_CLIENT_TIME();
+	state.fuser2 = state.scale;
+	state.fuser3 = scale_speed * 30.0f * unit;
+	state.fuser4 = gravity;
+	state.iuser1 = FBitSet( flags, PARTICLE_FL_SPIRAL ) ? RANDOM_LONG( 1, 1000 ) : 0;
+	state.iuser2 = renderamt;
+	state.vuser1 = Vector( fade_speed * 30.0f, life, 0.0f );
+	state.framerate = framerate > 0 ? framerate : 10.0f;
+
+	temp->entity.baseline.origin = velocity;
+	temp->die = GET_CLIENT_TIME() + life;
+	temp->flags |= FTENT_CLIENTCUSTOM;
+	temp->callback = ParticleCallback;
+	if( FBitSet( flags, PARTICLE_FL_ANIMATED ))
+		temp->flags |= FTENT_SPRANIMATE | FTENT_SPRANIMATELOOP;
+	if( FBitSet( flags, PARTICLE_FL_COLLIDE | PARTICLE_FL_KILL ))
+		temp->flags |= FTENT_COLLIDEWORLD;
+	if( FBitSet( flags, PARTICLE_FL_KILL ))
+		temp->flags |= FTENT_COLLIDEKILL;
+	return 1;
+}
+
 static int __MsgFunc_Fog( const char *pszName, int iSize, void *pbuf )
 {
 	BEGIN_READ( pszName, pbuf, iSize );
@@ -247,6 +462,10 @@ static int __MsgFunc_WeatherVolume( const char *pszName, int iSize, void *pbuf )
 
 void EffectMessages_Init( void )
 {
+	HOOK_MESSAGE( DLight );
+	HOOK_MESSAGE( Streaks );
+	HOOK_MESSAGE( Splash );
+	HOOK_MESSAGE( SpriteShot );
 	HOOK_MESSAGE( Fog );
 	HOOK_MESSAGE( WeatherVolume );
 	HOOK_MESSAGE( Smoke );

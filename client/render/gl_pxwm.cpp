@@ -366,8 +366,21 @@ namespace
 	the screen must not be cut, the second part would refract the first one.
 	*/
 	static void RegroupSurfaces( std::vector<world_scene_surface_t> &surfaces, std::vector<uint32_t> &indices,
-		const std::vector<world_vertex_t> &vertices )
+		const std::vector<world_vertex_t> &vertices, const char *entities )
 	{
+		struct Bounds { Vector mins, maxs; };
+		std::unordered_map<int, Bounds> mirrors;
+		for( int number : R_FindMirrorModels( entities ))
+			ClearBounds( mirrors[number].mins, mirrors[number].maxs );
+		for( const world_scene_surface_t &surface : surfaces )
+		{
+			const auto it = mirrors.find( surface.submodel );
+			if( it == mirrors.end( ))
+				continue;
+			AddPointToBounds( surface.bounds_min, it->second.mins, it->second.maxs );
+			AddPointToBounds( surface.bounds_max, it->second.mins, it->second.maxs );
+		}
+
 		struct Group
 		{
 			world_scene_surface_t surface;
@@ -380,8 +393,9 @@ namespace
 		for( const world_scene_surface_t &source : surfaces )
 		{
 			const auto begin = indices.begin() + source.first_index;
+			const auto mirror = mirrors.find( source.submodel );
 			const int special = SpecialSurfaceFlags( source.texture_name.c_str( ));
-			if( !special )
+			if( !special && mirror == mirrors.end( ))
 			{
 				Group group;
 				group.surface = source;
@@ -411,6 +425,8 @@ namespace
 					target->surface = source;
 					target->surface.normal = normal;
 					target->special = special;
+					if( mirror != mirrors.end() && R_IsMirrorSide( normal, mirror->second.mins, mirror->second.maxs ))
+						SetBits( target->special, SURF_REFLECT );
 					target->join = true;
 					ClearBounds( target->surface.bounds_min, target->surface.bounds_max );
 				}
@@ -1698,7 +1714,7 @@ void Pxwm_LoadWorld( model_t *mod )
 		FreeOwnedTextures();
 		return;
 	}
-	RegroupSurfaces( surfaces, indices, scene.vertices );
+	RegroupSurfaces( surfaces, indices, scene.vertices, mod->entities );
 	Pxwm_GeometryArrange( surfaces, indices, scene.vertices );
 	scene.indices = std::move( indices );
 	scene.surfaces = std::move( surfaces );
