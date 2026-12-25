@@ -38,3 +38,8 @@ The console command `dump_visuals [beginning of the name]` shows all visuals of 
 
 | Name | Used by |
 | --- | --- |
+| `Spore.Model`, `.Sprite`, `.Trail`, `.Spray`, `.Blow`, `.BlowAlt`, `.Light` | `spore` |
+| `Spore.AmmoSprite` | `ammo_spore` |
+| `ShockBeam.Sprite`, `.Beam1`, `.Beam2`, `.Light`, `.Shell` | `shock_beam`; the shell surrounds a monster that was hit |
+| `DisplacerBall.Sprite`, `.ArmBeam`, `.HitBeam`, `.Ring`, `.Light` | `displacer_ball` |
+| `Op4Mortar.Trail` | `mortar_shell` |

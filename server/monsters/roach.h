@@ -37,6 +37,7 @@ class CRoach : public CBaseMonster
 {
 	DECLARE_CLASS( CRoach, CBaseMonster );
 public:
+	bool IsDisplaceable( void ) const override { return true; }
 	bool IsTinyCreature( void ) { return true; }
 	void Spawn( void );
 	void Precache( void );

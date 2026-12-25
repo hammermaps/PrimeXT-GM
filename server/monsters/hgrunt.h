@@ -124,6 +124,7 @@ class CHGrunt : public CSquadMonster
 {
 	DECLARE_CLASS( CHGrunt, CSquadMonster );
 public:
+	bool IsDisplaceable( void ) const override { return true; }
 	void Spawn( void );
 	void Precache( void );
 	void SetYawSpeed ( void );

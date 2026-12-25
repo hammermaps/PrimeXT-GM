@@ -161,6 +161,14 @@ public:
 	// LRC- to allow level-designers to change monster allegiances
 	int		m_iClass;
 	int		m_iPlayerReact;
+
+	// a look for some time, for example after a hit of the shock rifle
+	void		GlowShellOn( const visual_t *visual );
+	void		GlowShellUpdate( void );
+	float		m_flGlowShellEnd;	// 0: no shell
+	int		m_iShellRenderMode, m_iShellRenderFx;	// the look before
+	float		m_flShellRenderAmt;
+	Vector		m_vecShellRenderColor;
 	virtual int	Classify( void ) { return m_iClass ? m_iClass : CLASS_NONE; }
 	
 	virtual int	 BloodColor( void ) { return m_bloodColor; }

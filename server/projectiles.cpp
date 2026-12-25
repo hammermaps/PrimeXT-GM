@@ -21,6 +21,10 @@
 #include "entities/bigmomma_mortar.h"
 #include "entities/grenade_round.h"
 #include "monsters/hornet.h"
+#include "entities/spore.h"
+#include "entities/shock_beam.h"
+#include "entities/displacer_ball.h"
+#include "entities/op4mortar.h"
 
 namespace
 {
@@ -122,6 +126,23 @@ namespace
 		return CBMortar::Shoot( launch.owner->edict(), launch.origin, launch.direction * speed );
 	}
 
+	template <CSpore::Type TYPE>
+	CBaseEntity *LaunchSpore( const projectile_launch_t &launch, float speed )
+	{
+		return CSpore::Shoot( launch.owner, launch.origin, launch.angles, launch.direction * speed, TYPE, launch.time );
+	}
+
+	template <class T>
+	CBaseEntity *LaunchBall( const projectile_launch_t &launch, float speed )
+	{
+		return T::Shoot( launch.owner, launch.origin, launch.angles, launch.direction * speed );
+	}
+
+	CBaseEntity *LaunchShell( const projectile_launch_t &launch, float speed )
+	{
+		return CMortarShell::Shoot( launch.owner, launch.origin, launch.direction * speed );
+	}
+
 	const projectile_type_t g_types[] =
 	{
 		{ "rpg_rocket", "rpg_rocket", 250.0f, LaunchRocket },
@@ -137,6 +158,12 @@ namespace
 		{ "squidspit", "squidspit", 900.0f, LaunchSpit },
 		{ "bmortar", "bmortar", 800.0f, LaunchMortar },
 		{ "controller_energy_ball", "controller_energy_ball", 0.0f, LaunchClass<CLASS_ENERGY_BALL> },
+		{ "spore", "spore", 800.0f, LaunchSpore<CSpore::THROWN> },
+		{ "spore bouncy", "spore", 800.0f, LaunchSpore<CSpore::LAUNCHED> },
+		{ "spore rocket", "spore", 1200.0f, LaunchSpore<CSpore::ROCKET> },
+		{ "shock_beam", "shock_beam", CShockBeam::SPEED, LaunchBall<CShockBeam> },
+		{ "displacer_ball", "displacer_ball", CDisplacerBall::SPEED, LaunchBall<CDisplacerBall> },
+		{ "mortar_shell", "mortar_shell", 600.0f, LaunchShell },
 		{ "hvr_rocket", "hvr_rocket", 100.0f, LaunchClass<CLASS_HVR_ROCKET> },
 	};
 

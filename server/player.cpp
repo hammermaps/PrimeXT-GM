@@ -2682,6 +2682,7 @@ void CBasePlayer::UpdateWeaponTimers()
 
 void CBasePlayer::PostThink()
 {
+	GlowShellUpdate();
 	if ( g_fGameOver )
 		return;         // intermission or finale
 

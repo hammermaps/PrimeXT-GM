@@ -30,6 +30,7 @@ class CSqueakGrenade : public CGrenade
 {
 	DECLARE_CLASS(CSqueakGrenade, CGrenade);
 
+	bool IsDisplaceable(void) const override { return true; }
 	void Spawn(void);
 	void Precache(void);
 	int  Classify(void);

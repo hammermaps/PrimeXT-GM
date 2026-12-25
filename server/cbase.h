@@ -461,6 +461,7 @@ public:
 	virtual void	StopSneaking( void ) {}
 	virtual BOOL	OnControls( CBaseEntity *pTest ) { return FALSE; }
 	virtual BOOL	IsSneaking( void ) { return FALSE; }
+	virtual bool	IsDisplaceable( void ) const { return false; }	// the ball of the displacer makes it disappear
 	virtual BOOL	IsAlive( void ) { return (pev->deadflag == DEAD_NO) && pev->health > 0; }
 	virtual BOOL	IsBSPModel( void ) { return UTIL_GetModelType( pev->modelindex ) == mod_brush; }
 	virtual BOOL	IsCustomModel( void ) { return pev->solid == SOLID_CUSTOM; }

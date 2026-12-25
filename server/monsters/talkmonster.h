@@ -100,6 +100,7 @@ class CTalkMonster : public CBaseMonster
 {
 	DECLARE_CLASS( CTalkMonster, CBaseMonster );
 public:
+	bool IsDisplaceable( void ) const override { return true; }
 	void			TalkInit( void );				
 	CBaseEntity		*FindNearestFriend(BOOL fPlayer);
 	float			TargetDistance( void );

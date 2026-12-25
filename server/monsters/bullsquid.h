@@ -68,6 +68,7 @@ class CBullsquid : public CBaseMonster
 {
 	DECLARE_CLASS( CBullsquid, CBaseMonster );
 public:
+	bool IsDisplaceable( void ) const override { return true; }
 	void Spawn( void );
 	void Precache( void );
 	void SetYawSpeed( void );

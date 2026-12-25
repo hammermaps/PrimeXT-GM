@@ -43,6 +43,7 @@ class CController : public CSquadMonster
 {
 	DECLARE_CLASS( CController, CSquadMonster );
 public:
+	bool IsDisplaceable( void ) const override { return true; }
 	DECLARE_DATADESC();
 
 	void Spawn( void );

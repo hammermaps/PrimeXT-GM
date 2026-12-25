@@ -43,6 +43,7 @@ class CISlave : public CSquadMonster
 {
 	DECLARE_CLASS( CISlave, CSquadMonster );
 public:
+	bool IsDisplaceable( void ) const override { return true; }
 	void Spawn( void );
 	void Precache( void );
 	void SetYawSpeed( void );

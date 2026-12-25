@@ -24,6 +24,7 @@
 #include "util.h"
 #include "cbase.h"
 #include "game_features.h"
+#include "visuals.h"
 #include "nodes.h"
 #include "monsters.h"
 #include "animation.h"
@@ -102,6 +103,11 @@ BEGIN_DATADESC( CBaseMonster )
 	DEFINE_FUNCTION( MonsterInitThink ),
 
 	DEFINE_FIELD( m_flLastYawTime, FIELD_TIME ),
+	DEFINE_FIELD( m_flGlowShellEnd, FIELD_TIME ),
+	DEFINE_FIELD( m_iShellRenderMode, FIELD_INTEGER ),
+	DEFINE_FIELD( m_iShellRenderFx, FIELD_INTEGER ),
+	DEFINE_FIELD( m_flShellRenderAmt, FIELD_FLOAT ),
+	DEFINE_FIELD( m_vecShellRenderColor, FIELD_VECTOR ),
 	DEFINE_FIELD( m_flHungryTime, FIELD_TIME ),
 	DEFINE_FIELD( m_flDistTooFar, FIELD_FLOAT ),
 	DEFINE_FIELD( m_flDistLook, FIELD_FLOAT ),
@@ -523,8 +529,35 @@ CSound* CBaseMonster :: PBestScent ( void )
 // Monster Think - calls out to core AI functions and handles this
 // monster's specific animation events
 //=========================================================
+void CBaseMonster::GlowShellOn( const visual_t *visual )
+{
+	if( !visual )
+		return;
+	if( m_flGlowShellEnd == 0.0f )
+	{
+		m_iShellRenderMode = pev->rendermode;
+		m_iShellRenderFx = pev->renderfx;
+		m_flShellRenderAmt = pev->renderamt;
+		m_vecShellRenderColor = pev->rendercolor;
+		ApplyVisual( this, visual, VISUAL_MODEL | VISUAL_SCALE | VISUAL_FRAMERATE );
+	}
+	m_flGlowShellEnd = gpGlobals->time + Visual_Pick( visual->life );
+}
+
+void CBaseMonster::GlowShellUpdate( void )
+{
+	if( m_flGlowShellEnd == 0.0f || ( gpGlobals->time <= m_flGlowShellEnd && pev->deadflag != DEAD_DEAD ))
+		return;
+	m_flGlowShellEnd = 0.0f;
+	pev->rendermode = m_iShellRenderMode;
+	pev->renderfx = m_iShellRenderFx;
+	pev->renderamt = m_flShellRenderAmt;
+	pev->rendercolor = m_vecShellRenderColor;
+}
+
 void CBaseMonster :: MonsterThink ( void )
 {
+	GlowShellUpdate();
 	pev->nextthink = gpGlobals->time + 0.1;// keep monster thinking.
 
 

@@ -28,6 +28,7 @@ class CRat : public CBaseMonster
 {
 	DECLARE_CLASS( CRat, CBaseMonster );
 public:
+	bool IsDisplaceable( void ) const override { return true; }
 	void Spawn( void );
 	void Precache( void );
 	void SetYawSpeed( void );

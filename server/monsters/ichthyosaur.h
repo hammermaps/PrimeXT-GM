@@ -60,6 +60,7 @@ class CIchthyosaur : public CFlyingMonster
 {
 	DECLARE_CLASS( CIchthyosaur, CFlyingMonster );
 public:
+	bool IsDisplaceable( void ) const override { return true; }
 	void  Spawn( void );
 	void  Precache( void );
 	void  SetYawSpeed( void );

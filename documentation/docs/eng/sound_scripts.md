@@ -93,6 +93,10 @@ Sounds in the column "Based on" pass on their changes: `NPC.AttackHit` changes t
 | Grenades | `Grenade.Bounce`, `BaseGrenade.Debris`, `SatchelCharge.Bounce` | |
 | monster_tripmine | `TripmineGrenade.` `Deploy`, `Charge`, `Activate` | |
 | Projectiles | `RPG.RocketIgnite`, `Crossbow.BoltHitBody`, `Crossbow.BoltHitWorld` | |
+| spore, ammo_spore | `Spore.Bounce`, `Spore.Impact`, `Spore.Ammo`, `Spore.AmmoPuke` | `AmmoPuke` is silent without the file |
+| shock_beam | `ShockBeam.Impact` | |
+| displacer_ball | `DisplacerBall.Impact`, `DisplacerBall.Explode` | |
+| op4mortar, mortar_shell | `Op4Mortar.Rotate`, `Op4Mortar.Launch`, `Op4Mortar.Fly` | |
 | func_breakable, func_physbox | Damage: `Breakable.` `Wood`, `Flesh`, `Metal`, `Concrete`, `Glass`, `Computer`, `Spark` | |
 | | Breaking: `Breakable.` `BustWood`, `BustFlesh`, `BustMetal`, `BustComputer`, `BustGlass`, `BustConcrete`, `BustRocks`, `BustCeiling` | |
 | func_pushable | `Pushable.Move` | |

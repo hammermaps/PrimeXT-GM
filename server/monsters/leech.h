@@ -67,6 +67,7 @@ class CLeech : public CBaseMonster
 {
 	DECLARE_CLASS( CLeech, CBaseMonster );
 public:
+	bool IsDisplaceable( void ) const override { return true; }
 	void Spawn( void );
 	void Precache( void );
 	void SwimThink( void );
