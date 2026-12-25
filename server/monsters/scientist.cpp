@@ -1021,60 +1021,6 @@ int CScientist::FriendNumber( int arrayNumber )
 
 
 //=========================================================
-// Dead Scientist PROP
-//=========================================================
-void CDeadScientist::KeyValue( KeyValueData *pkvd )
-{
-	if (FStrEq(pkvd->szKeyName, "pose"))
-	{
-		m_iPose = atoi(pkvd->szValue);
-		pkvd->fHandled = TRUE;
-	}
-	else
-		CBaseMonster::KeyValue( pkvd );
-}
-LINK_ENTITY_TO_CLASS( monster_scientist_dead, CDeadScientist );
-
-//
-// ********** DeadScientist SPAWN **********
-//
-
-char *CDeadScientist::m_szPoses[] = { "lying_on_back", "lying_on_stomach", "dead_sitting", "dead_hang", "dead_table1", "dead_table2", "dead_table3" };
-
-void CDeadScientist :: Spawn( )
-{
-	PRECACHE_MODEL("models/scientist.mdl");
-	SET_MODEL(ENT(pev), "models/scientist.mdl");
-	
-	pev->effects		= 0;
-	pev->sequence		= 0;
-	// Corpses have less health
-	pev->health			= 8;//gSkillData.scientistHealth;
-	
-	m_bloodColor = BLOOD_COLOR_RED;
-
-	if ( pev->body == -1 )
-	{// -1 chooses a random head
-		pev->body = RANDOM_LONG(0, g_features.scientist_random_heads-1);// pick a head, any head
-	}
-	// Luther is black, make his hands black
-	if ( pev->body == HEAD_LUTHER )
-		pev->skin = 1;
-	else
-		pev->skin = 0;
-
-	pev->sequence = LookupSequence( m_szPoses[m_iPose] );
-	if (pev->sequence == -1)
-	{
-		ALERT ( at_console, "Dead scientist with bad pose\n" );
-	}
-
-	//	pev->skin += 2; // use bloody skin -- UNDONE: Turn this back on when we have a bloody skin again!
-	MonsterInitDead();
-}
-
-
-//=========================================================
 // Sitting Scientist PROP
 //=========================================================
 LINK_ENTITY_TO_CLASS( monster_sitting_scientist, CSittingScientist );

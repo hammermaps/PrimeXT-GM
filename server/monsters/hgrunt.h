@@ -44,7 +44,7 @@
 #include	"customentity.h"
 #include	"ggrenade.h"
 
-int g_fGruntQuestion;				// true if an idle grunt asked a question. Cleared when someone answers.
+extern int g_fGruntQuestion;				// true if an idle grunt asked a question. Cleared when someone answers.
 
 //=========================================================
 // monster-specific DEFINE's
@@ -195,22 +195,6 @@ enum
 	HGRUNT_SENT_CHARGE,
 	HGRUNT_SENT_TAUNT,
 } HGRUNT_SENTENCE_TYPES;
-
-//=========================================================
-// DEAD HGRUNT PROP
-//=========================================================
-class CDeadHGrunt : public CBaseMonster
-{
-	DECLARE_CLASS( CDeadHGrunt, CBaseMonster );
-public:
-	void Spawn( void );
-	int Classify ( void ) { return CLASS_HUMAN_MILITARY; }
-
-	void KeyValue( KeyValueData *pkvd );
-
-	int m_iPose;// which sequence to display	-- temporary, don't need to save
-	static char *m_szPoses[3];
-};
 
 //=========================================================
 // CHGruntRepel - when triggered, spawns a monster_human_grunt

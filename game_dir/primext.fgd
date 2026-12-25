@@ -5039,15 +5039,624 @@
 		1024 : "Don't Drop Wpn" : 0
 	]
 ]
-@PointClass base(Reflection, RenderFields, Appearflags, Angles, Sequence) size(-16 -16 0, 16 16 72) = monster_barney_dead : "Dead Barney" 
+@BaseClass base(Reflection, Targetname, Appearflags, RenderFields, Angles) = DeadMonster
 [
-    pose(Choices) : "Pose" : 0 =
+	model(studio) : "Custom model"
+	health(string) : "Health" : "" : "8 if it is empty, large aliens have half of their usual health"
+	bloodcolor(choices) : "Blood" : 0 =
+	[
+		0 : "Usual"
+		-1 : "None"
+		1 : "Red"
+		2 : "Yellow"
+	]
+	gibmodel(studio) : "Gib model"
+	TriggerTarget(target_destination) : "TriggerTarget"
+	TriggerCondition(choices) : "Trigger Condition" : 0 =
+	[
+		0 : "No Trigger"
+		4 : "Corpse is gibbed"
+	]
+	spawnflags(flags) =
+	[
+		2 : "Don't drop to the floor" : 0
+		4 : "Not solid" : 0
+	]
+]
+@BaseClass base(Reflection, Targetname, Appearflags, RenderFields, Angles) = DeadTurret
+[
+	model(studio) : "Custom model"
+	sequence(choices) : "Animation Sequence (editor)" : 5 = 
+	[
+		5 : "die"
+	]
+]
+@PointClass base(DeadMonster) size(-16 -16 0, 16 16 72) studio("models/barney.mdl") = monster_barney_dead : "Dead Barney"
+[
+	pose(choices) : "Pose" : 0 =
 	[
 		0 : "On back"
 		1 : "On side"
 		2 : "On stomach"
 	]
+	sequence(choices) : "Animation Sequence (editor)" : 35 =
+	[
+		35 : "lying_on_back"
+		36 : "lying_on_side"
+		37 : "lying_on_stomach"
+	]
+	head(choices) : "Head" : 0 =
+	[
+		-1 : "Random"
+		0 : "First"
+	]
 ]
+@PointClass base(DeadMonster) size(-16 -16 0, 16 16 72) studio("models/otis.mdl") = monster_otis_dead : "Dead Otis"
+[
+	pose(choices) : "Pose" : 0 =
+	[
+		0 : "On back"
+		1 : "On side"
+		2 : "On stomach"
+		3 : "Stuffed in Vent"
+		4 : "Dead Sitting"
+	]
+	sequence(choices) : "Animation Sequence (editor)" : 35 =
+	[
+		35 : "lying_on_back"
+		36 : "lying_on_side"
+		37 : "lying_on_stomach"
+		38 : "stuffed_in_vent"
+		39 : "dead_sitting"
+	]
+	head(choices) : "Head" : -1 =
+	[
+		-1 : "Random"
+		0 : "Hair"
+		1 : "Bald"
+	]
+]
+@PointClass base(DeadMonster) size(-16 -16 0, 16 16 72) studio("models/barniel.mdl") = monster_barniel_dead : "Dead Barniel"
+[
+	pose(choices) : "Pose" : 0 =
+	[
+		0 : "On back"
+		1 : "On side"
+		2 : "On stomach"
+	]
+	sequence(choices) : "Animation Sequence (editor)" : 35 =
+	[
+		35 : "lying_on_back"
+		36 : "lying_on_side"
+		37 : "lying_on_stomach"
+	]
+	head(choices) : "Head" : 0 =
+	[
+		-1 : "Random"
+		0 : "First"
+	]
+]
+@PointClass base(DeadMonster) size(-16 -16 0, 16 16 72) studio("models/kate.mdl") = monster_kate_dead : "Dead Kate"
+[
+	pose(choices) : "Pose" : 0 =
+	[
+		0 : "On back"
+		1 : "On side"
+		2 : "On stomach"
+	]
+	sequence(choices) : "Animation Sequence (editor)" : 35 =
+	[
+		35 : "lying_on_back"
+		36 : "lying_on_side"
+		37 : "lying_on_stomach"
+	]
+	head(choices) : "Head" : 0 =
+	[
+		-1 : "Random"
+		0 : "First"
+	]
+]
+@PointClass base(DeadMonster) size(-16 -16 0, 16 16 72) studio("models/drill.mdl") = monster_drillsergeant_dead : "Dead Drill Sergeant"
+[
+	pose(choices) : "Pose" : 0 =
+	[
+		0 : "On side"
+		1 : "On stomach"
+	]
+	sequence(choices) : "Animation Sequence (editor)" : 11 =
+	[
+		11 : "dead_on_side"
+		12 : "dead_on_stomach"
+	]
+	skin(choices) : "Skin" : 0 =
+	[
+		0 : "White"
+		1 : "Black"
+	]
+]
+@PointClass base(DeadMonster) size(-16 -16 0, 16 16 72) studio("models/scientist.mdl") = monster_scientist_dead : "Dead Scientist"
+[
+	pose(choices) : "Pose" : 0 =
+	[
+		0 : "On back"
+		1 : "On Stomach"
+		2 : "Sitting"
+		4 : "Table1"
+		5 : "Table2"
+		6 : "Table3"
+	]
+	sequence(choices) : "Animation Sequence (editor)" : 37 =
+	[
+		37 : "lying_on_back"
+		38 : "lying_on_stomach"
+		39 : "dead_sitting"
+		40 : "dead_table1"
+		41 : "dead_table2"
+		42 : "dead_table3"
+	]
+	body(choices) : "Body" : -1 =
+	[
+		-1 : "Random"
+		0 : "Glasses"
+		1 : "Einstein"
+		2 : "Luther"
+		3 : "Slick"
+	]
+]
+@PointClass base(DeadMonster) size(-16 -16 0, 16 16 72) studio("models/cleansuit_scientist.mdl") = monster_cleansuit_scientist_dead : "Dead Cleansuit Scientist"
+[
+	pose(choices) : "Pose" : 0 =
+	[
+		0 : "On back"
+		1 : "On Stomach"
+		2 : "Sitting"
+		4 : "Table1"
+		5 : "Table2"
+		6 : "Table3"
+	]
+	sequence(choices) : "Animation Sequence (editor)" : 38 =
+	[
+		38 : "lying_on_back"
+		39 : "lying_on_stomach"
+		40 : "dead_sitting"
+		41 : "dead_table1"
+		42 : "dead_table2"
+		43 : "dead_table3"
+	]
+	body(choices) : "Body" : -1 =
+	[
+		-1 : "Random"
+		0 : "Glasses"
+		1 : "Einstein"
+		2 : "Luther"
+		3 : "Slick"
+	]
+]
+@PointClass base(DeadMonster) size(-16 -16 0, 16 16 72) studio("models/player.mdl") = monster_hevsuit_dead : "Dead HEV Suit"
+[
+	pose(choices) : "Pose" : 0 =
+	[
+		0 : "On back"
+		1 : "Seated"
+		2 : "On stomach"
+		3 : "On Table"
+	]
+	sequence(choices) : "Animation Sequence (editor)" : 73 =
+	[
+		73 : "deadback"
+		74 : "deadsitting"
+		75 : "deadstomach"
+		76 : "deadtable"
+	]
+]
+@PointClass base(DeadMonster) size(-16 -16 0, 16 16 72) studio("models/hgrunt.mdl") = monster_hgrunt_dead : "Dead Human Grunt"
+[
+	pose(choices) : "Pose" : 0 =
+	[
+		0 : "On stomach"
+		1 : "On side"
+		2 : "Seated"
+	]
+	sequence(choices) : "Animation Sequence (editor)" : 44 =
+	[
+		44 : "deadstomach"
+		45 : "deadside"
+		46 : "deadsitting"
+	]
+	body(choices) : "Body" : 0 =
+	[
+		0 : "Grunt with Gun"
+		1 : "Commander with Gun"
+		2 : "Grunt no Gun"
+		3 : "Commander no Gun"
+	]
+]
+@PointClass base(DeadMonster) size(-16 -16 0, 16 16 72) studio("models/hassassin.mdl") = monster_human_assassin_dead : "Dead Human Assassin"
+[
+	pose(choices) : "Pose" : 0 =
+	[
+		0 : "On side"
+		1 : "On back"
+		2 : "On stomach"
+	]
+	sequence(choices) : "Animation Sequence (editor)" : 9 =
+	[
+		9 : "death_during_run"
+		10 : "die_backwards"
+		11 : "die_simple"
+	]
+]
+@PointClass base(DeadMonster) size(-16 -16 0, 16 16 72) studio("models/massn.mdl") = monster_male_assassin_dead : "Dead Male Assassin"
+[
+	pose(choices) : "Pose" : 0 =
+	[
+		0 : "On stomach"
+		1 : "On side"
+		2 : "Seated"
+	]
+	sequence(choices) : "Animation Sequence (editor)" : 43 =
+	[
+		43 : "deadstomach"
+		44 : "deadside"
+		45 : "deadsitting"
+	]
+	weapons(choices) : "Weapon" : 1 =
+	[
+		0 : "None"
+		1 : "MP5"
+		8 : "Sniper rifle"
+	]
+	head(choices) : "Head" : -1 =
+	[
+		-1 : "Random"
+		0 : "White"
+		1 : "Black"
+		2 : "Goggles"
+	]
+]
+@PointClass base(DeadMonster) size(-16 -16 0, 16 16 72) studio("models/massn.mdl") = monster_massassin_dead : "Dead Male Assassin (other name)"
+[
+	pose(choices) : "Pose" : 0 =
+	[
+		0 : "On stomach"
+		1 : "On side"
+		2 : "Seated"
+	]
+	sequence(choices) : "Animation Sequence (editor)" : 43 =
+	[
+		43 : "deadstomach"
+		44 : "deadside"
+		45 : "deadsitting"
+	]
+	weapons(choices) : "Weapon" : 1 =
+	[
+		0 : "None"
+		1 : "MP5"
+		8 : "Sniper rifle"
+	]
+	head(choices) : "Head" : -1 =
+	[
+		-1 : "Random"
+		0 : "White"
+		1 : "Black"
+		2 : "Goggles"
+	]
+]
+@PointClass base(DeadMonster) size(-16 -16 0, 16 16 72) studio("models/hgrunt_opfor.mdl") = monster_human_grunt_ally_dead : "Dead Human Grunt (Ally)"
+[
+	pose(choices) : "Pose" : 0 =
+	[
+		0 : "On stomach"
+		1 : "On side"
+		2 : "Seated"
+		3 : "Dead On Back"
+		4 : "Dead On Stomach"
+		5 : "Head Crabbed"
+		6 : "Dead In Canyon"
+	]
+	sequence(choices) : "Animation Sequence (editor)" : 41 =
+	[
+		41 : "deadstomach"
+		42 : "deadside"
+		43 : "deadsitting"
+		44 : "dead_on_back"
+		45 : "dead_headcrabed"
+		46 : "hgrunt_dead_stomach"
+		47 : "dead_canyon"
+	]
+	weapons(choices) : "Weapon" : 1 =
+	[
+		0 : "None"
+		1 : "MP5"
+		8 : "Shotgun"
+		16 : "M249"
+	]
+	head(choices) : "Head" : -1 =
+	[
+		-2 : "Random"
+		-1 : "Default"
+		0 : "Gas mask"
+		1 : "Beret"
+		2 : "Ops mask"
+		3 : "Bandana white"
+		4 : "Bandana black"
+		5 : "Military police"
+		6 : "Major"
+		7 : "Beret black"
+	]
+]
+@PointClass base(DeadMonster) size(-16 -16 0, 16 16 72) studio("models/hgrunt_torch.mdl") = monster_human_torch_ally_dead : "Dead Human Engineer (Ally)"
+[
+	pose(choices) : "Pose" : 0 =
+	[
+		0 : "On stomach"
+		1 : "On side"
+		2 : "Seated"
+	]
+	sequence(choices) : "Animation Sequence (editor)" : 35 =
+	[
+		35 : "deadstomach"
+		36 : "deadside"
+		37 : "deadsitting"
+	]
+	weapons(choices) : "Weapon" : 1 =
+	[
+		0 : "None"
+		1 : "Desert Eagle"
+		2 : "Blow torch"
+	]
+]
+@PointClass base(DeadMonster) size(-16 -16 0, 16 16 72) studio("models/hgrunt_medic.mdl") = monster_human_medic_ally_dead : "Dead Human Medic (Ally)"
+[
+	pose(choices) : "Pose" : 0 =
+	[
+		0 : "On stomach"
+		1 : "On side"
+		2 : "Seated"
+	]
+	sequence(choices) : "Animation Sequence (editor)" : 37 =
+	[
+		37 : "deadstomach"
+		38 : "deadside"
+		39 : "deadsitting"
+	]
+	weapons(choices) : "Weapon" : 2 =
+	[
+		0 : "None"
+		1 : "Desert Eagle"
+		2 : "Pistol"
+		4 : "Needle"
+	]
+	head(choices) : "Head" : -1 =
+	[
+		-1 : "Random"
+		0 : "White"
+		1 : "Black"
+	]
+]
+@PointClass base(DeadMonster) size(-16 -16 0, 16 16 72) studio("models/skeleton.mdl") = monster_skeleton_dead : "Dead Skeleton"
+[
+	pose(choices) : "Pose" : 0 =
+	[
+		0 : "On back"
+		1 : "Seated"
+		2 : "Against Wall"
+		3 : "On Stomach"
+	]
+	sequence(choices) : "Animation Sequence (editor)" : 0 =
+	[
+		0 : "s_onback"
+		1 : "s_sitting"
+		2 : "dead_against_wall"
+		3 : "dead_stomach"
+	]
+]
+@PointClass base(DeadMonster) size(-16 -16 0, 16 16 72) studio("models/agrunt.mdl") = monster_alien_grunt_dead : "Dead Alien Grunt"
+[
+	pose(choices) : "Pose" : 0 =
+	[
+		0 : "On Stomach"
+		1 : "On Back"
+	]
+	sequence(choices) : "Animation Sequence (editor)" : 25 =
+	[
+		25 : "diesimple"
+		26 : "diebackward"
+	]
+]
+@PointClass base(DeadMonster) size(-16 -16 0, 16 16 72) studio("models/islave.mdl") = monster_alien_slave_dead : "Dead Vortigaunt"
+[
+	pose(choices) : "Pose" : 0 =
+	[
+		0 : "On Stomach (OpFor)"
+		1 : "On Stomach (hands forward)"
+		2 : "On Side"
+		3 : "On Back"
+		4 : "On Stomach (hands backward)"
+	]
+	sequence(choices) : "Animation Sequence (editor)" : 18 =
+	[
+		18 : "dieheadshot"
+		19 : "diesimple"
+		20 : "diebackward"
+		21 : "dieforward"
+		32 : "dead_on_stomach"
+	]
+]
+@PointClass base(DeadMonster) size(-16 -16 0, 16 16 72) studio("models/controller.mdl") = monster_alien_controller_dead : "Dead Controller"
+[
+	sequence(choices) : "Animation Sequence (editor)" : 18 =
+	[
+		18 : "die1"
+	]
+]
+@PointClass base(DeadMonster) size(-16 -16 0, 16 16 72) studio("models/bullsquid.mdl") = monster_bullchicken_dead : "Dead Bullsquid"
+[
+	sequence(choices) : "Animation Sequence (editor)" : 17 =
+	[
+		17 : "die1"
+	]
+	skin(choices) : "Skin" : 0 =
+	[
+		0 : "Open"
+		1 : "Closed"
+	]
+]
+@PointClass base(DeadMonster) size(-16 -16 0, 16 16 72) studio("models/headcrab.mdl") = monster_headcrab_dead : "Dead Headcrab"
+[
+	sequence(choices) : "Animation Sequence (editor)" : 7 =
+	[
+		7 : "dieback"
+	]
+]
+@PointClass base(DeadMonster) size(-16 -16 0, 16 16 72) studio("models/w_shock_rifle.mdl") = monster_shockroach_dead : "Dead Shock Roach"
+[
+	sequence(choices) : "Animation Sequence (editor)" : 7 =
+	[
+		7 : "dieback"
+	]
+]
+@PointClass base(DeadMonster) size(-16 -16 0, 16 16 72) studio("models/houndeye.mdl") = monster_houndeye_dead : "Dead Houndeye"
+[
+	pose(choices) : "Pose" : 1 =
+	[
+		0 : "Dead (Opfor houndeye_dead.mdl)"
+		1 : "On left side"
+		2 : "On left side (alt)"
+		3 : "Backwards on left side"
+		4 : "Backwards on right side"
+		5 : "On stomach"
+	]
+	sequence(choices) : "Animation Sequence (editor)" : 0 =
+	[
+		0 : "dead (Opfor houndeye_dead.mdl)"
+		6 : "die"
+		7 : "die1"
+		8 : "die2"
+		9 : "die3"
+		13 : "die_crumple"
+	]
+	skin(choices) : "Skin" : 0 =
+	[
+		0 : "Open"
+		1 : "Half open"
+		2 : "Closed"
+	]
+]
+@PointClass base(DeadMonster) size(-16 -16 0, 16 16 72) studio("models/pit_drone.mdl") = monster_pitdrone_dead : "Dead Pit Drone"
+[
+	sequence(choices) : "Animation Sequence (editor)" : 17 =
+	[
+		17 : "die2"
+	]
+]
+@PointClass base(DeadMonster) size(-16 -16 0, 16 16 72) studio("models/strooper.mdl") = monster_shocktrooper_dead : "Dead Shock Trooper"
+[
+	pose(choices) : "Pose" : 0 =
+	[
+		0 : "On Stomach"
+		1 : "On Back"
+	]
+	sequence(choices) : "Animation Sequence (editor)" : 29 =
+	[
+		29 : "diesimple"
+		30 : "diebackwards"
+	]
+]
+@PointClass base(DeadMonster) size(-16 -16 0, 16 16 72) studio("models/gonome.mdl") = monster_gonome_dead : "Dead Gonome"
+[
+	pose(choices) : "Pose" : 0 =
+	[
+		0 : "On Stomach"
+		1 : "On Back"
+		2 : "On Side"
+	]
+	sequence(choices) : "Animation Sequence (editor)" : 19 =
+	[
+		19 : "dead_on_stomach1"
+		20 : "dead_on_back"
+		21 : "dead_on_stomach1"
+		22 : "dead_on_side"
+	]
+]
+@PointClass base(DeadMonster) size(-16 -16 0, 16 16 72) studio("models/zombie.mdl") = monster_zombie_dead : "Dead Zombie"
+[
+	pose(choices) : "Pose" : 0 =
+	[
+		0 : "On back"
+		1 : "On stomach"
+		2 : "Seated (slide wall)"
+	]
+	sequence(choices) : "Animation Sequence (editor)" : 15 =
+	[
+		15 : "dieheadshot"
+		19 : "dieforward"
+		26 : "slidewall"
+	]
+]
+@PointClass base(DeadMonster) size(-16 -16 0, 16 16 72) studio("models/zombie_barney.mdl") = monster_zombie_barney_dead : "Dead Zombie Barney"
+[
+	pose(choices) : "Pose" : 0 =
+	[
+		0 : "On back"
+		1 : "On stomach"
+		2 : "Seated (slide wall)"
+	]
+	sequence(choices) : "Animation Sequence (editor)" : 15 =
+	[
+		15 : "dieheadshot"
+		19 : "dieforward"
+		26 : "slidewall"
+	]
+]
+@PointClass base(DeadMonster) size(-16 -16 0, 16 16 72) studio("models/zombie_soldier.mdl") = monster_zombie_soldier_dead : "Dead Zombie Soldier"
+[
+	pose(choices) : "Pose" : 0 =
+	[
+		0 : "On back"
+		1 : "On stomach"
+	]
+	sequence(choices) : "Animation Sequence (editor)" : 20 =
+	[
+		20 : "dead_on_back"
+		21 : "dead_on_stomach"
+	]
+]
+@PointClass base(DeadMonster) size(-16 -16 0, 16 16 72) studio() = monster_generic_dead : "Dead body with any model"
+[
+	model(studio) : "Model"
+	pose(string) : "Pose" : "" : "Name of an animation, its last frame is shown"
+	frags(choices) : "Death type" : 36 : "Used without a pose" =
+	[
+		36 : "Just dead"
+		37 : "Fell backwards"
+		38 : "Fell forwards"
+		39 : "Died violently"
+		66 : "Head shot"
+		67 : "Chest shot"
+		68 : "Gut shot"
+		69 : "Shot in the back"
+	]
+	body(integer) : "Body" : 0
+	skin(integer) : "Skin" : 0
+]
+@PointClass base(DeadTurret) size(-32 -32 -16, 32 32 16) studio("models/turret.mdl") = monster_turret_dead : "Destroyed Turret"
+[
+	orientation(choices) : "Orientation" : 0 =
+	[
+		0 : "Floor"
+		1 : "Ceiling"
+	]
+]
+@PointClass base(DeadTurret) size(-16 -16 -16, 16 16 16) studio("models/miniturret.mdl") = monster_miniturret_dead : "Destroyed Mini Turret"
+[
+	orientation(choices) : "Orientation" : 0 =
+	[
+		0 : "Floor"
+		1 : "Ceiling"
+	]
+]
+@PointClass base(DeadTurret) size(-16 -16 0, 16 16 64) studio("models/sentry.mdl") = monster_sentry_dead : "Destroyed Sentry" []
 @PointClass base(Monster, Sequence) size(-95 -95 0, 95 95 190) studio("models/big_mom.mdl") = monster_bigmomma : "Big Mamma" 
 [
 	netname(string) : "First node" : ""
@@ -5085,38 +5694,6 @@
 @PointClass base(Monster, Sequence) size(-16 -16 0, 16 16 72) studio("models/hgrunt.mdl") = monster_grunt_repel : "Human Grunt (Repel)" []
 @PointClass base(Weapon, Reflection, Targetx, RenderFields, Sequence) studio("models/w_grenade.mdl") = monster_handgrenade : "Live Handgrenade" []
 @PointClass base(Monster, Sequence) size(-16 -16 0, 16 16 36) studio("models/headcrab.mdl") = monster_headcrab : "Head Crab" []
-@PointClass base(Reflection, Appearflags, RenderFields, Angles, Sequence) size(-16 -16 0, 16 16 72) = monster_hevsuit_dead : "Dead HEV Suit" 
-[
-      pose(Choices) : "Pose" : 0 =
-	[
-		0 : "On back"
-		1 : "Seated"
-		2 : "On stomach"
-		3 : "On Table"
-	]
-]
-@PointClass base(Reflection, Appearflags, RenderFields, Angles) size(-16 -16 0, 16 16 72) studio("models/hgrunt.mdl") = monster_hgrunt_dead : "Dead Human Grunt" 
-[
-      pose(Choices) : "Pose" : 0 =
-	[
-		0 : "On stomach"
-		1 : "On side"
-		2 : "Seated"
-	]
-	body(Choices) : "Body" : 0 =
-	[
-		0 : "Grunt with Gun"
-		1 : "Commander with Gun"
-		2 : "Grunt no Gun"
-		3 : "Commander no Gun"
-	]
-	sequence(Choices) : "Animation Sequence (editor)" : 44 =
-	[
-		44 : "deadstomach"
-		45 : "deadside"
-		46 : "deadsitting"
-	]
-]
 @PointClass base(Monster, Sequence) size(-16 -16 0, 16 16 36) studio("models/houndeye.mdl") = monster_houndeye : "Houndeye" 
 [
 	netname(string) : "Squad Name"
@@ -5393,36 +5970,6 @@
 		125 : "gluonshow"
 		126 : "crouch"
 		127 : "kneel"
-	]
-]
-@PointClass base(Reflection, Appearflags, RenderFields, Angles) size(-16 -16 0, 16 16 72) studio("models/scientist.mdl") = monster_scientist_dead : "Dead Scientist" 
-[
-	body(Choices) : "Body" : -1 =
-	[
-		-1 : "Random"
-		0 : "Glasses"
-		1 : "Einstein"
-		2 : "Luther"
-		3 : "Slick"
-	]
-	pose(Choices) : "Pose" : 0 =
-	[
-		0 : "On back"
-		1 : "On Stomach"
-		2 : "Sitting"
-		3 : "Hanging"
-		4 : "Table1"
-		5 : "Table2"
-		6 : "Table3"
-	]
-	sequence(Choices) : "Animation Sequence (editor)" : 37 =
-	[
-		37 : "lying_on_back"
-		38 : "lying_on_stomach"
-		39 : "dead_sitting"
-		40 : "dead_table1"
-		41 : "dead_table2"
-		42 : "dead_table3"
 	]
 ]
 @PointClass base(MonsterNoBody) size(-14 -14 22, 14 14 72) studio("models/scientist.mdl") = monster_sitting_scientist : "Sitting Scientist" 
