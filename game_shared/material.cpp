@@ -14,6 +14,10 @@ GNU General Public License for more details.
 */
 
 #include "material.h"
+#include "material_set.h"
+#include "filesystem_utils.h"
+#include <memory>
+#include <unordered_map>
 
 #ifndef CLIENT_DLL
 #include "extdll.h"
@@ -26,42 +30,31 @@ GNU General Public License for more details.
 #include "stringlib.h"
 #include "com_model.h"
 
-static matdef_t	*com_matdef; // pointer to global materials array
-static int	com_matcount;
+static const char *MATERIALS_DEF = "scripts/materials.def";
+static const char *MATERIALS_JSON = "features/materials.json";
+static const char *TEXTURE_TYPES = "sound/materials.txt";
+
+// filled once, the strings of com_matdef point into the set
+static std::unique_ptr<CMaterialSet> com_materialset;
+static std::vector<matdef_t> com_matdef;
+static std::vector<matdesc_t> com_typedesc;	// one for each matdef: textures without an entry in *.mat
 static matdef_t	*com_defaultmat;
+static matdef_t	*com_builtin[MATDEF_BUILTIN_COUNT];
+static config::ErrorList com_matdeferrors;
 
 static matdesc_t **g_matDescList;
 static int *g_matDescCount;
+static std::unordered_map<std::string, int> com_matnames;	// lower case
+static std::unordered_map<uint32_t, int> com_mathashes;
 
-char *_COM_CopyString( const char *s, const char *file, const int line )
+static_assert( MAX_MAT_SOUNDS == CMaterialSet::MAX_SOUNDS, "matdef_t must have room for all sounds" );
+
+static std::string COM_MaterialKey( const char *name )
 {
-	if( !s ) return NULL;
-
-	char *b = (char *)_Mem_Alloc( Q_strlen( s ) + 1, file, line );
-	Q_strcpy( b, s );
-
-	return b;
-}
-
-matdef_t *COM_CreateDefaultMatdef( void )
-{
-	static matdef_t mat;
-
-	if( mat.name[0] )
-		return &mat; // already created
-
-	Q_strcpy( mat.name, "default" );
-	mat.impact_decal = COM_CopyString( "shot" ); // default Paranoia decal
-	mat.impact_sounds[0] = COM_CopyString( "debris/concrete1.wav" );
-	mat.impact_sounds[1] = COM_CopyString( "debris/concrete2.wav" );
-	mat.impact_sounds[2] = COM_CopyString( "debris/concrete3.wav" );
-	mat.impact_sounds[3] = COM_CopyString( "debris/concrete4.wav" );
-	mat.step_sounds[0] = COM_CopyString( "player/pl_beton1.wav" );
-	mat.step_sounds[1] = COM_CopyString( "player/pl_beton2.wav" );
-	mat.step_sounds[2] = COM_CopyString( "player/pl_beton3.wav" );
-	mat.step_sounds[3] = COM_CopyString( "player/pl_beton4.wav" );
-
-	return &mat;
+	std::string key( name );
+	for( char &c : key )
+		c = (char)tolower( (unsigned char)c );
+	return key;
 }
 
 /*
@@ -73,13 +66,11 @@ This function never failed
 */
 matdef_t *COM_FindMatdef( const char *name )
 {
-	for( int i = 0; i < com_matcount; i++ )
-	{
-		if( !Q_stricmp( name, com_matdef[i].name ))
-			return &com_matdef[i];
-	}
+	const int index = com_materialset ? com_materialset->Find( name ) : -1;
+	if( index >= 0 )
+		return &com_matdef[index];
 
-	ALERT( at_error, "material specific '%s' not found. forcing to defualt\n", name );
+	ALERT( at_error, "material specific '%s' not found. forcing to default\n", name );
 
 	return com_defaultmat;
 }
@@ -91,7 +82,7 @@ GetLayerIndexForPoint
 this function came from q3map2
 ==================
 */
-static char COM_GetLayerIndexForPoint( mfaceinfo_t *land, const Vector &point )
+static int COM_GetLayerIndexForPoint( mfaceinfo_t *land, const Vector &point )
 {
 	Vector	size;
 
@@ -146,195 +137,149 @@ matdef_t *COM_DefaultMatdef()
 	return com_defaultmat;
 }
 
-static void COM_PrecacheMatdefSounds(matdef_t *mat)
+matdef_t *COM_BuiltinMatdef(matdef_builtin_e type)
 {
-#ifndef CLIENT_DLL
-	for (size_t i = 0; mat->step_sounds[i] && i < MAX_MAT_SOUNDS; i++) {
-		PRECACHE_SOUND(mat->step_sounds[i]);
-	}
-	for (size_t i = 0; mat->impact_sounds[i] && i < MAX_MAT_SOUNDS; i++) {
-		PRECACHE_SOUND(mat->impact_sounds[i]);
-	}
-#endif
+	COM_InitMatdef(); // the client has not read the files yet if its renderer is off
+	return com_builtin[type];
+}
+
+const char *COM_MatdefStepSound(const matdef_t *mat, bool leftFoot, int random)
+{
+	if (!mat || mat->num_step_sounds <= 0)
+		return NULL;
+
+	const int foot = (leftFoot && mat->num_step_sounds > 1) ? 1 : 0;
+	const int count = (mat->num_step_sounds - foot + 1) / 2;
+	return mat->step_sounds[foot + 2 * (random % count)];
+}
+
+const std::vector<std::string> &COM_MatdefErrors()
+{
+	return com_matdeferrors.Messages();
 }
 
 void COM_PrecacheMaterialsSounds()
 {
-	for (int i = 0; i < com_matcount; i++) {
-		COM_PrecacheMatdefSounds(com_matdef + i);
+#ifndef CLIENT_DLL
+	for (const matdef_t &mat : com_matdef)
+	{
+		for (int i = 0; i < mat.num_step_sounds; i++)
+			PRECACHE_SOUND((char *)mat.step_sounds[i]);
+		for (int i = 0; i < mat.num_impact_sounds; i++)
+			PRECACHE_SOUND((char *)mat.impact_sounds[i]);
 	}
+#endif
+}
+
+void COM_DumpMatdefs(const char *filter)
+{
+	for (const matdef_t &mat : com_matdef)
+	{
+		if (Q_strnicmp(mat.name, filter, Q_strlen(filter)))
+			continue;
+
+		ALERT(at_console, "%s: type \"%s\", decal %s, steps %g/%g every %d/%d ms, impact %g, attenuation %g, crowbar %g%s\n", mat.name, mat.types,
+			mat.impact_decal, mat.step_volume[0], mat.step_volume[1], mat.step_time[0], mat.step_time[1],
+			mat.impact_volume, mat.impact_attenuation, mat.crowbar_volume, mat.impact_sparks ? ", sparks" : "");
+		for (int i = 0; i < mat.num_step_sounds; i++)
+			ALERT(at_console, "    step %s\n", mat.step_sounds[i]);
+		for (int i = 0; i < mat.num_impact_sounds; i++)
+			ALERT(at_console, "    impact %s\n", mat.impact_sounds[i]);
+	}
+	ALERT(at_console, "%d materials, %d textures in %s, %d errors\n", (int)com_matdef.size(),
+		com_materialset ? (int)com_materialset->TextureCount() : 0, TEXTURE_TYPES, (int)com_matdeferrors.Messages().size());
+}
+
+static bool COM_ReadTextFile(const char *path, std::string &text)
+{
+	std::vector<uint8_t> data;
+	if (!fs::FileExists(path) || !fs::LoadFileToBuffer(path, data))
+		return false;
+
+	text.assign(data.begin(), data.end());
+	return true;
+}
+
+// the engine takes a file with another extension, if the one from the script is missing
+static bool COM_SoundExists(const std::string &sound)
+{
+	const std::string path = "sound/" + sound;
+	if (fs::FileExists(path))
+		return true;
+
+	const std::string base = path.substr(0, path.find_last_of('.'));
+	for (const char *extension : { ".wav", ".mp3", ".ogg", ".opus" })
+	{
+		if (fs::FileExists(base + extension))
+			return true;
+	}
+	return false;
+}
+
+template<size_t N>
+static int COM_LinkStrings(const char *(&target)[N], const std::vector<std::string> &source)
+{
+	const size_t count = Q_min(source.size(), N - 1);
+	for (size_t i = 0; i < count; i++)
+		target[i] = source[i].c_str();
+	return (int)count;
 }
 
 void COM_InitMatdef()
 {
-	ALERT( at_aiconsole, "loading materials.def\n" );
+	if (com_materialset)
+		return; // materials of a loaded map point to the definitions
 
-	char *afile = (char *)LOAD_FILE( "scripts/materials.def", NULL );
+	com_materialset = std::make_unique<CMaterialSet>(COM_SoundExists);
 
-	if( !afile )
+	std::string text;
+	if (COM_ReadTextFile(MATERIALS_DEF, text))
+		com_materialset->ReadDefinitions(text, MATERIALS_DEF, com_matdeferrors);
+	else
+		com_matdeferrors.Add(MATERIALS_DEF, 0, "cannot open the file, using built-in materials");
+	if (COM_ReadTextFile(MATERIALS_JSON, text))
+		com_materialset->ReadJson(text, MATERIALS_JSON, com_matdeferrors);
+	if (COM_ReadTextFile(TEXTURE_TYPES, text))
+		com_materialset->ReadTextureTypes(text);
+	com_materialset->Finish();
+
+	for (const std::string &message : com_matdeferrors.Messages())
+		ALERT(at_error, "%s\n", message.c_str());
+
+	for (const physical_material_t &source : com_materialset->Materials())
 	{
-		ALERT( at_error, "Cannot open file \"scripts/materials.def\"\n" );
-		return;
+		matdef_t mat = {};
+		Q_strncpy(mat.name, source.name.c_str(), sizeof(mat.name));
+		Q_strncpy(mat.types, source.types.c_str(), sizeof(mat.types));
+		mat.impact_decal = source.decal.c_str();
+		COM_LinkStrings(mat.impact_parts, source.parts);
+		mat.num_impact_sounds = COM_LinkStrings(mat.impact_sounds, source.impactSounds);
+		mat.num_step_sounds = COM_LinkStrings(mat.step_sounds, source.stepSounds);
+		for (int i = 0; i < 2; i++)
+		{
+			mat.step_volume[i] = source.stepVolume[i];
+			mat.step_time[i] = source.stepTime[i];
+		}
+		mat.impact_volume = source.impactVolume;
+		mat.impact_attenuation = source.impactAttenuation;
+		mat.crowbar_volume = source.crowbarVolume;
+		mat.impact_sparks = source.impactSparks;
+		com_matdef.push_back(mat);
 	}
 
-	char *pfile = afile;
-	char token[256];
-	int depth = 0;
-	com_matcount = 0;
+	com_defaultmat = &com_matdef[com_materialset->DefaultMaterial()];
 
-	// count materials
-	while( pfile != NULL )
+	static const char *names[MATDEF_BUILTIN_COUNT] = { "slosh", "wade", "ladder", "flesh" };
+	for (int i = 0; i < MATDEF_BUILTIN_COUNT; i++)
+		com_builtin[i] = COM_FindMatdef(names[i]);
+
+	for (matdef_t &mat : com_matdef)
 	{
-		pfile = COM_ParseFile( pfile, token );
-		if( !pfile ) break;
-
-		if( Q_strlen( token ) > 1 )
-			continue;
-
-		if( token[0] == '{' )
-		{
-			depth++;
-		}
-		else if( token[0] == '}' )
-		{
-			com_matcount++;
-			depth--;
-		}
+		com_typedesc.push_back(*COM_DefaultMatdesc());
+		com_typedesc.back().effects = &mat;
 	}
 
-	if( depth > 0 ) ALERT( at_warning, "materials.def: EOF reached without closing brace\n" );
-	if( depth < 0 ) ALERT( at_warning, "materials.def: EOF reached without opening brace\n" );
-
-	com_matdef = (matdef_t *)Mem_Alloc( sizeof( matdef_t ) * com_matcount );
-	pfile = afile; // start real parsing
-
-	int current = 0;
-
-	while( pfile != NULL )
-	{
-		pfile = COM_ParseFile( pfile, token );
-		if( !pfile ) break;
-
-		if( current >= com_matcount )
-		{
-			ALERT ( at_error, "material parse is overrun %d > %d\n", current, com_matcount );
-			break;
-		}
-
-		matdef_t *mat = &com_matdef[current];
-
-		// read the material name
-		Q_strncpy( mat->name, token, sizeof( mat->name ));
-
-		// read opening brace
-		pfile = COM_ParseFile( pfile, token );
-		if( !pfile ) break;
-
-		if( token[0] != '{' )
-		{
-			ALERT( at_error, "found %s when expecting {\n", token );
-			break;
-		}
-
-		while( pfile != NULL )
-		{
-			pfile = COM_ParseFile( pfile, token );
-			if( !pfile )
-			{
-				ALERT( at_error, "EOF without closing brace\n" );
-				goto getout;
-			}
-
-			// description end goto next material
-			if( token[0] == '}' )
-			{
-				current++;
-				break;
-			}
-			else if( !Q_stricmp( token, "impact_decal" ))
-			{
-				pfile = COM_ParseFile( pfile, token );
-				if( !pfile )
-				{
-					ALERT( at_error, "hit EOF while parsing 'impact_decal'\n" );
-					goto getout;
-				}
-
-				mat->impact_decal = COM_CopyString( token );
-			}
-			else if( !Q_stricmp( token, "impact_parts" ))
-			{
-				while(( pfile = COM_ParseLine( pfile, token )) != NULL )
-				{
-					if( !Q_strlen( token )) break; // end of line
-
-					int i;
-					// find the free sound slot
-					for( i = 0; mat->impact_parts[i] != NULL && i < MAX_MAT_SOUNDS; i++ );
-
-					if( i < MAX_MAT_SOUNDS )
-					{
-						mat->impact_parts[i] = COM_CopyString( token );
-					}
-				}
-			}
-			else if( !Q_stricmp( token, "impact_sound" ))
-			{
-				while(( pfile = COM_ParseLine( pfile, token )) != NULL )
-				{
-					if( !Q_strlen( token )) break; // end of line
-
-					int i;
-					// find the free sound slot
-					for( i = 0; mat->impact_sounds[i] != NULL && i < MAX_MAT_SOUNDS; i++ );
-
-					if( i < MAX_MAT_SOUNDS )
-					{
-						mat->impact_sounds[i] = COM_CopyString( token );
-					}
-				}
-			}
-			else if( !Q_stricmp( token, "step_sound" ))
-			{
-				while(( pfile = COM_ParseLine( pfile, token )) != NULL )
-				{
-					if( !Q_strlen( token )) break; // end of line
-
-					int i;
-					// find the free sound slot
-					for( i = 0; mat->step_sounds[i] != NULL && i < MAX_MAT_SOUNDS; i++ );
-
-					if( i < MAX_MAT_SOUNDS )
-					{
-						mat->step_sounds[i] = COM_CopyString( token );
-					}
-				}
-			}
-			else ALERT( at_warning, "Unknown material token %s\n", token );
-		}
-	}
-getout:
-	FREE_FILE( afile );
-	ALERT( at_aiconsole, "%d matdefs parsed\n", current );
-
-	com_defaultmat = NULL;
-
-	// search for default material
-	for( int i = 0; i < com_matcount; i++ )
-	{
-		if( !Q_stricmp( "default", com_matdef[i].name ))
-		{
-			com_defaultmat = &com_matdef[i];
-			break;
-		}
-	}
-
-	// if default material was not specified by mod-maker - create internal
-	if( !com_defaultmat )
-	{
-		ALERT( at_warning, "Default material was not specified. Create internal\n" );
-		com_defaultmat = COM_CreateDefaultMatdef(); 
-	}
+	ALERT(at_aiconsole, "%d materials, %d texture types\n", (int)com_matdef.size(), (int)com_materialset->TextureCount());
 }
 
 matdesc_t *COM_DefaultMatdesc()
@@ -355,6 +300,21 @@ matdesc_t *COM_DefaultMatdesc()
 		defmat.effects = COM_DefaultMatdef();
 	}
 	return &defmat;
+}
+
+// index of the matdef for a texture that has no material in *.mat, -1 if it is unknown
+static int COM_TextureType(const char *texName)
+{
+	// names of model textures have a path, sound/materials.txt is only for the world
+	if (!com_materialset || Q_strchr(texName, '/'))
+		return -1;
+	return com_materialset->FindTexture(texName);
+}
+
+static matdef_t *COM_MatdefForTexture(const char *texName)
+{
+	const int index = COM_TextureType(texName);
+	return index >= 0 ? &com_matdef[index] : COM_DefaultMatdef();
 }
 
 void COM_LoadMaterials(const char *path)
@@ -430,14 +390,9 @@ void COM_LoadMaterials(const char *path)
 		COM_StripExtension(mat->name);
 		mat->hash = COM_GetMaterialHash(mat);
 
-		for (int i = 0; i < current; i++)
-		{
-			if (!Q_stricmp(mat->name, matlist[i].name))
-			{
-				ALERT(at_warning, "COM_LoadMaterials: material %s was duplicated, first definition will be overwritten\n", mat->name);
-				break;
-			}
-		}
+		if (!com_matnames.emplace(COM_MaterialKey(mat->name), current).second)
+			ALERT(at_warning, "COM_LoadMaterials: material %s was duplicated, the first definition is used\n", mat->name);
+		com_mathashes.emplace(mat->hash, current);
 
 		// set defaults
 		mat->detailScale[0] = 10.0f;
@@ -505,7 +460,7 @@ void COM_LoadMaterials(const char *path)
 
 				mat->detailScale = Q_atov2(token);
 				mat->detailScale[0] = bound(0.01f, mat->detailScale[0], 100.0f);
-				mat->detailScale[1] = bound(0.01f, mat->detailScale[0], 100.0f);
+				mat->detailScale[1] = bound(0.01f, mat->detailScale[1], 100.0f);
 			}
 			else if (!Q_stricmp(token, "detailmap"))
 			{
@@ -630,7 +585,7 @@ void COM_LoadMaterials(const char *path)
 
 		// apply default values
 		if (!mat->effects)
-			mat->effects = COM_DefaultMatdef();
+			mat->effects = COM_MatdefForTexture(mat->name);
 	}
 getout:
 
@@ -644,29 +599,18 @@ getout:
 
 matdesc_t *COM_FindMaterial(const char *texName)
 {
-	matdesc_t *&matlist = *g_matDescList;
-	int &matcount = *g_matDescCount;
+	const auto entry = com_matnames.find(COM_MaterialKey(texName));
+	if (entry != com_matnames.end())
+		return &(*g_matDescList)[entry->second];
 
-	for (int i = 0; i < matcount; i++)
-	{
-		if (!Q_stricmp(texName, matlist[i].name))
-			return &matlist[i];
-	}
-	return COM_DefaultMatdesc();
+	const int type = COM_TextureType(texName);
+	return type >= 0 ? &com_typedesc[type] : COM_DefaultMatdesc();
 }
 
 matdesc_t *COM_FindMaterial(uint32_t matHash)
 {
-	matdesc_t *&matlist = *g_matDescList;
-	int &matcount = *g_matDescCount;
-
-	for (int i = 0; i < matcount; i++)
-	{
-		if (matHash == matlist[i].hash) {
-			return &matlist[i];
-		}
-	}
-	return COM_DefaultMatdesc();
+	const auto entry = com_mathashes.find(matHash);
+	return entry != com_mathashes.end() ? &(*g_matDescList)[entry->second] : COM_DefaultMatdesc();
 }
 
 void COM_InitMaterials(matdesc_t *&matlist, int &matcount)
@@ -683,6 +627,8 @@ void COM_InitMaterials(matdesc_t *&matlist, int &matcount)
 
 	// sequentially load materials
 	matcount = 0;
+	com_matnames.clear();
+	com_mathashes.clear();
 	for (int i = 0; i < count; i++) {
 		COM_LoadMaterials(filenames[i]);
 	}

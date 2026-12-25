@@ -65,6 +65,7 @@ list(APPEND SVDLL_SOURCES
 	"${CMAKE_SOURCE_DIR}/game_shared/mathlib.cpp"
 	"${CMAKE_SOURCE_DIR}/game_shared/matrix.cpp"
 	"${CMAKE_SOURCE_DIR}/game_shared/material.cpp"
+	"${CMAKE_SOURCE_DIR}/game_shared/material_set.cpp"
 	"${CMAKE_SOURCE_DIR}/game_shared/plane.cpp"
 	"${CMAKE_SOURCE_DIR}/game_shared/playermove.cpp"
 	"${CMAKE_SOURCE_DIR}/game_shared/stringlib.cpp"

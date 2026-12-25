@@ -56,6 +56,8 @@ list(APPEND CLDLL_SOURCES
 	"${CMAKE_SOURCE_DIR}/game_shared/ikcontext.cpp"
 	"${CMAKE_SOURCE_DIR}/game_shared/jigglebones.cpp"
 	"${CMAKE_SOURCE_DIR}/game_shared/material.cpp"
+	"${CMAKE_SOURCE_DIR}/game_shared/material_set.cpp"
+	"${CMAKE_SOURCE_DIR}/game_shared/config_file.cpp"
 	"${CMAKE_SOURCE_DIR}/game_shared/mathlib.cpp"
 	"${CMAKE_SOURCE_DIR}/game_shared/matrix.cpp"
 	"${CMAKE_SOURCE_DIR}/game_shared/bounding_box.cpp"
@@ -182,7 +184,8 @@ find_package(imgui CONFIG REQUIRED)
 target_link_libraries(${PROJECT_NAME} PRIVATE imgui::imgui)
 
 find_package(fmt CONFIG REQUIRED)
-target_link_libraries(${PROJECT_NAME} PRIVATE fmt::fmt)
+find_package(RapidJSON CONFIG REQUIRED)
+target_link_libraries(${PROJECT_NAME} PRIVATE fmt::fmt rapidjson)
 
 if(WIN32)
 	target_link_libraries(${PROJECT_NAME} PRIVATE user32.lib)

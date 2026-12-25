@@ -60,30 +60,10 @@ playermove_t *pmove = NULL;
 #define VEC_HULL_MAX		36
 #define VEC_VIEW			28
 
-#define CTEXTURESMAX		512			// max number of textures loaded
-#define CBTEXTURENAMEMAX	13			// only load first n chars of name
-
-#define CHAR_TEX_CONCRETE	'C'			// texture types
-#define CHAR_TEX_METAL		'M'
-#define CHAR_TEX_DIRT		'D'
-#define CHAR_TEX_VENT		'V'
-#define CHAR_TEX_GRATE		'G'
-#define CHAR_TEX_TILE		'T'
-#define CHAR_TEX_SLOSH		'S'
-#define CHAR_TEX_WOOD		'W'
-#define CHAR_TEX_COMPUTER	'P'
-#define CHAR_TEX_GLASS		'Y'
-#define CHAR_TEX_FLESH		'F'
-
-#define STEP_MATERIAL	0		// custom step sounds
-#define STEP_METAL		1		// metal floor
-#define STEP_DIRT		2		// dirt, sand, rock
-#define STEP_VENT		3		// ventillation duct
-#define STEP_GRATE		4		// metal grating
-#define STEP_TILE		5		// floor tiles
-#define STEP_SLOSH		6		// shallow liquid puddle
-#define STEP_WADE		7		// wading in liquid
-#define STEP_LADDER		8		// climbing ladder
+#define STEP_MATERIAL	0		// material of the ground
+#define STEP_SLOSH		1		// shallow liquid puddle
+#define STEP_WADE		2		// wading in liquid
+#define STEP_LADDER		3		// climbing ladder
 
 #define PLAYER_FATAL_FALL_SPEED		1024// approx 60 feet
 #define PLAYER_MAX_SAFE_FALL_SPEED		580// approx 20 feet
@@ -149,30 +129,15 @@ void PM_ParticleLine( const Vector start, const Vector end, int pcolor )
 
 }
 
-void PM_PlayGroupSound( const char* szValue, int irand, float fvol )
+static const matdef_t *PM_StepMaterial( int step )
 {
-	static char szBuf[128];
-	int i;
-	for (i = 0; szValue[i]; i++)
+	switch( step )
 	{
-		if (szValue[i] == '?')
-		{
-			strcpy(szBuf, szValue);
-			switch (irand)
-			{
-			// right foot
-			case 0:	szBuf[i] = '1';	break;
-			case 1:	szBuf[i] = '3';	break;
-			// left foot
-			case 2:	szBuf[i] = '2';	break;
-			case 3:	szBuf[i] = '4';	break;
-			default: szBuf[i] = '#';
-			}
-			pmove->PM_PlaySound( CHAN_BODY, szBuf, fvol, ATTN_NORM, 0, PITCH_NORM );
-			return;
-		}
+	case STEP_SLOSH:	return COM_BuiltinMatdef( MATDEF_SLOSH );
+	case STEP_WADE:	return COM_BuiltinMatdef( MATDEF_WADE );
+	case STEP_LADDER:	return COM_BuiltinMatdef( MATDEF_LADDER );
 	}
-	pmove->PM_PlaySound( CHAN_BODY, szValue, fvol, ATTN_NORM, 0, PITCH_NORM );
+	return pmove->pMaterial;
 }
 
 void PM_PlayStepSound(int step, float fvol)
@@ -185,7 +150,7 @@ void PM_PlayStepSound(int step, float fvol)
 	if (!pmove->runfuncs)
 		return;
 
-	irand = pmove->RandomLong(0, 1) + (pmove->iStepLeft * 2);
+	irand = pmove->RandomLong(0, 0x7fff);
 
 	// FIXME mp_footsteps needs to be a movevar
 	if (pmove->multiplayer && !pmove->movevars->footsteps)
@@ -197,65 +162,21 @@ void PM_PlayStepSound(int step, float fvol)
 	if (pmove->multiplayer && (!g_onladder && hvel.Length() <= 220.0f))
 		return;
 
-	// irand - 0,1 for right foot, 2,3 for left foot
-	// used to alternate left and right foot
-	// FIXME, move to player state
-
-	switch (step)
+	if (step == STEP_WADE)
 	{
-		case STEP_SLOSH:
-			switch (irand)
-			{
-				// right foot
-				case 0:	pmove->PM_PlaySound(CHAN_BODY, "player/pl_slosh1.wav", fvol, ATTN_NORM, 0, PITCH_NORM);	break;
-				case 1:	pmove->PM_PlaySound(CHAN_BODY, "player/pl_slosh3.wav", fvol, ATTN_NORM, 0, PITCH_NORM);	break;
-					// left foot
-				case 2:	pmove->PM_PlaySound(CHAN_BODY, "player/pl_slosh2.wav", fvol, ATTN_NORM, 0, PITCH_NORM);	break;
-				case 3:	pmove->PM_PlaySound(CHAN_BODY, "player/pl_slosh4.wav", fvol, ATTN_NORM, 0, PITCH_NORM);	break;
-			}
-			break;
-		case STEP_WADE:
-			if (iSkipStep == 0)
-			{
-				iSkipStep++;
-				break;
-			}
+		if (iSkipStep == 0)
+		{
+			iSkipStep++;
+			return;
+		}
 
-			if (iSkipStep++ == 3)
-			{
-				iSkipStep = 0;
-			}
-
-			switch (irand)
-			{
-				// right foot
-				case 0:	pmove->PM_PlaySound(CHAN_BODY, "player/pl_wade1.wav", fvol, ATTN_NORM, 0, PITCH_NORM);	break;
-				case 1:	pmove->PM_PlaySound(CHAN_BODY, "player/pl_wade2.wav", fvol, ATTN_NORM, 0, PITCH_NORM);	break;
-					// left foot
-				case 2:	pmove->PM_PlaySound(CHAN_BODY, "player/pl_wade3.wav", fvol, ATTN_NORM, 0, PITCH_NORM);	break;
-				case 3:	pmove->PM_PlaySound(CHAN_BODY, "player/pl_wade4.wav", fvol, ATTN_NORM, 0, PITCH_NORM);	break;
-			}
-			break;
-		case STEP_LADDER:
-			switch (irand)
-			{
-				// right foot
-				case 0:	pmove->PM_PlaySound(CHAN_BODY, "player/pl_ladder1.wav", fvol, ATTN_NORM, 0, PITCH_NORM); break;
-				case 1:	pmove->PM_PlaySound(CHAN_BODY, "player/pl_ladder3.wav", fvol, ATTN_NORM, 0, PITCH_NORM); break;
-					// left foot
-				case 2:	pmove->PM_PlaySound(CHAN_BODY, "player/pl_ladder2.wav", fvol, ATTN_NORM, 0, PITCH_NORM); break;
-				case 3:	pmove->PM_PlaySound(CHAN_BODY, "player/pl_ladder4.wav", fvol, ATTN_NORM, 0, PITCH_NORM); break;
-			}
-			break;
-		default:
-			if (pmove->pMaterial)
-			{
-				irand = Q_min(irand, pmove->chtexturetype - 1);
-				if (irand < 0) irand = 0; // to prevent to get bad value
-				pmove->PM_PlaySound(CHAN_BODY, pmove->pMaterial->step_sounds[irand], fvol, ATTN_NORM, 0, PITCH_NORM);
-			}
-			break;
+		if (iSkipStep++ == 3)
+			iSkipStep = 0;
 	}
+
+	const char *sound = COM_MatdefStepSound(PM_StepMaterial(step), pmove->iStepLeft != 0, irand);
+	if (sound)
+		pmove->PM_PlaySound(CHAN_BODY, sound, fvol, ATTN_NORM, 0, PITCH_NORM);
 }
 
 /*
@@ -314,8 +235,7 @@ void PM_CatagorizeTextureType(void)
 	if (!pmove->pMaterial) 
 		return;
 
-	// count sounds
-	for (pmove->chtexturetype = 0; pmove->pMaterial->step_sounds[pmove->chtexturetype] != NULL; pmove->chtexturetype++);
+	pmove->chtexturetype = pmove->pMaterial->num_step_sounds;
 }
 
 void PM_UpdateStepSound( void )
@@ -380,30 +300,26 @@ void PM_UpdateStepSound( void )
 		if (fLadder)
 		{
 			step = STEP_LADDER;
-			fvol = 0.35;
-			pmove->flTimeStepSound = 350;
 		}
 		else if ( pmove->PM_PointContents ( knee, NULL ) == CONTENTS_WATER )
 		{
 			step = STEP_WADE;
-			fvol = 0.65;
-			pmove->flTimeStepSound = 600;
 		}
 		else if ( pmove->PM_PointContents ( feet, NULL ) == CONTENTS_WATER )
 		{
 			step = STEP_SLOSH;
-			fvol = fWalking ? 0.2 : 0.5;
-			pmove->flTimeStepSound = fWalking ? 400 : 300;		
 		}
 		else
 		{
 			// find texture under player, if different from current texture, 
 			// get material type
 			step = STEP_MATERIAL;
-			fvol = fWalking ? 0.2 : 0.5;
-			pmove->flTimeStepSound = fWalking ? 400 : 300;
 		}
-		
+
+		const matdef_t *material = PM_StepMaterial( step );
+		const int pace = fWalking ? 0 : 1;
+		fvol = material ? material->step_volume[pace] : 0.0f;
+		pmove->flTimeStepSound = material ? material->step_time[pace] : ( fWalking ? 400 : 300 );
 		pmove->flTimeStepSound += flduck; // slower step time if ducking
 
 		// play the sound

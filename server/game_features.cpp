@@ -11,6 +11,7 @@
 #include "filesystem_utils.h"
 #include "game_features.h"
 #include "entity_sounds.h"
+#include "material.h"
 #include "monsters/scientist.h"
 
 game_features_t g_features;
@@ -110,6 +111,7 @@ void GameFeatures_ReportErrors( entvars_t *pevPlayer )
 	std::vector<std::string> messages = g_configErrors.Messages();
 	const std::vector<std::string> &soundMessages = SoundScripts_Errors().Messages();
 	messages.insert( messages.end(), soundMessages.begin(), soundMessages.end( ));
+	messages.insert( messages.end(), COM_MatdefErrors().begin(), COM_MatdefErrors().end( ));
 	if( messages.empty() || ENTINDEX( ENT( pevPlayer )) != 1 )
 		return;
 

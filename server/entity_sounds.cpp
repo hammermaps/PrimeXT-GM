@@ -122,6 +122,7 @@ static const sound_script_default_t g_commonSounds[] =
 	{ "BaseGrenade.Debris", CHAN_VOICE, { "weapons/debris1.wav", "weapons/debris2.wav", "weapons/debris3.wav" }, PITCH_NORM, 0.55f },
 	{ "Grenade.Bounce", CHAN_VOICE, { "weapons/grenade_hit1.wav", "weapons/grenade_hit2.wav", "weapons/grenade_hit3.wav" }, PITCH_NORM, 0.25f },
 	{ "DoSpark", CHAN_VOICE, { "buttons/spark1.wav", "buttons/spark2.wav", "buttons/spark3.wav", "buttons/spark4.wav", "buttons/spark5.wav", "buttons/spark6.wav" }, PITCH_NORM, { 0.1f, 0.3f }, ATTN_STATIC },
+	{ "Material.Spark", CHAN_STATIC, { "buttons/spark5.wav", "buttons/spark6.wav" }, PITCH_NORM, { 0.7f, 1.0f } },
 	{ "NPC.Gibbed", CHAN_WEAPON, { "common/bodysplat.wav" } },
 	{ "NPC.BodyDrop_Heavy", CHAN_BODY, { "common/bodydrop3.wav", "common/bodydrop4.wav" }, 90 },
 	{ "NPC.BodyDrop_Light", CHAN_BODY, { "common/bodydrop3.wav", "common/bodydrop4.wav" } },

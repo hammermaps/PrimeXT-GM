@@ -1758,12 +1758,7 @@ void TEXTURETYPE_Init()
 float TEXTURETYPE_PlaySound(TraceResult *ptr, Vector vecSrc, Vector vecEnd, int iBulletType)
 {
 	// hit the world, try to play sound based on texture material type
-	int impactType = IMPACT_NONE;
-	char *rgsz[MAX_MAT_SOUNDS];
-	float fattn = ATTN_NORM;
-	matdef_t *pMat = NULL;
-	float fvol, fvolbar;
-	int cnt;
+	const matdef_t *pMat = NULL;
 
 	if (!g_pGameRules->PlayTextureSounds())
 		return 0.0f;
@@ -1775,72 +1770,42 @@ float TEXTURETYPE_PlaySound(TraceResult *ptr, Vector vecSrc, Vector vecEnd, int 
 	if (pEntity->Classify() != CLASS_NONE && pEntity->Classify() != CLASS_MACHINE)
 	{
 		// hit body
-		impactType = IMPACT_BODY;
+		if (iBulletType == BULLET_PLAYER_CROWBAR)
+			return 0.0f; // crowbar already makes this sound
+		pMat = COM_BuiltinMatdef(MATDEF_FLESH);
 	}
 	else if (pEntity->pev->solid == SOLID_BSP || pEntity->pev->movetype == MOVETYPE_PUSHSTEP)
 	{
 		msurface_t *surf = TRACE_SURFACE(pEntity->edict(), vecSrc, vecEnd);
 
-		if (!surf || !surf->texinfo || !surf->texinfo->texture || !surf->texinfo->texture->material)
-			return 0.0f;
-
-		impactType = IMPACT_MATERIAL;
-		pMat = surf->texinfo->texture->material->effects;
+		pMat = COM_MatDefFromSurface(surf, ptr->vecEndPos);
 	}
-	else if (pEntity->pev->solid == SOLID_CUSTOM)
+	else if (pEntity->pev->solid == SOLID_CUSTOM && ptr->materialHash)
 	{
-		if (ptr->materialHash) {
-			matdesc_t *mat = COM_FindMaterial(ptr->materialHash);
-			if (mat) {
-				pMat = mat->effects;
-				impactType = IMPACT_MATERIAL;
-			}
-			else {
-				return 0.0f;
-			}
-		}
-		else {
-			return 0.0f;
-		}
+		pMat = COM_FindMaterial(ptr->materialHash)->effects;
 	}
 
-	if (!pMat && !impactType)
+	if (!pMat || pMat->num_impact_sounds <= 0)
 		return 0.0f;
 
-	switch (impactType)
-	{
-		case IMPACT_BODY:
-			if (iBulletType == BULLET_PLAYER_CROWBAR)
-				return 0.0f; // knife already makes this sound
-			rgsz[0] = "weapons/bullet_hit1.wav";
-			rgsz[1] = "weapons/bullet_hit2.wav";
-			fvol = 1.0f; fvolbar = 0.2f;
-			fattn = 1.0f;
-			cnt = 2;
-			break;
-		case IMPACT_MATERIAL:
-			if (!pMat) return 0.0f;
-			fvol = 1.0f; fvolbar = 0.2f;
-			fattn = 1.0f;
-
-			// count sounds
-			for (cnt = 0; pMat->impact_sounds[cnt] != NULL; cnt++)
-				rgsz[cnt] = (char *)pMat->impact_sounds[cnt];
-			break;
-		default:
-			return 0.0f;
-	}
+	float fvol = pMat->impact_volume;
+	float fvolbar = pMat->crowbar_volume;
 
 	// did we hit a breakable?
-	if (pEntity && FClassnameIs(pEntity->pev, "func_breakable"))
+	if (FClassnameIs(pEntity->pev, "func_breakable"))
 	{
 		// drop volumes, the object will already play a damaged sound
 		fvol /= 1.5f;
 		fvolbar /= 2.0f;
 	}
+	else if (pMat->impact_sparks && ptr->flFraction != 1.0f && RANDOM_LONG(0, 1))
+	{
+		UTIL_Sparks(ptr->vecEndPos);
+		CBaseEntity::Instance(0)->EmitAmbientSoundScript(ptr->vecEndPos, "Material.Spark");
+	}
 
 	// play material hit sound
-	UTIL_EmitAmbientSound(ENT(0), ptr->vecEndPos, rgsz[RANDOM_LONG(0, cnt - 1)], fvol, fattn, 0, 96 + RANDOM_LONG(0, 0xf));
+	UTIL_EmitAmbientSound(ENT(0), ptr->vecEndPos, pMat->impact_sounds[RANDOM_LONG(0, pMat->num_impact_sounds - 1)], fvol, pMat->impact_attenuation, 0, 96 + RANDOM_LONG(0, 0xf));
 
 	return fvolbar;
 }

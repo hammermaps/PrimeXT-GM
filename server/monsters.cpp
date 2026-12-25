@@ -2617,18 +2617,15 @@ void CBaseMonster :: SetEyePosition ( void )
 
 void CBaseMonster :: StepSound( void )
 { 
-	char *rgsz[MAX_MAT_SOUNDS];
+	static const char *npcSteps[] = { "common/npc_step1.wav", "common/npc_step2.wav", "common/npc_step3.wav", "common/npc_step4.wav" };
 	msurface_t *surf = NULL;
 	matdef_t *pMaterial = NULL;
 	TraceResult ptr;
-	int fWalking;
-	int cnt = 0;
 
 	SetBits(gpGlobals->trace_flags, FTRACE_MATERIAL_TRACE);
 	UTIL_TraceLine(pev->origin + Vector(0, 0, 8), pev->origin - Vector(0, 0, 16), ignore_monsters, ENT(pev), &ptr);
 	ClearBits(gpGlobals->trace_flags, FTRACE_MATERIAL_TRACE);
 	CBaseEntity *pEntity = CBaseEntity::Instance(ptr.pHit);
-	memset(rgsz, 0, sizeof(rgsz));
 
 	if (!pEntity) return;
 
@@ -2646,39 +2643,17 @@ void CBaseMonster :: StepSound( void )
 		}
 	}
 
-	if (pMaterial)
-	{
-		// fill sound array
-		for (cnt = 0; pMaterial->step_sounds[cnt] != NULL; cnt++)
-			rgsz[cnt] = (char *)pMaterial->step_sounds[cnt];
-	}
-
-	if (m_Activity == ACT_WALK)
-		fWalking = true;
-	else fWalking = false;
-
-	float fvol = fWalking ? 0.2f : 0.5f;
+	const int pace = m_Activity == ACT_WALK ? 0 : 1;
+	const float fvol = pMaterial ? pMaterial->step_volume[pace] : (pace ? 0.5f : 0.2f);
 
 	if (pev->waterlevel == 1)
-	{
-		// wading in the water
-		rgsz[0] = "player/pl_wade1.wav";
-		rgsz[1] = "player/pl_wade3.wav";
-		rgsz[2] = "player/pl_wade2.wav";
-		rgsz[3] = "player/pl_wade4.wav";
-		cnt = 4;
-	}
-	else if (cnt == 0)
-	{
-		// defaulting to NPC sound
-		rgsz[0] = "common/npc_step1.wav";
-		rgsz[1] = "common/npc_step2.wav";
-		rgsz[2] = "common/npc_step3.wav";
-		rgsz[3] = "common/npc_step4.wav";
-		cnt = 4;
-	}
+		pMaterial = COM_BuiltinMatdef(MATDEF_WADE);
 
-	EMIT_SOUND_DYN(ENT(pev), CHAN_BODY, rgsz[RANDOM_LONG(0, cnt - 1)], fvol, ATTN_NORM, 0, 96 + RANDOM_LONG(0, 0xf));
+	const char *sound = npcSteps[RANDOM_LONG(0, ARRAYSIZE(npcSteps) - 1)];
+	if (pMaterial && pMaterial->num_step_sounds > 0)
+		sound = pMaterial->step_sounds[RANDOM_LONG(0, pMaterial->num_step_sounds - 1)];
+
+	EMIT_SOUND_DYN(ENT(pev), CHAN_BODY, sound, fvol, ATTN_NORM, 0, 96 + RANDOM_LONG(0, 0xf));
 }
 
 void CBaseMonster :: HandleAnimEvent( MonsterEvent_t *pEvent )

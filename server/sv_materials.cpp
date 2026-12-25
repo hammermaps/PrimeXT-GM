@@ -53,6 +53,10 @@ parse global material settings
 */
 void SV_InitMaterials()
 {
+	g_engfuncs.pfnAddServerCommand( "dump_materials", []()
+	{
+		COM_DumpMatdefs( CMD_ARGC() > 1 ? CMD_ARGV( 1 ) : "" );
+	});
 	COM_InitMaterials(sv_matdesc_list, sv_matdesc_count);
 }
 
