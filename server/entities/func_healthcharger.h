@@ -37,6 +37,7 @@ public:
 	void Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value );
 	virtual int ObjectCaps( void ) { return (BaseClass :: ObjectCaps() | FCAP_CONTINUOUS_USE) & ~FCAP_ACROSS_TRANSITION; }
 	virtual STATE GetState( void );
+	bool CalcRatio( CBaseEntity *locus, float *result ) override { *result = gSkillData.healthchargerCapacity > 0 ? m_iJuice / (float)gSkillData.healthchargerCapacity : 0.0f; return true; }
 
 	DECLARE_DATADESC();
 

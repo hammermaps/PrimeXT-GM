@@ -39,6 +39,7 @@ list(APPEND SVDLL_SOURCES
 	"skill.cpp"
 	"entity_debug.cpp"
 	"entity_sounds.cpp"
+	"locus.cpp"
 	"game_features.cpp"
 	"sound.cpp"
 	"soundent.cpp"

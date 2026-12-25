@@ -29,6 +29,7 @@ class CGameCounter : public CRulePointEntity
 	DECLARE_CLASS( CGameCounter, CRulePointEntity );
 public:
 	void Spawn( void );
+	bool CalcRatio( CBaseEntity *locus, float *result ) override { *result = CountValue(); return true; }
 	void Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value );
 	inline BOOL RemoveOnFire( void ) { return (pev->spawnflags & SF_GAMECOUNT_FIREONCE) ? TRUE : FALSE; }
 	inline BOOL ResetOnFire( void ) { return (pev->spawnflags & SF_GAMECOUNT_RESET) ? TRUE : FALSE; }

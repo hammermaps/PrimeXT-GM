@@ -874,7 +874,7 @@ CBaseEntity *UTIL_FindEntityByTargetname( CBaseEntity *pStartEntity, const char 
 
 CBaseEntity *UTIL_FindEntityByTargetname( CBaseEntity *pStartEntity, const char *szName, CBaseEntity *pActivator )
 {
-	if( FStrEq( szName, "*locus" ))
+	if( FStrEq( szName, "*locus" ) || FStrEq( szName, "!activator" ))
 	{
 		if( pActivator && ( pStartEntity == NULL || pActivator->eoffset() > pStartEntity->eoffset( )))
 			return pActivator;

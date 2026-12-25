@@ -373,6 +373,11 @@ public:
 	virtual void	PortalSleep( float seconds ) {}
           virtual void	StartMessage( CBasePlayer *pPlayer ) {}
 	virtual float	GetPosition( void ) { return 0.0f; }
+
+	// values for map logic, see locus.h. "locus" is the activator
+	virtual bool	CalcPosition( CBaseEntity *locus, Vector *result ) { *result = IsBSPModel() ? Center() : GetAbsOrigin(); return true; }
+	virtual bool	CalcVelocity( CBaseEntity *locus, Vector *result ) { *result = GetAbsVelocity(); return true; }
+	virtual bool	CalcRatio( CBaseEntity *locus, float *result ) { *result = 0.0f; return true; }
 	virtual void	OnChangeParent( void ) {}
 	virtual void	OnClearParent( void ) {}
 	virtual void	OnRemove( void ) {}

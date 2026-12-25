@@ -27,4 +27,5 @@ class CTriggerCounter : public CBaseTrigger
 	DECLARE_CLASS( CTriggerCounter, CBaseTrigger );
 public:
 	void Spawn( void );
+	bool CalcRatio( CBaseEntity *locus, float *result ) override { *result = m_cTriggersLeft; return true; }
 };

@@ -51,6 +51,8 @@ public:
 	// To spark when hit
 	void TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vecDir, TraceResult *ptr, int bitsDamageType );
 
+	bool CalcRatio( CBaseEntity *locus, float *result ) override { *result = pev->health > 0 && pev->max_health > 0 ? pev->health / pev->max_health : 0.0f; return true; }
+
 	BOOL IsBreakable( void );
 	BOOL SparkWhenHit( void );
 

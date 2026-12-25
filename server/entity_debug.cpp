@@ -247,6 +247,31 @@ static void Cmd_EntFire_f( void )
 	}
 }
 
+// the values that map logic gets from an entity, with the player as activator
+static void Cmd_EntCalc_f( void )
+{
+	if( CMD_ARGC() < 2 )
+	{
+		EntityPrint( "usage: entity_calc <index|name|class>\n" );
+		return;
+	}
+
+	CBaseEntity *player = DebugPlayer();
+	for( CBaseEntity *ent : SelectEntities( CMD_ARGV( 1 )))
+	{
+		Vector position, velocity;
+		float number;
+		EntityPrint( "entity_calc: %s \"%s\"", ent->GetClassname(), ent->GetTargetname( ));
+		if( ent->CalcPosition( player, &position ))
+			EntityPrint( " position %.2f %.2f %.2f", position.x, position.y, position.z );
+		if( ent->CalcVelocity( player, &velocity ))
+			EntityPrint( " velocity %.2f %.2f %.2f", velocity.x, velocity.y, velocity.z );
+		if( ent->CalcRatio( player, &number ))
+			EntityPrint( " number %.3f", number );
+		EntityPrint( "\n" );
+	}
+}
+
 static void Cmd_EntGoto_f( void )
 {
 	CBaseEntity *player = DebugPlayer();
@@ -433,6 +458,7 @@ void EntityDebug_Init( void )
 	g_engfuncs.pfnAddServerCommand( "entity_inspect", Cmd_EntInfo_f );
 	g_engfuncs.pfnAddServerCommand( "entity_fire", Cmd_EntFire_f );
 	g_engfuncs.pfnAddServerCommand( "entity_goto", Cmd_EntGoto_f );
+	g_engfuncs.pfnAddServerCommand( "entity_calc", Cmd_EntCalc_f );
 	g_engfuncs.pfnAddServerCommand( "entity_set", Cmd_EntSet_f );
 	g_engfuncs.pfnAddServerCommand( "entity_create", Cmd_EntCreate_f );
 	g_engfuncs.pfnAddServerCommand( "entity_remove", Cmd_EntRemove_f );

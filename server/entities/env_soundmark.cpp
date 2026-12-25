@@ -8,6 +8,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 #include "util.h"
 #include "cbase.h"
 #include "soundent.h"
+#include "locus.h"
 
 #define SF_SOUNDMARK_FIREONCE	BIT( 0 )
 
@@ -57,17 +58,8 @@ void CEnvSoundMark::KeyValue( KeyValueData *pkvd )
 void CEnvSoundMark::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
 {
 	Vector position = GetAbsOrigin();
-	if( !FStringNull( m_position ))
-	{
-		const char *text = STRING( m_position );
-		if( CBaseEntity *target = UTIL_FindEntityByTargetname( NULL, text, pActivator ))
-			position = target->Center();
-		else if( sscanf( text, "%f %f %f", &position.x, &position.y, &position.z ) != 3 )
-		{
-			ALERT( at_warning, "env_soundmark \"%s\": no entity \"%s\"\n", GetTargetname(), text );
-			return;
-		}
-	}
+	if( !FStringNull( m_position ) && !TryCalcLocus_Position( this, pActivator, STRING( m_position ), position ))
+		return;
 
 	CSoundEnt::InsertSound( m_type ? m_type : bits_SOUND_DANGER, position, m_radius > 0 ? m_radius : 384, m_duration > 0.0f ? m_duration : 0.3f );
 	if( FBitSet( pev->spawnflags, SF_SOUNDMARK_FIREONCE ))
