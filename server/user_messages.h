@@ -53,5 +53,7 @@ extern int gmsgSetupBones;
 extern int gmsgPostFxSettings;
 extern int gmsgEntDebug;
 extern int gmsgCaption;
+extern int gmsgSmoke;
+extern int gmsgBreakModel;
 
 void LinkUserMessages();

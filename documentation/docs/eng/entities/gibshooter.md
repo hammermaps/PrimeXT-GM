@@ -12,8 +12,10 @@ Gibs close to a player are PhysX bodies: they tumble, slide off edges, float and
 - **`Pitch Yaw Roll`** - Entity angles
 - **`Parent`** - Name of the entity to attach to
 - **`Number of Gibs`** - Number of bones and chunks
-- **`Delay between shots`** - Time in seconds before the next chunk is ejected
-- **`Gib Velocity`** - Initial velocity of each gib
+- **`Delay between shots`** - Time in seconds before the next chunk is ejected. 0 is 0.1 seconds, -1 shoots all at once
+- **`Gib Velocity`** - Initial velocity of each gib. A number or the name of an entity with a number
+- **`Shoot from`** (`m_iszPosition`) - Position as [map value](../map_values.md), this entity if empty
+- **`Shoot to`** (`m_iszVelocity`) - Direction or velocity as [map value](../map_values.md), the angles of this entity if empty. `Gib Velocity` is a factor then
 - **`Course Variance`** - How far the flying chunks deviate sideways from a straight path
 - **`Gib Life`** - Time in seconds that ejected chunks remain on the ground
 - **`Gib Name`** - Name assigned to each gib
@@ -23,3 +25,5 @@ Gibs close to a player are PhysX bodies: they tumble, slide off edges, float and
 ## Spawnflags
 
 - **`Repeatable`** - If checked, the entity can be activated multiple times
+- **`Fade in the air`** - Gibs disappear after their life time, even if they still fly
+- **`Start at once`** - Shoots together with the trigger, not in the next frame. Important if the position belongs to an entity that disappears

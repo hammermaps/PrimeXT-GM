@@ -20,6 +20,8 @@
 
 */
 #include "func_break.h"
+#include "user_messages.h"
+#include "fx_flags.h"
 #include "entity_sounds.h"
 
 extern DLL_GLOBAL Vector		g_vecAttackDir;
@@ -107,6 +109,46 @@ void CBreakable::KeyValue( KeyValueData* pkvd )
 		ExplosionSetMagnitude( atoi( pkvd->szValue ) );
 		pkvd->fHandled = TRUE;
 	}
+	else if( FStrEq( pkvd->szKeyName, "spawnobject_name" ))
+	{
+		m_iszSpawnObject = ALLOC_STRING( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
+	else if( FStrEq( pkvd->szKeyName, "m_iGibs" ))
+	{
+		m_iGibs = Q_atoi( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
+	else if( FStrEq( pkvd->szKeyName, "gibscale" ))
+	{
+		m_flGibScale = Q_atof( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
+	else if( FStrEq( pkvd->szKeyName, "whenhit" ))
+	{
+		m_iszWhenHit = ALLOC_STRING( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
+	else if( FStrEq( pkvd->szKeyName, "target_activator" ))
+	{
+		m_iTargetActivator = Q_atoi( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
+	else if( FStrEq( pkvd->szKeyName, "damagetype" ))
+	{
+		m_bitsAcceptedDamage = Q_atoi( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
+	else if( FStrEq( pkvd->szKeyName, "switch_texture_when_damaged" ))
+	{
+		m_fDamagedTexture = Q_atoi( pkvd->szValue ) != 0;
+		pkvd->fHandled = TRUE;
+	}
+	else if( FStrEq( pkvd->szKeyName, "spark_when_hit" ))
+	{
+		m_fSparkWhenHit = Q_atoi( pkvd->szValue ) != 0;
+		pkvd->fHandled = TRUE;
+	}
 	else if (FStrEq(pkvd->szKeyName, "lip") )
 		pkvd->fHandled = TRUE;
 	else
@@ -125,6 +167,15 @@ BEGIN_DATADESC( CBreakable )
 	DEFINE_FIELD( m_angle, FIELD_FLOAT ),
 	DEFINE_FIELD( m_iszGibModel, FIELD_STRING ),
 	DEFINE_FIELD( m_iszSpawnObject, FIELD_STRING ),
+	DEFINE_KEYFIELD( m_iGibs, FIELD_INTEGER, "m_iGibs" ),
+	DEFINE_KEYFIELD( m_flGibScale, FIELD_FLOAT, "gibscale" ),
+	DEFINE_KEYFIELD( m_iszWhenHit, FIELD_STRING, "whenhit" ),
+	DEFINE_FIELD( m_hHitProxy, FIELD_EHANDLE ),
+	DEFINE_FIELD( m_hKiller, FIELD_EHANDLE ),
+	DEFINE_KEYFIELD( m_iTargetActivator, FIELD_INTEGER, "target_activator" ),
+	DEFINE_KEYFIELD( m_bitsAcceptedDamage, FIELD_INTEGER, "damagetype" ),
+	DEFINE_KEYFIELD( m_fDamagedTexture, FIELD_BOOLEAN, "switch_texture_when_damaged" ),
+	DEFINE_KEYFIELD( m_fSparkWhenHit, FIELD_BOOLEAN, "spark_when_hit" ),
 	DEFINE_FUNCTION( BreakTouch ),
 	DEFINE_FUNCTION( Die ),
 END_DATADESC()
@@ -138,8 +189,12 @@ void CBreakable::Spawn( void )
 	else
 		pev->takedamage	= DAMAGE_YES;
   
-	pev->solid = SOLID_BSP;
+	const bool passable = FBitSet( pev->spawnflags, SF_BREAK_NOT_SOLID ) && !IsPushable();
+
+	pev->solid = passable ? SOLID_NOT : SOLID_BSP;
 	pev->movetype = MOVETYPE_PUSH;
+	if( pev->max_health <= 0.0f )
+		pev->max_health = pev->health;
 
 	SET_MODEL( edict(), GetModel() );//set size and link into world.
 
@@ -164,7 +219,7 @@ void CBreakable::Spawn( void )
 	if ( !IsBreakable() && pev->rendermode != kRenderNormal )
 		pev->flags |= FL_WORLDBRUSH;
 
-	if( IsPushable( )) return;
+	if( IsPushable() || passable ) return;
 
 	if( m_hParent )
 		m_pUserData = WorldPhysic->CreateKinematicBodyFromEntity( this );
@@ -378,39 +433,60 @@ void CBreakable::BreakSound( CBaseEntity *pEntity, Materials material )
 	pEntity->EmitSoundScript( sounds.bust->name, modifier );
 }
 
-void CBreakable::Precache( void )
+const char *CBreakable::GibModel( Materials material )
 {
-	const char *pGibName;
-
-	switch (m_Material) 
+	switch (material) 
 	{
 	case matWood:
-		pGibName = "models/woodgibs.mdl";
-		break;
+		return "models/woodgibs.mdl";
 	case matFlesh:
-		pGibName = "models/fleshgibs.mdl";
-		break;
+		return "models/fleshgibs.mdl";
 	case matComputer:
-		pGibName = "models/computergibs.mdl";
-		break;
+		return "models/computergibs.mdl";
 
 	case matUnbreakableGlass:
 	case matGlass:
-		pGibName = "models/glassgibs.mdl";
-		break;
+		return "models/glassgibs.mdl";
 	case matMetal:
-		pGibName = "models/metalplategibs.mdl";
-		break;
+		return "models/metalplategibs.mdl";
 	case matCinderBlock:
-		pGibName = "models/cindergibs.mdl";
-		break;
+		return "models/cindergibs.mdl";
 	case matRocks:
-		pGibName = "models/rockgibs.mdl";
-		break;
+		return "models/rockgibs.mdl";
 	case matCeilingTile:
-		pGibName = "models/ceilinggibs.mdl";
-		break;
+		return "models/ceilinggibs.mdl";
 	}
+	return "models/woodgibs.mdl";
+}
+
+int CBreakable::GibFlags( Materials material )
+{
+	switch (material)
+	{
+	case matGlass:
+		return BREAK_GLASS;
+
+	case matWood:
+		return BREAK_WOOD;
+
+	case matComputer:
+	case matMetal:
+		return BREAK_METAL;
+
+	case matFlesh:
+		return BREAK_FLESH;
+
+	case matRocks:
+	case matCinderBlock:
+		return BREAK_CONCRETE;
+	}
+	return 0;
+}
+
+void CBreakable::Precache( void )
+{
+	const char *pGibName = GibModel( m_Material );
+
 	PrecacheSounds( m_Material );
 	if ( m_iszGibModel )
 		pGibName = STRING(m_iszGibModel);
@@ -481,6 +557,7 @@ void CBreakable::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE us
 		UTIL_MakeVectors( GetLocalAngles( ));
 		g_vecAttackDir = gpGlobals->v_forward;
 
+		m_hKiller = pActivator;
 		Die();
 	}
 }
@@ -507,6 +584,34 @@ void CBreakable::TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vec
 		}
 	}
 
+	if( m_fSparkWhenHit && m_Material != matComputer && RANDOM_LONG( 0, 1 ))
+	{
+		UTIL_Sparks( ptr->vecEndPos );
+		EmitSoundScript( "Breakable.Spark" );
+	}
+
+	if( !FStringNull( m_iszWhenHit ))
+	{
+		// targets can ask it for the place and the direction
+		if( m_hHitProxy == NULL )
+			m_hHitProxy = CBaseEntity::Create( "info_target", ptr->vecEndPos, g_vecZero );
+
+		CBaseEntity *pProxy = m_hHitProxy;
+		if( pProxy )
+		{
+			Vector dir = vecDir;
+			if( FBitSet( pev->spawnflags, SF_BREAK_INVERT_HIT ))
+			{
+				dir.x = -dir.x;
+				dir.y = -dir.y;
+			}
+			UTIL_SetOrigin( pProxy, ptr->vecEndPos );
+			pProxy->SetAbsVelocity( dir );
+			pProxy->SetAbsAngles( UTIL_VecToAngles( dir ));
+			UTIL_FireTargets( m_iszWhenHit, pProxy, this, USE_TOGGLE, 0 );
+		}
+	}
+
 	CBaseDelay::TraceAttack( pevAttacker, flDamage, vecDir, ptr, bitsDamageType );
 }
 
@@ -518,6 +623,11 @@ void CBreakable::TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vec
 int CBreakable :: TakeDamage( entvars_t* pevInflictor, entvars_t* pevAttacker, float flDamage, int bitsDamageType )
 {
 	Vector	vecTemp;
+
+	if( FBitSet( pev->spawnflags, SF_BREAK_EXPLOSIVES_ONLY ) && !IsPushable() && !FBitSet( bitsDamageType, DMG_BLAST ))
+		return 0;
+	if( m_bitsAcceptedDamage && !FBitSet( bitsDamageType, m_bitsAcceptedDamage ))
+		return 0;
 
 	// if Attacker == Inflictor, the attack was a melee or other instant-hit attack.
 	// (that is, no actual entity projectile was involved in the attack so use the shooter's origin). 
@@ -554,9 +664,11 @@ int CBreakable :: TakeDamage( entvars_t* pevInflictor, entvars_t* pevAttacker, f
 	pev->health -= flDamage;
 	if (pev->health <= 0)
 	{
+		m_hKiller = CBaseEntity::Instance( pevAttacker );
 		Die();
 		return 0;
 	}
+	UpdateDamagedTexture();
 
 	// Make a shard noise each time func breakable is hit.
 	// Don't play shard noise if cbreakable actually died.
@@ -567,42 +679,58 @@ int CBreakable :: TakeDamage( entvars_t* pevInflictor, entvars_t* pevAttacker, f
 }
 
 
+int CBreakable :: TakeHealth( float flHealth, int bitsDamageType )
+{
+	const int result = BaseClass::TakeHealth( flHealth, bitsDamageType );
+	UpdateDamagedTexture();
+	return result;
+}
+
+void CBreakable :: UpdateDamagedTexture( void )
+{
+	if( m_fDamagedTexture )
+		pev->frame = ( pev->health <= pev->max_health * 0.5f ) ? 1 : 0;
+}
+
+void CBreakable :: ThrowGibs( const Vector &center, const Vector &size, const Vector &velocity, int model, int count, int flags, float scale )
+{
+	if( count < 0 )
+		return;
+
+	MESSAGE_BEGIN( MSG_PVS, gmsgBreakModel, center );
+		WRITE_COORD( center.x );
+		WRITE_COORD( center.y );
+		WRITE_COORD( center.z );
+		WRITE_COORD( size.x );
+		WRITE_COORD( size.y );
+		WRITE_COORD( size.z );
+		WRITE_COORD( velocity.x );
+		WRITE_COORD( velocity.y );
+		WRITE_COORD( velocity.z );
+		WRITE_SHORT( model );
+		WRITE_BYTE( Q_min( count, 255 ));	// 0 = the client decides
+		WRITE_BYTE( flags );
+		WRITE_SHORT( bound( 0, (int)( scale * BREAKMODEL_SCALE_UNIT ), 32767 ));
+	MESSAGE_END();
+}
+
 void CBreakable::Die( void )
 {
 	Vector vecSpot;// shard origin
 	Vector vecVelocity;// shard velocity
 	CBaseEntity *pEntity = NULL;
-	char cFlag = 0;
+	int gibFlags = GibFlags( m_Material );
+
+	if( FBitSet( pev->spawnflags, SF_BREAK_SMOKE_TRAILS ))
+		gibFlags |= BREAK_SMOKE;
+	if( FBitSet( pev->spawnflags, SF_BREAK_TRANSPARENT_GIBS ))
+		gibFlags |= BREAK_TRANS;
 
 	pev->takedamage = DAMAGE_NO;
 	pev->deadflag = DEAD_DEAD;
 
 	CBreakable::BreakSound( this, m_Material );
 
-	switch (m_Material)
-	{
-	case matGlass:
-		cFlag = BREAK_GLASS;
-		break;
-
-	case matWood:
-		cFlag = BREAK_WOOD;
-		break;
-
-	case matComputer:
-	case matMetal:
-		cFlag = BREAK_METAL;
-		break;
-
-	case matFlesh:
-		cFlag = BREAK_FLESH;
-		break;
-
-	case matRocks:
-	case matCinderBlock:
-		cFlag = BREAK_CONCRETE;
-		break;
-	}
 
 	// tell owner ( if any ) that we're dead.This is mostly for PushableMaker functionality.
 	CBaseEntity *pOwner = CBaseEntity::Instance( pev->owner );
@@ -623,39 +751,7 @@ void CBreakable::Die( void )
 	}
 
 	vecSpot = GetAbsOrigin() + (pev->mins + pev->maxs) * 0.5f;
-	MESSAGE_BEGIN( MSG_PVS, SVC_TEMPENTITY, vecSpot );
-		WRITE_BYTE( TE_BREAKMODEL);
-
-		// position
-		WRITE_COORD( vecSpot.x );
-		WRITE_COORD( vecSpot.y );
-		WRITE_COORD( vecSpot.z );
-
-		// size
-		WRITE_COORD( pev->size.x);
-		WRITE_COORD( pev->size.y);
-		WRITE_COORD( pev->size.z);
-
-		// velocity
-		WRITE_COORD( vecVelocity.x ); 
-		WRITE_COORD( vecVelocity.y );
-		WRITE_COORD( vecVelocity.z );
-
-		// randomization
-		WRITE_BYTE( 10 ); 
-
-		// Model
-		WRITE_SHORT( m_idShard );	//model id#
-
-		// # of shards
-		WRITE_BYTE( 0 );	// let client decide
-
-		// duration
-		WRITE_BYTE( 25 );// 2.5 seconds
-
-		// flags
-		WRITE_BYTE( cFlag );
-	MESSAGE_END();
+	ThrowGibs( vecSpot, pev->size, vecVelocity, m_idShard, m_iGibs, gibFlags, m_flGibScale );
 
 	float size = pev->size.x;
 	if ( size < pev->size.y )
@@ -687,7 +783,12 @@ void CBreakable::Die( void )
 
 	pev->solid = SOLID_NOT;
 	// Fire targets on break
-	SUB_UseTargets( NULL, USE_TOGGLE, 0 );
+	CBaseEntity *pActivator = NULL;
+	if( m_iTargetActivator == activatorSelf )
+		pActivator = this;
+	else if( m_iTargetActivator == activatorAttacker )
+		pActivator = m_hKiller;
+	SUB_UseTargets( pActivator, USE_TOGGLE, 0 );
 
 	SetThink( &CBaseEntity::SUB_Remove );
 	SetNextThink( 0.1 );

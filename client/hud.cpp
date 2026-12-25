@@ -5,6 +5,7 @@
 #include "hud.h"
 #include "entity_debug.h"
 #include "captions.h"
+#include "effect_messages.h"
 #include "utils.h"
 #include "parsemsg.h"
 
@@ -27,6 +28,7 @@ void CHud :: Init( void )
 	m_StatusIcons.Init();
 	EntityDebug_Init();
 	Captions_Init();
+	EffectMessages_Init();
  	m_SayText.Init();
 	m_Menu.Init();
 	m_MOTD.Init();

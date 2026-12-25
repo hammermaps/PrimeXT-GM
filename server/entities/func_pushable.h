@@ -21,6 +21,7 @@
 #define SF_PUSH_BREAKABLE		128
 #define SF_PUSH_HOLDABLE		512	// item can be picked up by player
 #define SF_PUSH_BSPCOLLISION		1024	// use BSP tree instead of bbox
+#define SF_PUSH_LOCKED		(1<<24)	// can not be moved at the moment
 
 class CPushable : public CBreakable
 {
@@ -38,6 +39,7 @@ public:
 	virtual float GetDensity( void ) const { return m_flDensity; }
 
 	virtual int ObjectCaps( void );
+	STATE GetState( void ) { return FBitSet( pev->spawnflags, SF_PUSH_LOCKED ) ? STATE_OFF : STATE_ON; }
 
 	inline float MaxSpeed( void ) { return m_maxSpeed; }
 	
@@ -51,6 +53,7 @@ public:
 	float	m_soundTime;
 	BOOL	m_fPhysics;	// simulated by PhysX: tilts, stacks and falls from edges
 	float	m_flDensity;
+	BOOL	m_fToggleable;	// a trigger locks and unlocks it
 
 private:
 	bool	SpawnBody( void );

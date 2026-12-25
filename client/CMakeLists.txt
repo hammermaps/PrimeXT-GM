@@ -24,6 +24,7 @@ list(APPEND CLDLL_SOURCES
 	"input.cpp"
 	"caption_file.cpp"
 	"captions.cpp"
+	"effect_messages.cpp"
 	"entity_debug.cpp"
 	"input_xash3d.cpp"
 	"input_mouse.cpp"

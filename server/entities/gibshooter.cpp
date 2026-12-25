@@ -16,7 +16,11 @@
 #include "gibshooter.h"
 #include "monsters.h"
 
+#include "locus.h"
+
 #define SF_GIBSHOOTER_REPEATABLE	1 // allows a gibshooter to be refired
+#define SF_GIBSHOOTER_FADE_IN_AIR	4 // fades after its life time, even if it still flies
+#define SF_GIBSHOOTER_AT_ONCE		8 // starts with the trigger, not with the next frame
 
 BEGIN_DATADESC( CGibShooter )
 	DEFINE_KEYFIELD( m_iGibs, FIELD_INTEGER, "m_iGibs" ),
@@ -28,6 +32,9 @@ BEGIN_DATADESC( CGibShooter )
 	DEFINE_KEYFIELD( m_flGibLife, FIELD_FLOAT, "m_flGibLife" ),
 	DEFINE_KEYFIELD( m_iszTargetname, FIELD_STRING, "m_iszTargetName" ),
 	DEFINE_KEYFIELD( m_iszSpawnTarget, FIELD_STRING, "m_iszSpawnTarget" ),
+	DEFINE_KEYFIELD( m_iszPosition, FIELD_STRING, "m_iszPosition" ),
+	DEFINE_KEYFIELD( m_iszVelocity, FIELD_STRING, "m_iszVelocity" ),
+	DEFINE_FIELD( m_iszVelFactor, FIELD_STRING ),
 	DEFINE_KEYFIELD( m_iBloodColor, FIELD_INTEGER, "m_iBloodColor" ),
 	DEFINE_FUNCTION( ShootThink ),
 END_DATADESC()
@@ -59,7 +66,10 @@ void CGibShooter::KeyValue( KeyValueData *pkvd )
 	}
 	else if( FStrEq( pkvd->szKeyName, "m_flVelocity" ))
 	{
-		m_flGibVelocity = Q_atof( pkvd->szValue );
+		// a number or the name of an entity that has one
+		char *end = NULL;
+		m_flGibVelocity = strtod( pkvd->szValue, &end );
+		m_iszVelFactor = ( *end ) ? ALLOC_STRING( pkvd->szValue ) : NULL_STRING;
 		pkvd->fHandled = TRUE;
 	}
 	else if( FStrEq( pkvd->szKeyName, "m_flVariance" ))
@@ -82,7 +92,17 @@ void CGibShooter::KeyValue( KeyValueData *pkvd )
 		m_iszSpawnTarget = ALLOC_STRING(pkvd->szValue);
 		pkvd->fHandled = TRUE;
 	}
-	else if (FStrEq(pkvd->szKeyName, "m_iBloodColor"))
+	else if( FStrEq( pkvd->szKeyName, "m_iszPosition" ))
+	{
+		m_iszPosition = ALLOC_STRING( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
+	else if( FStrEq( pkvd->szKeyName, "m_iszVelocity" ))
+	{
+		m_iszVelocity = ALLOC_STRING( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
+	else if( FStrEq( pkvd->szKeyName, "m_iBloodColor" ) || FStrEq( pkvd->szKeyName, "bloodcolor" ))
 	{
 		m_iBloodColor = Q_atoi(pkvd->szValue);
 		pkvd->fHandled = TRUE;
@@ -98,6 +118,9 @@ void CGibShooter::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE u
 	m_hActivator = pActivator;
 	SetThink( &CGibShooter::ShootThink );
 	SetNextThink( 0 );
+
+	if( FBitSet( pev->spawnflags, SF_GIBSHOOTER_AT_ONCE ))
+		ShootThink();
 }
 
 void CGibShooter::Spawn( void )
@@ -125,7 +148,7 @@ void CGibShooter::Spawn( void )
 }
 
 
-CBaseEntity *CGibShooter :: CreateGib( void )
+CBaseEntity *CGibShooter :: CreateGib( const Vector &origin )
 {
 	if ( CVAR_GET_FLOAT("violence_hgibs") == 0 )
 		return NULL;
@@ -159,11 +182,25 @@ CBaseEntity *CGibShooter :: CreateGib( void )
 }
 
 
-void CGibShooter :: ShootThink ( void )
+bool CGibShooter :: Shoot( void )
 {
-	SetNextThink( m_flDelay );
-
 	Vector vecShootDir = EntityToWorldTransform().VectorRotate( pev->movedir );
+	Vector vecOrigin = GetAbsOrigin();
+	float flVelocity = m_flGibVelocity;
+
+	if( !FStringNull( m_iszVelFactor ) && !TryCalcLocus_Ratio( this, m_hActivator, STRING( m_iszVelFactor ), flVelocity ))
+		return false;
+	if( !FStringNull( m_iszPosition ) && !TryCalcLocus_Position( this, m_hActivator, STRING( m_iszPosition ), vecOrigin ))
+		return false;
+	if( !FStringNull( m_iszVelocity ))
+	{
+		// the speed is a factor then
+		if( !TryCalcLocus_Velocity( this, m_hActivator, STRING( m_iszVelocity ), vecShootDir ))
+			return false;
+		flVelocity *= vecShootDir.Length();
+		vecShootDir = vecShootDir.Normalize();
+	}
+
 	UTIL_MakeVectors( GetAbsAngles( )); // g-cont. was missed into original game
 
 	vecShootDir = vecShootDir + gpGlobals->v_right * RANDOM_FLOAT( -1, 1) * m_flVariance;
@@ -171,15 +208,15 @@ void CGibShooter :: ShootThink ( void )
 	vecShootDir = vecShootDir + gpGlobals->v_up * RANDOM_FLOAT( -1, 1) * m_flVariance;
 
 	vecShootDir = vecShootDir.Normalize();
-	CBaseEntity *pShot = CreateGib();
+	CBaseEntity *pShot = CreateGib( vecOrigin );
 	
 	if( pShot )
 	{
-		pShot->SetAbsOrigin( GetAbsOrigin( ));
-		pShot->SetAbsVelocity( vecShootDir * m_flGibVelocity );
+		pShot->SetAbsOrigin( vecOrigin );
+		pShot->SetAbsVelocity( vecShootDir * flVelocity );
 
 		if( pShot->m_iActorType == ACTOR_DYNAMIC )
-			WorldPhysic->AddForce( pShot, vecShootDir * m_flGibVelocity * ( 1.0f / gpGlobals->frametime ) * 0.1f );
+			WorldPhysic->AddForce( pShot, vecShootDir * flVelocity * ( 1.0f / gpGlobals->frametime ) * 0.1f );
 
 		// custom particles already set this
 		if( FClassnameIs( pShot->pev, "gib" ))
@@ -199,6 +236,12 @@ void CGibShooter :: ShootThink ( void )
 				pGib->SetNextThink( pGib->m_lifeTime );
 				pGib->m_lifeTime = 0;
 			}
+
+			if( FBitSet( pev->spawnflags, SF_GIBSHOOTER_FADE_IN_AIR ))
+			{
+				pGib->SetThink( &CBaseEntity::SUB_StartFadeOut );
+				pGib->SetNextThink( m_flGibLife * RANDOM_FLOAT( 0.95f, 1.05f ));
+			}
 			pGib->BecomeBody();
                     }
 
@@ -208,7 +251,28 @@ void CGibShooter :: ShootThink ( void )
 			UTIL_FireTargets( m_iszSpawnTarget, pShot, this, USE_TOGGLE, 0 );		
 	}
 
-	if( --m_iGibs <= 0 )
+	return true;
+}
+
+void CGibShooter :: ShootThink( void )
+{
+	// a negative delay shoots all at once
+	const int count = ( m_flDelay < 0.0f ) ? m_iGibs : 1;
+
+	SetNextThink( Q_max( m_flDelay, 0.0f ));
+
+	for( int i = 0; i < count; i++ )
+	{
+		if( !Shoot( ))
+		{
+			// try again with the next trigger
+			SetThink( NULL );
+			return;
+		}
+		m_iGibs--;
+	}
+
+	if( m_iGibs <= 0 )
 	{
 		if( FBitSet( pev->spawnflags, SF_GIBSHOOTER_REPEATABLE ))
 		{

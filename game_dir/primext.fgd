@@ -338,11 +338,13 @@
 	// how many pieces to create
 	m_iGibs(integer) : "Number of Gibs" : 3
 	
-	// delay (in seconds) between shots. If 0, all gibs shoot at once.
-	delay(string) : "Delay between shots" : "0"
+	// delay (in seconds) between shots, 0 is 0.1
+	delay(string) : "Delay between shots" : "0.1" : "-1 shoots all at once"
 
 	// how fast the gibs are fired
-	m_flVelocity(integer) : "Gib Velocity" : 200
+	m_flVelocity(string) : "Gib Velocity" : "200" : "A number or an entity with a number. A factor if a direction is set"
+	m_iszPosition(string) : "Shoot from" : "" : "Position, this entity if empty"
+	m_iszVelocity(string) : "Shoot to" : "" : "Direction or velocity, the angles of this entity if empty"
 
 	// Course variance
 	m_flVariance(string) : "Course Variance" : "0.15"
@@ -353,6 +355,8 @@
 	spawnflags(Flags) = 
 	[
 		1 : "Repeatable" 	: 0
+		4 : "Fade in the air" : 0
+		8 : "Start at once" : 0
 	]
 ]
 
@@ -494,6 +498,39 @@
 		21: "Hornet Gun"
 	]
 	explodemagnitude(integer) : "Explode Magnitude (0=none)" : 0
+	spawnobject_name(string) : "Spawn On Break (classname)" : "" : "Replaces the list above"
+	m_iGibs(integer) : "Number of gibs" : 0 : "0 depends on the size, -1 is none"
+	gibscale(string) : "Gib scale" : "1"
+	whenhit(target_destination) : "Target when hit" : "" : "The activator is at the place of the hit, its velocity is the direction"
+	target_activator(choices) : "Activator of the target" : 0 =
+	[
+		0 : "Nobody"
+		1 : "This breakable"
+		2 : "Attacker or activator"
+	]
+	damagetype(choices) : "Accepted damage" : 0 =
+	[
+		0 : "Everything"
+		2 : "Bullets"
+		132 : "Melee"
+		2097160 : "Fire"
+		4194320 : "Cold"
+		64 : "Explosion"
+		256 : "Electricity"
+		512 : "Sound"
+		1024 : "Energy beam"
+		1048576 : "Acid"
+	]
+	switch_texture_when_damaged(choices) : "Alternate texture when damaged" : 0 =
+	[
+		0 : "No"
+		1 : "With half of the strength or less"
+	]
+	spark_when_hit(choices) : "Sparks when hit" : 0 =
+	[
+		0 : "Only computers"
+		1 : "Yes"
+	]
 ]
 
 @BaseClass = Fire
@@ -1932,6 +1969,35 @@
 	frequency(string) : "0.1 = jerk, 255.0 = rumble" : "2.5"
 ]
 
+@PointClass base(Targetname, Angles, Parent, RenderFields) size(-16 -16 -16, 16 16 16) iconsprite("sprites/fgd/env_shooter.spr") = env_smoker : "Smoke"
+[
+	health(integer) : "Number of clouds" : 0 : "0 smokes until it is turned off"
+	scale(string) : "Size" : "1"
+	scale_unit_type(choices) : "Unit of the size" : 1 =
+	[
+		0 : "Tenths"
+		1 : "Factor"
+	]
+	scale_speed(string) : "Growth" : "0" : "Per second, 1 is the first size"
+	dmg(string) : "Random distance" : "0"
+	dmg_take(string) : "Shortest delay" : "0.4"
+	dmg_save(string) : "Longest delay" : "0.6"
+	model(sprite) : "Sprite" : ""
+	framerate(integer) : "Framerate" : 4
+	speed(integer) : "Speed" : 30
+	frags(integer) : "Height above the entity" : 0
+	target(string) : "Blow to" : "" : "Position"
+	direction(string) : "Direction" : "" : "Replaces the position above"
+	position(string) : "Blow from" : "" : "Position, this entity if empty"
+	spawnflags(flags) =
+	[
+		1 : "Start On" : 0
+		4 : "Repeatable" : 0
+		8 : "Use the angles" : 0
+		16 : "Fade out" : 0
+	]
+]
+
 @PointClass base(gibshooterbase, RenderFields) size(-16 -16 -16, 16 16 16) iconsprite("sprites/fgd/env_shooter.spr") = env_shooter : "Model Shooter"
 [
 	shootmodel(studio) : "Model or Sprite name" : ""
@@ -1949,6 +2015,7 @@
 	scale(string) : "Gib Scale" : ""
 	skin(integer) : "Gib Skin (-1 = random)" : 0
 	body(integer) : "Gib Body (-1 = random)" : 0
+	start_gib_body(integer) : "First random body" : 0
 	frame(integer) : "Gib Frame" 
 	m_iPhysics(choices) : "Behaviour of children" : 0 =
 	[
@@ -2181,9 +2248,40 @@
 		1 : "Only Trigger" : 0
 		2 : "Touch"	   : 0
 		4 : "Pressure"     : 0
+		16 : "Hit direction to attacker" : 0
 		256: "Instant Crowbar" : 1
+		512: "Only explosions" : 0
+		4096: "Not solid" : 0
+		8192: "Smoking gibs" : 0
+		16384: "Transparent gibs" : 0
 	]
 	_minlight(string) : "Minimum light level"
+]
+
+@SolidClass base(Targetname) = func_breakable_effect : "Gibs and sound of a breakable"
+[
+	material(choices) :"Material type" : 0 =
+	[
+		0: "Glass"
+		1: "Wood"
+		2: "Metal"
+		3: "Flesh"
+		4: "Cinder Block"
+		5: "Ceiling Tile"
+		6: "Computer"
+		7: "Unbreakable Glass"
+		8: "Rocks"
+	]
+	gibmodel(studio) : "Gib Model" : ""
+	m_iGibs(integer) : "Number of gibs" : 0 : "0 depends on the size"
+	gibscale(string) : "Gib scale" : "1"
+	position(string) : "Place" : "" : "Position, the brush if empty"
+	spawnflags(flags) =
+	[
+		1 : "Repeatable" : 0
+		8192: "Smoking gibs" : 0
+		16384: "Transparent gibs" : 0
+	]
 ]
 
 @BaseClass base(LockSounds, PlayerUse) = ButtonExtra
@@ -2611,12 +2709,20 @@
 	[
 		1 : "Only Trigger" : 0
 		4 : "Pressure" : 0
+		16 : "Hit direction to attacker" : 0
 		128: "Breakable" : 0
 		512: "Can Hold" : 0
 		1024 : "Precise Shape" : 0
+		8192: "Smoking gibs" : 0
+		16384: "Transparent gibs" : 0
 	]
 	friction(integer) : "Friction (0-400)" : 50
 	buoyancy(integer) : "Buoyancy" : 20
+	toggleable_push(choices) : "Can be locked" : 0 =
+	[
+		0: "No"
+		1: "A trigger locks and unlocks it"
+	]
 	physics(choices) : "Movement" : 0 =
 	[
 		0: "Classic"

@@ -32,6 +32,7 @@ BEGIN_DATADESC( CPushable )
 	DEFINE_FIELD( m_soundTime, FIELD_TIME ),
 	DEFINE_FIELD( m_fPhysics, FIELD_BOOLEAN ),
 	DEFINE_FIELD( m_flDensity, FIELD_FLOAT ),
+	DEFINE_KEYFIELD( m_fToggleable, FIELD_BOOLEAN, "toggleable_push" ),
 END_DATADESC()
 
 LINK_ENTITY_TO_CLASS( func_pushable, CPushable );
@@ -160,6 +161,11 @@ void CPushable :: KeyValue( KeyValueData *pkvd )
 		m_flDensity = MetricDensityToEngine( atof(pkvd->szValue) );
 		pkvd->fHandled = TRUE;
 	}
+	else if( FStrEq( pkvd->szKeyName, "toggleable_push" ))
+	{
+		m_fToggleable = atoi( pkvd->szValue ) != 0;
+		pkvd->fHandled = TRUE;
+	}
 	else if ( FStrEq(pkvd->szKeyName, "buoyancy") )
 	{
 		pev->skin = atof(pkvd->szValue);
@@ -173,6 +179,14 @@ void CPushable :: KeyValue( KeyValueData *pkvd )
 // Pull the func_pushable
 void CPushable :: Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
 {
+	// the player uses it directly to pull it, everything else is a trigger
+	if( m_fToggleable && ( !pCaller || !pCaller->IsPlayer( )))
+	{
+		if( ShouldToggle( useType, !FBitSet( pev->spawnflags, SF_PUSH_LOCKED )))
+			pev->spawnflags ^= SF_PUSH_LOCKED;
+		return;
+	}
+
 	if ( !pActivator || !pActivator->IsPlayer() )
 	{
 		if ( pev->spawnflags & SF_PUSH_BREAKABLE )
@@ -220,7 +234,7 @@ void CPushable :: Move( CBaseEntity *pOther, int push )
 	int playerTouch = 0;
 
 	// Now crossbow bolts, grenades roaches and other stuff with null size can't moving pushables anyway
-	if( pOther->IsPointSized( ))
+	if( pOther->IsPointSized() || FBitSet( pev->spawnflags, SF_PUSH_LOCKED ))
 		return;
 
 	if( IsBody( ))

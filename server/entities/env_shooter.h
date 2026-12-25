@@ -29,11 +29,12 @@ class CEnvShooter : public CGibShooter
 
 	DECLARE_DATADESC();
 
-	virtual CBaseEntity *CreateGib( void );
+	virtual CBaseEntity *CreateGib( const Vector &origin );
 
 	string_t m_iszTouch;
 	string_t m_iszTouchOther;
 	int m_iPhysics;
 	float m_fFriction;
 	Vector m_vecSize;
+	int m_iFirstBody;	// for a random body
 };

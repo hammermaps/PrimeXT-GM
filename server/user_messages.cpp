@@ -13,6 +13,8 @@ int gmsgFlashBattery = 0;
 int gmsgResetHUD = 0;
 int gmsgEntDebug = 0;
 int gmsgCaption = 0;
+int gmsgSmoke = 0;
+int gmsgBreakModel = 0;
 int gmsgInitHUD = 0;
 int gmsgShowGameTitle = 0;
 int gmsgCurWeapon = 0;
@@ -115,4 +117,6 @@ void LinkUserMessages()
 	gmsgPostFxSettings = REG_USER_MSG("PostFxSettings", -1);
 	gmsgEntDebug = REG_USER_MSG("EntDebug", -1);
 	gmsgCaption = REG_USER_MSG("Caption", -1);
+	gmsgSmoke = REG_USER_MSG("Smoke", -1);
+	gmsgBreakModel = REG_USER_MSG("BreakModel", -1);
 }

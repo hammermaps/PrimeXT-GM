@@ -24,6 +24,7 @@ BEGIN_DATADESC( CEnvShooter )
 	DEFINE_KEYFIELD( m_iPhysics, FIELD_INTEGER, "m_iPhysics" ),
 	DEFINE_KEYFIELD( m_fFriction, FIELD_FLOAT, "m_fFriction" ),
 	DEFINE_KEYFIELD( m_vecSize, FIELD_VECTOR, "m_vecSize" ),
+	DEFINE_KEYFIELD( m_iFirstBody, FIELD_INTEGER, "start_gib_body" ),
 END_DATADESC()
 
 LINK_ENTITY_TO_CLASS( env_shooter, CEnvShooter );
@@ -88,6 +89,11 @@ void CEnvShooter :: KeyValue( KeyValueData *pkvd )
 		m_vecSize = m_vecSize / 2;
 		pkvd->fHandled = TRUE;
 	}
+	else if (FStrEq(pkvd->szKeyName, "start_gib_body"))
+	{
+		m_iFirstBody = Q_max( Q_atoi(pkvd->szValue), 0 );
+		pkvd->fHandled = TRUE;
+	}
 	else
 	{
 		CGibShooter::KeyValue( pkvd );
@@ -108,7 +114,7 @@ void CEnvShooter::Spawn( void )
 	pev->body = iBody;
 }
 
-CBaseEntity *CEnvShooter :: CreateGib( void )
+CBaseEntity *CEnvShooter :: CreateGib( const Vector &origin )
 {
 	if( m_iPhysics <= 1 )
 	{
@@ -142,10 +148,10 @@ CBaseEntity *CEnvShooter :: CreateGib( void )
 		if( pGib->pev->body == -1 )
 		{
 			int numBodies = MODEL_FRAMES( pGib->pev->modelindex );
-			pGib->pev->body = RANDOM_LONG( 0, numBodies - 1 );
+			pGib->pev->body = RANDOM_LONG( Q_min( m_iFirstBody, numBodies - 1 ), numBodies - 1 );
 		}
 		else if( pev->body > 0 )
-			pGib->pev->body = RANDOM_LONG( 0, pev->body - 1 );
+			pGib->pev->body = RANDOM_LONG( Q_min( m_iFirstBody, pev->body - 1 ), pev->body - 1 );
 
 		// g-cont. random skin select
 		if( pGib->pev->skin == -1 )
@@ -229,7 +235,7 @@ CBaseEntity *CEnvShooter :: CreateGib( void )
 		pShot->pev->solid = SOLID_NOT;
 		if( WorldPhysic->Initialized( ))
 			pShot->pev->movetype = MOVETYPE_PHYSIC;
-		pShot->SetAbsOrigin( GetAbsOrigin( ));
+		pShot->SetAbsOrigin( origin );
 		pShot->m_pUserData = WorldPhysic->CreateBodyFromEntity( pShot );
 		break;
 	default:

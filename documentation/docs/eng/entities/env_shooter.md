@@ -8,8 +8,10 @@ This entity ejects models and sprites.
 - **`Pitch Yaw Roll`** - Entity angles
 - **`Parent`** - Name of the entity to attach to
 - **`Number of Gibs`** - Number of pieces ejected per activation
-- **`Delay between shots`** - Time in seconds before the next piece is ejected
-- **`Gib Velocity`** - Ejection speed of the pieces
+- **`Delay between shots`** - Time in seconds before the next piece is ejected. 0 is 0.1 seconds, -1 shoots all at once
+- **`Gib Velocity`** - Ejection speed of the pieces. A number or the name of an entity with a number
+- **`Shoot from`** (`m_iszPosition`) - Position as [map value](../map_values.md), this entity if empty
+- **`Shoot to`** (`m_iszVelocity`) - Direction or velocity as [map value](../map_values.md), the angles of this entity if empty. `Gib Velocity` is a factor then
 - **`Course Variance`** - Determines how far the flying pieces deviate from a straight line
 - **`Gib Life`** - Time in seconds that ejected pieces remain on the ground
 - **`Render FX`** - Visual effect type
@@ -35,6 +37,8 @@ This entity ejects models and sprites.
 ## Spawnflags
 
 - **`Repeatable`** - Allows the entity to be activated multiple times
+- **`Fade in the air`** - Gibs disappear after their life time, even if they still fly
+- **`Start at once`** - Shoots together with the trigger, not in the next frame. Important if the position belongs to an entity that disappears
 
 ## Physics behavior
 
