@@ -19,10 +19,15 @@ BEGIN_DATADESC( CBaseButton )
 	DEFINE_FIELD( m_fStayPushed, FIELD_BOOLEAN ),
 	DEFINE_FIELD( m_fRotating, FIELD_BOOLEAN ),
 	DEFINE_KEYFIELD( m_sounds, FIELD_STRING, "sounds" ),
-	DEFINE_KEYFIELD( m_iLockedSound, FIELD_STRING, "locked_sound" ),
-	DEFINE_KEYFIELD( m_bLockedSentence, FIELD_CHARACTER, "locked_sentence" ),
-	DEFINE_KEYFIELD( m_iUnlockedSound, FIELD_STRING, "unlocked_sound" ),	
-	DEFINE_KEYFIELD( m_bUnlockedSentence, FIELD_CHARACTER, "unlocked_sentence" ),
+	DEFINE_LOCK_SOUND_KEYS( m_lockKeys ),
+	DEFINE_KEYFIELD( m_iszTargetOnLocked, FIELD_STRING, "target_on_locked" ),
+	DEFINE_KEYFIELD( m_iszTargetOnReturn, FIELD_STRING, "trigger_on_return" ),
+	DEFINE_KEYFIELD( m_iszTargetBeforeMove, FIELD_STRING, "trigger_before_move" ),
+	DEFINE_KEYFIELD( m_flWaitToggle, FIELD_FLOAT, "wait_toggle" ),
+	DEFINE_KEYFIELD( m_iDirectUse, FIELD_INTEGER, "directuse" ),
+	DEFINE_KEYFIELD( m_iUseType, FIELD_INTEGER, "usetype" ),
+	DEFINE_FIELD( m_flLockedTime, FIELD_TIME ),
+	DEFINE_FIELD( m_flToggleTime, FIELD_TIME ),
 	DEFINE_FUNCTION( ButtonTouch ),
 	DEFINE_FUNCTION( ButtonSpark ),
 	DEFINE_FUNCTION( TriggerAndWait ),
@@ -35,8 +40,6 @@ LINK_ENTITY_TO_CLASS( func_button, CBaseButton );
 
 void CBaseButton :: Precache( void )
 {
-	const char *pszSound;
-
 	if( FBitSet( pev->spawnflags, SF_BUTTON_SPARK_IF_OFF ))
 	{
 		// this button should spark in OFF state
@@ -48,71 +51,49 @@ void CBaseButton :: Precache( void )
 		UTIL_PrecacheSound( "buttons/spark6.wav" );
 	}
 
-	pszSound = UTIL_ButtonSound( m_sounds );
-	pev->noise = UTIL_PrecacheSound( pszSound );
+	// a file in noise has priority. After a game was loaded it is always set
+	if( FStringNull( pev->noise ))
+		pev->noise = UTIL_PrecacheSound( UTIL_ButtonSound( m_sounds ));
+	else
+		UTIL_PrecacheSound( pev->noise );
 
-	// get door button sounds, for doors which require buttons to open
-	if( m_iLockedSound )
-	{
-		pszSound = UTIL_ButtonSound( m_iLockedSound );
-		m_ls.sLockedSound = UTIL_PrecacheSound( pszSound );
-	}
-
-	if( m_iUnlockedSound )
-	{
-		pszSound = UTIL_ButtonSound( m_iUnlockedSound );
-		m_ls.sUnlockedSound = UTIL_PrecacheSound( pszSound );
-	}
-
-	// get sentence group names, for doors which are directly 'touched' to open
-	switch( m_bLockedSentence )
-	{
-	case 1: m_ls.sLockedSentence = MAKE_STRING( "NA" ); break; // access denied
-	case 2: m_ls.sLockedSentence = MAKE_STRING( "ND" ); break; // security lockout
-	case 3: m_ls.sLockedSentence = MAKE_STRING( "NF" ); break; // blast door
-	case 4: m_ls.sLockedSentence = MAKE_STRING( "NFIRE" ); break; // fire door
-	case 5: m_ls.sLockedSentence = MAKE_STRING( "NCHEM" ); break; // chemical door
-	case 6: m_ls.sLockedSentence = MAKE_STRING( "NRAD" ); break; // radiation door
-	case 7: m_ls.sLockedSentence = MAKE_STRING( "NCON" ); break; // gen containment
-	case 8: m_ls.sLockedSentence = MAKE_STRING( "NH" ); break; // maintenance door
-	case 9: m_ls.sLockedSentence = MAKE_STRING( "NG" ); break; // broken door
-	default: m_ls.sLockedSentence = 0; break;
-	}
-
-	switch( m_bUnlockedSentence )
-	{
-	case 1: m_ls.sUnlockedSentence = MAKE_STRING( "EA" ); break; // access granted
-	case 2: m_ls.sUnlockedSentence = MAKE_STRING( "ED" ); break; // security door
-	case 3: m_ls.sUnlockedSentence = MAKE_STRING( "EF" ); break; // blast door
-	case 4: m_ls.sUnlockedSentence = MAKE_STRING( "EFIRE" ); break; // fire door
-	case 5: m_ls.sUnlockedSentence = MAKE_STRING( "ECHEM" ); break; // chemical door
-	case 6: m_ls.sUnlockedSentence = MAKE_STRING( "ERAD" ); break; // radiation door
-	case 7: m_ls.sUnlockedSentence = MAKE_STRING( "ECON" ); break; // gen containment
-	case 8: m_ls.sUnlockedSentence = MAKE_STRING( "EH" ); break; // maintenance door
-	default: m_ls.sUnlockedSentence = 0; break;
-	}
+	m_lockKeys.Precache( m_ls );
 }
 
 void CBaseButton :: KeyValue( KeyValueData *pkvd )
 {
-	if( FStrEq( pkvd->szKeyName, "locked_sound" ))
+	if( m_lockKeys.KeyValue( pkvd ))
 	{
-		m_iLockedSound = ALLOC_STRING( pkvd->szValue );
 		pkvd->fHandled = TRUE;
 	}
-	else if( FStrEq( pkvd->szKeyName, "locked_sentence" ))
+	else if( FStrEq( pkvd->szKeyName, "target_on_locked" ))
 	{
-		m_bLockedSentence = Q_atoi( pkvd->szValue );
+		m_iszTargetOnLocked = ALLOC_STRING( pkvd->szValue );
 		pkvd->fHandled = TRUE;
 	}
-	else if( FStrEq( pkvd->szKeyName, "unlocked_sound" ))
+	else if( FStrEq( pkvd->szKeyName, "trigger_on_return" ))
 	{
-		m_iUnlockedSound = ALLOC_STRING( pkvd->szValue );
+		m_iszTargetOnReturn = ALLOC_STRING( pkvd->szValue );
 		pkvd->fHandled = TRUE;
 	}
-	else if( FStrEq( pkvd->szKeyName, "unlocked_sentence" ))
+	else if( FStrEq( pkvd->szKeyName, "trigger_before_move" ))
 	{
-		m_bUnlockedSentence = Q_atoi( pkvd->szValue );
+		m_iszTargetBeforeMove = ALLOC_STRING( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
+	else if( FStrEq( pkvd->szKeyName, "wait_toggle" ))
+	{
+		m_flWaitToggle = Q_atof( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
+	else if( FStrEq( pkvd->szKeyName, "directuse" ))
+	{
+		m_iDirectUse = Q_atoi( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
+	else if( FStrEq( pkvd->szKeyName, "usetype" ))
+	{
+		m_iUseType = Q_atoi( pkvd->szValue );
 		pkvd->fHandled = TRUE;
 	}
 	else if( FStrEq( pkvd->szKeyName, "sounds" ))
@@ -147,7 +128,7 @@ int CBaseButton :: TakeDamage( entvars_t* pevInflictor, entvars_t* pevAttacker, 
 
 		// toggle buttons fire when they get back to their "home" position
 		if( !FBitSet( pev->spawnflags, SF_BUTTON_TOGGLE ))
-			SUB_UseTargets( m_hActivator, USE_TOGGLE, 0 );
+			SUB_UseTargets( m_hActivator, TargetUseType( true ), 0 );
 		ButtonReturn();
 	}
 	else
@@ -230,6 +211,12 @@ void CBaseButton :: ButtonUse( CBaseEntity *pActivator, CBaseEntity *pCaller, US
 	if( m_iState == STATE_TURN_ON || m_iState == STATE_TURN_OFF )
 		return;		
 
+	if( PlayerCantUse() && pCaller && pCaller->IsPlayer( ))
+		return;
+
+	if( FBitSet( pev->spawnflags, SF_BUTTON_TOGGLE ) && m_flToggleTime > gpGlobals->time )
+		return;
+
 	m_hActivator = pActivator;
 
 	if( m_iState == STATE_ON )
@@ -237,7 +224,8 @@ void CBaseButton :: ButtonUse( CBaseEntity *pActivator, CBaseEntity *pCaller, US
 		if( !m_fStayPushed && FBitSet( pev->spawnflags, SF_BUTTON_TOGGLE ))
 		{
 			EMIT_SOUND( edict(), CHAN_VOICE, STRING( pev->noise ), 1, ATTN_NORM );
-			ButtonReturn();
+			if( !FBitSet( pev->spawnflags, SF_BUTTON_MASTER_ON_RETURN ) || CheckMaster( ))
+				ButtonReturn();
 		}
 	}
 	else
@@ -279,6 +267,7 @@ void CBaseButton:: ButtonTouch( CBaseEntity *pOther )
 	if( IsLockedByMaster( ))
 	{
 		// play button locked sound
+		OnLocked();
 		PlayLockSounds( pev, &m_ls, TRUE, TRUE );
 		return;
 	}
@@ -289,7 +278,7 @@ void CBaseButton:: ButtonTouch( CBaseEntity *pOther )
 	if( code == BUTTON_RETURN )
 	{
 		EMIT_SOUND( edict(), CHAN_VOICE, STRING( pev->noise ), 1, ATTN_NORM );
-		SUB_UseTargets( m_hActivator, USE_TOGGLE, 0 );
+		SUB_UseTargets( m_hActivator, TargetUseType( true ), 0 );
 		ButtonReturn();
 	}
 	else
@@ -298,25 +287,50 @@ void CBaseButton:: ButtonTouch( CBaseEntity *pOther )
 	}
 }
 
+void CBaseButton :: OnLocked( void )
+{
+	if( FStringNull( m_iszTargetOnLocked ) || m_flLockedTime > gpGlobals->time )
+		return;
+
+	m_flLockedTime = gpGlobals->time + 2.0f;
+	UTIL_FireTargets( m_iszTargetOnLocked, m_hActivator, this, USE_TOGGLE, 0 );
+}
+
+bool CBaseButton :: CheckMaster( void )
+{
+	const bool locked = IsLockedByMaster();
+
+	if( locked )
+		OnLocked();
+	PlayLockSounds( pev, &m_ls, locked, TRUE );
+	return !locked;
+}
+
+USE_TYPE CBaseButton :: TargetUseType( bool returning ) const
+{
+	switch( m_iUseType )
+	{
+	case -1: return USE_OFF;
+	case 1: return USE_ON;
+	case 2: if( FBitSet( pev->spawnflags, SF_BUTTON_TOGGLE )) return returning ? USE_OFF : USE_ON; break;
+	case 3: if( FBitSet( pev->spawnflags, SF_BUTTON_TOGGLE )) return returning ? USE_ON : USE_OFF; break;
+	}
+	return USE_TOGGLE;
+}
+
 void CBaseButton :: ButtonActivate( void )
 {
 	EMIT_SOUND( edict(), CHAN_VOICE, STRING( pev->noise ), 1, ATTN_NORM );
 	
-	if( IsLockedByMaster( ))
-	{
-		// button is locked, play locked sound
-		PlayLockSounds( pev, &m_ls, TRUE, TRUE );
+	if( !CheckMaster( ))
 		return;
-	}
-	else
-	{
-		// button is unlocked, play unlocked sound
-		PlayLockSounds( pev, &m_ls, FALSE, TRUE );
-	}
 
 	ASSERT( m_iState == STATE_OFF );
 	m_iState = STATE_TURN_ON;
-	
+
+	if( !FStringNull( m_iszTargetBeforeMove ))
+		UTIL_FireTargets( m_iszTargetBeforeMove, m_hActivator, this, USE_TOGGLE, 0 );
+
 	if( pev->spawnflags & SF_BUTTON_DONTMOVE )
 	{
 		TriggerAndWait();
@@ -370,7 +384,10 @@ void CBaseButton::TriggerAndWait( void )
 	// use alternate textures	
 	pev->frame = 1;
 
-	SUB_UseTargets( m_hActivator, USE_TOGGLE, 0 );
+	SUB_UseTargets( m_hActivator, TargetUseType( false ), 0 );
+
+	if( FBitSet( pev->spawnflags, SF_BUTTON_TOGGLE ))
+		m_flToggleTime = gpGlobals->time + m_flWaitToggle;
 }
 
 void CBaseButton::ButtonReturn( void )
@@ -402,7 +419,8 @@ void CBaseButton::ButtonBackHome( void )
 
 	if( FBitSet( pev->spawnflags, SF_BUTTON_TOGGLE ))
 	{
-		SUB_UseTargets( m_hActivator, USE_TOGGLE, 0 );
+		SUB_UseTargets( m_hActivator, TargetUseType( true ), 0 );
+		m_flToggleTime = gpGlobals->time + m_flWaitToggle;
 	}
 
 	if( !FStringNull( pev->target ))
@@ -445,14 +463,19 @@ void CBaseButton::ButtonBackHome( void )
 	{
 		DontThink();
 	}
+
+	if( !FStringNull( m_iszTargetOnReturn ))
+		UTIL_FireTargets( m_iszTargetOnReturn, m_hActivator, this, USE_TOGGLE, 0 );
 }
 
 int CBaseButton::ObjectCaps(void)
 {
 	int flags = FCAP_SET_MOVEDIR;
-	if (pev->takedamage == DAMAGE_NO)
+	if (pev->takedamage == DAMAGE_NO && !PlayerCantUse())
 		flags |= FCAP_IMPULSE_USE;
-	if (FBitSet(pev->spawnflags, SF_BUTTON_ONLYDIRECT))
+	if (FBitSet(pev->spawnflags, SF_BUTTON_ONLYDIRECT) || m_iDirectUse == 1)
 		flags |= FCAP_ONLYDIRECT_USE;
+	else if (m_iDirectUse == 2)
+		flags |= FCAP_ONLYVISIBLE_USE;
 	return ((BaseClass::ObjectCaps() & (~FCAP_ACROSS_TRANSITION)) | flags);
 }

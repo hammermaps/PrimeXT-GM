@@ -19,6 +19,10 @@ LINK_ENTITY_TO_CLASS( momentary_door, CMomentaryDoor );
 
 BEGIN_DATADESC( CMomentaryDoor )
 	DEFINE_KEYFIELD( m_iMoveSnd, FIELD_STRING, "movesnd" ),
+	DEFINE_KEYFIELD( m_iStopSnd, FIELD_STRING, "stopsnd" ),
+	DEFINE_MOVER_EVENTS( m_events ),
+	DEFINE_FIELD( m_flLastPos, FIELD_FLOAT ),
+	DEFINE_FIELD( m_iDirection, FIELD_INTEGER ),
 	DEFINE_FUNCTION( StopMoveSound ),
 END_DATADESC()
 
@@ -60,6 +64,9 @@ void CMomentaryDoor :: Precache( void )
 		pev->noise = UTIL_PrecacheSound( m_sound );
 		break;
 	}
+
+	if( UTIL_LoadSoundPreset( m_iStopSnd ))
+		pev->noise2 = UTIL_PrecacheSound( DoorStopSound( UTIL_LoadSoundPreset( m_iStopSnd )));
 }
 
 void CMomentaryDoor :: KeyValue( KeyValueData *pkvd )
@@ -67,6 +74,15 @@ void CMomentaryDoor :: KeyValue( KeyValueData *pkvd )
 	if( FStrEq( pkvd->szKeyName, "movesnd" ))
 	{
 		m_iMoveSnd = ALLOC_STRING( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
+	else if( FStrEq( pkvd->szKeyName, "stopsnd" ))
+	{
+		m_iStopSnd = ALLOC_STRING( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
+	else if( m_events.KeyValue( pkvd ))
+	{
 		pkvd->fHandled = TRUE;
 	}
 	else BaseClass::KeyValue( pkvd );
@@ -186,25 +202,42 @@ void CMomentaryDoor :: Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_T
 		speed = delta.Length() * 10;
 	}
 
-	if( move != g_vecZero )
+	if( move != GetLocalOrigin( ))
 	{
 		// This entity only thinks when it moves, so if it's thinking, it's in the process of moving
 		// play the sound when it starts moving
-		if( m_iState == STATE_OFF ) EMIT_SOUND( edict(), CHAN_STATIC, STRING( pev->noise ), 1, ATTN_NORM );
+		if( m_iState == STATE_OFF ) EMIT_SOUND( edict(), CHAN_STATIC, STRING( pev->noise ), 1, GetSoundAttenuation( ));
 
 		m_iState = STATE_ON; // we are "in-moving"
 
 		// clear think (that stops sounds)
 		SetThink( NULL );
 
+		const int direction = ( value > m_flLastPos ) ? 1 : ( value < m_flLastPos ) ? -1 : m_iDirection;
+		const bool turned = direction != m_iDirection;
+
+		m_iDirection = direction;
+		m_flLastPos = value;
 		LinearMove( move, speed );
+
+		if( turned )
+		{
+			m_events.Fire( MOVER_START, m_hActivator, this );
+			m_events.Fire( direction > 0 ? MOVER_OPENING : MOVER_CLOSING, m_hActivator, this );
+		}
 	}
+}
+
+bool CMomentaryDoor :: CalcRatio( CBaseEntity *pLocus, float *outResult )
+{
+	*outResult = m_flLastPos;
+	return true;
 }
 
 void CMomentaryDoor :: Blocked( CBaseEntity *pOther )
 {
 	// hurt the blocker a little.
-	if( pev->dmg ) pOther->TakeDamage( pev, pev, pev->dmg, DMG_CRUSH );
+	if( !CrushBlocker( pOther ) && pev->dmg ) pOther->TakeDamage( pev, pev, pev->dmg, DMG_CRUSH );
 }
 
 void CMomentaryDoor :: MoveDone( void )
@@ -218,10 +251,12 @@ void CMomentaryDoor :: MoveDone( void )
 
 	if( GetLocalOrigin() == m_vecPosition2 )
 	{
+		m_events.Fire( MOVER_OPENED, m_hActivator, this );
 		SUB_UseTargets( m_hActivator, USE_ON, 0 );
 	}
 	else if( GetLocalOrigin() == m_vecPosition1 )
 	{
+		m_events.Fire( MOVER_CLOSED, m_hActivator, this );
 		SUB_UseTargets( m_hActivator, USE_OFF, 0 );
 	}
 }
@@ -229,7 +264,15 @@ void CMomentaryDoor :: MoveDone( void )
 void CMomentaryDoor :: StopMoveSound( void )
 {
 	STOP_SOUND( edict(), CHAN_STATIC, STRING( pev->noise ));
+	if( !FStringNull( pev->noise2 ))
+		EMIT_SOUND( edict(), CHAN_STATIC, STRING( pev->noise2 ), 1, GetSoundAttenuation( ));
 	m_iState = STATE_OFF; // really off
 	SetNextThink( -1 );
 	SetThink( NULL );
+
+	if( m_iDirection )
+	{
+		m_iDirection = 0;
+		m_events.Fire( MOVER_STOP, m_hActivator, this );
+	}
 }

@@ -186,13 +186,16 @@ void CFuncPlat :: PlatUse( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TY
 void CFuncPlat :: GoDown( void )
 {
 	if( pev->noise )
-		EMIT_SOUND( edict(), CHAN_STATIC, STRING( pev->noise ), m_volume, ATTN_NORM );
+		EMIT_SOUND( edict(), CHAN_STATIC, STRING( pev->noise ), m_volume, GetSoundAttenuation( ));
 
 	ASSERT( m_toggle_state == TS_AT_TOP || m_toggle_state == TS_GOING_UP );
 
 	m_toggle_state = TS_GOING_DOWN;
 	SetMoveDone( &CFuncPlat::CallHitBottom );
 	LinearMove( m_vecPosition2, pev->speed );
+
+	m_events.Fire( MOVER_START, m_hActivator, this );
+	m_events.Fire( MOVER_CLOSING, m_hActivator, this );
 }
 
 
@@ -205,10 +208,13 @@ void CFuncPlat :: HitBottom( void )
 		STOP_SOUND( edict(), CHAN_STATIC, STRING( pev->noise ));
 
 	if( pev->noise1 )
-		EMIT_SOUND( edict(), CHAN_WEAPON, STRING( pev->noise1 ), m_volume, ATTN_NORM );
+		EMIT_SOUND( edict(), CHAN_WEAPON, STRING( pev->noise1 ), m_volume, GetSoundAttenuation( ));
 
 	ASSERT( m_toggle_state == TS_GOING_DOWN );
 	m_toggle_state = TS_AT_BOTTOM;
+
+	m_events.Fire( MOVER_STOP, m_hActivator, this );
+	m_events.Fire( MOVER_CLOSED, m_hActivator, this );
 }
 
 //
@@ -217,12 +223,15 @@ void CFuncPlat :: HitBottom( void )
 void CFuncPlat :: GoUp( void )
 {
 	if( pev->noise )
-		EMIT_SOUND( edict(), CHAN_STATIC, STRING( pev->noise ), m_volume, ATTN_NORM );
+		EMIT_SOUND( edict(), CHAN_STATIC, STRING( pev->noise ), m_volume, GetSoundAttenuation( ));
 	
 	ASSERT( m_toggle_state == TS_AT_BOTTOM || m_toggle_state == TS_GOING_DOWN );
 	m_toggle_state = TS_GOING_UP;
 	SetMoveDone( &CFuncPlat::CallHitTop );
 	LinearMove( m_vecPosition1, pev->speed );
+
+	m_events.Fire( MOVER_START, m_hActivator, this );
+	m_events.Fire( MOVER_OPENING, m_hActivator, this );
 }
 
 
@@ -235,7 +244,7 @@ void CFuncPlat :: HitTop( void )
 		STOP_SOUND( edict(), CHAN_STATIC, STRING( pev->noise ));
 
 	if( pev->noise1 )
-		EMIT_SOUND( edict(), CHAN_WEAPON, STRING( pev->noise1 ), m_volume, ATTN_NORM );
+		EMIT_SOUND( edict(), CHAN_WEAPON, STRING( pev->noise1 ), m_volume, GetSoundAttenuation( ));
 	
 	ASSERT( m_toggle_state == TS_GOING_UP );
 	m_toggle_state = TS_AT_TOP;
@@ -246,6 +255,9 @@ void CFuncPlat :: HitTop( void )
 		SetMoveDone( &CFuncPlat::CallGoDown );
 		SetMoveDoneTime( 3 );
 	}
+
+	m_events.Fire( MOVER_STOP, m_hActivator, this );
+	m_events.Fire( MOVER_OPENED, m_hActivator, this );
 }
 
 //
@@ -257,7 +269,7 @@ void CFuncPlat :: HitFloor( void )
 		STOP_SOUND( edict(), CHAN_STATIC, STRING( pev->noise ));
 
 	if( pev->noise1 )
-		EMIT_SOUND( edict(), CHAN_WEAPON, STRING( pev->noise1 ), m_volume, ATTN_NORM );
+		EMIT_SOUND( edict(), CHAN_WEAPON, STRING( pev->noise1 ), m_volume, GetSoundAttenuation( ));
 	
 	ASSERT( m_toggle_state == TS_GOING_UP || m_toggle_state == TS_GOING_DOWN );
 
@@ -266,6 +278,7 @@ void CFuncPlat :: HitFloor( void )
 	else
 		m_toggle_state = TS_AT_BOTTOM;
 
+	m_events.Fire( MOVER_STOP, m_hActivator, this );
 	UTIL_FireTargets( pev->target, m_hActivator, this, USE_TOGGLE, m_flFloor );
 	UTIL_FireTargets( pev->netname, m_hActivator, this, USE_SET, m_flFloor );
 
@@ -290,7 +303,7 @@ void CFuncPlat :: GoToFloor( float floor )
           m_vecFloor.z = GetAbsOrigin().z + (floor * step( )) - (curfloor * step( ));
 	
 	if( pev->noise )
-		EMIT_SOUND( edict(), CHAN_STATIC, STRING( pev->noise ), m_volume, ATTN_NORM );
+		EMIT_SOUND( edict(), CHAN_STATIC, STRING( pev->noise ), m_volume, GetSoundAttenuation( ));
         
 	if( floor > curfloor )
 		m_toggle_state = TS_GOING_UP;
@@ -306,6 +319,7 @@ void CFuncPlat :: GoToFloor( float floor )
 	SetUse( NULL );
 	SetMoveDone( &CFuncPlat::CallHitFloor );
 	LinearMove( m_vecFloor, pev->speed );
+	m_events.Fire( MOVER_START, m_hActivator, this );
 }
 
 void CFuncPlat :: FloorCalc( void )
@@ -319,7 +333,9 @@ void CFuncPlat :: Blocked( CBaseEntity *pOther )
 //	ALERT( at_aiconsole, "%s Blocked by %s\n", GetClassname(), pOther->GetClassname() );
 
 	// Hurt the blocker a little
-	if( m_hActivator )
+	if( CrushBlocker( pOther ))
+		;
+	else if( m_hActivator )
 		pOther->TakeDamage( pev, m_hActivator->pev, pev->dmg, DMG_CRUSH );
 	else
 		pOther->TakeDamage( pev, pev, pev->dmg, DMG_CRUSH );

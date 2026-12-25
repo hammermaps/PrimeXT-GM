@@ -25,5 +25,4 @@ class CRotButton : public CBaseButton
 	DECLARE_CLASS( CRotButton, CBaseButton );
 public:
 	void Spawn( void );
-	void Precache( void );
 };

@@ -265,7 +265,7 @@ void CFuncTrackTrain :: Blocked( CBaseEntity *pOther )
 	}
 
 	ALERT( at_aiconsole, "TRAIN(%s): Blocked by %s (dmg:%.2f)\n", GetDebugName(), pOther->GetClassname(), pev->dmg );
-	if( pev->dmg <= 0 ) return;
+	if( CrushBlocker( pOther ) || pev->dmg <= 0 ) return;
 
 	// we can't hurt this thing, so we're not concerned with it
 	pOther->TakeDamage( pev, pev, pev->dmg, DMG_CRUSH );
@@ -376,7 +376,7 @@ void CFuncTrackTrain :: StopSound( void )
 	if( m_soundPlaying && pev->noise )
 	{
 		STOP_SOUND( edict(), CHAN_STATIC, STRING( pev->noise ));
-		EMIT_SOUND_DYN( edict(), CHAN_ITEM, STRING( pev->noise2 ), m_flVolume, ATTN_NORM, 0, 100 );
+		EMIT_SOUND_DYN( edict(), CHAN_ITEM, STRING( pev->noise2 ), m_flVolume, GetSoundAttenuation(), 0, 100 );
 	}
 
 	m_soundPlaying = 0;
@@ -406,14 +406,14 @@ void CFuncTrackTrain :: UpdateSound( void )
 	if( !m_soundPlaying )
 	{
 		// play startup sound for train
-		EMIT_SOUND_DYN( edict(), CHAN_ITEM, STRING( pev->noise1 ), m_flVolume, ATTN_NORM, 0, 100 );
-		EMIT_SOUND_DYN( edict(), CHAN_STATIC, STRING( pev->noise ), m_flVolume, ATTN_NORM, 0, (int)flpitch );
+		EMIT_SOUND_DYN( edict(), CHAN_ITEM, STRING( pev->noise1 ), m_flVolume, GetSoundAttenuation(), 0, 100 );
+		EMIT_SOUND_DYN( edict(), CHAN_STATIC, STRING( pev->noise ), m_flVolume, GetSoundAttenuation(), 0, (int)flpitch );
 		m_soundPlaying = 1;
 	} 
 	else
 	{
 		// update pitch
-		EMIT_SOUND_DYN( edict(), CHAN_STATIC, STRING(pev->noise), m_flVolume, ATTN_NORM, SND_CHANGE_PITCH, (int)flpitch );
+		EMIT_SOUND_DYN( edict(), CHAN_STATIC, STRING(pev->noise), m_flVolume, GetSoundAttenuation(), SND_CHANGE_PITCH, (int)flpitch );
 	}
 }
 

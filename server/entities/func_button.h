@@ -29,6 +29,9 @@
 #define SF_BUTTON_SPARK_IF_OFF	BIT( 6 )	// button sparks in OFF state
 #define SF_BUTTON_DAMAGED_AT_LASER	BIT( 7 )	// if health is set can be damaged only at env_laser or gauss
 #define SF_BUTTON_TOUCH_ONLY		BIT( 8 )	// button only fires as a result of USE key.
+#define SF_BUTTON_NO_PLAYER		BIT( 9 )	// player can't use it, other entities can
+#define SF_BUTTON_MASTER_ON_RETURN	BIT( 10 )	// a toggle button also asks its master on the way back
+#define SF_BUTTON_NO_PLAYER_NEW	BIT( 14 )	// the same as SF_BUTTON_NO_PLAYER
 
 class CBaseButton : public CBaseToggle
 {
@@ -63,9 +66,20 @@ public:
 
 	locksound_t m_ls;		// door lock sounds
 	
-	int	m_iLockedSound;	// ordinals from entity selection
-	byte	m_bLockedSentence;	
-	int	m_iUnlockedSound;	
-	byte	m_bUnlockedSentence;
+	lock_sound_keys_t	m_lockKeys;
 	int	m_sounds;
+
+	bool PlayerCantUse( void ) const { return FBitSet( pev->spawnflags, SF_BUTTON_NO_PLAYER | SF_BUTTON_NO_PLAYER_NEW ); }
+	bool CheckMaster( void );	// plays the sounds, returns false if the button is locked
+	void OnLocked( void );
+	USE_TYPE TargetUseType( bool returning ) const;
+
+	string_t	m_iszTargetOnLocked;
+	float	m_flLockedTime;
+	string_t	m_iszTargetOnReturn;
+	string_t	m_iszTargetBeforeMove;
+	float	m_flWaitToggle;		// time until a toggle button can be used again
+	float	m_flToggleTime;
+	int	m_iDirectUse;		// 1 only if the player looks at it, 2 not through walls
+	int	m_iUseType;		// -1 off, 0 toggle, 1 on, 2 on and off, 3 off and on
 };

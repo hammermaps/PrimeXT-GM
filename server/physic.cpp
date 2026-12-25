@@ -781,6 +781,12 @@ bool CPhysicsPushedEntities::SpeculativelyCheckPush( PhysicsPushedInfo_t &info, 
 		// we're not blocked if the blocker is dead body or trigger
 		if( pBlocker->pev->deadflag >= DEAD_DEAD || pBlocker->pev->solid == SOLID_TRIGGER )
 		{
+			// unless the pusher has to destroy the bodies that it squeezes
+			if( m_rgPusher[0].m_pEntity->m_bGibCorpses && pBlocker->IsCorpse() && pBlocker->pev->takedamage != DAMAGE_NO && !IsPushedPositionValid( pBlocker ))
+			{
+				info.m_bBlocked = true;
+				return false;
+			}
 			return true;
 		}
 

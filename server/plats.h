@@ -20,6 +20,7 @@
 #include "trains.h"
 #include "saverestore.h"
 #include "func_traindoor.h"
+#include "mover_events.h"
 
 #define SF_PLAT_TOGGLE		BIT( 0 )
 
@@ -40,4 +41,5 @@ public:
 	int	m_iStopSnd;	// sound a plat makes when it stops
 	float	m_volume;		// Sound volume
 	float	m_flFloor;	// Floor number
+	mover_events_t m_events;
 };

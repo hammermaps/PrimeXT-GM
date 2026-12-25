@@ -34,6 +34,7 @@ class CHornet : public CBaseMonster
 {
 	DECLARE_CLASS( CHornet, CBaseMonster );
 public:
+	bool IsTinyCreature( void ) { return true; }
 	void Spawn( void );
 	void Precache( void );
 	int Classify ( void );

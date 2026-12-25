@@ -41,3 +41,5 @@ When pressed, the button moves in the direction specified by "Angle" by a distan
 - **`Sparks`** - Sparks spray in different directions from the inactive button
 - **`Only Laser`** - Button can only be activated by a laser hit
 - **`Touch activates`** - Button is pressed on touch
+
+More keys are described in [Doors, buttons and lifts](../moving_brushes.md).

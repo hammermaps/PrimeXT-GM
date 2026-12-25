@@ -1079,6 +1079,39 @@ void CBaseEntity :: SetParent( CBaseEntity *pParent, int m_iAttachment )
 	}
 }
 
+bool CBaseEntity :: IgnoresAsPusher( CBaseEntity *pOther )
+{
+	if( m_bIgnoreCorpses && pOther->IsCorpse( ))
+		return true;
+
+	const int policy = m_iTinyCreatures ? m_iTinyCreatures : g_features.handle_tiny_creatures;
+	return policy == 2 && ( pev->movetype == MOVETYPE_PUSH || pev->movetype == MOVETYPE_PUSHSTEP ) && pOther->IsTinyCreature();
+}
+
+bool CBaseEntity :: CrushBlocker( CBaseEntity *pOther )
+{
+	const int policy = m_iTinyCreatures ? m_iTinyCreatures : g_features.handle_tiny_creatures;
+
+	if( !( m_bGibCorpses && pOther->IsCorpse( )) && !( policy == 1 && pOther->IsTinyCreature( )))
+		return false;
+
+	pOther->TakeDamage( pev, pev, Q_max( pOther->pev->health, 0.0f ) + 1.0f, DMG_CRUSH | DMG_ALWAYSGIB );
+	return true;
+}
+
+float CBaseEntity :: GetSoundAttenuation( void ) const
+{
+	switch( m_iSoundRadius )
+	{
+	case -2: return ATTN_IDLE;
+	case -1: return ATTN_STATIC;
+	case 1: return 0.5f;
+	case 2: return 0.25f;
+	case 3: return ATTN_NONE;
+	}
+	return ATTN_NORM;
+}
+
 BOOL CBaseEntity :: ShouldCollide( CBaseEntity *pOther )
 {
 	if( m_iParentFilter && m_pRootParent )
@@ -1401,6 +1434,10 @@ BEGIN_DATADESC_NO_BASE( CBaseEntity )
 	DEFINE_FIELD( m_iOldMoveType, FIELD_INTEGER ),
 	DEFINE_FIELD( m_flMoveDoneTime, FIELD_FLOAT ),		// local time saved as float, not time!
 	DEFINE_FIELD( m_fPicked, FIELD_BOOLEAN ),
+	DEFINE_KEYFIELD( m_bIgnoreCorpses, FIELD_BOOLEAN, "ignore_corpses" ),
+	DEFINE_KEYFIELD( m_bGibCorpses, FIELD_BOOLEAN, "instant_gib_corpses" ),
+	DEFINE_KEYFIELD( m_iTinyCreatures, FIELD_INTEGER, "handle_tiny_creatures" ),
+	DEFINE_KEYFIELD( m_iSoundRadius, FIELD_INTEGER, "soundradius" ),
 	DEFINE_FIELD( m_iStyle, FIELD_INTEGER ),
 	DEFINE_FIELD( m_flGaitYaw, FIELD_FLOAT ),
 

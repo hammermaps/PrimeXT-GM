@@ -37,6 +37,7 @@ class CRoach : public CBaseMonster
 {
 	DECLARE_CLASS( CRoach, CBaseMonster );
 public:
+	bool IsTinyCreature( void ) { return true; }
 	void Spawn( void );
 	void Precache( void );
 	void SetYawSpeed( void );

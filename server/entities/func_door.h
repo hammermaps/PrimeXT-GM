@@ -22,6 +22,7 @@
 #include "player.h"
 #include "func_door.h"
 #include "trains.h"
+#include "mover_events.h"
 
 // doors
 #define SF_DOOR_START_OPEN			BIT( 0 )
@@ -34,8 +35,11 @@
 #define SF_DOOR_ROTATE_X			BIT( 7 )
 #define SF_DOOR_USE_ONLY			BIT( 8 )	// door must be opened by player's use button.
 #define SF_DOOR_NOMONSTERS			BIT( 9 )	// monster can't open
+#define SF_DOOR_FORCETOUCHABLE		BIT( 10 )	// opens by touch even with a name or "use only"
 
 #define SF_DOOR_SILENT			BIT( 31 )
+
+string_t DoorStopSound( int preset );	// file for a number of the key "stopsnd"
 
 class CBaseDoor : public CBaseToggle
 {
@@ -53,9 +57,16 @@ public:
 
 	virtual int ObjectCaps( void ) 
 	{ 
+		int caps = (BaseClass::ObjectCaps() & (~FCAP_ACROSS_TRANSITION)) | FCAP_SET_MOVEDIR;
 		if( FBitSet( pev->spawnflags, SF_DOOR_USE_ONLY ))
-			return (BaseClass::ObjectCaps() & (~FCAP_ACROSS_TRANSITION)) | FCAP_IMPULSE_USE | FCAP_SET_MOVEDIR;
-		return (BaseClass::ObjectCaps() & (~FCAP_ACROSS_TRANSITION)) | FCAP_SET_MOVEDIR;
+		{
+			caps |= FCAP_IMPULSE_USE;
+			if( m_iDirectUse == 1 )
+				caps |= FCAP_ONLYDIRECT_USE;
+			else if( m_iDirectUse == 2 )
+				caps |= FCAP_ONLYVISIBLE_USE;
+		}
+		return caps;
 	};
 
 	DECLARE_DATADESC();
@@ -64,6 +75,9 @@ public:
 	virtual bool IsRotatingDoor() { return false; }
 	virtual STATE GetState ( void ) { return m_iState; };
 
+	bool IsTouchable( void ) const { return !FBitSet( pev->spawnflags, SF_DOOR_USE_ONLY ) || IgnoresName(); }
+	bool IgnoresName( void ) const { return m_bIgnoreName || FBitSet( pev->spawnflags, SF_DOOR_FORCETOUCHABLE ); }
+	bool IsReadyForUse( USE_TYPE useType );
 	BOOL DoorActivate( void );
 	void DoorGoUp( void );
 	void DoorGoDown( void );
@@ -79,10 +93,15 @@ public:
 
 	locksound_t m_ls;			// door lock sounds
 	
-	int	m_iLockedSound;		// ordinals from entity selection
-	byte	m_bLockedSentence;	
-	int	m_iUnlockedSound;	
-	byte	m_bUnlockedSentence;
+	lock_sound_keys_t	m_lockKeys;
+	mover_events_t	m_events;
+
+	int	m_iReturnStopSnd;	// sound at the end of the way back
+	float	m_flReturnSpeed;	// 0 is the normal speed
+	int	m_iDirectUse;		// 1 only if the player looks at it, 2 not through walls
+	int	m_iTriggerMode;		// meaning of on and off: 0 none, 1 open and close, 2 also while it moves
+	bool	m_bIgnoreName;		// opens by touch even with a name
+	int	m_iBlockerRecheck;	// goes on if the blocker is destroyed: 0 as set for the game, 1 yes, 2 no
 
 	string_t	m_iChainTarget;		// feature come from hl2
 	bool	m_bDoorGroup;

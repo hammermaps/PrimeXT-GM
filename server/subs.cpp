@@ -136,6 +136,26 @@ void CBaseDelay :: KeyValue( KeyValueData *pkvd )
 		m_sMaster = ALLOC_STRING( pkvd->szValue );
 		pkvd->fHandled = TRUE;
 	}
+	else if( FStrEq( pkvd->szKeyName, "ignore_corpses" ))
+	{
+		m_bIgnoreCorpses = Q_atoi( pkvd->szValue ) != 0;
+		pkvd->fHandled = TRUE;
+	}
+	else if( FStrEq( pkvd->szKeyName, "instant_gib_corpses" ))
+	{
+		m_bGibCorpses = Q_atoi( pkvd->szValue ) != 0;
+		pkvd->fHandled = TRUE;
+	}
+	else if( FStrEq( pkvd->szKeyName, "handle_tiny_creatures" ))
+	{
+		m_iTinyCreatures = Q_atoi( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
+	else if( FStrEq( pkvd->szKeyName, "soundradius" ))
+	{
+		m_iSoundRadius = Q_atoi( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
 	else
 	{
 		CBaseEntity::KeyValue( pkvd );

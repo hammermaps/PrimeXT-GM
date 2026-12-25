@@ -88,7 +88,7 @@ void CRotDoor :: Spawn( void )
 	RelinkEntity();
 	m_pUserData = WorldPhysic->CreateKinematicBodyFromEntity( this );
 
-	if( FBitSet( pev->spawnflags, SF_DOOR_USE_ONLY ))
+	if( !IsTouchable( ))
 	{
 		SetTouch( NULL );
 	}

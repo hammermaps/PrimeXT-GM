@@ -34,6 +34,9 @@ static const feature_t g_featureList[] =
 	{ "player_maxarmor", &game_features_t::player_maxarmor, nullptr, 0, 9999 },
 	{ "suit_sentences", nullptr, &game_features_t::suit_sentences, 0, 1 },
 	{ "nosuit_allow_healthcharger", nullptr, &game_features_t::nosuit_allow_healthcharger, 0, 1 },
+	{ "doors_blocked_recheck", nullptr, &game_features_t::doors_blocked_recheck, 0, 1 },
+	{ "doors_blocked_fade_corpses", nullptr, &game_features_t::doors_blocked_fade_corpses, 0, 1 },
+	{ "handle_tiny_creatures", &game_features_t::handle_tiny_creatures, nullptr, 0, 2 },
 	{ "scientist_random_heads", &game_features_t::scientist_random_heads, nullptr, 1, NUM_SCIENTIST_HEADS },
 };
 

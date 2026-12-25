@@ -40,6 +40,7 @@ CBaseEntity
 #define FCAP_DIRECTIONAL_USE		0x00000040	// Player sends +/- 1 when using (currently only tracktrains)
 #define FCAP_FORCE_TRANSITION		0x00000080	// ALWAYS goes across transitions
 #define FCAP_ONLYDIRECT_USE		0x00000100	// Can't use this entity through a wall.
+#define FCAP_ONLYVISIBLE_USE		0x00000200	// Can be used if it is near, but not through a wall.
 #define FCAP_HOLDABLE_ITEM		0x00000200	// Item that can be picked up by player
 #define FCAP_HOLD_ANGLES		0x00000400	// hold angles at spawn to let parent system right attach the child
 #define FCAP_NOT_MASTER		0x00000800	// this entity can't be used as master directly (only through multi_watcher)
@@ -175,6 +176,12 @@ public:
 	CBaseEntity	*m_pRootParent;	// don't save\restore this. It's temporary handler
 	int		m_iParentFilter;	// we are moving by pusher
 	int		m_iPushableFilter;	// we are moving by pushable
+
+	// keys of entities that move and push others
+	bool		m_bIgnoreCorpses;	// corpses do not block it
+	bool		m_bGibCorpses;		// destroys corpses that block it
+	int		m_iTinyCreatures;	// -1 they block it, 0 as set for the game, 1 crush, 2 ignore
+	int		m_iSoundRadius;		// from -2 for near sounds to 3 for sounds everywhere
 	int		m_iTeleportFilter;	// we are teleporting
 
 	// local time the movement has ended
@@ -740,6 +747,11 @@ public:
 	virtual BOOL FVisible ( const Vector &vecOrigin );
 
 	virtual BOOL ShouldCollide( CBaseEntity *pOther );
+	bool IsCorpse( void ) const { return pev->deadflag == DEAD_DEAD; }
+	virtual bool IsTinyCreature( void ) { return false; }
+	bool IgnoresAsPusher( CBaseEntity *pOther );	// other entity never blocks this one
+	bool CrushBlocker( CBaseEntity *pOther );	// true if the keys demand to destroy it
+	float GetSoundAttenuation( void ) const;
 };
 
 //-----------------------------------------------------------------------------

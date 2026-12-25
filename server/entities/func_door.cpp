@@ -14,15 +14,20 @@
 ****/
 
 #include "func_door.h"	// for func_traindoor
+#include "game_features.h"
 
 BEGIN_DATADESC( CBaseDoor )
 	DEFINE_KEYFIELD( m_bHealthValue, FIELD_CHARACTER, "healthvalue" ),
 	DEFINE_KEYFIELD( m_iMoveSnd, FIELD_STRING, "movesnd" ),
 	DEFINE_KEYFIELD( m_iStopSnd, FIELD_STRING, "stopsnd" ),
-	DEFINE_KEYFIELD( m_iLockedSound, FIELD_STRING, "locked_sound" ),
-	DEFINE_KEYFIELD( m_bLockedSentence, FIELD_CHARACTER, "locked_sentence" ),
-	DEFINE_KEYFIELD( m_iUnlockedSound, FIELD_STRING, "unlocked_sound" ),	
-	DEFINE_KEYFIELD( m_bUnlockedSentence, FIELD_CHARACTER, "unlocked_sentence" ),	
+	DEFINE_LOCK_SOUND_KEYS( m_lockKeys ),
+	DEFINE_MOVER_EVENTS( m_events ),
+	DEFINE_KEYFIELD( m_iReturnStopSnd, FIELD_STRING, "returnstopsnd" ),
+	DEFINE_KEYFIELD( m_flReturnSpeed, FIELD_FLOAT, "return_speed" ),
+	DEFINE_KEYFIELD( m_iDirectUse, FIELD_INTEGER, "directuse" ),
+	DEFINE_KEYFIELD( m_iTriggerMode, FIELD_INTEGER, "m_iObeyTriggerMode" ),
+	DEFINE_KEYFIELD( m_bIgnoreName, FIELD_BOOLEAN, "m_fIgnoreTargetname" ),
+	DEFINE_KEYFIELD( m_iBlockerRecheck, FIELD_INTEGER, "blocker_recheck" ),
 	DEFINE_KEYFIELD( m_iChainTarget, FIELD_STRING, "chaintarget" ),
 	DEFINE_FIELD( m_bDoorGroup, FIELD_BOOLEAN ),
 	DEFINE_FUNCTION( DoorTouch ),
@@ -52,24 +57,38 @@ void CBaseDoor::KeyValue( KeyValueData *pkvd )
 		m_bHealthValue = Q_atoi( pkvd->szValue );
 		pkvd->fHandled = TRUE;
 	}
-	else if( FStrEq( pkvd->szKeyName, "locked_sound" ))
+	else if( FStrEq( pkvd->szKeyName, "returnstopsnd" ))
 	{
-		m_iLockedSound = ALLOC_STRING( pkvd->szValue );
+		m_iReturnStopSnd = ALLOC_STRING( pkvd->szValue );
 		pkvd->fHandled = TRUE;
 	}
-	else if( FStrEq( pkvd->szKeyName, "locked_sentence" ))
+	else if( FStrEq( pkvd->szKeyName, "return_speed" ))
 	{
-		m_bLockedSentence = Q_atoi( pkvd->szValue );
+		m_flReturnSpeed = Q_atof( pkvd->szValue );
 		pkvd->fHandled = TRUE;
 	}
-	else if( FStrEq( pkvd->szKeyName, "unlocked_sound" ))
+	else if( FStrEq( pkvd->szKeyName, "directuse" ))
 	{
-		m_iUnlockedSound = ALLOC_STRING( pkvd->szValue );
+		m_iDirectUse = Q_atoi( pkvd->szValue );
 		pkvd->fHandled = TRUE;
 	}
-	else if( FStrEq( pkvd->szKeyName, "unlocked_sentence" ))
+	else if( FStrEq( pkvd->szKeyName, "m_iObeyTriggerMode" ))
 	{
-		m_bUnlockedSentence = Q_atoi( pkvd->szValue );
+		m_iTriggerMode = Q_atoi( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
+	else if( FStrEq( pkvd->szKeyName, "m_fIgnoreTargetname" ))
+	{
+		m_bIgnoreName = Q_atoi( pkvd->szValue ) != 0;
+		pkvd->fHandled = TRUE;
+	}
+	else if( FStrEq( pkvd->szKeyName, "blocker_recheck" ))
+	{
+		m_iBlockerRecheck = Q_atoi( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
+	else if( m_lockKeys.KeyValue( pkvd ) || m_events.KeyValue( pkvd ))
+	{
 		pkvd->fHandled = TRUE;
 	}
 	else if( FStrEq( pkvd->szKeyName, "WaveHeight" ))
@@ -85,132 +104,47 @@ void CBaseDoor::KeyValue( KeyValueData *pkvd )
 	else BaseClass :: KeyValue( pkvd );
 }
 
+string_t DoorStopSound( int preset )
+{
+	if( preset >= 1 && preset <= 8 )
+		return ALLOC_STRING( UTIL_VarArgs( "doors/doorstop%d.wav", preset ));
+	if( preset == 255 )
+		return MAKE_STRING( "common/null.wav" );
+	return preset;
+}
+
 void CBaseDoor::Precache( void )
 {
-	const char *pszSound;
-
-	int m_sound = UTIL_LoadSoundPreset( m_iMoveSnd );
-
-	// set the door's "in-motion" sound
-	switch( m_sound )
+	// files in noise1, noise2 and noise3 have priority. After a game was loaded they are always set
+	if( FStringNull( pev->noise1 ))
 	{
-	case 1:
-		pev->noise1 = UTIL_PrecacheSound( "doors/doormove1.wav" );
-		break;
-	case 2:
-		pev->noise1 = UTIL_PrecacheSound( "doors/doormove2.wav" );
-		break;
-	case 3:
-		pev->noise1 = UTIL_PrecacheSound( "doors/doormove3.wav" );
-		break;
-	case 4:
-		pev->noise1 = UTIL_PrecacheSound( "doors/doormove4.wav" );
-		break;
-	case 5:
-		pev->noise1 = UTIL_PrecacheSound( "doors/doormove5.wav" );
-		break;
-	case 6:
-		pev->noise1 = UTIL_PrecacheSound( "doors/doormove6.wav" );
-		break;
-	case 7:
-		pev->noise1 = UTIL_PrecacheSound( "doors/doormove7.wav" );
-		break;
-	case 8:
-		pev->noise1 = UTIL_PrecacheSound( "doors/doormove8.wav" );
-		break;
-	case 9:
-		pev->noise1 = UTIL_PrecacheSound( "doors/doormove9.wav" );
-		break;
-	case 10:
-		pev->noise1 = UTIL_PrecacheSound( "doors/doormove10.wav" );
-		break;
-	case 0:
-		pev->noise1 = MAKE_STRING( "common/null.wav" );
-		break;
-	default:
-		pev->noise1 = UTIL_PrecacheSound( m_sound );
-		break;
+		const int preset = UTIL_LoadSoundPreset( m_iMoveSnd );
+
+		if( preset >= 1 && preset <= 10 )
+			pev->noise1 = ALLOC_STRING( UTIL_VarArgs( "doors/doormove%d.wav", preset ));
+		else
+			pev->noise1 = preset ? preset : MAKE_STRING( "common/null.wav" );
 	}
 
-	m_sound = UTIL_LoadSoundPreset( m_iStopSnd );
-
-	// set the door's 'reached destination' stop sound
-	switch( m_sound )
+	if( FStringNull( pev->noise2 ))
 	{
-	case 1:
-		pev->noise2 = UTIL_PrecacheSound( "doors/doorstop1.wav" );
-		break;
-	case 2:
-		pev->noise2 = UTIL_PrecacheSound( "doors/doorstop2.wav" );
-		break;
-	case 3:
-		pev->noise2 = UTIL_PrecacheSound( "doors/doorstop3.wav" );
-		break;
-	case 4:
-		pev->noise2 = UTIL_PrecacheSound( "doors/doorstop4.wav" );
-		break;
-	case 5:
-		pev->noise2 = UTIL_PrecacheSound( "doors/doorstop5.wav" );
-		break;
-	case 6:
-		pev->noise2 = UTIL_PrecacheSound( "doors/doorstop6.wav" );
-		break;
-	case 7:
-		pev->noise2 = UTIL_PrecacheSound( "doors/doorstop7.wav" );
-		break;
-	case 8:
-		pev->noise2 = UTIL_PrecacheSound( "doors/doorstop8.wav" );
-		break;
-	case 0:
-		pev->noise2 = MAKE_STRING( "common/null.wav" );
-		break;
-	default:
-		pev->noise2 = UTIL_PrecacheSound( m_sound );
-		break;
+		const int preset = UTIL_LoadSoundPreset( m_iStopSnd );
+		pev->noise2 = preset ? DoorStopSound( preset ) : MAKE_STRING( "common/null.wav" );
 	}
 
-	// get door button sounds, for doors which are directly 'touched' to open
-	if( m_iLockedSound )
+	if( FStringNull( pev->noise3 ))
 	{
-		pszSound = UTIL_ButtonSound( m_iLockedSound );
-		m_ls.sLockedSound = UTIL_PrecacheSound( pszSound );
+		// without a value it is the sound of the way there
+		const int preset = UTIL_LoadSoundPreset( m_iReturnStopSnd );
+		pev->noise3 = preset ? DoorStopSound( preset ) : pev->noise2;
 	}
 
-	if( m_iUnlockedSound )
-	{
-		pszSound = UTIL_ButtonSound( m_iUnlockedSound );
-		m_ls.sUnlockedSound = UTIL_PrecacheSound( pszSound );
-	}
+	UTIL_PrecacheSound( pev->noise1 );
+	UTIL_PrecacheSound( pev->noise2 );
+	UTIL_PrecacheSound( pev->noise3 );
 
-	// get sentence group names, for doors which are directly 'touched' to open
-
-	// get sentence group names, for doors which are directly 'touched' to open
-	switch( m_bLockedSentence )
-	{
-	case 1: m_ls.sLockedSentence = MAKE_STRING( "NA" ); break; // access denied
-	case 2: m_ls.sLockedSentence = MAKE_STRING( "ND" ); break; // security lockout
-	case 3: m_ls.sLockedSentence = MAKE_STRING( "NF" ); break; // blast door
-	case 4: m_ls.sLockedSentence = MAKE_STRING( "NFIRE" ); break; // fire door
-	case 5: m_ls.sLockedSentence = MAKE_STRING( "NCHEM" ); break; // chemical door
-	case 6: m_ls.sLockedSentence = MAKE_STRING( "NRAD" ); break; // radiation door
-	case 7: m_ls.sLockedSentence = MAKE_STRING( "NCON" ); break; // gen containment
-	case 8: m_ls.sLockedSentence = MAKE_STRING( "NH" ); break; // maintenance door
-	case 9: m_ls.sLockedSentence = MAKE_STRING( "NG" ); break; // broken door
-	default: m_ls.sLockedSentence = 0; break;
-	}
-
-	switch( m_bUnlockedSentence )
-	{
-	case 1: m_ls.sUnlockedSentence = MAKE_STRING( "EA" ); break; // access granted
-	case 2: m_ls.sUnlockedSentence = MAKE_STRING( "ED" ); break; // security door
-	case 3: m_ls.sUnlockedSentence = MAKE_STRING( "EF" ); break; // blast door
-	case 4: m_ls.sUnlockedSentence = MAKE_STRING( "EFIRE" ); break; // fire door
-	case 5: m_ls.sUnlockedSentence = MAKE_STRING( "ECHEM" ); break; // chemical door
-	case 6: m_ls.sUnlockedSentence = MAKE_STRING( "ERAD" ); break; // radiation door
-	case 7: m_ls.sUnlockedSentence = MAKE_STRING( "ECON" ); break; // gen containment
-	case 8: m_ls.sUnlockedSentence = MAKE_STRING( "EH" ); break; // maintenance door
-	default: m_ls.sUnlockedSentence = 0; break;
-	}
+	// for doors which are directly 'touched' to open
+	m_lockKeys.Precache( m_ls );
 }
 
 void CBaseDoor::Spawn( void )
@@ -291,7 +225,7 @@ void CBaseDoor::Spawn( void )
 	m_iState = STATE_OFF;
 
 	// if the door is flagged for USE button activation only, use NULL touch function
-	if( FBitSet( pev->spawnflags, SF_DOOR_USE_ONLY ))
+	if( !IsTouchable( ))
 	{
 		SetTouch( NULL );
 	}
@@ -422,7 +356,7 @@ void CBaseDoor::DoorTouch( CBaseEntity *pOther )
 	// If door is somebody's target, then touching does nothing.
 	// You have to activate the owner (e.g. button).
 	// g-cont. but allow touch for chain doors
-	if( !FStringNull( pev->targetname ) && FStringNull( m_iChainTarget ))
+	if( !FStringNull( pev->targetname ) && FStringNull( m_iChainTarget ) && !IgnoresName( ))
 	{
 		// play locked sound
 		PlayLockSounds( pev, &m_ls, TRUE, FALSE );
@@ -483,8 +417,22 @@ void CBaseDoor::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE use
 	}
 
 	// if not ready to be used, ignore "use" command.
-	if( m_iState == STATE_OFF || ( FBitSet( pev->spawnflags, SF_DOOR_NO_AUTO_RETURN ) && m_iState == STATE_ON ) )
+	if( IsReadyForUse( useType ))
 		DoorActivate();
+}
+
+bool CBaseDoor::IsReadyForUse( USE_TYPE useType )
+{
+	const bool open = m_iState == STATE_ON || m_iState == STATE_TURN_ON;
+	const bool atEnd = m_iState == STATE_OFF || ( FBitSet( pev->spawnflags, SF_DOOR_NO_AUTO_RETURN ) && m_iState == STATE_ON );
+
+	// mode 2 also turns around while it moves
+	if( !atEnd && ( m_iTriggerMode != 2 || m_iState == STATE_ON ))
+		return false;
+
+	if( m_iTriggerMode && ( useType == USE_ON || useType == USE_OFF ))
+		return open == ( useType == USE_OFF );
+	return true;
 }
 
 BOOL CBaseDoor::DoorActivate( void )
@@ -492,7 +440,7 @@ BOOL CBaseDoor::DoorActivate( void )
 	if( IsLockedByMaster( ))
 		return 0;
 
-	if( FBitSet(pev->spawnflags, SF_DOOR_NO_AUTO_RETURN ) && m_iState == STATE_ON )
+	if( m_iState == STATE_TURN_ON || ( FBitSet( pev->spawnflags, SF_DOOR_NO_AUTO_RETURN ) && m_iState == STATE_ON ))
 	{
 		// door should close
 		DoorGoDown();
@@ -520,7 +468,7 @@ void CBaseDoor::DoorGoUp( void )
 	// emit door moving and stop sounds on CHAN_STATIC so that the multicast doesn't
 	// filter them out and leave a client stuck with looping door sounds!
 	if( !FBitSet( pev->spawnflags, SF_DOOR_SILENT ))
-		EMIT_SOUND( edict(), CHAN_STATIC, STRING( pev->noise1 ), 1, ATTN_NORM );
+		EMIT_SOUND( edict(), CHAN_STATIC, STRING( pev->noise1 ), 1, GetSoundAttenuation( ));
 
 	m_iState = STATE_TURN_ON;
 	SetMoveDone( &CBaseDoor::DoorHitTop );
@@ -564,6 +512,9 @@ void CBaseDoor::DoorGoUp( void )
 	{
 		LinearMove( m_vecPosition2, pev->speed );
 	}
+
+	m_events.Fire( MOVER_START, m_hActivator, this );
+	m_events.Fire( FBitSet( pev->spawnflags, SF_DOOR_START_OPEN ) ? MOVER_CLOSING : MOVER_OPENING, m_hActivator, this );
 }
 
 void CBaseDoor::DoorHitTop( void )
@@ -571,7 +522,7 @@ void CBaseDoor::DoorHitTop( void )
 	if( !FBitSet( pev->spawnflags, SF_DOOR_SILENT ))
 	{
 		STOP_SOUND( edict(), CHAN_STATIC, STRING( pev->noise1 ));
-		EMIT_SOUND( edict(), CHAN_STATIC, STRING( pev->noise2 ), 1, ATTN_NORM );
+		EMIT_SOUND( edict(), CHAN_STATIC, STRING( pev->noise2 ), 1, GetSoundAttenuation( ));
 	}
 
 	ASSERT( m_iState == STATE_TURN_ON );
@@ -581,7 +532,7 @@ void CBaseDoor::DoorHitTop( void )
 	if( FBitSet( pev->spawnflags, SF_DOOR_NO_AUTO_RETURN ))
 	{
 		// re-instate touch method, movement is complete
-		if( !FBitSet( pev->spawnflags, SF_DOOR_USE_ONLY ))
+		if( IsTouchable( ))
 			SetTouch( &CBaseDoor::DoorTouch );
 	}
 	else
@@ -606,6 +557,9 @@ void CBaseDoor::DoorHitTop( void )
 		UTIL_FireTargets( pev->message, m_hActivator, this, USE_TOGGLE, 0 );
 	}
 
+	m_events.Fire( MOVER_STOP, m_hActivator, this );
+	m_events.Fire( FBitSet( pev->spawnflags, SF_DOOR_START_OPEN ) ? MOVER_CLOSED : MOVER_OPENED, m_hActivator, this );
+
 	if( FBitSet( pev->spawnflags, SF_DOOR_ONOFF_MODE ))
 		SUB_UseTargets( m_hActivator, USE_OFF, 0 ); 
 	else SUB_UseTargets( m_hActivator, USE_TOGGLE, 0 ); // this isn't finished
@@ -614,7 +568,7 @@ void CBaseDoor::DoorHitTop( void )
 void CBaseDoor::DoorGoDown( void )
 {
 	if( !FBitSet( pev->spawnflags, SF_DOOR_SILENT ))
-		EMIT_SOUND( edict(), CHAN_STATIC, STRING( pev->noise1 ), 1, ATTN_NORM );
+		EMIT_SOUND( edict(), CHAN_STATIC, STRING( pev->noise1 ), 1, GetSoundAttenuation( ));
 	
 	ASSERT( m_iState == STATE_ON || m_iState == STATE_TURN_ON );
 	m_iState = STATE_TURN_OFF;
@@ -622,8 +576,11 @@ void CBaseDoor::DoorGoDown( void )
 	SetMoveDone( &CBaseDoor::DoorHitBottom );
 
 	if( IsRotatingDoor( ))
-		AngularMove( m_vecAngle1, pev->speed );
-	else LinearMove( m_vecPosition1, pev->speed );
+		AngularMove( m_vecAngle1, m_flReturnSpeed > 0.0f ? m_flReturnSpeed : pev->speed );
+	else LinearMove( m_vecPosition1, m_flReturnSpeed > 0.0f ? m_flReturnSpeed : pev->speed );
+
+	m_events.Fire( MOVER_START, m_hActivator, this );
+	m_events.Fire( FBitSet( pev->spawnflags, SF_DOOR_START_OPEN ) ? MOVER_OPENING : MOVER_CLOSING, m_hActivator, this );
 }
 
 void CBaseDoor::DoorHitBottom( void )
@@ -631,14 +588,14 @@ void CBaseDoor::DoorHitBottom( void )
 	if( !FBitSet( pev->spawnflags, SF_DOOR_SILENT ))
 	{
 		STOP_SOUND( edict(), CHAN_STATIC, STRING( pev->noise1 ));
-		EMIT_SOUND( edict(), CHAN_STATIC, STRING( pev->noise2 ), 1, ATTN_NORM );
+		EMIT_SOUND( edict(), CHAN_STATIC, STRING( pev->noise3 ), 1, GetSoundAttenuation( ));
 	}
 
 	ASSERT( m_iState == STATE_TURN_OFF );
 	m_iState = STATE_OFF;
 
 	// re-instate touch method, cycle is complete
-	if( FBitSet( pev->spawnflags, SF_DOOR_USE_ONLY ))
+	if( !IsTouchable( ))
 	{
 		// use only door
 		SetTouch( NULL );
@@ -658,6 +615,9 @@ void CBaseDoor::DoorHitBottom( void )
 	{
 		UTIL_FireTargets( pev->message, m_hActivator, this, USE_TOGGLE, 0 );
 	}
+
+	m_events.Fire( MOVER_STOP, m_hActivator, this );
+	m_events.Fire( FBitSet( pev->spawnflags, SF_DOOR_START_OPEN ) ? MOVER_OPENED : MOVER_CLOSED, m_hActivator, this );
 
 	if( FBitSet( pev->spawnflags, SF_DOOR_ONOFF_MODE ))
 		SUB_UseTargets( m_hActivator, USE_ON, 0 );
@@ -693,8 +653,25 @@ int CBaseDoor :: GetDoorMovementGroup( CBaseDoor *pDoorList[], int listMax )
 
 void CBaseDoor::Blocked( CBaseEntity *pOther )
 {
+	const bool crushed = CrushBlocker( pOther );
+
 	// hurt the blocker a little.
-	if( pev->dmg ) pOther->TakeDamage( pev, pev, pev->dmg, DMG_CRUSH );
+	if( !crushed && pev->dmg ) pOther->TakeDamage( pev, pev, pev->dmg, DMG_CRUSH );
+
+	if( crushed || pev->dmg )
+	{
+		const bool recheck = crushed ? true : m_iBlockerRecheck ? ( m_iBlockerRecheck == 1 ) : g_features.doors_blocked_recheck;
+
+		// nothing is in the way anymore
+		if( recheck && ( pOther->pev->solid == SOLID_NOT || FBitSet( pOther->pev->flags, FL_KILLME )))
+			return;
+	}
+
+	if( g_features.doors_blocked_fade_corpses && pOther->IsCorpse() && pOther->MyMonsterPointer() && !pOther->IsPlayer() && pOther->pev->movetype == MOVETYPE_TOSS )
+	{
+		pOther->SUB_StartFadeOut();
+		return;
+	}
 
 	// if a door has a negative wait, it would never come back if blocked,
 	// so let it just squash the object to death real fast

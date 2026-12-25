@@ -1449,7 +1449,14 @@ void CBasePlayer::PlayerUse ( void )
 				// This essentially moves the origin of the target to the corner nearest the player to test to see 
 				// if it's "hull" is in the view cone
 				vecLOS = UTIL_ClampVectorToBox( vecLOS, pObject->pev->size * 0.5 );
-			
+
+				if( caps & FCAP_ONLYVISIBLE_USE )
+				{
+					UTIL_TraceLine( EyePosition(), pObject->Center(), dont_ignore_monsters, edict(), &tr );
+					if( tr.flFraction < 1.0f && tr.pHit != pObject->edict( ))
+						continue;
+				}
+
 				flDot = DotProduct (vecLOS , gpGlobals->v_forward);
 				if (flDot > flMaxDot )
 				{

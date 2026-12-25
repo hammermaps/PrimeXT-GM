@@ -37,5 +37,11 @@ public:
 	void OnChangeParent( void );
 	void OnClearParent( void );
 
-	int m_iMoveSnd; // sound a door makes while moving	
+	bool CalcRatio( CBaseEntity *pLocus, float *outResult ) override;
+
+	int m_iMoveSnd; // sound a door makes while moving
+	int m_iStopSnd;
+	mover_events_t m_events;
+	float m_flLastPos;	// last demanded position from 0 to 1
+	int m_iDirection;	// 1 opens, -1 closes, 0 does not move
 };

@@ -34,7 +34,7 @@ void CFuncTrain :: Blocked( CBaseEntity *pOther )
 
 	m_flActivateFinished = gpGlobals->time + 0.5f;
 
-	if( pev->dmg )
+	if( !CrushBlocker( pOther ) && pev->dmg )
 	{
 		if( m_hActivator )
 			pOther->TakeDamage( pev, m_hActivator->pev, pev->dmg, DMG_CRUSH );
@@ -49,11 +49,16 @@ void CFuncTrain :: Stop( void )
 	if( pev->noise )
 		STOP_SOUND( edict(), CHAN_STATIC, STRING( pev->noise ));
 
+	const bool moved = m_iState == STATE_ON;
+
 	SetLocalVelocity( g_vecZero );
 	SetMoveDoneTime( -1 );
 	m_iState = STATE_OFF;
 	SetMoveDone( NULL );
 	DontThink();
+
+	if( moved )
+		m_events.Fire( MOVER_STOP, m_hActivator, this );
 }
 
 void CFuncTrain :: Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
@@ -83,7 +88,7 @@ void CFuncTrain :: Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE 
 		Stop();
 
 		if( pev->noise1 )
-			EMIT_SOUND( edict(), CHAN_VOICE, STRING( pev->noise1 ), m_volume, ATTN_NORM );
+			EMIT_SOUND( edict(), CHAN_VOICE, STRING( pev->noise1 ), m_volume, GetSoundAttenuation( ));
 	}
 }
 
@@ -110,7 +115,7 @@ void CFuncTrain :: Wait( void )
 		Stop();
 
 		if( pev->noise1 )
-			EMIT_SOUND( edict(), CHAN_VOICE, STRING( pev->noise1 ), m_volume, ATTN_NORM );
+			EMIT_SOUND( edict(), CHAN_VOICE, STRING( pev->noise1 ), m_volume, GetSoundAttenuation( ));
 		return;
 	}
     
@@ -125,10 +130,14 @@ void CFuncTrain :: Wait( void )
 			STOP_SOUND( edict(), CHAN_STATIC, STRING( pev->noise ));
 
 		if( pev->noise1 )
-			EMIT_SOUND( edict(), CHAN_VOICE, STRING( pev->noise1 ), m_volume, ATTN_NORM );
+			EMIT_SOUND( edict(), CHAN_VOICE, STRING( pev->noise1 ), m_volume, GetSoundAttenuation( ));
 
 		SetMoveDone( &CFuncTrain::Next );
-		m_iState = STATE_OFF;
+		if( m_iState == STATE_ON )
+		{
+			m_iState = STATE_OFF;
+			m_events.Fire( MOVER_STOP, m_hActivator, this );
+		}
 	}
 	else
 	{
@@ -151,7 +160,7 @@ void CFuncTrain :: Next( void )
 
 		// play stop sound
 		if( pev->noise1 )
-			EMIT_SOUND( edict(), CHAN_VOICE, STRING( pev->noise1 ), m_volume, ATTN_NORM );
+			EMIT_SOUND( edict(), CHAN_VOICE, STRING( pev->noise1 ), m_volume, GetSoundAttenuation( ));
 
 		return;
 	}
@@ -217,13 +226,18 @@ void CFuncTrain :: Next( void )
 			STOP_SOUND( edict(), CHAN_STATIC, STRING( pev->noise ));
 
 		if( pev->noise )
-			EMIT_SOUND( edict(), CHAN_STATIC, STRING( pev->noise ), m_volume, ATTN_NORM );
+			EMIT_SOUND( edict(), CHAN_STATIC, STRING( pev->noise ), m_volume, GetSoundAttenuation( ));
+
+		const bool started = m_iState != STATE_ON;
 
 		ClearBits( pev->effects, EF_NOINTERP );
 		m_iState = STATE_ON;
 
 		SetMoveDone( &CFuncTrain::Wait );
 		LinearMove( CalcPosition( pTarg ), pev->speed );
+
+		if( started )
+			m_events.Fire( MOVER_START, m_hActivator, this );
 	}
 }
 
@@ -326,7 +340,7 @@ void CFuncTrain :: Precache( void )
 void CFuncTrain :: SoundSetup( void )
 {
 	if( pev->noise && m_iState == STATE_ON )
-		EMIT_SOUND( edict(), CHAN_STATIC, STRING( pev->noise ), m_volume, ATTN_NORM );
+		EMIT_SOUND( edict(), CHAN_STATIC, STRING( pev->noise ), m_volume, GetSoundAttenuation( ));
 }
 
 void CFuncTrain::OverrideReset( void )

@@ -2271,7 +2271,11 @@ int ShouldCollide( edict_t *pentTouched, edict_t *pentOther )
 	CBaseEntity *pOther = CBaseEntity::Instance( pentOther );
 
 	if( pTouch && pOther )
+	{
+		if( pTouch->IgnoresAsPusher( pOther ) || pOther->IgnoresAsPusher( pTouch ))
+			return 0;
 		return pOther->ShouldCollide( pTouch );
+	}
 
 	return 1;
 }

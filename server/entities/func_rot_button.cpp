@@ -17,14 +17,6 @@
 
 LINK_ENTITY_TO_CLASS( func_rot_button, CRotButton );
 
-void CRotButton::Precache( void )
-{
-	const char *pszSound;
-
-	pszSound = UTIL_ButtonSound( m_sounds );
-	pev->noise = UTIL_PrecacheSound( pszSound );
-}
-
 void CRotButton::Spawn( void )
 {
 	Precache();

@@ -502,7 +502,147 @@
 	message(target_destination) : "Fire When turnON"
 ]
 
-@BaseClass base(Appearflags, Targetname, Reflection, RenderFields, Global, Angles) = Door
+@BaseClass = MoverEvents
+[
+	fireonstart(target_destination) : "Fire on start of movement"
+	fireonstart_triggerstate(choices) : "Fire on start of movement: trigger type" : 0 =
+	[
+		0 : "Off"
+		1 : "On"
+		2 : "Toggle"
+	]
+	fireonstop(target_destination) : "Fire on end of movement"
+	fireonstop_triggerstate(choices) : "Fire on end of movement: trigger type" : 0 =
+	[
+		0 : "Off"
+		1 : "On"
+		2 : "Toggle"
+	]
+]
+
+@BaseClass = OpenEvents
+[
+	fireonopening(target_destination) : "Fire on start of opening"
+	fireonopening_triggerstate(choices) : "Fire on start of opening: trigger type" : 0 =
+	[
+		0 : "Off"
+		1 : "On"
+		2 : "Toggle"
+	]
+	fireonclosing(target_destination) : "Fire on start of closing"
+	fireonclosing_triggerstate(choices) : "Fire on start of closing: trigger type" : 0 =
+	[
+		0 : "Off"
+		1 : "On"
+		2 : "Toggle"
+	]
+	fireonopened(target_destination) : "Fire when open"
+	fireonopened_triggerstate(choices) : "Fire when open: trigger type" : 0 =
+	[
+		0 : "Off"
+		1 : "On"
+		2 : "Toggle"
+	]
+	fireonclosed(target_destination) : "Fire when closed"
+	fireonclosed_triggerstate(choices) : "Fire when closed: trigger type" : 0 =
+	[
+		0 : "Off"
+		1 : "On"
+		2 : "Toggle"
+	]
+]
+
+@BaseClass = SoundRadius
+[
+	soundradius(choices) : "Sound radius" : 0 =
+	[
+		-2 : "Small"
+		-1 : "Medium"
+		0 : "Normal"
+		1 : "Huge"
+		2 : "Enormous"
+		3 : "Everywhere"
+	]
+]
+
+@BaseClass = MoverBlocking
+[
+	ignore_corpses(choices) : "Ignore corpses" : 0 : "Moves through dead bodies without touching them" =
+	[
+		0 : "No"
+		1 : "Yes"
+	]
+	instant_gib_corpses(choices) : "Destroy squeezed corpses" : 0 =
+	[
+		0 : "No"
+		1 : "Yes"
+	]
+	handle_tiny_creatures(choices) : "Tiny creatures" : 0 : "Cockroaches and hornets" =
+	[
+		-1 : "Block it"
+		0 : "As set for the game"
+		1 : "Get crushed"
+		2 : "Are ignored"
+	]
+]
+
+@BaseClass = LockSounds
+[
+	locked_sound_override(sound) : "Locked sound file" : "" : "Instead of the number"
+	unlocked_sound_override(sound) : "Unlocked sound file" : "" : "Instead of the number"
+	locked_sentence_override(string) : "Locked sentence group" : "" : "Name of a group in sentences.txt"
+	unlocked_sentence_override(string) : "Unlocked sentence group" : "" : "Name of a group in sentences.txt"
+]
+
+@BaseClass = PlayerUse
+[
+	directuse(choices) : "Use by the player" : 0 =
+	[
+		0 : "Near and in front of the player"
+		1 : "Only if the player looks at it"
+		2 : "Not through walls"
+	]
+]
+
+@BaseClass base(MoverEvents, OpenEvents, SoundRadius, MoverBlocking, LockSounds, PlayerUse) = DoorExtra
+[
+	return_speed(integer) : "Speed of the way back" : 0 : "0 is the normal speed"
+	returnstopsnd(choices) : "Stop sound of the way back" : 0 =
+	[
+		0 : "Same as stop sound"
+		1 : "Clang with brake"
+		2 : "Clang reverb"
+		3 : "Ratchet Stop"
+		4 : "Chunk"
+		5 : "Light airbrake"
+		6 : "Metal Slide Stop"
+		7 : "Metal Lock Stop"
+		8 : "Snappy Metal Stop"
+		255 : "No Sound"
+	]
+	noise1(sound) : "Move sound file" : "" : "Instead of the number"
+	noise2(sound) : "Stop sound file" : "" : "Instead of the number"
+	noise3(sound) : "File of the stop sound of the way back" : "" : "Instead of the number"
+	m_iObeyTriggerMode(choices) : "On and off open and close" : 0 =
+	[
+		0 : "No, always toggle"
+		1 : "Yes, at the end positions"
+		2 : "Yes, also turns around while it moves"
+	]
+	m_fIgnoreTargetname(choices) : "Opens by touch with a name" : 0 =
+	[
+		0 : "No"
+		1 : "Yes"
+	]
+	blocker_recheck(choices) : "Go on after the blocker died" : 0 =
+	[
+		0 : "As set for the game"
+		1 : "Yes"
+		2 : "No"
+	]
+]
+
+@BaseClass base(Appearflags, Targetname, Reflection, RenderFields, Global, Angles, DoorExtra) = Door
 [
 	chaintarget(target_destination) : "Door To Link With (depr.)"
 	killtarget(target_destination) : "KillTarget"
@@ -550,6 +690,7 @@
 	    32: "Toggle" : 0
 		256:"Use Only" : 0
 		512: "Monsters Can't" : 0
+		1024: "Opens by touch with a name or 'Use Only'" : 0
 	]
 	// NOTE: must be duplicated in BUTTON
 	locked_sound(choices) : "Locked Sound" : 0 = 
@@ -2045,7 +2186,24 @@
 	_minlight(string) : "Minimum light level"
 ]
 
-@SolidClass base(Global, Targetname, Target, Parent, Reflection, RenderFields, Angles, ZHLT) = func_button : "Button" 
+@BaseClass base(LockSounds, PlayerUse) = ButtonExtra
+[
+	noise(sound) : "Sound file" : "" : "Instead of the number"
+	usetype(choices) : "Trigger type" : 0 =
+	[
+		-1 : "Off"
+		0 : "Toggle"
+		1 : "On"
+		2 : "On, off on the way back (toggle)"
+		3 : "Off, on on the way back (toggle)"
+	]
+	trigger_before_move(target_destination) : "Target before it moves"
+	trigger_on_return(target_destination) : "Target after it came back"
+	target_on_locked(target_destination) : "Target if locked" : "" : "At most every 2 seconds"
+	wait_toggle(string) : "Pause of toggle buttons" : "0" : "Seconds until it can be used again"
+]
+
+@SolidClass base(Global, Targetname, Target, Parent, Reflection, RenderFields, Angles, ZHLT, ButtonExtra) = func_button : "Button" 
 [
 	speed(integer) : "Speed" : 5
 	health(integer) : "Health (shootable if > 0)"
@@ -2077,6 +2235,8 @@
 		64: "Sparks" : 0
 		128: "Only Laser" : 0
 		256:"Touch Activates": 0
+		1024: "Ask master on the way back" : 0
+		16384: "Players can't use" : 0
 	]
 	locked_sound(choices) : "Locked Sound" : 0 = 
 	[
@@ -2390,7 +2550,7 @@
 	]
 ]
 
-@SolidClass base(Targetname, Global, Parent, Reflection, RenderFields, PlatSounds, Angles, ZHLT) = func_plat : "Elevator" 
+@SolidClass base(Targetname, Global, Parent, Reflection, RenderFields, PlatSounds, Angles, ZHLT, MoverEvents, OpenEvents, SoundRadius, MoverBlocking) = func_plat : "Elevator" 
 [
 	spawnflags(Flags) =
 	[
@@ -2402,7 +2562,7 @@
 	_minlight(string) : "Minimum light level"
 ]	
 
-@SolidClass base(Targetname, Global, Parent, Reflection, RenderFields, PlatSounds, Angles, ZHLT) = func_platrot : "Moving Rotating platform" 
+@SolidClass base(Targetname, Global, Parent, Reflection, RenderFields, PlatSounds, Angles, ZHLT, MoverEvents, OpenEvents, SoundRadius, MoverBlocking) = func_platrot : "Moving Rotating platform" 
 [
 	spawnflags(Flags) =
 	[
@@ -2417,7 +2577,7 @@
 	_minlight(string) : "Minimum light level"
 ]
 
-@SolidClass base(Targetname, Global, Parent, Reflection, RenderFields, PlatSounds, ZHLT) = func_platform : "Elevator" 
+@SolidClass base(Targetname, Global, Parent, Reflection, RenderFields, PlatSounds, ZHLT, MoverEvents, OpenEvents, SoundRadius, MoverBlocking) = func_platform : "Elevator" 
 [
 	netname(target_destination) : "env_counter for floor ind."
 	target(target_destination) : "Target when Arrive"
@@ -2472,7 +2632,7 @@
 	_minlight(string) : "Minimum light level"
 ]
 
-@SolidClass base(Targetname, Global, Parent, Reflection, RenderFields, Angles, ZHLT) = func_rot_button : "RotatingButton" 
+@SolidClass base(Targetname, Global, Parent, Reflection, RenderFields, Angles, ZHLT, ButtonExtra) = func_rot_button : "RotatingButton" 
 [
 	target(target_destination) : "Targetted object"
 	// changetarget will change the button's target's TARGET field to the button's changetarget.
@@ -2598,7 +2758,7 @@
 	]
 ]
 
-@SolidClass base(Targetname, Global, Reflection, RenderFields, ZHLT) = func_tracktrain : "Track Train" 
+@SolidClass base(Targetname, Global, Reflection, RenderFields, ZHLT, SoundRadius, MoverBlocking) = func_tracktrain : "Track Train" 
 [
 	spawnflags(flags) =
 	[
@@ -2689,7 +2849,7 @@
 	]
 ]
 
-@SolidClass base(Targetname, Global, Reflection, RenderFields, ZHLT) = func_train : "Moving platform" 
+@SolidClass base(Targetname, Global, Reflection, RenderFields, ZHLT, MoverEvents, SoundRadius, MoverBlocking) = func_train : "Moving platform" 
 [
 	target(target_destination) : "First Stop Target"
 	netname(target_destination) : "Fire when Crossing path_corner"
@@ -4304,7 +4464,7 @@
 	_diffuse_light(color255) : "Shade (HDR: sky lux)" : "255 255 128 200"
 ]
 
-@SolidClass base(Targetname, Target, Targetx, Parent, Angles, RenderFields, ZHLT, Appearflags) = momentary_door : "Momentary/Continuous door" 
+@SolidClass base(Targetname, Target, Targetx, Parent, Angles, RenderFields, ZHLT, Appearflags, MoverEvents, OpenEvents, SoundRadius, MoverBlocking) = momentary_door : "Momentary/Continuous door" 
 [
 	master(target_destination) : "Master" 
 	speed(integer) : "Speed" : 100
@@ -4321,6 +4481,18 @@
 		8: "Snappy Metal Door"
 		9: "Squeaky 1"
 		10: "Squeaky 2"
+	]
+	stopsnd(choices) : "Stop Sound" : 0 = 
+	[
+		0: "No Sound"
+		1: "Clang with brake"
+		2: "Clang reverb"
+		3: "Ratchet Stop"
+		4: "Chunk"
+		5: "Light airbrake"
+		6: "Metal Slide Stop"
+		7: "Metal Lock Stop"
+		8: "Snappy Metal Stop"
 	]
 	lip(integer) : "Lip"
 	dmg(integer) : "Damage inflicted when blocked" : 0

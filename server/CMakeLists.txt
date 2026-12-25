@@ -40,6 +40,7 @@ list(APPEND SVDLL_SOURCES
 	"entity_debug.cpp"
 	"entity_sounds.cpp"
 	"locus.cpp"
+	"mover_events.cpp"
 	"game_features.cpp"
 	"sound.cpp"
 	"soundent.cpp"

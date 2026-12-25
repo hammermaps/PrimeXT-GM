@@ -16,6 +16,7 @@
 #include "plats.h"
 
 BEGIN_DATADESC( CBasePlatTrain )
+	DEFINE_MOVER_EVENTS( m_events ),
 	DEFINE_KEYFIELD( m_iMoveSnd, FIELD_STRING, "movesnd" ),
 	DEFINE_KEYFIELD( m_iStopSnd, FIELD_STRING, "stopsnd" ),
 	DEFINE_KEYFIELD( m_volume, FIELD_FLOAT, "volume" ),
@@ -62,6 +63,10 @@ void CBasePlatTrain :: KeyValue( KeyValueData *pkvd )
 	else if( FStrEq( pkvd->szKeyName, "volume" ))
 	{
 		m_volume = Q_atof( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
+	else if( m_events.KeyValue( pkvd ))
+	{
 		pkvd->fHandled = TRUE;
 	}
 	else
