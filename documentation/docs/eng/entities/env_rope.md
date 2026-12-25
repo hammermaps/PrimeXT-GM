@@ -19,3 +19,10 @@ back while looking up or down, swings with the same keys while looking ahead and
 | 2 | the rope is not taken into the next map |
 
 The sounds are `Rope.Grab` and `Rope.Creak`, see [sound scripts](../sound_scripts.md).
+
+## PhysX
+
+With `physics` 1 the rope is a chain of PhysX capsules with spherical joints instead of the own simulation. It collides with
+the world, brushes and rigid bodies (crates, gibs), pushes them and is pushed by them. Players hang on it as usual, their
+weight pulls it straight. It passes players and monsters. What is too long for the room lies on the floor. Without PhysX the
+key has no effect.

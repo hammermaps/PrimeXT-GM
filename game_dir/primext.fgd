@@ -2844,6 +2844,11 @@
 
 @PointClass base(Targetname) size(-16 -16 -16, 16 16 16) iconsprite("sprites/fgd/env_electrified.spr") = env_electrified_wire : "Electrified Wire"
 [
+	physics(choices) : "Simulation" : 0 =
+	[
+		0: "Own simulation"
+		1: "PhysX"
+	]
   segments(integer) : "Segments" : 16
   sparkfrequency(integer) : "Spark Frequency" : 3
   bodysparkfrequency(integer) : "Body Spark Frequency" : 3
@@ -2867,6 +2872,11 @@
 
 @PointClass base(Targetname) size(-16 -16 -16, 16 16 16) iconsprite("sprites/fgd/env_rope.spr") = env_rope : "Rope"
 [
+	physics(choices) : "Simulation" : 0 =
+	[
+		0: "Own simulation"
+		1: "PhysX"
+	]
   segments(integer) : "Segments" : 16
   disable(choices) :"Disable Use" : 0 =
   [

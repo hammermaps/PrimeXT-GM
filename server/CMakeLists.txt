@@ -108,6 +108,7 @@ if(ENABLE_PHYSX)
 	list(APPEND SVDLL_SOURCES
 		"physx/physx_impl.cpp"
 		"physx/physx_vehicle.cpp"
+		"physx/physx_rope.cpp"
 		"physx/event_handler.cpp"
 		"physx/assert_handler.cpp"
 		"physx/collision_filter_data.cpp"

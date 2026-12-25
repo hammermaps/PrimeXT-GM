@@ -63,6 +63,12 @@ public:
 	void	SetVehicleOccupied( int id, bool occupied );
 	void	SetVehiclePose( int id, const Vector &origin, const Vector &angles, float keepVelocity );
 	bool	GetVehicleState( int id, Vector &origin, Vector &angles, float &speed );
+	int		CreateRope( const Vector *points, const Vector *velocities, const float *lengths, int count );
+	void	RemoveRope( int id );
+	bool	GetRopeState( int id, Vector *points, Vector *velocities, int count );
+	void	SetRopeAnchor( int id, const Vector &anchor );
+	void	PushRope( int id, int point, const Vector &velocityChange );
+	void	SetRopeLoad( int id, int point );
 	void	*RestoreBody( CBaseEntity *pEntity );
 	void	SaveBody( CBaseEntity *pObject );
 	bool	Initialized( void ) { return (m_pPhysics != NULL); }
@@ -126,6 +132,18 @@ private:
 	std::map<int, Vehicle> m_vehicles;
 	int m_iLastVehicle = 0;
 	float m_flVehicleDensity;	// heavier than crates
+	struct Rope
+	{
+		std::vector<physx::PxRigidDynamic *> links;
+		std::vector<physx::PxSphericalJoint *> joints;
+		std::vector<float> halves;
+		int loaded = -1;
+	};
+	std::map<int, Rope> m_ropes;
+	int m_iLastRope = 0;
+	void ReleaseRope( Rope &rope );
+	void ClearRopes();
+
 	int	ConvertEdgeToIndex( model_t *model, int edge );
 	physx::PxConvexMesh	*ConvexMeshFromBmodel( entvars_t *pev, int modelindex );
 	physx::PxConvexMesh	*ConvexMeshFromStudio( entvars_t *pev, int modelindex, int32_t body, int32_t skin );

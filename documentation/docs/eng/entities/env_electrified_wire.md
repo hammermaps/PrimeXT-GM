@@ -23,3 +23,5 @@ All keys of `env_rope`, and:
 | 4 | triggering obeys the trigger type (on, off) instead of always toggling |
 
 The look of the lightning is the visual `Wire.Lightning`, see [visuals](../visuals.md).
+
+`physics` 1 works as for [`env_rope`](env_rope.md).

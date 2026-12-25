@@ -36,6 +36,9 @@ public:
 	bool HasVehicleFlag() const { return m_vehicleFlag; }
 	void SetVehicleFlag(bool state) { m_vehicleFlag = state; }
 
+	bool HasRopeFlag() const { return m_ropeFlag; }
+	void SetRopeFlag(bool state) { m_ropeFlag = state; }
+
 	physx::PxFilterData ToNativeType() const;
 
 private:
@@ -44,4 +47,5 @@ private:
 	bool m_monsterFlag;
 	bool m_characterFlag;
 	bool m_vehicleFlag;
+	bool m_ropeFlag;
 };

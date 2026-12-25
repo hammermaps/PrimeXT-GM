@@ -70,6 +70,12 @@ public:
 	virtual void	RemoveBody( const void *pBody ) {}
 	virtual void	*CreateBodyFromEntity( CBaseEntity *pEntity ) { return NULL; }
 	virtual void	MakeDebris( CBaseEntity *pEntity ) {}
+	virtual int		CreateRope( const Vector *points, const Vector *velocities, const float *lengths, int count ) { return 0; }
+	virtual void	RemoveRope( int id ) {}
+	virtual bool	GetRopeState( int id, Vector *points, Vector *velocities, int count ) { return false; }
+	virtual void	SetRopeAnchor( int id, const Vector &anchor ) {}
+	virtual void	PushRope( int id, int point, const Vector &velocityChange ) {}
+	virtual void	SetRopeLoad( int id, int point ) {}
 	virtual void	*CreateBoxFromEntity( CBaseEntity *pObject ) { return NULL; }
 	virtual void	*CreateKinematicBodyFromEntity( CBaseEntity *pEntity ) { return NULL; }
 	virtual void	*CreateStaticBodyFromEntity( CBaseEntity *pObject ) { return NULL; }

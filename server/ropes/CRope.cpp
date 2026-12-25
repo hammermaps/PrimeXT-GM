@@ -49,6 +49,7 @@ BEGIN_DATADESC( CRope )
 	DEFINE_ARRAY( m_pSegments, FIELD_CLASSPTR, MAX_SEGMENTS ),
 	DEFINE_FIELD( m_bDisallowPlayerAttachment, FIELD_BOOLEAN ),
 	DEFINE_FIELD( m_iszBodyModel, FIELD_STRING ),
+	DEFINE_FIELD( m_bUsePhysics, FIELD_BOOLEAN ),
 	DEFINE_FIELD( m_iszEndingModel, FIELD_STRING ),
 	DEFINE_FIELD( m_flAttachedObjectsOffset, FIELD_FLOAT ),
 	DEFINE_FIELD( m_bMakeSound, FIELD_BOOLEAN ),
@@ -81,6 +82,11 @@ void CRope :: KeyValue( KeyValueData* pkvd )
 	else if( FStrEq( pkvd->szKeyName, "endingmodel" ))
 	{
 		m_iszEndingModel = ALLOC_STRING( pkvd->szValue );
+		pkvd->fHandled = true;
+	}
+	else if( FStrEq( pkvd->szKeyName, "physics" ))
+	{
+		m_bUsePhysics = atoi( pkvd->szValue ) != 0;
 		pkvd->fHandled = true;
 	}
 	else if( FStrEq( pkvd->szKeyName, "disable" ))
@@ -276,14 +282,17 @@ void CRope :: Think( void )
 		pSegment->m_Data.mPosition = GetAbsOrigin();
 	}
 
-	// make ropes nonsense to sv_fps
-	for( int idx = 0; idx < subSteps; idx++ )
+	if( !SimulatePhysics( ))
 	{
-		ComputeForces( m_pSegments );
-		RK4Integrate( delta );
-	}
+		// make ropes nonsense to sv_fps
+		for( int idx = 0; idx < subSteps; idx++ )
+		{
+			ComputeForces( m_pSegments );
+			RK4Integrate( delta );
+		}
 
-	TraceModels();
+		TraceModels();
+	}
 
 	if( ShouldCreak() )
 	{
@@ -292,6 +301,87 @@ void CRope :: Think( void )
 
 	SendUpdateBones();
 	SetNextThink( 0.0f );
+}
+
+// false if the rope has to simulate itself
+bool CRope :: SimulatePhysics( void )
+{
+	if( !m_bUsePhysics || !WorldPhysic->Initialized( ))
+		return false;
+
+	Vector points[MAX_SEGMENTS], velocities[MAX_SEGMENTS];
+	float lengths[MAX_SEGMENTS];
+
+	for( int i = 0; i < m_iNumSamples; i++ )
+	{
+		points[i] = m_pSegments[i]->m_Data.mPosition;
+		velocities[i] = m_pSegments[i]->m_Data.mVelocity;
+		lengths[i] = m_pSegments[i]->m_Data.restLength;
+	}
+
+	if( !m_iPhysicsRope )
+	{
+		// a chain put through a floor would fall out of the map: what is too long lies on it
+		for( int i = 1; i < m_iNumSamples; i++ )
+		{
+			TraceResult tr;
+			UTIL_TraceLine( points[i-1], points[i], ignore_monsters, edict(), &tr );
+			if( tr.flFraction == 1.0f || tr.fStartSolid )
+				continue;
+
+			Vector along = points[i] - points[i-1];
+			along = along - tr.vecPlaneNormal * DotProduct( along, tr.vecPlaneNormal );
+			if( along.Length() < 1.0f )
+				along = Vector( 1.0f, 0.0f, 0.0f );
+			const Vector next = tr.vecEndPos + tr.vecPlaneNormal * 2.0f
+				+ along.Normalize() * ( lengths[i-1] * ( 1.0f - tr.flFraction ));
+
+			// the rest goes on in the same direction
+			const Vector direction = along.Normalize();
+			points[i] = next;
+			for( int j = i + 1; j < m_iNumSamples; j++ )
+				points[j] = points[j-1] + direction * lengths[j-1];
+		}
+
+		m_iPhysicsRope = WorldPhysic->CreateRope( points, velocities, lengths, m_iNumSamples );
+	}
+
+	if( !m_iPhysicsRope )
+		return false;
+
+	WorldPhysic->SetRopeAnchor( m_iPhysicsRope, points[0] );
+	WorldPhysic->SetRopeLoad( m_iPhysicsRope, m_bObjectAttached ? m_iAttachedObjectsSegment : -1 );
+
+	for( int i = 0; i < m_iNumSamples; i++ )
+	{
+		RopeSampleData &data = m_pSegments[i]->m_Data;
+		if( !data.mApplyExternalForce )
+			continue;
+
+		// forces of the own simulation: a grab with v gives 750 * v
+		Vector change = data.mExternalForce * ( 1.0f / 750.0f );
+		if( change.Length() > 400.0f )
+			change = change.Normalize() * 400.0f;
+		WorldPhysic->PushRope( m_iPhysicsRope, i, change );
+		data.mApplyExternalForce = false;
+		data.mExternalForce = g_vecZero;
+	}
+
+	if( !WorldPhysic->GetRopeState( m_iPhysicsRope, points, velocities, m_iNumSamples ))
+		return false;
+
+	for( int i = 1; i < m_iNumSamples; i++ )
+	{
+		CRopeSegment *pSegment = m_pSegments[i];
+		pSegment->m_Data.mPosition = points[i];
+		pSegment->m_Data.mVelocity = velocities[i];
+		pSegment->SetAbsOrigin( points[i] );
+	}
+
+	for( int i = 1; i < m_iNumSamples; i++ )
+		SetSegmentAngles( m_pSegments[i - 1], m_pSegments[i] );
+	m_vecLastEndPos = points[m_iNumSamples - 1];
+	return true;
 }
 
 void CRope :: ComputeForces( RopeSampleData* pSystem )
@@ -685,6 +775,13 @@ void CRope :: ApplyForceFromPlayer( const Vector& vecForce )
 	if( !m_bObjectAttached )
 		return;
 
+	if( m_iPhysicsRope )
+	{
+		// swinging: about 300 units/s per second
+		WorldPhysic->PushRope( m_iPhysicsRope, m_iAttachedObjectsSegment, vecForce * ( 300.0f * gpGlobals->frametime ));
+		return;
+	}
+
 	float flForce = 20000.0;
 
 	if( m_iSegments < 26 )
@@ -724,6 +821,12 @@ void CRope :: AttachObjectToSegment( CRopeSegment* pSegment )
 
 void CRope :: OnRemove( void )
 {
+	if( m_iPhysicsRope )
+	{
+		WorldPhysic->RemoveRope( m_iPhysicsRope );
+		m_iPhysicsRope = 0;
+	}
+
 	// Also called while a map is closed, some segments may already be gone then. So look for them.
 	CBaseEntity *pEntity = NULL;
 

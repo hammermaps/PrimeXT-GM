@@ -204,6 +204,17 @@ void CPhysicPhysX :: InitPhysic( void )
 				return PxFilterFlag::eDEFAULT;
 			}
 
+			// ropes pass triggers, characters and each other
+			if (first.HasRopeFlag() || second.HasRopeFlag())
+			{
+				if (first.HasRopeFlag() == second.HasRopeFlag() || first.HasCharacterFlag() || second.HasCharacterFlag()
+					|| PxFilterObjectIsTrigger(attributes0) || PxFilterObjectIsTrigger(attributes1))
+					return PxFilterFlag::eSUPPRESS;
+
+				pairFlags = PxPairFlag::eCONTACT_DEFAULT | PxPairFlag::eDETECT_CCD_CONTACT;
+				return PxFilterFlag::eDEFAULT;
+			}
+
 		    if (PxFilterObjectIsTrigger(attributes0) || PxFilterObjectIsTrigger(attributes1))
 			{
 				pairFlags = PxPairFlag::eTRIGGER_DEFAULT;
@@ -262,6 +273,7 @@ void CPhysicPhysX :: FreePhysic( void )
 {
 	ClearPxwmOwnerMeshes();
 	ClearVehicles();
+	ClearRopes();
 	if (m_pScene) m_pScene->release();
 	if (m_pCooking) m_pCooking->release();
 	if (m_pDispatcher) m_pDispatcher->release();
@@ -2923,6 +2935,7 @@ void CPhysicPhysX :: FreeWorld()
 		return;
 
 	ClearVehicles();
+	ClearRopes();
 
 	PxActorTypeFlags actorFlags = (
 		PxActorTypeFlag::eRIGID_STATIC |

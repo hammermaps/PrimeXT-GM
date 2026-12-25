@@ -64,6 +64,15 @@ public:
 	virtual void	SetVehicleOccupied( int id, bool occupied ) = 0;
 	virtual void	SetVehiclePose( int id, const Vector &origin, const Vector &angles, float keepVelocity ) = 0;
 	virtual bool	GetVehicleState( int id, Vector &origin, Vector &angles, float &speed ) = 0;
+	// ropes are chains of bodies of their own; 0 = none. The points are the
+	// joints, the first one is fixed to the world.
+	virtual int		CreateRope( const Vector *points, const Vector *velocities, const float *lengths, int count ) = 0;
+	virtual void	RemoveRope( int id ) = 0;
+	virtual bool	GetRopeState( int id, Vector *points, Vector *velocities, int count ) = 0;
+	virtual void	SetRopeAnchor( int id, const Vector &anchor ) = 0;
+	virtual void	PushRope( int id, int point, const Vector &velocityChange ) = 0;
+	virtual void	SetRopeLoad( int id, int point ) = 0;
+
 	virtual void	*RestoreBody( CBaseEntity *pEntity ) = 0;
 	virtual void	SaveBody( CBaseEntity *pObject ) = 0;
 	virtual void	SetOrigin( CBaseEntity *pEntity, const Vector &origin ) = 0;

@@ -87,6 +87,7 @@ public:
 	void SetSegmentOrigin( CRopeSegment *pCurr, CRopeSegment *pNext );
 	void SetSegmentAngles( CRopeSegment *pCurr, CRopeSegment *pNext );
 	void SendUpdateBones( void );
+	bool SimulatePhysics( void );
 private:
 	int m_iSegments;
 	int m_iNumSamples;
@@ -104,6 +105,8 @@ private:
 	string_t m_iszBodyModel;
 	string_t m_iszEndingModel;
 	bool m_bSimulateBones;
+	bool m_bUsePhysics;		// key "physics": the rope is a chain of PhysX bodies
+	int m_iPhysicsRope;		// not saved, the chain is made again from the samples
 	bool m_bMakeSound;
 };
 
