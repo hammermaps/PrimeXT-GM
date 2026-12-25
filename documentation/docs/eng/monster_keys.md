@@ -40,6 +40,8 @@ With `freeroam` a monster without a task walks from node to node of the map (`in
 
 Enemies, damage and dangerous sounds end a walk at once. A monster with a path (`target`) and one that follows the player do not wander. After a walk it rests until the player can see that part of the map.
 
+It works for all monsters that walk or fly, those of Opposing Force included, and for soldiers that come down a rope. Flying monsters need air nodes (`info_node_air`). Turrets, `monster_barnacle`, `monster_tentacle`, `monster_bloater`, helicopters and other monsters without a walk of their own stay where they are.
+
 ## Behaviour of single monsters
 
 **Vortigaunts** collect energy from what they zap: it heals them first and is then kept, up to their full health. With energy they walk to a badly hurt Vortigaunt and heal it. With the skill value `islave_revival` (on in hard) they also revive a dead one, once for each. The key `energy` gives a start value, a squad leader has a full store. `islave_zap_rate` is the speed of the zap. The coil attack, summoning and charging the suit of featureful are not there.

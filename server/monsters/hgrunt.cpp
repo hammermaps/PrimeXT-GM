@@ -2265,6 +2265,8 @@ void CHGruntRepel::Use ( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE
 	pGrunt->m_iPrisonerTo = m_iPrisonerTo;
 	pGrunt->m_iIgnoredBy = m_iIgnoredBy;
 	pGrunt->m_iGibPolicy = m_iGibPolicy;
+	pGrunt->m_iFreeRoam = m_iFreeRoam;
+	pGrunt->m_iszDisplayName = m_iszDisplayName;
 	pGrunt->m_fReverseRelationship = m_fReverseRelationship;
 	ConfigureTrooper( pGrunt );
 	if ( DispatchSpawn( pGrunt->edict( )) < 0 || FBitSet( pGrunt->pev->flags, FL_KILLME ))
