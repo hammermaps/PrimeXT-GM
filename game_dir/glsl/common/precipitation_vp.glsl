@@ -20,7 +20,8 @@ uniform vec3	u_ViewOrigin;
 uniform vec4	u_FogParams;
 
 #if defined( PRECIP_VOLUME )
-uniform vec4	u_PrecipVolume[3];	// corner and 1 if it is round, size, color and alpha
+// corner and 1 if it is round, size and speed, color and alpha, splash color and flake size
+uniform vec4	u_PrecipVolume[4];
 #endif
 
 #if defined( WEATHER_SKY )
@@ -176,7 +177,11 @@ void main( void )
 #else
 	vec3 drift = vec3(( random.yz * 2.0 - 1.0 ) * u_PrecipParams[4].xy, 0.0 );
 	drift.xy = vec2( Fit( drift.x, size.x ), Fit( drift.y, size.y ));
-	float speed = Fit( u_PrecipParams[2].z * ( 0.75 + 0.5 * random.x ), size.z );
+	float fall = u_PrecipParams[2].z * ( 0.75 + 0.5 * random.x );
+#if defined( PRECIP_VOLUME )
+	fall *= u_PrecipVolume[1].w;
+#endif
+	float speed = Fit( fall, size.z );
 	vec3 velocity = vec3( u_PrecipParams[2].xy + drift.xy, -speed );
 
 #if defined( PRECIP_VOLUME )
@@ -213,6 +218,9 @@ void main( void )
 	vec3 relative = velocity - u_PrecipParams[3].xyz;
 #if defined( PRECIP_SNOW )
 	float width = 0.25 + 0.55 * random.x * random.x;
+#if defined( PRECIP_VOLUME )
+	width *= u_PrecipVolume[3].w;
+#endif
 	vec3 along = relative * 0.004;
 	alpha *= smoothstep( 8.0, 40.0, dist );
 #else
@@ -244,7 +252,11 @@ void main( void )
 	var_Color = vec4( AmbientColor() * 1.15 + LampColor( position ), alpha );
 #endif
 #if defined( PRECIP_VOLUME )
+#if defined( PRECIP_SPLASH )
+	var_Color.rgb *= u_PrecipVolume[3].rgb;
+#else
 	var_Color.rgb *= u_PrecipVolume[2].rgb;
+#endif
 #endif
 	gl_Position = gl_ModelViewProjectionMatrix * vec4( position, 1.0 );
 }

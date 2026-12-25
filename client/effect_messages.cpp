@@ -452,6 +452,9 @@ static int __MsgFunc_WeatherVolume( const char *pszName, int iSize, void *pbuf )
 			volume.dripsPerSecond = READ_SHORT();
 			volume.color = ReadColor();
 			volume.alpha = READ_BYTE() / 255.0f;
+			volume.splashColor = ReadColor();
+			volume.flakeScale = READ_SHORT() / 100.0f;
+			volume.speedScale = READ_SHORT() / 100.0f;
 		}
 	}
 

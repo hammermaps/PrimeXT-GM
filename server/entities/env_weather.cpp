@@ -16,6 +16,8 @@ extern DLL_GLOBAL BOOL g_fGameOver;
 #define SF_WEATHER_LOCALIZED	8
 #define SF_WEATHER_ROUND		16
 #define SF_WEATHER_NO_SPLASHES	64
+#define SF_WEATHER_NO_RIPPLES	128
+#define SF_WEATHER_IGNORE_WATER	512
 
 constexpr float MOVE_INTERVAL = 0.1f;
 constexpr float SKY_HEIGHT = 16384.0f;
@@ -28,6 +30,12 @@ BEGIN_DATADESC( CBaseWeather )
 	DEFINE_KEYFIELD( m_iMaxHeight, FIELD_INTEGER, "max_height" ),
 	DEFINE_KEYFIELD( m_iszPosition, FIELD_STRING, "position" ),
 	DEFINE_FIELD( m_vecPlace, FIELD_POSITION_VECTOR ),
+	DEFINE_FIELD( m_vecFlakeSize.x, FIELD_FLOAT ),
+	DEFINE_FIELD( m_vecFlakeSize.y, FIELD_FLOAT ),
+	DEFINE_FIELD( m_vecSpeed.x, FIELD_FLOAT ),
+	DEFINE_FIELD( m_vecSpeed.y, FIELD_FLOAT ),
+	DEFINE_FIELD( m_vecSplashColor, FIELD_VECTOR ),
+	DEFINE_FIELD( m_vecRippleColor, FIELD_VECTOR ),
 	DEFINE_FIELD( m_flActivated, FIELD_TIME ),
 END_DATADESC()
 
@@ -47,6 +55,18 @@ void CBaseWeather::KeyValue( KeyValueData *pkvd )
 		m_iMaxHeight = Q_atoi( pkvd->szValue );
 	else if( FStrEq( pkvd->szKeyName, "position" ))
 		m_iszPosition = ALLOC_STRING( pkvd->szValue );
+	else if( FStrEq( pkvd->szKeyName, "snowflake_min_size" ))
+		m_vecFlakeSize.x = Q_atof( pkvd->szValue );
+	else if( FStrEq( pkvd->szKeyName, "snowflake_max_size" ))
+		m_vecFlakeSize.y = Q_atof( pkvd->szValue );
+	else if( FStrEq( pkvd->szKeyName, "snowflake_min_speed" ) || FStrEq( pkvd->szKeyName, "raindrop_min_speed" ))
+		m_vecSpeed.x = Q_atof( pkvd->szValue );
+	else if( FStrEq( pkvd->szKeyName, "snowflake_max_speed" ) || FStrEq( pkvd->szKeyName, "raindrop_max_speed" ))
+		m_vecSpeed.y = Q_atof( pkvd->szValue );
+	else if( FStrEq( pkvd->szKeyName, "splash_rendercolor" ))
+		UTIL_StringToVector( m_vecSplashColor, pkvd->szValue );
+	else if( FStrEq( pkvd->szKeyName, "ripple_rendercolor" ))
+		UTIL_StringToVector( m_vecRippleColor, pkvd->szValue );
 	else
 	{
 		pkvd->fHandled = FALSE;
@@ -184,19 +204,36 @@ void CBaseWeather::SendVolume( CBaseEntity *pPlayer, bool moved )
 
 	Vector center = m_vecPlace;
 	Vector size = pev->size;
+	bool water = false;
 	if( !IsBrush( ))
 	{
 		// from the place where they begin down to the ground
 		TraceResult tr;
 		UTIL_TraceLine( m_vecPlace, m_vecPlace - Vector( 0.0f, 0.0f, 4096.0f ), ignore_monsters, edict(), &tr );
 		float ground = tr.vecEndPos.z;
-		if( UTIL_PointContents( tr.vecEndPos + Vector( 0.0f, 0.0f, 1.0f )) == CONTENTS_WATER )
+		water = !FBitSet( pev->spawnflags, SF_WEATHER_IGNORE_WATER )
+			&& UTIL_PointContents( tr.vecEndPos + Vector( 0.0f, 0.0f, 1.0f )) == CONTENTS_WATER;
+		if( water )
 			ground = UTIL_WaterLevel( tr.vecEndPos, ground, m_vecPlace.z );
 
 		const float top = m_vecPlace.z + ( m_iMinHeight + m_iMaxHeight ) * 0.5f;
 		center.z = ( top + ground ) * 0.5f;
 		size = Vector( m_iDistance * 2.0f, m_iDistance * 2.0f, top - ground );
 	}
+
+	if( water && FBitSet( pev->spawnflags, SF_WEATHER_NO_RIPPLES ))
+		SetBits( flags, PRECIP_VOL_NO_SPLASHES );
+
+	// sizes and speeds compared to the defaults of featureful
+	const auto Scale = []( const Vector2D &range, float usual )
+	{
+		const float low = range.x > 0.0f ? range.x : range.y;
+		const float high = range.y > 0.0f ? range.y : range.x;
+		return low > 0.0f ? bound( 0.1f, ( low + high ) * 0.5f / usual, 12.0f ) : 1.0f;
+	};
+	Vector splash = water ? m_vecRippleColor : m_vecSplashColor;
+	if( splash == g_vecZero )
+		splash = pev->rendercolor;
 
 	MESSAGE_BEGIN( pPlayer ? MSG_ONE : MSG_ALL, gmsgWeatherVolume, NULL, pPlayer ? pPlayer->edict() : NULL );
 		WRITE_SHORT( entindex( ));
@@ -216,6 +253,11 @@ void CBaseWeather::SendVolume( CBaseEntity *pPlayer, bool moved )
 				WRITE_BYTE( pev->rendercolor.y );
 				WRITE_BYTE( pev->rendercolor.z );
 				WRITE_BYTE( bound( 0, (int)pev->renderamt, 255 ));
+				WRITE_BYTE( splash.x );
+				WRITE_BYTE( splash.y );
+				WRITE_BYTE( splash.z );
+				WRITE_SHORT( (int)( Scale( m_vecFlakeSize, 2.25f ) * 100.0f ));
+				WRITE_SHORT( (int)( Scale( m_vecSpeed, IsSnow() ? 150.0f : 1150.0f ) * 100.0f ));
 			}
 		}
 	MESSAGE_END();

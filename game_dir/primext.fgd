@@ -2559,12 +2559,18 @@
 	min_height(integer) : "Lowest start above the entity" : 100
 	max_height(integer) : "Highest start above the entity" : 300
 	position(string) : "Place" : "" : "Map value, the entity itself if empty"
+	splash_rendercolor(color255) : "Color of the splashes (0 0 0 = that of the drops)" : "0 0 0"
+	ripple_rendercolor(color255) : "Color of the splashes on water" : "0 0 0"
+	raindrop_min_speed(integer) : "Lowest speed (0 = usual)" : 0
+	raindrop_max_speed(integer) : "Highest speed (0 = usual)" : 0
 	spawnflags(flags) =
 	[
 		1: "Start active" : 0
 		8: "Localized" : 0
 		16: "Distance is a radius" : 0
 		64: "No splashes" : 0
+		128: "No splashes on water" : 0
+		512: "Fall through water" : 0
 	]
 ]
 @PointClass base(Targetname) iconsprite("sprites/env.spr") size(16 16 16) iconsprite("sprites/fgd/rainmodify.spr") = env_rainmodify : "Modify rain settings" 
@@ -2590,11 +2596,16 @@
 	min_height(integer) : "Lowest start above the entity" : 100
 	max_height(integer) : "Highest start above the entity" : 300
 	position(string) : "Place" : "" : "Map value, the entity itself if empty"
+	snowflake_min_size(string) : "Smallest flake (0 = usual, 2)" : "0"
+	snowflake_max_size(string) : "Largest flake (0 = usual, 2.5)" : "0"
+	snowflake_min_speed(integer) : "Lowest speed (0 = usual)" : 0
+	snowflake_max_speed(integer) : "Highest speed (0 = usual)" : 0
 	spawnflags(flags) =
 	[
 		1: "Start active" : 0
 		8: "Localized" : 0
 		16: "Distance is a radius" : 0
+		512: "Fall through water" : 0
 	]
 ]
 @SolidClass base(Targetname) = func_rainvolume : "Rain inside of a brush"
@@ -2604,6 +2615,9 @@
 	rendercolor(color255) : "Color (0 0 0 = that of the sky)" : "0 0 0"
 	renderamt(integer) : "Visibility (0 or 255 = full)" : 0
 	position(string) : "Place" : "" : "Map value, the brush itself if empty"
+	splash_rendercolor(color255) : "Color of the splashes (0 0 0 = that of the drops)" : "0 0 0"
+	raindrop_min_speed(integer) : "Lowest speed (0 = usual)" : 0
+	raindrop_max_speed(integer) : "Highest speed (0 = usual)" : 0
 	spawnflags(flags) =
 	[
 		1: "Start active" : 0
@@ -2617,6 +2631,10 @@
 	rendercolor(color255) : "Color (0 0 0 = that of the sky)" : "0 0 0"
 	renderamt(integer) : "Visibility (0 or 255 = full)" : 0
 	position(string) : "Place" : "" : "Map value, the brush itself if empty"
+	snowflake_min_size(string) : "Smallest flake (0 = usual, 2)" : "0"
+	snowflake_max_size(string) : "Largest flake (0 = usual, 2.5)" : "0"
+	snowflake_min_speed(integer) : "Lowest speed (0 = usual)" : 0
+	snowflake_max_speed(integer) : "Highest speed (0 = usual)" : 0
 	spawnflags(flags) =
 	[
 		1: "Start active" : 0

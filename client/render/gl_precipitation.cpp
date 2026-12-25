@@ -107,7 +107,7 @@ namespace
 		double	moved = 0.0, begin = 0.0, end = 0.0;	// end is set as soon as it is turned off
 	};
 	std::map<int, Volume> g_volumes;
-	float g_volume_values[3][4];
+	float g_volume_values[4][4];
 
 	float Amount( const rain_params_t &params )
 	{
@@ -345,7 +345,7 @@ namespace
 				u->SetValue( g_lamp_values, MAX_LAMPS * 3 );
 				break;
 			case UT_PRECIPVOLUME:
-				u->SetValue( g_volume_values, 3 );
+				u->SetValue( g_volume_values, 4 );
 				break;
 			case UT_WEATHERMAP:
 				u->SetValue( R_WeatherMap().ToInt( ));
@@ -562,16 +562,20 @@ void R_DrawPrecipVolumes( void )
 
 		const bool snow = FBitSet( params.flags, PRECIP_VOL_SNOW );
 		const bool colored = params.color.MaxCoord() > 0.0f;
-		const float values[3][4] =
+		const bool splashColored = params.splashColor.MaxCoord() > 0.0f;
+		const Vector splashColor = splashColored ? params.splashColor : Vector( 1.0f, 1.0f, 1.0f );
+		const float speedScale = params.speedScale > 0.0f ? params.speedScale : 1.0f;
+		const float values[4][4] =
 		{
 			{ mins.x, mins.y, mins.z, FBitSet( params.flags, PRECIP_VOL_ROUND ) ? 1.0f : 0.0f },
-			{ params.size.x, params.size.y, params.size.z, 0.0f },
+			{ params.size.x, params.size.y, params.size.z, speedScale },
 			{ colored ? params.color.x : 1.0f, colored ? params.color.y : 1.0f, colored ? params.color.z : 1.0f, params.alpha > 0.0f ? params.alpha : 1.0f },
+			{ splashColor.x, splashColor.y, splashColor.z, snow && params.flakeScale > 0.0f ? params.flakeScale : 1.0f },
 		};
 		memcpy( g_volume_values, values, sizeof( values ));
 
 		// as many as are in the air at the same time
-		const float speed = snow ? SNOW_SPEED : DRIPSPEED;
+		const float speed = ( snow ? SNOW_SPEED : DRIPSPEED ) * speedScale;
 		const float density = bound( 0.0f, r_weather_particles->value, 1.0f ) * amount * VOLUME_DROPS;
 		const int count = bound( 1, int( params.dripsPerSecond * params.size.z / speed * density ), BufferSize( ));
 		const Layer layer = { params.size.x, params.size.z, 0, 0.9f };

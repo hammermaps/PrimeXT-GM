@@ -48,6 +48,8 @@ typedef struct precip_volume_s
 	float	dripsPerSecond;
 	Vector	color;		// 0 - 1
 	float	alpha;
+	Vector	splashColor;	// 0 - 1
+	float	flakeScale, speedScale;	// 1 = usual
 } precip_volume_t;
 
 // light types

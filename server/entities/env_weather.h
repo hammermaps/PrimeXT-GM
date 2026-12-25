@@ -55,6 +55,9 @@ private:
 	int		m_iDistance;		// from the center to the sides
 	int		m_iMinHeight, m_iMaxHeight;	// where they begin, above the entity
 	string_t	m_iszPosition;		// map value, see locus.h
+	// of featureful, only for rain and snow at a place
+	Vector2D	m_vecFlakeSize, m_vecSpeed;	// lowest and highest, 0 = as usual
+	Vector		m_vecSplashColor, m_vecRippleColor;	// ripples are the splashes on water
 	Vector	m_vecPlace;
 	float	m_flActivated;	// the newest one counts
 };

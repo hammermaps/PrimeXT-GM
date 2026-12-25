@@ -62,3 +62,14 @@ While it rains, light mist lies on the low ground around the player, not on roof
 Settings to try it out (not saved): `r_weather_wet` and `r_weather_snow` from 0 to 1 replace the value of the map, -1 ends it. `r_weather_wet_time` and `r_weather_dry_time` are the seconds until everything is wet or dry. `r_weather_surfaces 0` switches the wet and snowy surfaces off, `r_weather_mist 0` the mist.
 
 The map `weather_test.map` in the example maps shows it.
+
+## Keys for rain and snow at a place or in a volume
+
+These have an effect with the flag "Localized" and in `func_rainvolume`/`func_snowvolume`:
+
+- `splash_rendercolor`, `ripple_rendercolor` (rain): colour of the splashes on the ground and on water.
+- `raindrop_min_speed`/`raindrop_max_speed`, `snowflake_min_speed`/`snowflake_max_speed`: falling speed.
+- `snowflake_min_size`/`snowflake_max_size`: size of the flakes, compared to the usual 2 to 2.5.
+- Flag 128: no splashes on water. Flag 512: fall through water.
+
+Sprites, wind puffs and light modes of featureful maps are ignored, the drops and flakes are drawn by the renderer.

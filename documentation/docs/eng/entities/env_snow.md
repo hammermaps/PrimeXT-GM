@@ -18,3 +18,14 @@ It works like [env_rain](env_rain.md) with the new keys, see there for the descr
 - **`Start active`**
 - **`Localized`** - Only around the entity
 - **`Distance is a radius`** - The area is round, not square
+
+## Keys for rain and snow at a place or in a volume
+
+These have an effect with the flag "Localized" and in `func_rainvolume`/`func_snowvolume`:
+
+- `splash_rendercolor`, `ripple_rendercolor` (rain): colour of the splashes on the ground and on water.
+- `raindrop_min_speed`/`raindrop_max_speed`, `snowflake_min_speed`/`snowflake_max_speed`: falling speed.
+- `snowflake_min_size`/`snowflake_max_size`: size of the flakes, compared to the usual 2 to 2.5.
+- Flag 128: no splashes on water. Flag 512: fall through water.
+
+Sprites, wind puffs and light modes of featureful maps are ignored, the drops and flakes are drawn by the renderer.
