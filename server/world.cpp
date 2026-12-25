@@ -23,6 +23,7 @@
 #include "extdll.h"
 #include "util.h"
 #include "cbase.h"
+#include "weapon_template_entities.h"
 #include "entity_templates.h"
 #include "visuals.h"
 #include "warpball.h"
@@ -719,6 +720,7 @@ void CWorld :: Precache( void )
 // the area based ambient sounds MUST be the first precache_sounds
 
 // player precaches     
+	WeaponTemplates_LoadForMap();
 	W_Precache ();									// get weapon precaches
 
 	ClientPrecache();

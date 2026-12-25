@@ -21,6 +21,7 @@ GNU General Public License for more details.
 #include "imgui_manager.h"
 #include "visualizer/debug_visualizer.h"
 #include "render_api/renderer_callbacks.h"
+#include "weapon_templates.h"
 #include "render_api/renderer_public.h"
 
 static void RenderClient_GetScreenSize( int *width, int *height )
@@ -31,7 +32,16 @@ static void RenderClient_GetScreenSize( int *width, int *height )
 
 static int RenderClient_GetViewModelIndex( void )
 {
+	const weapon_template_ptr source = WeaponTemplates_FindBehavior( gHUD.m_Ammo.CurrentWeaponId( ));
+	if( source && source->zoomHidesViewModel && gHUD.m_iFOV > 0 && gHUD.m_iFOV <= source->zoomFov )
+		return 0;
 	return gHUD.m_iViewModelIndex;
+}
+
+static bool RenderClient_IsViewModelMirrored( void )
+{
+	const weapon_template_ptr source = WeaponTemplates_FindBehavior( gHUD.m_Ammo.CurrentWeaponId( ));
+	return source && source->mirrorViewModel;
 }
 
 static int RenderClient_GetCurrentMessageNum( void )
@@ -144,6 +154,7 @@ void RenderClientAPI_Init( void )
 
 	api.GetScreenSize = RenderClient_GetScreenSize;
 	api.GetViewModelIndex = RenderClient_GetViewModelIndex;
+	api.IsViewModelMirrored = RenderClient_IsViewModelMirrored;
 	api.GetCurrentMessageNum = RenderClient_GetCurrentMessageNum;
 	api.IsThirdPerson = RenderClient_IsThirdPerson;
 	api.IsDead = RenderClient_IsDead;

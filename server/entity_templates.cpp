@@ -523,8 +523,22 @@ void EntityTemplates_Precache( CBaseEntity *entity )
 		CBaseEntity::PrecacheSoundScript( { script.c_str(), CHAN_AUTO, {} } );
 }
 
+static const std::string *g_projectileTemplate;
+
+CProjectileTemplateScope::CProjectileTemplateScope( const std::string &name )
+{
+	g_projectileTemplate = name.empty() ? nullptr : &name;
+}
+
+CProjectileTemplateScope::~CProjectileTemplateScope()
+{
+	g_projectileTemplate = nullptr;
+}
+
 void EntityTemplates_Inherit( CBaseEntity *child, const CBaseEntity *owner )
 {
+	if( g_projectileTemplate && child && FStringNull( child->m_iszTemplate ))
+		child->m_iszTemplate = ALLOC_STRING( g_projectileTemplate->c_str( ));
 	if( !child || !owner || child == owner || g_templates.empty( ))
 		return;
 	if( owner->TemplateIsForChildren( ))

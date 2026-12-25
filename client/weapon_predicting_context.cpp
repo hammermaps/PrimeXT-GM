@@ -18,6 +18,7 @@ GNU General Public License for more details.
 #include "hud.h"
 #include "utils.h"
 #include "weapons/glock.h"
+#include "weapons/template_weapon.h"
 #include "weapons/crossbow.h"
 #include "weapons/python.h"
 #include "weapons/mp5.h"
@@ -162,6 +163,8 @@ void CWeaponPredictingContext::UpdateWeaponTimers(CBaseWeaponContext *weapon, co
 		weapon->m_flTimeWeaponIdle = -0.001;
 
 	weapon->UpdateTimers(cmd->msec / 1000.0f);
+	if (weapon->IsTemplate())
+		return; // the number belongs to another class then
 	if (weapon->m_iId == WEAPON_EGON)
 	{
 		CEgonWeaponContext *ctx = weapon->As<CEgonWeaponContext>();
@@ -238,6 +241,8 @@ void CWeaponPredictingContext::ReadWeaponSpecificData(CBaseWeaponContext *weapon
 {
 	const weapon_data_t &data = from->weapondata[weapon->m_iId];
 	weapon->ReadData(data);
+	if (weapon->IsTemplate())
+		return;
 	if (weapon->m_iId == WEAPON_RPG)
 	{
 		CRpgWeaponContext *ctx = weapon->As<CRpgWeaponContext>();
@@ -273,6 +278,8 @@ void CWeaponPredictingContext::WriteWeaponSpecificData(CBaseWeaponContext *weapo
 {
 	weapon_data_t &data = to->weapondata[weapon->m_iId];
 	weapon->WriteData(data);
+	if (weapon->IsTemplate())
+		return;
 	if (weapon->m_iId == WEAPON_RPG)
 	{
 		CRpgWeaponContext *ctx = weapon->As<CRpgWeaponContext>();
@@ -336,7 +343,10 @@ CBaseWeaponContext* CWeaponPredictingContext::GetWeaponContext(uint32_t weaponID
 	}
 	else
 	{
-		switch (weaponID)
+		const weapon_template_ptr source = WeaponTemplates_FindBehavior(static_cast<int>(weaponID));
+		if (source)
+			m_weaponsState[weaponID] = std::make_unique<CTemplateWeaponContext>(std::make_unique<CClientWeaponLayerImpl>(m_playerState), source, *WeaponTemplates_Place(static_cast<int>(weaponID)));
+		else switch (weaponID)
 		{
 			case WEAPON_GLOCK:  
 				m_weaponsState[weaponID] = std::make_unique<CGlockWeaponContext>(std::make_unique<CClientWeaponLayerImpl>(m_playerState));
@@ -410,6 +420,7 @@ CBaseWeaponContext* CWeaponPredictingContext::GetWeaponContext(uint32_t weaponID
 
 		ItemInfo itemInfo;
 		m_weaponsState[weaponID]->GetItemInfo(&itemInfo);
+		WeaponTemplates_ApplyTo(itemInfo);
 		CBaseWeaponContext::ItemInfoArray[weaponID] = itemInfo;
 		return m_weaponsState[weaponID].get();
 	}

@@ -26,6 +26,7 @@ struct projectile_launch_t
 	Vector		direction;
 	CBaseEntity	*owner;		// doesn't collide with it and gets the kills
 	float		speed = 0.0f;	// 0 is the usual speed of the projectile
+	float		damage = 0.0f;	// 0 is the usual one
 	float		time = 0.0f;	// until a grenade explodes, 0 is the usual time
 };
 

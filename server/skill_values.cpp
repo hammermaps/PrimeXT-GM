@@ -26,6 +26,7 @@ static const skill_default_t g_skillDefaults[] =
 	{ "plr_shockroachm", { 15, 15, 15 } },
 	{ "shockroach", { 10, 10, 10 } },
 	{ "plr_eagle", { 34, 34, 34 } },
+	{ "plr_uzi", { 5, 5, 5 } },
 	{ "plr_556_bullet", { 15, 15, 15 } },		// M249
 	{ "plr_762_bullet", { 100, 100, 100 } },	// sniper rifle
 	{ "plr_grapple", { 25, 25, 25 } },

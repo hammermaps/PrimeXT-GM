@@ -65,6 +65,7 @@ list(APPEND SVDLL_SOURCES
 	"user_messages.cpp"
 	"util.cpp"
 	"weapons.cpp"
+	"weapon_template_entities.cpp"
 	"server_weapon_layer_impl.cpp"
 	"world.cpp"
 )
@@ -91,6 +92,9 @@ list(APPEND SVDLL_SOURCES
 	"${CMAKE_SOURCE_DIR}/game_shared/virtualfs.cpp"
 	"${CMAKE_SOURCE_DIR}/game_shared/trace.cpp"
 	"${CMAKE_SOURCE_DIR}/game_shared/weapon_context.cpp"
+	"${CMAKE_SOURCE_DIR}/game_shared/weapon_templates.cpp"
+	"${CMAKE_SOURCE_DIR}/game_shared/weapon_template_set.cpp"
+	"${CMAKE_SOURCE_DIR}/game_shared/weapon_template_base.cpp"
 	"${CMAKE_SOURCE_DIR}/game_shared/seeded_random_generator.cpp"
 	"${CMAKE_SOURCE_DIR}/game_shared/meshdesc.cpp"
 	"${CMAKE_SOURCE_DIR}/game_shared/meshdesc_factory.cpp"

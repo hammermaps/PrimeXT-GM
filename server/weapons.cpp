@@ -26,6 +26,8 @@
 #include "player.h"
 #include "monsters.h"
 #include "weapons.h"
+#include "weapon_templates.h"
+#include "entity_templates.h"
 #include "nodes.h"
 #include "soundent.h"
 #include "decals.h"
@@ -257,6 +259,33 @@ void AddAmmoNameToAmmoRegistry( const char *szAmmoname )
 }
 
 
+bool IsGenericWeaponUsed( const weapon_template_t &source )
+{
+	return WeaponTemplates_IsListed( source.weapon.c_str( )) || ( !source.viewModel.empty() && fs::FileExists( source.viewModel ));
+}
+
+static void PrecacheTemplateModels( const char *weapon )
+{
+	const weapon_template_ptr source = WeaponTemplates_Find( weapon );
+	if( !source || WeaponTemplates_FindBehavior( weapon ))
+		return;		// the entity has done it
+	const std::pair<int, const std::string &> models[] =
+	{
+		{ weapon_template_t::FIELD_VIEW_MODEL, source->viewModel },
+		{ weapon_template_t::FIELD_WORLD_MODEL, source->worldModel },
+		{ weapon_template_t::FIELD_PLAYER_MODEL, source->playerModel },
+	};
+	for( const auto &[field, model] : models )
+	{
+		if(( source->fields & field ) && !model.empty( ))
+			PRECACHE_MODEL( WeaponTemplates_Keep( model ));
+	}
+	for( const std::string &sound : source->modelSounds )
+		PRECACHE_SOUND( WeaponTemplates_Keep( sound ));
+	for( const std::string &wave : source->fire[0].emptySound.waves )
+		PRECACHE_SOUND( WeaponTemplates_Keep( wave ));
+}
+
 // Precaches the weapon and queues the weapon info for sending to clients
 void UTIL_PrecacheOtherWeapon( const char *szClassname, bool precache = true )
 {
@@ -270,11 +299,16 @@ void UTIL_PrecacheOtherWeapon( const char *szClassname, bool precache = true )
 	
 	ItemInfo II;
 	if( precache )
+	{
+		CTemplateScope scope( pEntity );
 		pEntity->Precache( );
+		PrecacheTemplateModels( szClassname );
+	}
 	memset( &II, 0, sizeof II );
 
 	if ( ((CBasePlayerItem*)pEntity)->GetItemInfo( &II ) )
 	{
+		WeaponTemplates_ApplyTo( II );
 		CBaseWeaponContext::ItemInfoArray[II.iId] = II;
 
 		if ( II.pszAmmo1 && *II.pszAmmo1 )
@@ -387,6 +421,14 @@ void W_Precache(void)
 			UTIL_PrecacheOther( weapon.ammo );
 	}
 
+	// weapons without own code. The models are only loaded if the game uses them.
+	for( const auto &[name, entry] : WeaponTemplates_All().Templates( ))
+	{
+		const weapon_place_t *place = WeaponTemplates_Place( name.c_str( ));
+		if( place && place->generic )
+			UTIL_PrecacheOtherWeapon( place->name, IsGenericWeaponUsed( entry ));
+	}
+
 	if ( g_pGameRules->IsDeathmatch() )
 	{
 		UTIL_PrecacheOther( "weaponbox" );// container for dropped deathmatch weapons
@@ -476,6 +518,28 @@ void CBasePlayerItem :: FallInit( void )
 	SetThink( &CBasePlayerItem::FallThink );
 
 	pev->nextthink = gpGlobals->time + 0.1;
+
+	// what a template changes for a weapon with own code
+	const weapon_template_ptr source = WeaponTemplates_Find( GetClassname( ));
+	if( !source || WeaponTemplates_FindBehavior( GetClassname( )))
+		return;
+	if(( source->fields & weapon_template_t::FIELD_WORLD_MODEL ) && !source->worldModel.empty( ))
+	{
+		PRECACHE_MODEL( WeaponTemplates_Keep( source->worldModel ));
+		SET_MODEL( edict(), WeaponTemplates_Keep( source->worldModel ));
+		UTIL_SetSize( pev, g_vecZero, g_vecZero );
+	}
+	if( source->fields & weapon_template_t::FIELD_WORLD_SEQUENCE )
+	{
+		pev->sequence = source->worldSequence;
+		pev->animtime = gpGlobals->time;
+		pev->framerate = source->worldAnimated ? 1.0f : 0.0f;
+	}
+	if( source->fields & weapon_template_t::FIELD_AMOUNT )
+	{
+		if( CBasePlayerWeapon *weapon = dynamic_cast<CBasePlayerWeapon *>( this ))
+			weapon->m_pWeaponContext->m_iDefaultAmmo = RANDOM_LONG( (int)source->ammoAmount.min, (int)source->ammoAmount.max );
+	}
 }
 
 //=========================================================

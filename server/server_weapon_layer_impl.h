@@ -46,6 +46,7 @@ public:
 	int GetPlayerViewmodel() override;
 	int GetPlayerWaterlevel() override;
 	bool IsPlayerDucking() override;
+	bool IsPlayerOnGround() override;
 	bool CheckPlayerButtonFlag(int buttonMask) override;
 	void ClearPlayerButtonFlag(int buttonMask) override;
 	float GetPlayerNextAttackTime() override;
@@ -54,6 +55,7 @@ public:
 	float GetPlayerFOV() override;
 	Vector GetPlayerVelocity() override;
 	void SetPlayerVelocity(Vector value) override;
+	Vector GetPlayerPunchangle() override;
 	void AddPlayerPunchangle(float pitch, float yaw, float roll) override;
 
 	float GetWeaponTimeBase(bool usePredicting) override;

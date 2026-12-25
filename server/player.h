@@ -182,6 +182,8 @@ public:
 	int		m_iSuppressed;		// PLAYER_SUPPRESS_*
 	bool		IsSuppressed( int ability ) const { return FBitSet( m_iSuppressed, ability ); }
 	void		SetSuppressed( int abilities );
+	void		SetSuppressedByWeapon( int abilities );	// in addition, while the weapon is held
+	int		m_iSuppressedByWeapon;
 	float		m_flSpeedOverride;		// 0: usual speed
 	bool		m_bSpeedAbsolute;		// otherwise a factor
 	float		GetBaseSpeed( void ) const;

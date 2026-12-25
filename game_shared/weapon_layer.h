@@ -104,6 +104,7 @@ public:
 	virtual int GetPlayerViewmodel() = 0;
 	virtual int GetPlayerWaterlevel() = 0;
 	virtual bool IsPlayerDucking() = 0;
+	virtual bool IsPlayerOnGround() = 0;
 	virtual bool CheckPlayerButtonFlag(int buttonMask) = 0;
 	virtual void ClearPlayerButtonFlag(int buttonMask) = 0;
 	virtual float GetPlayerNextAttackTime() = 0;
@@ -112,6 +113,7 @@ public:
 	virtual float GetPlayerFOV() = 0;
 	virtual Vector GetPlayerVelocity() = 0;
 	virtual void SetPlayerVelocity(Vector value) = 0;
+	virtual Vector GetPlayerPunchangle() = 0;
 	virtual void AddPlayerPunchangle(float pitch, float yaw, float roll) = 0;
 
 	// miscellaneous things

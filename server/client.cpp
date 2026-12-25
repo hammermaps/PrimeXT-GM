@@ -1999,7 +1999,11 @@ int GetWeaponData( struct edict_s *player, struct weapon_data_s *info )
 						data->m_fInSpecialReload = ctx->m_fInSpecialReload;
 
 						ctx->WriteData(*data);
-						if (itemInfo.iId == WEAPON_SATCHEL)
+						if (ctx->IsTemplate())
+						{
+							// has its own state only
+						}
+						else if (itemInfo.iId == WEAPON_SATCHEL)
 						{
 							CSatchelWeaponContext *pSatchel = ctx->As<CSatchelWeaponContext>();
 							data->iuser1 = pSatchel->m_chargeReady;
@@ -2093,7 +2097,7 @@ void UpdateClientData ( const struct edict_s *ent, int sendweapons, struct clien
 				cd->vuser4.y = player->m_rgAmmo[weapon->m_pWeaponContext->m_iPrimaryAmmoType];
 				cd->vuser4.z = player->m_rgAmmo[weapon->m_pWeaponContext->m_iSecondaryAmmoType];
 
-				if (itemInfo.iId == WEAPON_RPG)
+				if (itemInfo.iId == WEAPON_RPG && !weapon->m_pWeaponContext->IsTemplate())
 				{
 					CRpgWeaponContext *ctx = weapon->m_pWeaponContext->As<CRpgWeaponContext>();
 					cd->vuser2.y = ctx->m_fSpotActive;

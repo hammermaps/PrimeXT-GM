@@ -30,6 +30,7 @@
 #include "skill_values.h"
 #include "trains.h"
 #include "nodes.h"
+#include "weapon_templates.h"
 #include "weapons.h"
 #include "soundent.h"
 #include "monsters.h"
@@ -2747,7 +2748,11 @@ void CBasePlayer::UpdateWeaponTimers()
 					}
 
 					ctx->UpdateTimers(gpGlobals->frametime);
-					if (ctx->m_iId == WEAPON_EGON)
+					if (ctx->IsTemplate())
+					{
+						// has its own timers only
+					}
+					else if (ctx->m_iId == WEAPON_EGON)
 					{
 						CEgonWeaponContext *pEgon = ctx->As<CEgonWeaponContext>();
 						if (pEgon->m_flAttackCooldown != 1000)
@@ -4027,6 +4032,12 @@ void CBasePlayer::CheatImpulseCommands( int iImpulse )
 			GiveNamedItem( weapon.name );
 			if( weapon.ammo )
 				GiveNamedItem( weapon.ammo );
+		}
+		for( const auto &[name, entry] : WeaponTemplates_All().Templates( ))
+		{
+			const weapon_place_t *place = WeaponTemplates_Place( name.c_str( ));
+			if( place && place->generic && IsGenericWeaponUsed( entry ))
+				GiveNamedItem( place->name );
 		}
 		gEvilImpulse101 = FALSE;
 		break;

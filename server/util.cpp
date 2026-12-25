@@ -1094,6 +1094,15 @@ static short FixedSigned16( float value, float scale )
 // UNDONE: Allow caller to shake clients not ONGROUND?
 // UNDONE: Fix falloff model (disabled)?
 // UNDONE: Affect user controls?
+void UTIL_ScreenShakePlayer( CBaseEntity *pPlayer, float amplitude, float frequency, float duration )
+{
+	MESSAGE_BEGIN( MSG_ONE, gmsgShake, NULL, pPlayer->edict( ));
+		WRITE_SHORT( FixedUnsigned16( amplitude, 1<<12 ));
+		WRITE_SHORT( FixedUnsigned16( duration, 1<<12 ));
+		WRITE_SHORT( FixedUnsigned16( frequency, 1<<8 ));
+	MESSAGE_END();
+}
+
 void UTIL_ScreenShake( const Vector &center, float amplitude, float frequency, float duration, float radius, bool bAllowInAir )
 {
 	int			i;

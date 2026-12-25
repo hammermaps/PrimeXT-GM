@@ -130,11 +130,11 @@ void CCrossbowBolt::BoltTouch( CBaseEntity *pOther )
 
 		if ( pOther->IsPlayer() )
 		{
-			pOther->TraceAttack(pevOwner, gSkillData.plrDmgCrossbowClient, GetAbsVelocity().Normalize(), &tr, DMG_NEVERGIB ); 
+			pOther->TraceAttack(pevOwner, pev->dmg > 0.0f ? pev->dmg : gSkillData.plrDmgCrossbowClient, GetAbsVelocity().Normalize(), &tr, DMG_NEVERGIB ); 
 		}
 		else
 		{
-			pOther->TraceAttack(pevOwner, gSkillData.plrDmgCrossbowMonster, GetAbsVelocity().Normalize(), &tr, DMG_BULLET | DMG_NEVERGIB ); 
+			pOther->TraceAttack(pevOwner, pev->dmg > 0.0f ? pev->dmg : gSkillData.plrDmgCrossbowMonster, GetAbsVelocity().Normalize(), &tr, DMG_BULLET | DMG_NEVERGIB ); 
 		}
 
 		ApplyMultiDamage( pev, pevOwner );
@@ -227,7 +227,8 @@ void CCrossbowBolt::ExplodeThink( void )
 	int iContents = UTIL_PointContents( GetAbsOrigin() );
 	int iScale;
 	
-	pev->dmg = 40;
+	if( pev->dmg <= 0.0f )
+		pev->dmg = 40;
 	iScale = 10;
 
 	Vector vecOrigin = GetAbsOrigin();

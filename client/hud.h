@@ -134,6 +134,9 @@ public:
 private:
 	float	m_fFade;
 	WEAPON	*m_pWeapon;
+public:
+	int CurrentWeaponId() const { return m_pWeapon ? m_pWeapon->iId : 0; }
+private:
 	int	m_HUD_bucket0;
 	int	m_HUD_selection;
 

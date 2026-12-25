@@ -146,7 +146,7 @@ void CSpore::ExplodeSpore( void )
 	SendVisualSprite( origin, GetVisual( RANDOM_LONG( 0, 1 ) ? VISUAL_BLOW : VISUAL_BLOW_ALT ));
 	SendVisualSpray( origin, Vector( RANDOM_FLOAT( -1.0f, 1.0f ), 1.0f, RANDOM_FLOAT( -1.0f, 1.0f )), GetVisual( VISUAL_TRAIL ), 2, 20, 80 );
 
-	::RadiusDamage( origin, pev, FNullEnt( pev->owner ) ? pev : VARS( pev->owner ), SkillValue( "plr_spore" ), BLAST_RADIUS, CLASS_NONE, DMG_BLAST | DMG_ALWAYSGIB );
+	::RadiusDamage( origin, pev, FNullEnt( pev->owner ) ? pev : VARS( pev->owner ), pev->dmg > 0.0f ? pev->dmg : SkillValue( "plr_spore" ), BLAST_RADIUS, CLASS_NONE, DMG_BLAST | DMG_ALWAYSGIB );
 
 	SetThink( &CBaseEntity::SUB_Remove );
 	pev->nextthink = gpGlobals->time;

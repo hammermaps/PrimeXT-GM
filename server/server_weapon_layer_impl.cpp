@@ -261,6 +261,11 @@ bool CServerWeaponLayerImpl::IsPlayerDucking()
 	return FBitSet(m_pWeapon->m_pPlayer->pev->flags, FL_DUCKING);
 }
 
+bool CServerWeaponLayerImpl::IsPlayerOnGround()
+{
+	return FBitSet(m_pWeapon->m_pPlayer->pev->flags, FL_ONGROUND);
+}
+
 bool CServerWeaponLayerImpl::CheckPlayerButtonFlag(int buttonMask)
 {
 	return FBitSet(m_pWeapon->m_pPlayer->pev->button, buttonMask);
@@ -300,6 +305,11 @@ Vector CServerWeaponLayerImpl::GetPlayerVelocity()
 void CServerWeaponLayerImpl::SetPlayerVelocity(Vector value)
 {
 	m_pWeapon->m_pPlayer->SetAbsVelocity(value);
+}
+
+Vector CServerWeaponLayerImpl::GetPlayerPunchangle()
+{
+	return m_pWeapon->m_pPlayer->pev->punchangle;
 }
 
 void CServerWeaponLayerImpl::AddPlayerPunchangle(float pitch, float yaw, float roll)

@@ -204,6 +204,7 @@ extern void ClearMultiDamage(void);
 extern void ApplyMultiDamage(entvars_t* pevInflictor, entvars_t* pevAttacker );
 extern void AddMultiDamage( entvars_t *pevInflictor, CBaseEntity *pEntity, float flDamage, int bitsDamageType);
 
+extern bool IsGenericWeaponUsed( const struct weapon_template_t &source );	// a weapon without own code: described by the file or its model is there
 extern void DecalGunshot( TraceResult *pTrace, int iBulletType, const vec3_t &origin, const vec3_t &vecEnd );
 extern void FindHullIntersection( const Vector &vecSrc, TraceResult &tr, float *mins, float *maxs, edict_t *pEntity );
 extern void SpawnBlood(Vector vecSpot, int bloodColor, float flDamage);

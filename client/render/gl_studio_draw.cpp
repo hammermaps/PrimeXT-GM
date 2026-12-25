@@ -468,7 +468,7 @@ void CStudioModelRenderer :: StudioSetUpTransform( void )
 	// build the rotation matrix
 	m_pModelInstance->m_protationmatrix = matrix3x4( origin, angles, scale );
 
-	if( RI->currententity == GET_VIEWMODEL() && CVAR_TO_BOOL( m_pCvarHand ))
+	if( RI->currententity == GET_VIEWMODEL() && IsViewModelMirrored())
 	{
 		// inverse the right vector
 		m_pModelInstance->m_protationmatrix.SetRight( -m_pModelInstance->m_protationmatrix.GetRight() );
@@ -2609,6 +2609,11 @@ DrawViewModel
 
 =================
 */
+bool CStudioModelRenderer :: IsViewModelMirrored( void ) const
+{
+	return CVAR_TO_BOOL( m_pCvarHand ) != Renderer_GetClientAPI().IsViewModelMirrored();
+}
+
 void CStudioModelRenderer :: DrawViewModel( void )
 {
 	cl_entity_t	*view = GET_VIEWMODEL();
@@ -2630,7 +2635,7 @@ void CStudioModelRenderer :: DrawViewModel( void )
 	GL_DepthRange( gldepthmin, gldepthmin + 0.3f * ( gldepthmax - gldepthmin ));
 
 	// backface culling for left-handed weapons
-	if( CVAR_TO_BOOL( m_pCvarHand ))
+	if( IsViewModelMirrored( ))
 		GL_FrontFace( !glState.frontFace );
 
 	m_iDrawModelType = DRAWSTUDIO_VIEWMODEL;
@@ -2665,7 +2670,7 @@ void CStudioModelRenderer :: DrawViewModel( void )
 	GL_DepthRange( gldepthmin, gldepthmax );
 
 	// backface culling for left-handed weapons
-	if( CVAR_TO_BOOL( m_pCvarHand ))
+	if( IsViewModelMirrored( ))
 		GL_FrontFace( !glState.frontFace );
 
 	m_iDrawModelType = DRAWSTUDIO_NORMAL;

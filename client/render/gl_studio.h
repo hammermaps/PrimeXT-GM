@@ -557,6 +557,7 @@ private:
 	cvar_t			*m_pCvarHiModels;	// Use high quality models?	
 	cvar_t			*m_pCvarDrawViewModel;
 	cvar_t			*m_pCvarHand;	// handness
+	bool			IsViewModelMirrored() const;
 	cvar_t			*m_pCvarViewmodelFov;
 	cvar_t			*m_pCvarViewmodelZNear;
 	cvar_t			*m_pCvarCompatible;

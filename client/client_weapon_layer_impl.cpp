@@ -121,6 +121,11 @@ bool CClientWeaponLayerImpl::IsPlayerDucking()
 	return FBitSet(m_playerState.flags, FL_DUCKING);
 }
 
+bool CClientWeaponLayerImpl::IsPlayerOnGround()
+{
+	return FBitSet(m_playerState.flags, FL_ONGROUND);
+}
+
 bool CClientWeaponLayerImpl::CheckPlayerButtonFlag(int buttonMask)
 {
 	return FBitSet(m_playerState.buttons, buttonMask);
@@ -159,6 +164,11 @@ Vector CClientWeaponLayerImpl::GetPlayerVelocity()
 void CClientWeaponLayerImpl::SetPlayerVelocity(Vector value)
 {
 	m_playerState.velocity = value;
+}
+
+Vector CClientWeaponLayerImpl::GetPlayerPunchangle()
+{
+	return m_playerState.punchAngle;
 }
 
 void CClientWeaponLayerImpl::AddPlayerPunchangle(float pitch, float yaw, float roll)

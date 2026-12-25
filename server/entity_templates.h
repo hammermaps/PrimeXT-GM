@@ -30,6 +30,16 @@ void EntityTemplates_Inherit( CBaseEntity *child, const CBaseEntity *owner );
 
 // The entity whose Precache or Spawn is running. Names that it precaches belong to its template.
 CBaseEntity *EntityTemplates_Current( void );
+// Projectiles that are created or precached meanwhile use this template.
+class CProjectileTemplateScope
+{
+public:
+	explicit CProjectileTemplateScope( const std::string &name );	// "" for none
+	~CProjectileTemplateScope();
+	CProjectileTemplateScope( const CProjectileTemplateScope & ) = delete;
+	CProjectileTemplateScope &operator=( const CProjectileTemplateScope & ) = delete;
+};
+
 class CTemplateScope
 {
 public:

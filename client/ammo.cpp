@@ -19,6 +19,7 @@
 //
 
 #include "hud.h"
+#include "weapon_templates.h"
 #include "utils.h"
 #include "parsemsg.h"
 #include "ammohistory.h"
@@ -848,9 +849,11 @@ int CHudAmmo::Draw( float flTime )
 	WEAPON *pw = m_pWeapon; // shorthand
 
 	// SPR_Draw Ammo
-	if(( pw->iAmmoType < 0 ) && ( pw->iAmmo2Type < 0 ))
+	// a clip that is filled without a type of ammo: its size takes the place of the reserve
+	const weapon_template_ptr source = pw->iAmmoType < 0 ? WeaponTemplates_FindBehavior( pw->iId ) : nullptr;
+	const int endlessClip = source ? source->maxClip : 0;
+	if( pw->iAmmoType < 0 && pw->iAmmo2Type < 0 && endlessClip <= 0 )
 		return 0;
-
 
 	int iFlags = DHN_DRAWZERO; // draw 0 values
 
@@ -871,7 +874,7 @@ int CHudAmmo::Draw( float flTime )
 	y = ScreenHeight - gHUD.m_iFontHeight - gHUD.m_iFontHeight / 2;
 
 	// Does weapon have any ammo at all?
-	if( m_pWeapon->iAmmoType > 0 )
+	if( m_pWeapon->iAmmoType > 0 || endlessClip > 0 )
 	{
 		int iIconWidth = m_pWeapon->rcAmmo.right - m_pWeapon->rcAmmo.left;
 		
@@ -902,7 +905,7 @@ int CHudAmmo::Draw( float flTime )
 
 			// GL Seems to need this
 			ScaleColors( r, g, b, a );
-			x = gHUD.DrawHudNumber( x, y, iFlags | DHN_3DIGITS, gWR.CountAmmo( pw->iAmmoType ), r, g, b );		
+			x = gHUD.DrawHudNumber( x, y, iFlags | DHN_3DIGITS, endlessClip > 0 ? endlessClip : gWR.CountAmmo( pw->iAmmoType ), r, g, b );
 
 
 		}

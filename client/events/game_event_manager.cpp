@@ -33,6 +33,7 @@ GNU General Public License for more details.
 #include "gauss_fire_event.h"
 #include "gauss_spin_event.h"
 #include "gun_fire_event.h"
+#include "template_weapon_event.h"
 
 CGameEventManager::CGameEventManager()
 {
@@ -51,6 +52,10 @@ CGameEventManager::CGameEventManager()
 
 	gEngfuncs.pfnHookEvent("events/gun.sc", [](event_args_s *args) {
 		CGunFireEvent event(args);
+		event.Execute();
+	});
+	gEngfuncs.pfnHookEvent("events/template_weapon.sc", [](event_args_s *args) {
+		CTemplateWeaponEvent event(args);
 		event.Execute();
 	});
 	gEngfuncs.pfnHookEvent("events/alien_weapon.sc", [](event_args_s *args) {

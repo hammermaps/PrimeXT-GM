@@ -97,6 +97,8 @@ float CShockBeam::Damage( void )
 {
 	if( FNullEnt( pev->owner ) || !FBitSet( pev->owner->v.flags, FL_CLIENT ))
 		return SkillValue( "shockroach" );
+	if( pev->dmg > 0.0f )
+		return pev->dmg;
 	return SkillValue( g_pGameRules->IsMultiplayer() ? "plr_shockroachm" : "plr_shockroachs" );
 }
 

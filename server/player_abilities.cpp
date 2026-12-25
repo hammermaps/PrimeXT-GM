@@ -49,7 +49,15 @@ void CBasePlayer::Revive( void )
 void CBasePlayer::SetSuppressed( int abilities )
 {
 	m_iSuppressed = abilities;
-	g_engfuncs.pfnSetPhysicsKeyValue( edict(), PLAYER_ABILITIES_KEY, va( "%d", abilities ));
+	g_engfuncs.pfnSetPhysicsKeyValue( edict(), PLAYER_ABILITIES_KEY, va( "%d", m_iSuppressed | m_iSuppressedByWeapon ));
+}
+
+void CBasePlayer::SetSuppressedByWeapon( int abilities )
+{
+	if( m_iSuppressedByWeapon == abilities )
+		return;
+	m_iSuppressedByWeapon = abilities;
+	SetSuppressed( m_iSuppressed );
 }
 
 float CBasePlayer::GetBaseSpeed( void ) const

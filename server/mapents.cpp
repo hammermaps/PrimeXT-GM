@@ -10,6 +10,7 @@
 #include	"client.h"
 #include	"utlarray.h"
 #include <vector>
+#include "weapon_template_entities.h"
 
 struct CSpawnEntry
 {
@@ -20,6 +21,9 @@ struct CSpawnEntry
 // creates an entity by string name, but does not spawn it
 CBaseEntity *CreateEntityByName( const char *className, entvars_t *pev )
 {
+	// a weapon that is described by a template has another class
+	if( CBaseEntity *weapon = CreateTemplateWeapon( className, pev ))
+		return weapon;
 	return EntityFactoryDictionary()->Create( className, pev );
 }
 

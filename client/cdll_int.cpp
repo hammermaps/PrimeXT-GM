@@ -31,6 +31,8 @@
 #include "hud_notes.h"
 #include "meshdesc_factory.h"
 #include "events/game_event_manager.h"
+#include "weapon_templates.h"
+#include "events/template_weapon_event.h"
 #include "weapon_predicting_context.h"
 #include "pm_shared.h"
 #include "filesystem_utils.h"
@@ -344,6 +346,7 @@ extern "C" void DLLEXPORT HUD_Frame( double time )
 	// run anti (_-=ZhekA=-_) system for Xash3D engine
 	gEngfuncs.VGui_ViewportPaintBackground( VGUI_GetRect( ));
 	CDebugVisualizer::GetInstance().RunFrame();
+	TemplateWeapon_RunFrame();
 }
 
 extern "C" int DLLEXPORT HUD_Key_Event( int down, int keynum, const char *pszCurrentBinding )
@@ -429,6 +432,10 @@ void CL_NewMap()
 	// flush collision meshes cache on clientside
 	auto &meshDescFactory = CMeshDescFactory::Instance();
 	meshDescFactory.ClearCache();
+
+	TemplateWeapon_NewMap();
+	// the server reports the mistakes in the file
+	WeaponTemplates_Load( gEngfuncs.GetMaxClients() > 1 );
 
 	if (g_pWeaponPredicting) {
 		g_pWeaponPredicting.reset();

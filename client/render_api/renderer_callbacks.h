@@ -30,6 +30,7 @@ typedef struct renderer_client_api_s
 {
 	void	(*GetScreenSize)( int *width, int *height );
 	int	(*GetViewModelIndex)( void );
+	bool	(*IsViewModelMirrored)( void );	// by the weapon, in addition to cl_righthand
 	int	(*GetCurrentMessageNum)( void );
 	bool	(*IsThirdPerson)( void );
 	bool	(*IsDead)( void );

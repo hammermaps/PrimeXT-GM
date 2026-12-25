@@ -14,6 +14,7 @@ GNU General Public License for more details.
 */
 
 #include "weapon_context.h"
+#include "weapon_templates.h"
 #include <cmath>
 #include <utility>
 
@@ -91,7 +92,9 @@ void CBaseWeaponContext::ItemPostFrame()
 			m_fFireOnEmpty = TRUE;
 		}
 
-		SecondaryAttack();
+		const weapon_template_ptr source = WeaponTemplates_Find(m_iId);
+		if (!source || !(source->fields & weapon_template_t::FIELD_SECONDARY) || source->secondary != weapon_template_t::SECONDARY_DISABLED)
+			SecondaryAttack();
 		m_pLayer->ClearPlayerButtonFlag(IN_ATTACK2);
 	}
 	else if (m_pLayer->CheckPlayerButtonFlag(IN_ATTACK) && CanAttack(m_flNextPrimaryAttack))
@@ -209,10 +212,21 @@ bool CBaseWeaponContext :: DefaultDeploy( char *szViewModel, char *szWeaponModel
 	if (!CanDeploy( ))
 		return FALSE;
 
+	if (const weapon_template_ptr source = WeaponTemplates_Find(m_iId))
+	{
+		// models of the template for a weapon with own code
+		if (source->fields & weapon_template_t::FIELD_VIEW_MODEL)
+			szViewModel = const_cast<char*>(WeaponTemplates_Keep(source->viewModel));
+		if (source->fields & weapon_template_t::FIELD_PLAYER_MODEL)
+			szWeaponModel = const_cast<char*>(WeaponTemplates_Keep(source->playerModel));
+		if (source->fields & weapon_template_t::FIELD_ANIM_EXT)
+			szAnimExt = const_cast<char*>(WeaponTemplates_Keep(source->animExt));
+	}
+
 #ifndef CLIENT_DLL
 	CBasePlayer *player = m_pLayer->GetWeaponEntity()->m_pPlayer;
 	player->pev->weaponmodel = MAKE_STRING(szWeaponModel);
-	strcpy( player->m_szAnimExtention, szAnimExt );
+	Q_strncpy( player->m_szAnimExtention, szAnimExt, sizeof( player->m_szAnimExtention ));
 #endif
 	m_pLayer->SetPlayerViewmodel(szViewModel);
 	SendWeaponAnim( iAnim, body );
@@ -228,8 +242,8 @@ BOOL CBaseWeaponContext :: DefaultReload( int iClipSize, int iAnim, float fDelay
 	if (m_pLayer->GetPlayerAmmo(m_iPrimaryAmmoType) <= 0)
 		return FALSE;
 
-	if (m_iMaxClip > 0)
-		iClipSize = m_iMaxClip;
+	if (iMaxClip() > 0)
+		iClipSize = iMaxClip();	// may have been changed by a template or by the map
 
 	int j = Q_min(iClipSize - m_iClip, m_pLayer->GetPlayerAmmo(m_iPrimaryAmmoType));	
 
@@ -304,12 +318,20 @@ bool CBaseWeaponContext :: PlayEmptySound()
 {
 	if (m_iPlayEmptySound)
 	{
+		const char *sample = "weapons/357_cock1.wav";
+		const weapon_template_ptr source = WeaponTemplates_Find(m_iId);
+		if (source && (source->fields & weapon_template_t::FIELD_EMPTY_SOUND) && !source->fire[0].standardEmptySound)
+		{
+			if (source->fire[0].emptySound.waves.empty())
+				return 0;
+			sample = WeaponTemplates_Keep(source->fire[0].emptySound.waves[0]);
+		}
 #ifdef CLIENT_DLL
 		if (m_pLayer->ShouldRunFuncs()) {
-			gEngfuncs.pfnPlaySoundByNameAtLocation("weapons/357_cock1.wav", 0.8, m_pLayer->GetGunPosition());
+			gEngfuncs.pfnPlaySoundByNameAtLocation(const_cast<char*>(sample), 0.8, m_pLayer->GetGunPosition());
 		}
 #else
-		EMIT_SOUND(ENT(m_pLayer->GetWeaponEntity()->m_pPlayer->pev), CHAN_WEAPON, "weapons/357_cock1.wav", 0.8, ATTN_NORM);
+		EMIT_SOUND(ENT(m_pLayer->GetWeaponEntity()->m_pPlayer->pev), CHAN_WEAPON, sample, 0.8, ATTN_NORM);
 #endif
 		m_iPlayEmptySound = 0;
 		return 0;

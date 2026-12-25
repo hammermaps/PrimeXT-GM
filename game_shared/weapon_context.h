@@ -48,7 +48,8 @@ public:
 	virtual void Reload() {}			// do "+RELOAD"
 	virtual void WeaponIdle() {}		// called when no buttons pressed
 
-	void ItemPostFrame();
+	virtual void ItemPostFrame();
+	virtual bool IsTemplate() const { return false; }	// CTemplateWeaponContext, whatever the number of the weapon
 
 	virtual bool ShouldWeaponIdle() { return false; };
 	virtual bool CanDeploy();

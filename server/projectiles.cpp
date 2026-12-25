@@ -199,5 +199,8 @@ CBaseEntity *LaunchProjectile( const projectile_launch_t &launch )
 	float speed = launch.speed > 0.0f ? launch.speed : type->speed;
 	if ( speed <= 0.0f )
 		speed = gSkillData.controllerSpeedBall;
-	return type->launch( launch, speed );
+	CBaseEntity *projectile = type->launch( launch, speed );
+	if ( projectile && launch.damage > 0.0f )
+		projectile->pev->dmg = launch.damage;
+	return projectile;
 }
