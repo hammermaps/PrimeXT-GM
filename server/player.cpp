@@ -154,6 +154,7 @@ BEGIN_DATADESC( CBasePlayer )
 	DEFINE_FIELD( m_flHoldableItemDistance, FIELD_FLOAT ),
 	
 	DEFINE_FIELD( m_nCustomSprayFrames, FIELD_INTEGER ),
+	DEFINE_FIELD( m_hRope, FIELD_EHANDLE ),
 	DEFINE_AUTO_ARRAY( m_szAnimExtention, FIELD_CHARACTER ),
 	DEFINE_FUNCTION( PlayerDeathThink ),
 	DEFINE_FIELD( m_iSndRoomtype, FIELD_INTEGER ),
@@ -832,7 +833,7 @@ void CBasePlayer::Killed( entvars_t *pevAttacker, int iGib )
 
 	SetAnimation( PLAYER_DIE );
 	
-	m_iRespawnFrames = 0;
+	m_flRespawnTimer = 0;
 
 	pev->modelindex = g_ulModelIndexPlayer;    // don't use eyes
 
@@ -1217,8 +1218,8 @@ void CBasePlayer::PlayerDeathThink(void)
 	{
 		StudioFrameAdvance( );
 
-		m_iRespawnFrames++;				// Note, these aren't necessarily real "frames", so behavior is dependent on # of client movement commands
-		if ( m_iRespawnFrames < 120 )   // Animations should be no longer than this
+		m_flRespawnTimer += gpGlobals->frametime;	// time instead of frames, otherwise the animation is cut off at high frame rates
+		if ( m_flRespawnTimer < 4.0f )   // Animations should be no longer than this
 			return;
 	}
 
@@ -1267,7 +1268,7 @@ void CBasePlayer::PlayerDeathThink(void)
 		return;
 
 	pev->button = 0;
-	m_iRespawnFrames = 0;
+	m_flRespawnTimer = 0;
 
 	//ALERT(at_console, "Respawn\n");
 
@@ -1797,11 +1798,21 @@ void CBasePlayer::PreThink(void)
 		pev->flags &= ~FL_ONTRAIN;
 
 	//We're on a rope. - Solokiller
-	if( m_afPhysicsFlags & PFLAG_ONROPE && m_pRope )
+	CRope *pRope = GetRope();
+	if( IsOnRope() && !pRope )
+	{
+		// the rope was removed
+		SetOnRopeState( false );
+		SetIsClimbing( false );
+		pev->movetype = MOVETYPE_WALK;
+		pev->solid = SOLID_SLIDEBOX;
+	}
+
+	if( m_afPhysicsFlags & PFLAG_ONROPE && pRope )
 	{
 		SetAbsVelocity( g_vecZero );
 
-		const Vector vecAttachPos = m_pRope->GetAttachedObjectsPosition();
+		const Vector vecAttachPos = pRope->GetAttachedObjectsPosition();
 
 		SetAbsOrigin( vecAttachPos );
 
@@ -1816,7 +1827,7 @@ void CBasePlayer::PreThink(void)
 			vecForce.y = gpGlobals->v_right.y;
 			vecForce.z = 0;
 			
-			m_pRope->ApplyForceFromPlayer( vecForce );
+			pRope->ApplyForceFromPlayer( vecForce );
 		}
 
 		if( pev->button & IN_JUMP )
@@ -1824,7 +1835,7 @@ void CBasePlayer::PreThink(void)
 			vecForce.x = -gpGlobals->v_right.x;
 			vecForce.y = -gpGlobals->v_right.y;
 			vecForce.z = 0;
-			m_pRope->ApplyForceFromPlayer( vecForce );
+			pRope->ApplyForceFromPlayer( vecForce );
 		}
 		*/
 
@@ -1843,21 +1854,21 @@ void CBasePlayer::PreThink(void)
 					{
 						if( gpGlobals->v_forward.z < 0.0 )
 						{
-							if( !m_pRope->MoveDown( flDelta ) )
+							if( !pRope->MoveDown( flDelta ) )
 							{
 								//Let go of the rope, detach. - Solokiller
 								pev->movetype = MOVETYPE_WALK;
 								pev->solid = SOLID_SLIDEBOX;
 
 								m_afPhysicsFlags &= ~PFLAG_ONROPE;
-								m_pRope->DetachObject();
-								m_pRope = NULL;
+								pRope->DetachObject();
+								SetRope( NULL );
 								m_bIsClimbing = false;
 							}
 						}
 						else
 						{
-							m_pRope->MoveUp( flDelta );
+							pRope->MoveUp( flDelta );
 						}
 					}
 
@@ -1865,16 +1876,16 @@ void CBasePlayer::PreThink(void)
 					{
 						if( gpGlobals->v_forward.z < 0.0 )
 						{
-							m_pRope->MoveUp( flDelta );
+							pRope->MoveUp( flDelta );
 						}
-						else if( !m_pRope->MoveDown( flDelta ) )
+						else if( !pRope->MoveDown( flDelta ) )
 						{
 							//Let go of the rope, detach. - Solokiller
 							pev->movetype = MOVETYPE_WALK;
 							pev->solid = SOLID_SLIDEBOX;
 							m_afPhysicsFlags &= ~PFLAG_ONROPE;
-							m_pRope->DetachObject();
-							m_pRope = NULL;
+							pRope->DetachObject();
+							SetRope( NULL );
 							m_bIsClimbing = false;
 						}
 					}
@@ -1896,7 +1907,7 @@ void CBasePlayer::PreThink(void)
 					vecForce.y = -gpGlobals->v_forward.y;
 					vecForce.z = 0;
 				}
-				m_pRope->ApplyForceFromPlayer( vecForce );
+				pRope->ApplyForceFromPlayer( vecForce );
 				m_bIsClimbing = false;
 			}
 		}
@@ -1914,7 +1925,7 @@ void CBasePlayer::PreThink(void)
 
 			Vector vecDir = gpGlobals->v_up * 165.0 + gpGlobals->v_forward * 150.0;
 
-			Vector vecVelocity = m_pRope->GetAttachedObjectsVelocity() * 2;
+			Vector vecVelocity = pRope->GetAttachedObjectsVelocity() * 2;
 
 			vecVelocity = vecVelocity.Normalize();
 
@@ -1922,8 +1933,8 @@ void CBasePlayer::PreThink(void)
 
 			SetAbsVelocity( vecVelocity + vecDir );
 
-			m_pRope->DetachObject();
-			m_pRope = NULL;
+			pRope->DetachObject();
+			SetRope( NULL );
 			m_bIsClimbing = false;
 		}
 		return;
@@ -3068,6 +3079,7 @@ void CBasePlayer :: Precache( void )
 
 	// m_bitsDamageType is kept: this also runs after a restore, poison has to continue then
 	m_bitsHUDDamage = -1;
+	m_nCustomSprayFrames = -1;	// the client sends its logo again
 
 	m_iClientBattery = -1;
 	m_iClientSndRoomtype = -1;
@@ -3716,6 +3728,7 @@ void CBasePlayer :: ForceClientDllUpdate( void )
 	m_iTrain |= TRAIN_NEW;  // Force new train message.
 	m_fWeapon = FALSE;          // Force weapon send
 	m_fKnownItem = FALSE;    // Force weaponinit messages.
+	memset( m_rgAmmoLast, 0, sizeof( m_rgAmmoLast ));	// and those of the ammo
 	m_bRainNeedsUpdate = true;
 	m_fInitHUD = TRUE;		// Force HUD gmsgResetHUD message
 
@@ -4848,6 +4861,16 @@ void CBasePlayer :: ResetAutoaim( void )
 	}
 
 	m_fOnTarget = FALSE;
+}
+
+CRope *CBasePlayer :: GetRope( void )
+{
+	return (CRope *)(CBaseEntity *)m_hRope;
+}
+
+void CBasePlayer :: SetRope( CRope *pRope )
+{
+	m_hRope = (CBaseEntity *)pRope;
 }
 
 /*

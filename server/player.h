@@ -217,7 +217,7 @@ public:
 	Vector		m_vecAutoAim;
 	BOOL		m_fOnTarget;
 	int		m_iDeaths;
-	float		m_iRespawnFrames;	// used in PlayerDeathThink() to make sure players can always respawn
+	float		m_flRespawnTimer;	// used in PlayerDeathThink() to make sure players can always respawn
 
 	int		m_lastx, m_lasty;  // These are the previous update's crosshair angles, DON"T SAVE/RESTORE
 
@@ -350,12 +350,8 @@ public:
 			m_afPhysicsFlags &= ~PFLAG_ONROPE;
 	}
 
-	CRope* GetRope() { return m_pRope; }
-
-	void SetRope( CRope* pRope )
-	{
-		m_pRope = pRope;
-	}
+	CRope* GetRope();	// NULL when the rope was removed
+	void SetRope( CRope* pRope );
 
 	void SetIsClimbing( const bool bIsClimbing )
 	{
@@ -387,7 +383,7 @@ public:
 	float	m_flHoldableItemDistance;
 	Vector	m_vecHoldableItemPosition;
 	Vector4D m_quatHoldableRelative; // camera-to-object relative rotation at pickup
-	CRope*	m_pRope;
+	EHANDLE	m_hRope;
 
 	float	m_flLastClimbTime;
 	bool	m_bIsClimbing;

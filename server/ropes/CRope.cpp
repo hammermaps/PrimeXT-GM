@@ -718,6 +718,21 @@ void CRope :: AttachObjectToSegment( CRopeSegment* pSegment )
 	m_flDetachTime = 0;
 }
 
+void CRope :: OnRemove( void )
+{
+	// Also called while a map is closed, some segments may already be gone then. So look for them.
+	CBaseEntity *pEntity = NULL;
+
+	while(( pEntity = UTIL_FindEntityByClassname( pEntity, "rope_segment" )) != NULL )
+	{
+		for( int iSeg = 0; iSeg < m_iNumSamples && iSeg < MAX_SEGMENTS; iSeg++ )
+		{
+			if( m_pSegments[iSeg] == pEntity && !FBitSet( pEntity->pev->flags, FL_KILLME ))
+				UTIL_Remove( pEntity );
+		}
+	}
+}
+
 void CRope :: DetachObject( void )
 {
 	m_flDetachTime = gpGlobals->time;

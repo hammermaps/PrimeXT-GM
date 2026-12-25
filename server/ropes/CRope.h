@@ -41,6 +41,8 @@ public:
 
 	void Spawn();
 
+	void OnRemove();
+
 	void Think();
 
 	void ComputeForces( RopeSampleData* pSystem );

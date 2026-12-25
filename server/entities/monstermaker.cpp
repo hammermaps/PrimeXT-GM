@@ -169,7 +169,12 @@ void CMonsterMaker::MakeMonster( void )
 	if ( pev->spawnflags & SF_MONSTERMAKER_MONSTERCLIP )
 		SetBits( pevCreate->spawnflags, SF_MONSTER_HITMONSTERCLIP );
 
-	DispatchSpawn( ENT( pevCreate ) );
+	if ( DispatchSpawn( ENT( pevCreate )) < 0 )
+	{
+		if ( !FBitSet( pevCreate->flags, FL_KILLME ))
+			UTIL_Remove( pEnt );
+		return;
+	}
 	pevCreate->owner = edict();
 	pevCreate->effects = pev->effects & ~EF_NODRAW;
 

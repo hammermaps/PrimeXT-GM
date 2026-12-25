@@ -136,9 +136,9 @@ void CAGrunt :: TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vecD
 				WRITE_COORD( ptr->vecEndPos.y );
 				WRITE_COORD( ptr->vecEndPos.z );
 
-				WRITE_COORD( vecTracerDir.x );
-				WRITE_COORD( vecTracerDir.y );
-				WRITE_COORD( vecTracerDir.z );
+				WRITE_COORD( ptr->vecEndPos.x + vecTracerDir.x );
+				WRITE_COORD( ptr->vecEndPos.y + vecTracerDir.y );
+				WRITE_COORD( ptr->vecEndPos.z + vecTracerDir.z );
 			MESSAGE_END();
 		}
 

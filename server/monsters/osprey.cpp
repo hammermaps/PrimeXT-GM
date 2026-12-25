@@ -385,7 +385,13 @@ int COsprey::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float 
 	m_hEnemy = Instance( pevAttacker );
 	m_MonsterState = MONSTERSTATE_COMBAT;
 
-	return BaseClass::TakeDamage( pevInflictor, pevAttacker, flDamage, bitsDamageType );
+	int result = BaseClass::TakeDamage( pevInflictor, pevAttacker, flDamage, bitsDamageType );
+
+	// the base sets it only for an attack by a monster or player
+	if( pev->health < pev->max_health )
+		SetConditions( bits_COND_LIGHT_DAMAGE );
+
+	return result;
 }
 
 

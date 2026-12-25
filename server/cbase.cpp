@@ -1736,7 +1736,9 @@ CBaseEntity * CBaseEntity::Create( char *szName, const Vector &vecOrigin, const 
 	pEntity->SetAbsAngles( vecAngles );
 	pEntity->m_fSetAngles = TRUE;
 
-	DispatchSpawn( pEntity->edict() );
+	// A refused entity stayed in the world. It is only marked, so callers can still use the pointer.
+	if( DispatchSpawn( pEntity->edict() ) < 0 && !FBitSet( pEntity->pev->flags, FL_KILLME ))
+		UTIL_Remove( pEntity );
 
 	return pEntity;
 }
