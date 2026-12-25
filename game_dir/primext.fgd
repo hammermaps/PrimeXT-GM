@@ -152,6 +152,7 @@
 @BaseClass = Targetname 
 [ 
 	objecthint(string) : "Marker (template in templates/objecthint.json)"
+	displayname(string) : "Name shown when the player looks at it"
 	targetname(target_source) : "Name"
 ]
 @BaseClass = Target 
@@ -3005,6 +3006,7 @@
 		2 : "Touch"	   : 0
 		4 : "Pressure"     : 0
 		16 : "Hit direction to attacker" : 0
+		32 : "Show name and strength when looked at" : 0
 		256: "Instant Crowbar" : 1
 		512: "Only explosions" : 0
 		4096: "Not solid" : 0
@@ -3503,6 +3505,7 @@
 		1 : "Only Trigger" : 0
 		4 : "Pressure" : 0
 		16 : "Hit direction to attacker" : 0
+		32 : "Show name and strength when looked at" : 0
 		128: "Breakable" : 0
 		512: "Can Hold" : 0
 		1024 : "Precise Shape" : 0

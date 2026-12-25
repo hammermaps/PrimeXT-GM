@@ -651,6 +651,7 @@ Includes [Targetname](#targetname), [Targetx](#targetx), [Parent](#parent), [Ang
 | Key | Type | Meaning | Default |
 | --- | --- | --- | --- |
 | `objecthint` | string | Marker (template in templates/objecthint.json) |  |
+| `displayname` | string | Name shown when the player looks at it |  |
 | `targetname` | target_source | Name |  |
 
 ## Targetx

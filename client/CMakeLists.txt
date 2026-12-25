@@ -28,6 +28,7 @@ list(APPEND CLDLL_SOURCES
 	"hud_notes.cpp"
 	"hud_text.cpp"
 	"object_hints.cpp"
+	"monster_info.cpp"
 	"inventory_hud.cpp"
 	"effect_messages.cpp"
 	"entity_debug.cpp"

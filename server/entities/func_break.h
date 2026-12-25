@@ -28,6 +28,7 @@
 #define SF_BREAK_TOUCH		2	// can be 'crashed through' by running player (plate glass)
 #define SF_BREAK_PRESSURE		4	// can be broken by a player standing on it
 #define SF_BREAK_INVERT_HIT		16	// "whenhit" gets the direction to the attacker
+#define SF_BREAK_SHOW_HUD_INFO		32	// name and strength when looked at
 #define SF_BREAK_CROWBAR		256	// instant break if hit with crowbar
 #define SF_BREAK_EXPLOSIVES_ONLY	512	// not for func_pushable, it has another meaning there
 #define SF_BREAK_NOT_SOLID		4096
@@ -51,6 +52,7 @@ public:
 	void KeyValue( KeyValueData* pkvd);
 	void BreakTouch( CBaseEntity *pOther );
 	void Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value );
+	bool MustDisplayHUDInfo( void ) { return FBitSet( pev->spawnflags, SF_BREAK_SHOW_HUD_INFO ); }
 
 	// breakables use an overridden takedamage
 	virtual int TakeDamage( entvars_t* pevInflictor, entvars_t* pevAttacker, float flDamage, int bitsDamageType );

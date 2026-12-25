@@ -46,6 +46,7 @@ list(APPEND SVDLL_SOURCES
 	"entity_templates.cpp"
 	"visuals.cpp"
 	"object_hints.cpp"
+	"monster_info.cpp"
 	"warpball.cpp"
 	"player_abilities.cpp"
 	"player_inventory.cpp"

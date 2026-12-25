@@ -119,3 +119,24 @@ The look of the journal and of the message boxes is set by these optional parts 
 - `entity_mapping`, `pickup_mapping` and `category_mapping` connect class names, names of inventory items (for `item_pickup`) and all ammunition or weapons with a template.
 
 Every entity can also name its template itself with the key `objecthint`. An empty template (`"hidden": {}`) hides the marker of a single entity.
+
+## Name and health of what you look at
+
+The server setting `sp_allowmonsterinfo` (`mp_allowmonsterinfo` in multiplayer) is off by default:
+
+| Value | Shown for |
+| --- | --- |
+| 0 | nothing |
+| 1 | all monsters |
+| 2 | allies |
+| 3 | allies, while the medkit is in hand |
+
+A `func_breakable` or `func_pushable` with the flag 32 shows its strength with every value.
+
+The name comes from the key `displayname` of the entity, otherwise from the class name. `displaynames.json` in the game folder replaces names:
+
+```json
+{ "Security Guard": "Wachmann", "Zombie": "Zombie" }
+```
+
+The words `Health`, `Strength` and `Power Shield` can be replaced with the titles `__SHOWINFO_HEALTH`, `__SHOWINFO_STRENGTH` and `__SHOWINFO_POWERSHIELD` in `titles.txt`. The player switches the display off with `hud_showmonsterinfo 0`.

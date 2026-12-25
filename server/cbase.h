@@ -185,6 +185,8 @@ public:
 	int		m_iParentFilter;	// we are moving by pusher
 	int		m_iPushableFilter;	// we are moving by pushable
 
+	string_t		m_iszDisplayName;	// key "displayname", shown when the player looks at it
+	virtual bool	MustDisplayHUDInfo( void ) { return false; }
 	string_t		m_iszObjectHint;	// key "objecthint", a template of templates/objecthint.json
 	string_t		m_iszTemplate;	// key "ent_template", without it the class name counts
 	string_t		m_iszOwnerTemplate;	// template of the entity that has created this one

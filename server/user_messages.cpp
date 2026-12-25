@@ -40,6 +40,7 @@ int gmsgLogo = 0;
 int gmsgWeaponList = 0;
 int gmsgAmmoX = 0;
 int gmsgHudText = 0;
+int gmsgMonsterInfo = 0;
 int gmsgDeathMsg = 0;
 int gmsgScoreInfo = 0;
 int gmsgTeamInfo = 0;
@@ -92,6 +93,7 @@ void LinkUserMessages()
 	gmsgBattery = REG_USER_MSG("Battery", 2);
 	gmsgTrain = REG_USER_MSG("Train", 1);
 	gmsgHudText = REG_USER_MSG("HudText", -1);
+	gmsgMonsterInfo = REG_USER_MSG("MonsterInfo", -1);
 	gmsgSayText = REG_USER_MSG("SayText", -1);
 	gmsgTextMsg = REG_USER_MSG("TextMsg", -1);
 	gmsgWeaponList = REG_USER_MSG("WeaponList", -1);

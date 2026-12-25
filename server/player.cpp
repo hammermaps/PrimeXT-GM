@@ -26,6 +26,7 @@
 #include "cbase.h"
 #include "env_weather.h"
 #include "player.h"
+#include "monster_info.h"
 #include "game_features.h"
 #include "skill_values.h"
 #include "trains.h"
@@ -4889,6 +4890,7 @@ void CBasePlayer :: UpdateClientData( void )
 	if ( m_flNextSBarUpdateTime < gpGlobals->time )
 	{
 		UpdateStatusBar();
+		MonsterInfo_Update( this );
 		m_flNextSBarUpdateTime = gpGlobals->time + 0.2;
 	}
 }

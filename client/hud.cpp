@@ -7,6 +7,7 @@
 #include "captions.h"
 #include "hud_notes.h"
 #include "object_hints.h"
+#include "monster_info.h"
 #include "effect_messages.h"
 #include "utils.h"
 #include "parsemsg.h"
@@ -32,6 +33,7 @@ void CHud :: Init( void )
 	Captions_Init();
 	HudNotes_Init();
 	ObjectHints_Init();
+	MonsterInfo_Init();
 	EffectMessages_Init();
  	m_SayText.Init();
 	m_Menu.Init();
@@ -202,6 +204,7 @@ void CHud :: VidInit( void )
 	Captions_VidInit();
 	HudNotes_VidInit();
 	ObjectHints_VidInit();
+	MonsterInfo_VidInit();
 }
 
 void CHud::AddHudElem( CHudBase *phudelem )

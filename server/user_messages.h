@@ -19,6 +19,7 @@ extern int gmsgLogo;
 extern int gmsgWeaponList;
 extern int gmsgAmmoX;
 extern int gmsgHudText;
+extern int gmsgMonsterInfo;
 extern int gmsgDeathMsg;
 extern int gmsgScoreInfo;
 extern int gmsgTeamInfo;

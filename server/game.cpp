@@ -16,6 +16,7 @@
 #include "eiface.h"
 #include "util.h"
 #include "game.h"
+#include "monster_info.h"
 #include "entity_debug.h"
 #include "game_features.h"
 #include "entity_sounds.h"
@@ -529,6 +530,7 @@ void GameDLLInit( void )
 	g_engfuncs.pfnAddServerCommand( "dump_entities", DumpEntities_f );
 	EntityDebug_Init();
 	GameFeatures_Init();
+	MonsterInfo_RegisterCvars();
 	SoundScripts_Init();
 	Visuals_Init();
 	Warpballs_Init();

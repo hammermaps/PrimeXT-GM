@@ -481,6 +481,10 @@ public:
 	void UpdateStatusBar( void );
 	int m_izSBarState[ SBAR_END ];
 	float m_flNextSBarUpdateTime;
+	// what monster_info.cpp has sent, not saved: the HUD starts empty
+	EHANDLE m_hInfoTarget;
+	float m_flInfoTime;
+	int m_iInfoHealth;
 	float m_flStatusBarDisappearDelay;
 	char m_SbarString0[ SBAR_STRING_SIZE ];
 	char m_SbarString1[ SBAR_STRING_SIZE ];
