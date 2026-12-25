@@ -21,6 +21,8 @@ GNU General Public License for more details.
 #include <memory>
 #include <stdint.h>
 
+struct weapon_data_s;
+
 class CBaseWeaponContext
 {
 public:
@@ -56,6 +58,12 @@ public:
 	virtual bool IsUseable();
 	virtual bool UsePredicting() { return true; }; // always true because weapon prediction enabled regardless of anything
 	
+	virtual int ViewModelBody() { return 0; }
+	// own state that the client has to predict: goes through weapon_data_t in both directions
+	virtual void ReadData(const weapon_data_s &data) {}
+	virtual void WriteData(weapon_data_s &data) const {}
+	virtual void UpdateTimers(float time) {}	// time that has passed
+
 	virtual int GetItemInfo(ItemInfo *p) const { return 0; };	// returns 0 if struct not filled out
 	virtual int	PrimaryAmmoIndex(); 
 	virtual int	SecondaryAmmoIndex(); 

@@ -116,6 +116,11 @@ int CClientWeaponLayerImpl::GetPlayerWaterlevel()
 	return m_playerState.waterlevel;
 }
 
+bool CClientWeaponLayerImpl::IsPlayerDucking()
+{
+	return FBitSet(m_playerState.flags, FL_DUCKING);
+}
+
 bool CClientWeaponLayerImpl::CheckPlayerButtonFlag(int buttonMask)
 {
 	return FBitSet(m_playerState.buttons, buttonMask);

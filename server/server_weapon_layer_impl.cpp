@@ -16,6 +16,7 @@ GNU General Public License for more details.
 #include "server_weapon_layer_impl.h"
 #include "gamerules.h"
 #include "game.h"
+#include "skill_values.h"
 
 CServerWeaponLayerImpl::CServerWeaponLayerImpl(CBasePlayerWeapon *weaponEntity) :
 	m_pWeapon(weaponEntity)
@@ -191,6 +192,18 @@ Vector CServerWeaponLayerImpl::FireBullets(int bullets, Vector origin, matrix3x3
 						pEntity->TraceAttack(player->pev, gSkillData.plrDmg357, vecDir, &tr, DMG_BULLET);
 						break;
 
+					case BULLET_PLAYER_EAGLE:
+						pEntity->TraceAttack(player->pev, SkillValue("plr_eagle"), vecDir, &tr, DMG_BULLET);
+						break;
+
+					case BULLET_PLAYER_556:
+						pEntity->TraceAttack(player->pev, SkillValue("plr_556_bullet"), vecDir, &tr, DMG_BULLET);
+						break;
+
+					case BULLET_PLAYER_762:
+						pEntity->TraceAttack(player->pev, SkillValue("plr_762_bullet"), vecDir, &tr, DMG_BULLET);
+						break;
+
 					case BULLET_NONE: // FIX 
 						pEntity->TraceAttack(player->pev, 50, vecDir, &tr, DMG_CLUB);
 						break;
@@ -241,6 +254,11 @@ int CServerWeaponLayerImpl::GetPlayerViewmodel()
 int CServerWeaponLayerImpl::GetPlayerWaterlevel()
 {
 	return m_pWeapon->m_pPlayer->pev->waterlevel;
+}
+
+bool CServerWeaponLayerImpl::IsPlayerDucking()
+{
+	return FBitSet(m_pWeapon->m_pPlayer->pev->flags, FL_DUCKING);
 }
 
 bool CServerWeaponLayerImpl::CheckPlayerButtonFlag(int buttonMask)

@@ -103,6 +103,7 @@ public:
 	virtual void DisablePlayerViewmodel() = 0;
 	virtual int GetPlayerViewmodel() = 0;
 	virtual int GetPlayerWaterlevel() = 0;
+	virtual bool IsPlayerDucking() = 0;
 	virtual bool CheckPlayerButtonFlag(int buttonMask) = 0;
 	virtual void ClearPlayerButtonFlag(int buttonMask) = 0;
 	virtual float GetPlayerNextAttackTime() = 0;

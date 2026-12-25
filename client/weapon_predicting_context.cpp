@@ -31,6 +31,8 @@ GNU General Public License for more details.
 #include "weapons/rpg.h"
 #include "weapons/egon.h"
 #include "weapons/gauss.h"
+#include "weapons/gun.h"
+#include "weapons/melee.h"
 #include <cstring>
 #include "player_abilities.h"
 
@@ -83,7 +85,7 @@ void CWeaponPredictingContext::PostThink(local_state_t *from, local_state_t *to,
 		// check for desync between local & server-side weapon animation
 		if (runfuncs && (m_playerState.activeWeaponanim != m_playerState.weaponanim))
 		{
-			gEngfuncs.pfnWeaponAnim( m_playerState.weaponanim, 0 );
+			gEngfuncs.pfnWeaponAnim( m_playerState.weaponanim, currWeapon->ViewModelBody() );
 			m_playerState.activeWeaponanim = m_playerState.weaponanim;
 		}
 	}
@@ -158,6 +160,7 @@ void CWeaponPredictingContext::UpdateWeaponTimers(CBaseWeaponContext *weapon, co
 	if (weapon->m_flTimeWeaponIdle < -0.001)
 		weapon->m_flTimeWeaponIdle = -0.001;
 
+	weapon->UpdateTimers(cmd->msec / 1000.0f);
 	if (weapon->m_iId == WEAPON_EGON)
 	{
 		CEgonWeaponContext *ctx = weapon->As<CEgonWeaponContext>();
@@ -233,6 +236,7 @@ void CWeaponPredictingContext::WriteWeaponsState(local_state_t *to, const usercm
 void CWeaponPredictingContext::ReadWeaponSpecificData(CBaseWeaponContext *weapon, const local_state_t *from)
 {
 	const weapon_data_t &data = from->weapondata[weapon->m_iId];
+	weapon->ReadData(data);
 	if (weapon->m_iId == WEAPON_RPG)
 	{
 		CRpgWeaponContext *ctx = weapon->As<CRpgWeaponContext>();
@@ -267,6 +271,7 @@ void CWeaponPredictingContext::ReadWeaponSpecificData(CBaseWeaponContext *weapon
 void CWeaponPredictingContext::WriteWeaponSpecificData(CBaseWeaponContext *weapon, local_state_t *to)
 {
 	weapon_data_t &data = to->weapondata[weapon->m_iId];
+	weapon->WriteData(data);
 	if (weapon->m_iId == WEAPON_RPG)
 	{
 		CRpgWeaponContext *ctx = weapon->As<CRpgWeaponContext>();
@@ -373,6 +378,15 @@ CBaseWeaponContext* CWeaponPredictingContext::GetWeaponContext(uint32_t weaponID
 				break;
 			case WEAPON_GAUSS:
 				m_weaponsState[weaponID] = std::make_unique<CGaussWeaponContext>(std::make_unique<CClientWeaponLayerImpl>(m_playerState));
+				break;
+			case WEAPON_EAGLE:
+			case WEAPON_M249:
+			case WEAPON_SNIPERRIFLE:
+				m_weaponsState[weaponID] = std::make_unique<CGunWeaponContext>(std::make_unique<CClientWeaponLayerImpl>(m_playerState), *GunParams(weaponID));
+				break;
+			case WEAPON_PIPEWRENCH:
+			case WEAPON_KNIFE:
+				m_weaponsState[weaponID] = std::make_unique<CMeleeWeaponContext>(std::make_unique<CClientWeaponLayerImpl>(m_playerState), *MeleeParams(weaponID));
 				break;
 			default: 
 				return nullptr;

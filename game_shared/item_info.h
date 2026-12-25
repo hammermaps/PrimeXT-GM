@@ -52,6 +52,8 @@
 #define SNARK_MAX_CARRY			15
 #define HORNET_MAX_CARRY		8
 #define M203_GRENADE_MAX_CARRY	10
+#define _556_MAX_CARRY			200
+#define _762_MAX_CARRY			15
 
 // bullet types
 typedef	enum
@@ -65,6 +67,9 @@ typedef	enum
 	BULLET_MONSTER_9MM,
 	BULLET_MONSTER_MP5,
 	BULLET_MONSTER_12MM,
+	BULLET_PLAYER_EAGLE,
+	BULLET_PLAYER_556, // m249
+	BULLET_PLAYER_762, // sniper rifle
 } Bullet;
 
 typedef struct

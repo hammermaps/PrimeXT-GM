@@ -32,6 +32,7 @@
 #include "gamerules.h"
 #include "sv_materials.h"
 #include "user_messages.h"
+#include "filesystem_utils.h"
 
 extern int gEvilImpulse101;
 
@@ -257,7 +258,7 @@ void AddAmmoNameToAmmoRegistry( const char *szAmmoname )
 
 
 // Precaches the weapon and queues the weapon info for sending to clients
-void UTIL_PrecacheOtherWeapon( const char *szClassname )
+void UTIL_PrecacheOtherWeapon( const char *szClassname, bool precache = true )
 {
 	CBaseEntity *pEntity = CreateEntityByName( szClassname );
 
@@ -268,7 +269,8 @@ void UTIL_PrecacheOtherWeapon( const char *szClassname )
 	}
 	
 	ItemInfo II;
-	pEntity->Precache( );
+	if( precache )
+		pEntity->Precache( );
 	memset( &II, 0, sizeof II );
 
 	if ( ((CBasePlayerItem*)pEntity)->GetItemInfo( &II ) )
@@ -289,6 +291,20 @@ void UTIL_PrecacheOtherWeapon( const char *szClassname )
 	}
 
 	REMOVE_ENTITY(pEntity->edict());
+}
+
+const optional_weapon_t g_optionalWeapons[5] =
+{
+	{ "weapon_pipewrench", "models/v_pipe_wrench.mdl", nullptr },
+	{ "weapon_knife", "models/v_knife.mdl", nullptr },
+	{ "weapon_eagle", "models/v_desert_eagle.mdl", nullptr },
+	{ "weapon_m249", "models/v_saw.mdl", "ammo_556" },
+	{ "weapon_sniperrifle", "models/v_m40a1.mdl", "ammo_762" },
+};
+
+bool optional_weapon_t::IsAvailable() const
+{
+	return fs::FileExists( model );
 }
 
 // called by worldspawn
@@ -356,6 +372,15 @@ void W_Precache(void)
 
 	// hornetgun
 	UTIL_PrecacheOtherWeapon( "weapon_hornetgun" );
+
+	// the ammo types are needed in any case, saved games refer to their numbers
+	for( const optional_weapon_t &weapon : g_optionalWeapons )
+	{
+		const bool available = weapon.IsAvailable();
+		UTIL_PrecacheOtherWeapon( weapon.name, available );
+		if( available && weapon.ammo )
+			UTIL_PrecacheOther( weapon.ammo );
+	}
 
 	if ( g_pGameRules->IsDeathmatch() )
 	{

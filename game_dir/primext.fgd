@@ -676,6 +676,16 @@
 		19: "Satchel Charge"
 		20: "Snark"
 		21: "Hornet Gun"
+		22: "Crowbar"
+		23: "Pipe wrench"
+		24: "Sniper rifle"
+		25: "Sniper rifle clip"
+		26: "Knife"
+		27: "M249"
+		29: "M249 clip"
+		32: "9mm box"
+		35: "Desert Eagle"
+		38: "HEV suit"
 	]
 	explodemagnitude(integer) : "Explode Magnitude (0=none)" : 0
 	spawnobject_name(string) : "Spawn On Break (classname)" : "" : "Replaces the list above"
@@ -1418,6 +1428,8 @@
 @PointClass base(Weapon, Targetx, Parent, Reflection) studio("models/w_argrenade.mdl") = ammo_ARgrenades : "Assault Grenades" []
 @PointClass base(Weapon, Targetx, Parent, Reflection) studio("models/w_shotshell.mdl") = ammo_buckshot : "Shotgun Ammo" []
 @PointClass base(Weapon, Targetx, Parent, Reflection) studio("models/w_357ammobox.mdl") = ammo_357 : "357 Ammo" []
+@PointClass base(Weapon, Targetx, Parent, Reflection) studio("models/w_saw_clip.mdl") = ammo_556 : "M249 Ammo" []
+@PointClass base(Weapon, Targetx, Parent, Reflection) studio("models/w_m40a1clip.mdl") = ammo_762 : "Sniper Rifle Ammo" []
 @PointClass base(Weapon, Targetx, Parent, Reflection) studio("models/w_rpgammo.mdl") = ammo_rpgclip : "RPG Ammo" []
 @PointClass base(Weapon, Targetx, Parent, Reflection) studio("models/w_gaussammo.mdl") = ammo_gaussclip : "Gauss Gun Ammo" []
 @PointClass base(Weapon, Targetx, Parent, Reflection) studio("models/w_crossbow_clip.mdl") = ammo_crossbow : "Crossbow Ammo" []
@@ -2430,6 +2442,16 @@
 		19: "Satchel Charge"
 		20: "Snark"
 		21: "Hornet Gun"
+		22: "Crowbar"
+		23: "Pipe wrench"
+		24: "Sniper rifle"
+		25: "Sniper rifle clip"
+		26: "Knife"
+		27: "M249"
+		29: "M249 clip"
+		32: "9mm box"
+		35: "Desert Eagle"
+		38: "HEV suit"
 	]
 	explodemagnitude(integer) : "Explode Magnitude (0=none)" : 0
 	spawnflags(Flags) = 
@@ -3274,6 +3296,16 @@
 		19: "Satchel Charge"
 		20: "Snark"
 		21: "Hornet Gun"
+		22: "Crowbar"
+		23: "Pipe wrench"
+		24: "Sniper rifle"
+		25: "Sniper rifle clip"
+		26: "Knife"
+		27: "M249"
+		29: "M249 clip"
+		32: "9mm box"
+		35: "Desert Eagle"
+		38: "HEV suit"
 	]
 	explodemagnitude(integer) : "Explode Magnitude (0=none)" : 0
 	spawnflags(Flags) = 
@@ -8315,6 +8347,11 @@
 @PointClass base(Weapon, Targetx, Parent, Reflection) studio("models/w_crowbar.mdl") = weapon_crowbar : "Crowbar" []
 @PointClass base(Weapon, Targetx, Parent, Reflection) studio("models/w_9mmhandgun.mdl") = weapon_9mmhandgun : "9mm Handgun" []
 @PointClass base(Weapon, Targetx, Parent, Reflection) studio("models/w_357.mdl") = weapon_357 : "357 Handgun" []
+@PointClass base(Weapon, Targetx, Parent, Reflection) studio("models/w_desert_eagle.mdl") = weapon_eagle : "Desert Eagle" []
+@PointClass base(Weapon, Targetx, Parent, Reflection) studio("models/w_saw.mdl") = weapon_m249 : "M249 Machine Gun" []
+@PointClass base(Weapon, Targetx, Parent, Reflection) studio("models/w_m40a1.mdl") = weapon_sniperrifle : "Sniper Rifle" []
+@PointClass base(Weapon, Targetx, Parent, Reflection) studio("models/w_knife.mdl") = weapon_knife : "Combat Knife" []
+@PointClass base(Weapon, Targetx, Parent, Reflection) studio("models/w_pipe_wrench.mdl") = weapon_pipewrench : "Pipe Wrench" []
 @PointClass base(Weapon, Targetx, Parent, Reflection) studio("models/w_9mmar.mdl") = weapon_9mmAR : "9mm Assault Rifle" []
 @PointClass base(Weapon, Targetx, Parent, Reflection) studio("models/w_shotgun.mdl") = weapon_shotgun : "Shotgun" []
 @PointClass base(Weapon, Targetx, Parent, Reflection) studio("models/w_rpg.mdl") = weapon_rpg : "RPG" []

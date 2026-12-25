@@ -1998,6 +1998,7 @@ int GetWeaponData( struct edict_s *player, struct weapon_data_s *info )
 						data->m_fInReload = ctx->m_fInReload;
 						data->m_fInSpecialReload = ctx->m_fInSpecialReload;
 
+						ctx->WriteData(*data);
 						if (itemInfo.iId == WEAPON_SATCHEL)
 						{
 							CSatchelWeaponContext *pSatchel = ctx->As<CSatchelWeaponContext>();

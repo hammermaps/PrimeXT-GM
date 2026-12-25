@@ -32,6 +32,7 @@ GNU General Public License for more details.
 #include "egon_fire_event.h"
 #include "gauss_fire_event.h"
 #include "gauss_spin_event.h"
+#include "gun_fire_event.h"
 
 CGameEventManager::CGameEventManager()
 {
@@ -47,6 +48,15 @@ CGameEventManager::CGameEventManager()
 	RegisterRPGEvents();
 	RegisterEgonEvents();
 	RegisterGaussEvents();
+
+	gEngfuncs.pfnHookEvent("events/gun.sc", [](event_args_s *args) {
+		CGunFireEvent event(args);
+		event.Execute();
+	});
+	gEngfuncs.pfnHookEvent("events/melee.sc", [](event_args_s *args) {
+		CMeleeSwingEvent event(args);
+		event.Execute();
+	});
 }
 
 void CGameEventManager::RegisterGlockEvents()

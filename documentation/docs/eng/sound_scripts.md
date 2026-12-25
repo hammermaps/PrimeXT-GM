@@ -87,6 +87,8 @@ Sounds in the column "Based on" pass on their changes: `NPC.AttackHit` changes t
 | | `SprayCan.Paint` | |
 | Ammunition and weapons | `Ammo.Pickup`, `Weapon.Drop`, `Item.Materialize` (respawn in multiplayer) | |
 | | `Weapon.Pickup`, `Battery.Pickup` | `Item.Pickup` |
+| weapon_eagle, weapon_sniperrifle | `Eagle.LaserOn`, `Eagle.LaserOff`, `SniperRifle.Zoom` | |
+| weapon_knife, weapon_pipewrench | `Knife.` and `PipeWrench.` `HitBody`, `HitWall`, `BigHitBody` | |
 | item_healthkit, item_sodacan, item_airtank | `HealthKit.Pickup`, `ItemSoda.Bounce`, `AirTank.Supply`, `AirTank.Deny` | |
 | item_antidote, item_radiation, item_adrenaline | `Antidote.Pickup`, `Antirad.Pickup`, `Adrenaline.Pickup`; use: `Player.AntiradUse`, `Player.AdrenalineUse` | |
 | item_pickup, item_flashlight, item_nvgs | `Inventory.Pickup`, `Flashlight.Pickup` | `Item.Pickup` |

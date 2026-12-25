@@ -25,6 +25,17 @@ static const skill_default_t g_skillDefaults[] =
 	{ "plr_shockroachs", { 10, 10, 10 } },
 	{ "plr_shockroachm", { 15, 15, 15 } },
 	{ "shockroach", { 10, 10, 10 } },
+	{ "plr_eagle", { 34, 34, 34 } },
+	{ "plr_556_bullet", { 15, 15, 15 } },		// M249
+	{ "plr_762_bullet", { 100, 100, 100 } },	// sniper rifle
+	{ "plr_knife", { 10, 10, 10 } },
+	{ "plr_knife_stab_base", { 20, 20, 20 } },	// secondary attack
+	{ "plr_knife_stab_factor", { 10, 10, 10 } },	// more damage for each second
+	{ "plr_knife_stab_max", { 100, 100, 100 } },
+	{ "plr_pipewrench", { 20, 20, 20 } },
+	{ "plr_pipewrench_wind_base", { 25, 25, 25 } },
+	{ "plr_pipewrench_wind_factor", { 20, 20, 20 } },
+	{ "plr_pipewrench_wind_max", { 150, 150, 150 } },
 	{ "plr_displacer_self", { 5, 5, 5 } },
 	{ "plr_displacer_other", { 250, 250, 250 } },
 	{ "plr_displacer_radius", { 300, 300, 300 } },

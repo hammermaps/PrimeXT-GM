@@ -82,7 +82,7 @@ void CCrowbarWeaponContext::PrimaryAttack()
 }
 
 #ifndef CLIENT_DLL
-static void FindHullIntersection( const Vector &vecSrc, TraceResult &tr, float *mins, float *maxs, edict_t *pEntity )
+void FindHullIntersection( const Vector &vecSrc, TraceResult &tr, float *mins, float *maxs, edict_t *pEntity )
 {
 	int			i, j, k;
 	float		distance;

@@ -26,6 +26,14 @@ class CBasePlayer;
 void DeactivateSatchels( CBasePlayer *pOwner );
 int MaxAmmoCarry( int iszName );	// -1: unknown ammo
 
+// weapons whose models come from another game and may be missing
+struct optional_weapon_t
+{
+	const char	*name, *model, *ammo;
+	bool IsAvailable() const;
+};
+extern const optional_weapon_t g_optionalWeapons[5];
+
 // constant items
 #define ITEM_HEALTHKIT		1
 #define ITEM_ANTIDOTE		2
@@ -80,6 +88,7 @@ public:
 
 	virtual void ItemPreFrame( void ) { return; }		// called each frame by the player PreThink
 	virtual void ItemPostFrame( void ) { return; }		// called each frame by the player PostThink
+	virtual void ItemPostFrameAlways( void ) { return; }	// the same, but also while the weapon is busy
 
 	virtual void Drop( void );
 	virtual void Kill( void );
@@ -196,6 +205,7 @@ extern void ApplyMultiDamage(entvars_t* pevInflictor, entvars_t* pevAttacker );
 extern void AddMultiDamage( entvars_t *pevInflictor, CBaseEntity *pEntity, float flDamage, int bitsDamageType);
 
 extern void DecalGunshot( TraceResult *pTrace, int iBulletType, const vec3_t &origin, const vec3_t &vecEnd );
+extern void FindHullIntersection( const Vector &vecSrc, TraceResult &tr, float *mins, float *maxs, edict_t *pEntity );
 extern void SpawnBlood(Vector vecSpot, int bloodColor, float flDamage);
 extern const char* DamageDecal( CBaseEntity *pEntity, int bitsDamageType );
 extern void RadiusDamage( Vector vecSrc, entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, float flRadius, int iClassIgnore, int bitsDamageType );

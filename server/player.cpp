@@ -2743,6 +2743,7 @@ void CBasePlayer::UpdateWeaponTimers()
 						ctx->m_flTimeWeaponIdle = std::max(ctx->m_flTimeWeaponIdle - gpGlobals->frametime, -0.001f);
 					}
 
+					ctx->UpdateTimers(gpGlobals->frametime);
 					if (ctx->m_iId == WEAPON_EGON)
 					{
 						CEgonWeaponContext *pEgon = ctx->As<CEgonWeaponContext>();
@@ -4015,6 +4016,14 @@ void CBasePlayer::CheatImpulseCommands( int iImpulse )
 		GiveNamedItem( "weapon_satchel" );
 		GiveNamedItem( "weapon_snark" );
 		GiveNamedItem( "weapon_hornetgun" );
+		for( const optional_weapon_t &weapon : g_optionalWeapons )
+		{
+			if( !weapon.IsAvailable( ))
+				continue;
+			GiveNamedItem( weapon.name );
+			if( weapon.ammo )
+				GiveNamedItem( weapon.ammo );
+		}
 		gEvilImpulse101 = FALSE;
 		break;
 	case 102:
@@ -4345,6 +4354,9 @@ void CBasePlayer::ItemPostFrame()
 		return;
 
 	ImpulseCommands();
+
+	if( m_pActiveItem && IsAlive( ))
+		m_pActiveItem->ItemPostFrameAlways();
 
 	if ( m_flNextAttack > 0.0f )
 		return;
