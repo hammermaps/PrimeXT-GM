@@ -14,6 +14,8 @@
 ***/
 
 #include "scripted_sentence.h"
+#include "talkmonster.h"
+#include "schedule.h"
 
 LINK_ENTITY_TO_CLASS( scripted_sentence, CScriptedSentence );
 
@@ -137,9 +139,9 @@ void CScriptedSentence :: Spawn( void )
 void CScriptedSentence :: FindThink( void )
 {
 	CBaseMonster *pMonster = FindMonster();
-	if ( pMonster )
+	// false without the listener the sentence needs
+	if ( pMonster && StartSentence( pMonster ))
 	{
-		StartSentence( pMonster );
 		if ( pev->spawnflags & SF_SENTENCE_ONCE )
 			UTIL_Remove( this );
 		SetThink( &CScriptedSentence::DelayThink );
@@ -149,7 +151,7 @@ void CScriptedSentence :: FindThink( void )
 	}
 	else
 	{
-		CBaseEntity *pEntity = FindEntity();
+		CBaseEntity *pEntity = pMonster ? NULL : FindEntity();
 
 		if( pEntity )
 		{
@@ -167,7 +169,8 @@ void CScriptedSentence :: FindThink( void )
 		else
 		{
 	//		ALERT( at_console, "%s: can't find monster %s\n", STRING(m_iszSentence), STRING(m_iszEntity) );
-			pev->nextthink = gpGlobals->time + m_flRepeat + 0.5;
+			if( !FBitSet( pev->spawnflags, SF_SENTENCE_TRY_ONCE ))
+				pev->nextthink = gpGlobals->time + m_flRepeat + 0.5;
 		}
 	}
 }
@@ -287,14 +290,36 @@ BOOL CScriptedSentence :: StartSentence( CBaseMonster *pTarget )
 	{
 		float radius = m_flRadius;
 
-		if ( FStrEq( STRING(m_iszListener ), "player" ) )
+		if ( FStrEq( STRING(m_iszListener ), "player" ) && !FBitSet( pev->spawnflags, SF_SENTENCE_REQUIRE_LISTENER ))
 			radius = 4096;	// Always find the player
 
 		pListener = UTIL_FindEntityGeneric( STRING( m_iszListener ), pTarget->GetAbsOrigin(), radius );
+		if( pListener && FBitSet( pev->spawnflags, SF_SENTENCE_REQUIRE_LISTENER )
+			&& ( pListener->GetAbsOrigin() - pTarget->GetAbsOrigin()).Length() > radius )
+			pListener = NULL;
 	}
+
+	if( !pListener && FBitSet( pev->spawnflags, SF_SENTENCE_REQUIRE_LISTENER ))
+		return FALSE;
 
 	pTarget->PlayScriptedSentence( STRING(m_iszSentence), m_flDuration,  m_flVolume, m_flAttenuation, bConcurrent, pListener );
 	ALERT( at_aiconsole, "Playing sentence %s (%.1f)\n", STRING(m_iszSentence), m_flDuration );
+	if( pListener )
+	{
+		CBaseMonster *pOtherMonster = pListener->MyMonsterPointer();
+
+		if( FBitSet( pev->spawnflags, SF_SENTENCE_SPEAKER_TURNS ))
+			pTarget->SuggestSchedule( SCHED_FACE_SPOT, pListener, {} );
+		if( pOtherMonster && FBitSet( pev->spawnflags, SF_SENTENCE_LISTENER_TURNS ))
+			pOtherMonster->SuggestSchedule( SCHED_FACE_SPOT, pTarget, {} );
+
+		CTalkMonster *pTalker = pOtherMonster ? pOtherMonster->MyTalkMonsterPointer() : NULL;
+		if( pTalker && FBitSet( pev->spawnflags, SF_SENTENCE_LISTENER_LOOKS ))
+		{
+			pTalker->m_hTalkTarget = pTarget;
+			pTalker->IdleHeadTurn( pTarget->GetAbsOrigin());
+		}
+	}
 	SUB_UseTargets( NULL, USE_TOGGLE, 0 );
 	return TRUE;
 }

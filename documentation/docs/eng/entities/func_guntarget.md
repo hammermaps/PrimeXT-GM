@@ -14,6 +14,12 @@ Moving platform (a brush entity).
 | `health` | integer | Damage To Take | 0 |
 | `_minlight` | string | Minimum light level |  |
 
+## Spawnflags
+
+| Flag | Meaning |
+| --- | --- |
+| 1 | Start on |
+
 ## Common keys
 
 It also has the keys of [Targetname](common_keys.md#targetname), [Parent](common_keys.md#parent), [Reflection](common_keys.md#reflection), [RenderFields](common_keys.md#renderfields), [RenderFxChoices](common_keys.md#renderfxchoices), [Global](common_keys.md#global), [ZHLT](common_keys.md#zhlt), [Round](common_keys.md#round).

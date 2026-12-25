@@ -29,6 +29,7 @@
 #define SF_BEAM_SHADEIN		BIT( 7 )
 #define SF_BEAM_SHADEOUT		BIT( 8 )
 #define SF_BEAM_SOLID		BIT( 9 )
+#define SF_BEAM_SINE		BIT( 10 )
 
 #define SF_BEAM_MOVEABLE		0x4000	// fix tripmine bug
 #define SF_BEAM_TEMPORARY		0x8000

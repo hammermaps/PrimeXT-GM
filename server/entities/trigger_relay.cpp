@@ -72,17 +72,24 @@ void CTriggerRelay::Spawn( void )
 
 void CTriggerRelay::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
 {
+	CBaseEntity *pTargetActivator = this;
+
+	if( FBitSet( pev->spawnflags, SF_RELAY_CALLER_AS_ACTIVATOR ))
+		pTargetActivator = pCaller;
+	else if( FBitSet( pev->spawnflags, SF_RELAY_FORWARD_ACTIVATOR ))
+		pTargetActivator = pActivator;
+
 	if( IsLockedByMaster( pActivator ))
 	{
 		if( m_iszAltTarget )
-			SUB_UseTargets( this, triggerType, (pev->scale != 0.0f) ? pev->scale : value, m_iszAltTarget );
+			SUB_UseTargets( pTargetActivator, triggerType, (pev->scale != 0.0f) ? pev->scale : value, m_iszAltTarget );
 
 		if( FBitSet( pev->spawnflags, SF_RELAY_FIREONCE ))
 			UTIL_Remove( this );
 		return;
 	}
 
-	SUB_UseTargets( this, triggerType, (pev->scale != 0.0f) ? pev->scale : value );
+	SUB_UseTargets( pTargetActivator, triggerType, (pev->scale != 0.0f) ? pev->scale : value );
 
 	if( FBitSet( pev->spawnflags, SF_RELAY_FIREONCE ))
 		UTIL_Remove( this );

@@ -21,6 +21,11 @@
 #define SF_SENTENCE_ONCE		0x0001
 #define SF_SENTENCE_FOLLOWERS		0x0002	// only say if following player
 #define SF_SENTENCE_INTERRUPT		0x0004	// force talking except when dead
+#define SF_SENTENCE_REQUIRE_LISTENER		0x0010
+#define SF_SENTENCE_LISTENER_LOOKS		0x0020	// turns the head
+#define SF_SENTENCE_SPEAKER_TURNS		0x0100
+#define SF_SENTENCE_LISTENER_TURNS		0x0200
+#define SF_SENTENCE_TRY_ONCE			0x1000	// give up if nobody can speak
 #define SF_SENTENCE_CONCURRENT	0x0008	// allow other people to keep talking
 
 class CScriptedSentence : public CBaseToggle

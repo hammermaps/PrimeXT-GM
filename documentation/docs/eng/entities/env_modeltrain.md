@@ -12,3 +12,4 @@ Model that moves along `path_corner` entities like `func_train`.
 ## Spawnflags
 
 - **`Not solid`**
+- **`Initially on`** - Moves from the start, even with a name

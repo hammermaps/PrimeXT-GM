@@ -23,6 +23,11 @@ This entity makes a monster speak a sentence. Available sentences are listed in 
 - **`Followers only`** - Activates only if the monster is following the player
 - **`Interrupt speech`** - Allows this sentence to interrupt a sentence that is already being spoken (forces the speaker to talk, except when dead)
 - **`Concurrent`** - Allows other characters to keep talking while this sentence plays
+- **`Require the listener`** - Waits until the listener is within the radius
+- **`Listener looks at the speaker`** - Turns the head
+- **`Speaker turns to the listener`** - Turns the body
+- **`Listener turns to the speaker`** - Turns the body
+- **`Try once`** - Gives up if nobody can speak
 
 ## Notes
 

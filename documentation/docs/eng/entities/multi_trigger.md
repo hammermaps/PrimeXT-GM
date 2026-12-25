@@ -16,6 +16,7 @@ Activates several targets, each after its own time. It does the same as [multi_m
 - **`Loop`** - Starts again after the last target
 - **`Kill after fire`** - Works only once
 - **`Start On`** - Starts with the map
+- **`Instant`** - Targets without delay are fired in the same frame
 
 ## Notes
 

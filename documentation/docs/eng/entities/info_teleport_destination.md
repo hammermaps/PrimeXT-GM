@@ -11,3 +11,4 @@ Defines the point where the player who activated a teleport (**trigger_teleport*
 ## Spawnflags
 
 - **`Not in Deathmatch`** - Do not use in multiplayer
+- **`Fire target on arrival`** - Fires `target` when something arrives

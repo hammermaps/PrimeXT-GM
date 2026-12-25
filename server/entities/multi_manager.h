@@ -29,6 +29,7 @@
 // used on a Valve maps
 #define SF_MULTIMAN_LOOP		BIT( 2 )
 #define SF_MULTIMAN_ONLYONCE		BIT( 3 )
+#define SF_MULTIMAN_INSTANT		BIT( 10 )	// targets without delay in the same frame
 #define SF_MULTIMAN_START_ON		BIT( 4 )	// same as START_ON
 
 class CMultiManager : public CBaseDelay

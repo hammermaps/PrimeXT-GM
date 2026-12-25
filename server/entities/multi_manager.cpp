@@ -315,6 +315,9 @@ void CMultiManager :: Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TY
 				SetNextThink( m_flDelay );
 				SetThink( &CMultiManager::ManagerThink );
 				m_index = 0;
+
+				if( FBitSet( pev->spawnflags, SF_MULTIMAN_INSTANT ) && m_flDelay <= 0.0f )
+					ManagerThink();	// may remove this entity
 			}
 		}	
 		else if( useType == USE_OFF )

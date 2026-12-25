@@ -21,6 +21,7 @@ A sprite or model that moves along a path whose corner points are set with [path
 ## Spawnflags
 
 - **`Start On`** - Starts enabled and moving
+- **`Initially on`** - Moves from the start, even with a name
 
 ## Notes
 

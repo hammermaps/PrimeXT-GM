@@ -262,7 +262,7 @@ void CFuncTrain :: Activate( void )
 			Teleport( &nextPos, NULL, NULL );
 		}		
 
-		if( FStringNull( pev->targetname ))
+		if( FStringNull( pev->targetname ) || FBitSet( pev->spawnflags, SF_TRAIN_START_ON ))
 		{
 			// not triggered, so start immediately
 			SetMoveDoneTime( 0.1 );
@@ -309,7 +309,7 @@ void CFuncTrain :: Spawn( void )
 	if( FStringNull( pev->target ))
 		ALERT( at_error, "%s with name %s has no target\n", GetClassname(), GetTargetname());
 	
-	if( pev->dmg == 0 )
+	if( pev->dmg == 0 && !FBitSet( pev->spawnflags, SF_TRAIN_NO_DAMAGE ))
 		pev->dmg = 2;
 	else if( pev->dmg == -1 )
 		pev->dmg = 0;

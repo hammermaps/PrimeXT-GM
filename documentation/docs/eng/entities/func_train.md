@@ -25,6 +25,8 @@ Moving platform (a brush entity).
 | --- | --- |
 | 2 | Align by Origin |
 | 8 | Not solid |
+| 4 | Initially on |
+| 64 | No default damage |
 
 ## Common keys
 

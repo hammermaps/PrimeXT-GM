@@ -16,3 +16,5 @@ This trigger can activate the object specified by **`Target`**, depending on whe
 ## Spawnflags
 
 - **`Remove on fire`** - Removes the trigger after activation
+- **`Pass on the activator`** - The targets get the activator of the relay instead of the relay
+- **`Pass the caller as activator`** - The targets get the entity that fired the relay

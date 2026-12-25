@@ -43,7 +43,10 @@ void CSprite::Spawn( void )
 	SET_MODEL( ENT(pev), STRING(pev->model) );
 
 	m_maxFrame = (float) MODEL_FRAMES( pev->modelindex ) - 1;
-	if ( pev->targetname && !(pev->spawnflags & SF_SPRITE_STARTON) )
+	const bool startOn = FBitSet( pev->spawnflags, SF_SPRITE_STARTON )
+		|| ( FClassnameIs( pev, "env_spritetrain" ) && FBitSet( pev->spawnflags, SF_SPRITETRAIN_START_ON ));
+
+	if ( pev->targetname && !startOn )
 		TurnOff();
 	else
 		TurnOn();
@@ -163,9 +166,11 @@ void CSprite::Animate( float frames )
 	pev->frame += frames;
 	if ( pev->frame > m_maxFrame )
 	{
-		if( pev->spawnflags & SF_SPRITE_ONCE && !FClassnameIs( pev, "env_spritetrain" ))
+		if( pev->spawnflags & (SF_SPRITE_ONCE|SF_SPRITE_ONCE_AND_REMOVE) && !FClassnameIs( pev, "env_spritetrain" ))
 		{
 			TurnOff();
+			if( FBitSet( pev->spawnflags, SF_SPRITE_ONCE_AND_REMOVE ))
+				UTIL_Remove( this );
 		}
 		else
 		{
@@ -298,7 +303,7 @@ void CSprite::TurnOn( void )
 		SetThink( &CSprite::SpriteMove );
 		SetNextThink( 0 );
 	}
-	else if ( (pev->framerate && m_maxFrame > 1.0) || (pev->spawnflags & SF_SPRITE_ONCE) )
+	else if ( (pev->framerate && m_maxFrame > 1.0) || (pev->spawnflags & (SF_SPRITE_ONCE|SF_SPRITE_ONCE_AND_REMOVE)) )
 	{
 		SetThink( &CSprite::AnimateThink );
 		pev->nextthink = gpGlobals->time;

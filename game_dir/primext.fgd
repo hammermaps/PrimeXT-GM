@@ -1695,6 +1695,7 @@
 		128: "Shade Start" : 0
 		256: "Shade End" : 0
 		512: "Solid": 0
+		1024: "Sine noise" : 0
 	]
 ]
 
@@ -2286,6 +2287,7 @@
 	spawnflags(flags) =
 	[
 		8 : "Not solid" : 0
+		4: "Initially on" : 0
 	]
 ]
 
@@ -2836,6 +2838,7 @@
 	[
 		1: "Start On" : 0
 		2: "Play Once" : 0
+		4: "Play once and remove" : 0
 	]
 ]
 
@@ -2889,6 +2892,7 @@
 	spawnflags(flags) =
 	[
 		1: "Start On" : 1
+		4: "Initially on" : 0
 	]
 ]
 
@@ -3234,6 +3238,10 @@
 	message(target_source) : "Fire On Damage"
 	health(integer) : "Damage To Take" : 0
 	_minlight(string) : "Minimum light level"
+	spawnflags(flags) =
+	[
+		1: "Start on" : 0
+	]
 ]
 
 @BaseClass base(Targetname, Global) = Recharger
@@ -3851,6 +3859,8 @@
 	[
 		2 : "Align by Origin" : 0
 		8 : "Not solid" : 0
+		4: "Initially on" : 0
+		64: "No default damage" : 0
 	]
 	_minlight(string) : "Minimum light level"
 ]
@@ -4314,6 +4324,7 @@
 		4: "Loop" : 0
 		8: "Kill after fire" : 0
 		16: "Start On" : 0
+		1024: "Instant: start in the same frame" : 0
 	]
 	master(string) : "Master"
 	delay(string) : "Delay of all targets"
@@ -5673,7 +5684,13 @@
 	]
 ]
 
-@PointClass size(-8 -8 0, 8 8 16) base(PlayerClass, Parent, Targetname)  = info_teleport_destination : "Teleport destination" []
+@PointClass size(-8 -8 0, 8 8 16) base(PlayerClass, Parent, Targetname)  = info_teleport_destination : "Teleport destination"
+[
+	spawnflags(flags) =
+	[
+		32: "Fire target on arrival" : 0
+	]
+]
 
 // info_texlights
 // It defines texture lights.
@@ -8253,6 +8270,7 @@
 		4 : "Loop" :0
 		8 : "Kill after fire":0
 		16: "Start On" :0
+		1024: "Instant: start in the same frame" : 0
 	]
 	master(target_destination) : "Master"
 	delay(string) : "Delay"
@@ -8431,6 +8449,11 @@
 		2 : "Followers Only"	: 0
 		4 : "Interrupt Speech"	: 1
 		8 : "Concurrent"	: 0
+		16: "Require the listener" : 0
+		32: "Listener looks at the speaker" : 0
+		256: "Speaker turns to the listener" : 0
+		512: "Listener turns to the speaker" : 0
+		4096: "Try once" : 0
 	]
 	sentence(string) : "Sentence Name" : ""
 	entity(string) : "Speaker Type"
@@ -8947,6 +8970,9 @@
 		8: "No clients" : 0
 		16:"FireClientOnly" : 0
 		32:"TouchClientOnly" : 0
+		128: "Full damage every half second" : 0
+		256: "Ignore armor" : 0
+		512: "No punch" : 0
 	]
 	master(target_destination) : "Master" 
 	dmg(integer) : "Damage" : 10
@@ -9194,6 +9220,8 @@
 	spawnflags(flags) =
 	[
 		1: "Remove On fire" : 0
+		64: "Pass on the activator" : 0
+		128: "Pass the caller as activator" : 0
 	]
 	master(target_destination) : "Master" 
 	m_iszAltTarget(target_destination) : "Target If Blocked"
@@ -9320,7 +9348,19 @@
 
 @SolidClass base(Targetname) = trigger_xen_return : "Takes the player back from Xen" []
 
-@SolidClass base(Trigger) = trigger_teleport : "Trigger Teleport" []
+@SolidClass base(Trigger) = trigger_teleport : "Trigger Teleport"
+[
+	spawnflags(flags) =
+	[
+		1: "Monsters" : 0
+		2: "No clients" : 0
+		4: "Pushables" : 0
+		64: "Random destination" : 0
+		128: "Relative to the origin brush" : 0
+		256: "Keep angles" : 0
+		512: "Keep velocity" : 0
+	]
+]
 
 @SolidClass base(Targetname) = trigger_transition : "Trigger: Select Transition Area" []
 

@@ -525,4 +525,7 @@ void CLightning::BeamUpdateVars( void )
 		SetFlags( BEAM_FSHADEOUT );
 	else if( pev->spawnflags & SF_BEAM_SOLID )
 		SetFlags( BEAM_FSOLID );
+
+	if( pev->spawnflags & SF_BEAM_SINE )
+		SetFlags( GetFlags() | BEAM_FSINE );
 }

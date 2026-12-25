@@ -19,6 +19,8 @@
 #include "cbase.h"
 
 #define SF_RELAY_FIREONCE		0x0001
+#define SF_RELAY_FORWARD_ACTIVATOR	0x0040	// pass on the activator instead of the relay
+#define SF_RELAY_CALLER_AS_ACTIVATOR	0x0080
 
 class CTriggerRelay : public CBaseDelay
 {

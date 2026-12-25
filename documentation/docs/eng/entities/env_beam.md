@@ -36,3 +36,4 @@ If neither a start nor an endpoint is specified, the beam appears chaotically ar
 - **`Shade Start`** - The start of the beam is shaded
 - **`Shade End`** - The end of the beam is shaded
 - **`Solid`** - Beam collision
+- **`Sine noise`** - The beam waves evenly instead of jittering

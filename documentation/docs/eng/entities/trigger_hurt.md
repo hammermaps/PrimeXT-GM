@@ -22,6 +22,9 @@ Trigger player hurt (a brush entity).
 | 8 | No clients |
 | 16 | FireClientOnly |
 | 32 | TouchClientOnly |
+| 128 | Full damage every half second |
+| 256 | Ignore armor |
+| 512 | No punch |
 
 ## Common keys
 

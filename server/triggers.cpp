@@ -194,7 +194,8 @@ void CBaseTrigger :: HurtTouch ( CBaseEntity *pOther )
 	// while touching the trigger.  Player continues taking damage for a while after
 	// leaving the trigger
 
-	fldmg = pev->dmg * 0.5;	// 0.5 seconds worth of damage, pev->dmg is damage/second
+	// half a second worth of damage, pev->dmg is damage per second
+	fldmg = FBitSet( pev->spawnflags, SF_TRIGGER_HURT_FULL_DAMAGE ) ? pev->dmg : pev->dmg * 0.5f;
 
 
 	// JAY: Cut this because it wasn't fully realized.  Damage is simpler now.
@@ -215,7 +216,18 @@ void CBaseTrigger :: HurtTouch ( CBaseEntity *pOther )
 	if ( fldmg < 0 )
 		pOther->TakeHealth( -fldmg, m_bitsDamageInflict );
 	else
+	{
+		const float armor = pOther->pev->armorvalue;
+		const Vector punchangle = pOther->pev->punchangle;
+
+		if( FBitSet( pev->spawnflags, SF_TRIGGER_HURT_IGNORE_ARMOR ))
+			pOther->pev->armorvalue = 0.0f;
 		pOther->TakeDamage( pev, pev, fldmg, m_bitsDamageInflict );
+		if( FBitSet( pev->spawnflags, SF_TRIGGER_HURT_IGNORE_ARMOR ))
+			pOther->pev->armorvalue = armor;
+		if( FBitSet( pev->spawnflags, SF_TRIGGER_HURT_NO_PUNCH ))
+			pOther->pev->punchangle = punchangle;
+	}
 
 	// Store pain time so we can get all of the other entities on this frame
 	pev->pain_finished = gpGlobals->time;
@@ -364,25 +376,90 @@ void CBaseTrigger::CounterUse( CBaseEntity *pActivator, CBaseEntity *pCaller, US
 //
 void CBaseTrigger :: TeleportTouch( CBaseEntity *pOther )
 {
-	CBaseEntity *pTarget = NULL;
-
 	if( !CanTouch( pOther )) return;
 
 	if( IsLockedByMaster( pOther ))
 		return;
 
-	pTarget = UTIL_FindEntityByTargetname( pTarget, STRING( pev->target ));
+	CBaseEntity *pTarget = NULL;
+
+	if( FBitSet( pev->spawnflags, SF_TELEPORT_RANDOM_DESTINATION ))
+	{
+		CBaseEntity *pNext = NULL;
+		int total = 0;
+		while(( pNext = UTIL_FindEntityByTargetname( pNext, STRING( pev->target ))) != NULL )
+		{
+			if( RANDOM_LONG( 0, total++ ) == 0 )
+				pTarget = pNext;
+		}
+	}
+	else
+	{
+		pTarget = UTIL_FindEntityByTargetname( NULL, STRING( pev->target ));
+	}
+
 	if( !pTarget ) return;
+
+	// "message" may name a landmark instead of a target to fire: the toucher
+	// keeps its place and direction relative to landmark and destination
+	CBaseEntity *pLandmark = FStringNull( pev->message ) ? NULL : UTIL_FindEntityByTargetname( NULL, STRING( pev->message ));
+	if( pLandmark && ( FClassnameIs( pLandmark, "info_teleport_destination" ) || FClassnameIs( pLandmark, "info_landmark" )))
+	{
+		TeleportByLandmark( pOther, pLandmark, pTarget );
+		return;
+	}
 
 	Vector tmp = pTarget->GetAbsOrigin();
 	Vector pAngles = pTarget->GetAbsAngles();
+	Vector velocity = g_vecZero;
+
+	if( FBitSet( pev->spawnflags, SF_TELEPORT_RELATIVE ))
+	{
+		// keep the position within the trigger, players are measured at the feet
+		Vector position = pOther->GetAbsOrigin();
+		if( pOther->IsPlayer( ))
+			position.z += pOther->pev->mins.z;
+		tmp += position - GetAbsOrigin();	// needs an origin brush
+	}
 
 	if( pOther->IsPlayer( ))
 		tmp.z -= pOther->pev->mins.z; // make origin adjustments in case the teleportee is a player. (origin in center, not at feet)
 	tmp.z++;
 
-	pOther->Teleport( &tmp, &pAngles, &g_vecZero );
+	if( FBitSet( pev->spawnflags, SF_TELEPORT_KEEP_ANGLES ))
+		pAngles = pOther->IsPlayer() ? pOther->pev->v_angle : pOther->GetAbsAngles();
+
+	if( FBitSet( pev->spawnflags, SF_TELEPORT_KEEP_VELOCITY ))
+		velocity = pOther->GetAbsVelocity();
+
+	pOther->Teleport( &tmp, &pAngles, &velocity );
 	pOther->pev->flags &= ~FL_ONGROUND;
 
 	UTIL_FireTargets( pev->message, pOther, this, USE_TOGGLE ); // fire target on pass
+	TeleportArrived( pOther, pTarget );
+}
+
+void CBaseTrigger :: TeleportByLandmark( CBaseEntity *pOther, CBaseEntity *pLandmark, CBaseEntity *pTarget )
+{
+	const float yaw = pTarget->GetAbsAngles().y - pLandmark->GetAbsAngles().y;
+	const float c = cos( DEG2RAD( yaw ));
+	const float s = sin( DEG2RAD( yaw ));
+	auto turn = [c, s]( const Vector &v ) { return Vector( v.x * c - v.y * s, v.x * s + v.y * c, v.z ); };
+
+	Vector origin = pTarget->GetAbsOrigin() + turn( pOther->GetAbsOrigin() - pLandmark->GetAbsOrigin());
+	Vector angles = pOther->IsPlayer() ? pOther->pev->v_angle : pOther->GetAbsAngles();
+	Vector velocity = turn( pOther->GetAbsVelocity());
+	angles.y = UTIL_AngleMod( angles.y + yaw );
+	angles.z = 0.0f;
+
+	pOther->Teleport( &origin, &angles, &velocity );
+	pOther->pev->flags &= ~FL_ONGROUND;
+	TeleportArrived( pOther, pTarget );
+}
+
+void CBaseTrigger :: TeleportArrived( CBaseEntity *pOther, CBaseEntity *pTarget )
+{
+	if( FBitSet( pTarget->pev->spawnflags, SF_TELEPORT_TARGET_ON_ARRIVAL ) && pTarget->pev->target
+		&& FClassnameIs( pTarget, "info_teleport_destination" ))
+		UTIL_FireTargets( pTarget->pev->target, pOther, this, USE_TOGGLE );
 }
