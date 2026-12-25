@@ -545,6 +545,12 @@ bool R_WeatherMapReady( void )
 	return g_weather.present && g_weather.has_center;
 }
 
+bool R_ViewInLiquid( void )
+{
+	const int contents = POINT_CONTENTS( GetVieworg( ));
+	return contents <= CONTENTS_WATER && contents >= CONTENTS_LAVA;
+}
+
 float R_WeatherHeightAt( float x, float y )
 {
 	if( !g_weather.has_center )

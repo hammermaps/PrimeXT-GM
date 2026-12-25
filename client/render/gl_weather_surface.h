@@ -21,6 +21,10 @@ TextureHandle R_WeatherMap( void );
 bool R_WeatherMapReady( void );
 // height where rain and snow land, very high if it is not known
 float R_WeatherHeightAt( float x, float y );
+
+// Is the eye of the current view in water, slime or lava? Not the same as the water level of
+// the player: a camera can be somewhere else.
+bool R_ViewInLiquid( void );
 // traces if rain falls close to a lamp, the housing around it doesn't matter
 bool R_WeatherReaches( const Vector &origin );
 // wetness, snow, 1 / size of the map, size of a cell

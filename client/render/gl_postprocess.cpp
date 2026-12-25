@@ -789,7 +789,7 @@ void RenderPostprocessing()
 		GL_BindFBO(FBO_MAIN);
 		pglViewport(0, 0, glState.screenWidth, glState.screenHeight);
 	}
-	const bool drops = R_LensDropParams()[0] > 0.0f && post.lensShader > 0 && tr.waterlevel < 3;
+	const bool drops = R_LensDropParams()[0] > 0.0f && post.lensShader > 0 && !R_ViewInLiquid();
 	V_RenderPostEffect( drops ? post.lensShader : post.postprocessingShader );
 	post.End();
 }
@@ -857,7 +857,7 @@ void RenderDOF( void )
 // drawn on the opaque scene and on water, before the drops
 void RenderGroundMist( void )
 {
-	if( R_GroundMistParams()[0] <= 0.0f || tr.waterlevel >= 3 || !RP_NORMALPASS( ))
+	if( R_GroundMistParams()[0] <= 0.0f || R_ViewInLiquid() || !RP_NORMALPASS( ))
 		return;
 
 	CGpuTimerScope gpuTimer( "mist" );

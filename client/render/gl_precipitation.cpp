@@ -379,7 +379,7 @@ namespace
 	{
 		// only what falls from above hits the glass
 		const Vector &origin = tr.cached_vieworigin;
-		const bool open = origin.z > R_WeatherHeightAt( origin.x, origin.y ) && origin.z < g_precip.height && tr.waterlevel < 3;
+		const bool open = origin.z > R_WeatherHeightAt( origin.x, origin.y ) && origin.z < g_precip.height && !R_ViewInLiquid();
 		const float up = bound( 0.0f, ( forward.z - 0.05f ) / 0.6f, 1.0f );
 		const float target = open ? g_precip.amount * up * ( g_precip.snow ? 0.5f : 1.0f ) : 0.0f;
 
@@ -459,7 +459,7 @@ bool R_DrawPrecipitation( void )
 {
 	if( !R_WeatherMapReady() || r_weather_particles->value <= 0.0f )
 		return false;
-	if( !RP_NORMALPASS() || g_precip.amount <= 0.0f || tr.waterlevel >= 3 )
+	if( !RP_NORMALPASS() || g_precip.amount <= 0.0f || R_ViewInLiquid( ))
 		return true;
 
 	CGpuTimerScope gpuTimer( "weather" );
@@ -525,7 +525,7 @@ void R_SetPrecipVolume( const precip_volume_t &params )
 // Rain and snow in a box. Without the map of the heights, they end at the bottom of it.
 void R_DrawPrecipVolumes( void )
 {
-	if( g_volumes.empty() || r_weather_particles->value <= 0.0f || !RP_NORMALPASS() || tr.waterlevel >= 3 )
+	if( g_volumes.empty() || r_weather_particles->value <= 0.0f || !RP_NORMALPASS() || R_ViewInLiquid( ))
 		return;
 
 	CGpuTimerScope gpuTimer( "weather" );
