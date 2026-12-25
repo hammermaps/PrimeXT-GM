@@ -151,6 +151,7 @@
 
 @BaseClass = Targetname 
 [ 
+	objecthint(string) : "Marker (template in templates/objecthint.json)"
 	targetname(target_source) : "Name"
 ]
 @BaseClass = Target 

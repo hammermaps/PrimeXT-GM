@@ -65,6 +65,7 @@ public:
 	void KeyValue( KeyValueData *pkvd );
 	void Precache( void );
 	BOOL MyTouch( CBasePlayer *pPlayer );
+	bool IsUsefulFor( CBasePlayer *pPlayer ) override { return BaseClass::IsUsefulFor( pPlayer ) && !FStringNull( pev->netname ) && pPlayer->CanHaveInventoryItem( STRING( pev->netname )); }
 };
 
 LINK_ENTITY_TO_CLASS( item_pickup, CItemPickup );

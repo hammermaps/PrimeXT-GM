@@ -145,6 +145,7 @@ public:
 	// For following
 	CTalkMonster		*MyTalkMonsterPointer( void ) { return this; }
 	BOOL			CanFollow( void );
+	bool			IsUsefulFor( CBasePlayer *pPlayer ) override { return CanFollow() || IsFollowing(); }
 	// a script can also have the player as its target
 	BOOL			IsFollowing( void ) { return !m_pCine && m_hTargetEnt != NULL && m_hTargetEnt->IsPlayer(); }
 	void			StopFollowing( BOOL clearSchedule ) { StopFollowing( clearSchedule, true ); }

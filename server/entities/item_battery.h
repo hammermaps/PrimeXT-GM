@@ -30,6 +30,7 @@ public:
 	void Spawn( void );
 	void Precache( void );
 	BOOL MyTouch( CBasePlayer *pPlayer );
+	bool IsUsefulFor( CBasePlayer *pPlayer ) override { return BaseClass::IsUsefulFor( pPlayer ) && pPlayer->pev->armorvalue < pPlayer->MaxArmor(); }
 
 protected:
 	virtual const char *DefaultModel( void ) const { return "models/w_battery.mdl"; }

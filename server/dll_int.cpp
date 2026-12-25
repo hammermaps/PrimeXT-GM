@@ -289,6 +289,13 @@ void DispatchKeyValue( edict_t *pentKeyvalue, KeyValueData *pkvd )
 		return;
 	}
 
+	if( FStrEq( pkvd->szKeyName, "objecthint" ))
+	{
+		pEntity->m_iszObjectHint = ALLOC_STRING( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+		return;
+	}
+
 	pEntity->KeyValue( pkvd );
 }
 

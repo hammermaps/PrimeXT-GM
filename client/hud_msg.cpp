@@ -19,6 +19,7 @@
 #include "utils.h"
 #include "parsemsg.h"
 #include "hud_notes.h"
+#include "object_hints.h"
 #include "r_efx.h"
 #include "r_studioint.h"
 #include "postfx_controller.h"
@@ -112,6 +113,7 @@ int CHud :: MsgFunc_ResetHUD( const char *pszName, int iSize, void *pbuf )
 		pList = pList->pNext;
 	}
 	HudNotes_Reset();
+	ObjectHints_Reset();
 
 	memset( &m_ViewSmoothingData, 0, sizeof( m_ViewSmoothingData ) );
 

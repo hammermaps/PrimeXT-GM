@@ -30,6 +30,7 @@ public:
 	void Spawn( void );
 	void Precache( void );
 	BOOL MyTouch( CBasePlayer *pPlayer );
+	bool IsUsefulFor( CBasePlayer *pPlayer ) override { return BaseClass::IsUsefulFor( pPlayer ) && pPlayer->pev->health < pPlayer->pev->max_health; }
 
 protected:
 	virtual float Capacity( void ) const;	// if the key "health" is not set

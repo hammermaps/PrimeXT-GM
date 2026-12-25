@@ -1436,6 +1436,7 @@ BEGIN_DATADESC_NO_BASE( CBaseEntity )
 	DEFINE_FIELD( m_vecAvelocity, FIELD_VECTOR ),
 	DEFINE_ARRAY( m_local, FIELD_FLOAT, 16 ),		// matrix4x4
 
+	DEFINE_KEYFIELD( m_iszObjectHint, FIELD_STRING, "objecthint" ),
 	DEFINE_KEYFIELD( m_iszTemplate, FIELD_STRING, "ent_template" ),
 	DEFINE_FIELD( m_iszOwnerTemplate, FIELD_STRING ),
 	DEFINE_FIELD( m_iFlags, FIELD_INTEGER ),

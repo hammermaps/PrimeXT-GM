@@ -1399,7 +1399,71 @@ void CBasePlayer::StartObserver( Vector vecPosition, Vector vecViewAngle )
 // 
 // PlayerUse - handles USE keypress
 //
-#define	PLAYER_SEARCH_RADIUS	(float)64
+
+CBaseEntity *CBasePlayer::FindUseEntity( void )
+{
+	CBaseEntity *pObject = NULL;
+	CBaseEntity *pClosest = NULL;
+	float flMaxDot = VIEW_FIELD_NARROW;
+	TraceResult tr;
+	Vector vecLOS;
+	float flDot;
+
+	UTIL_MakeVectors( pev->v_angle ); // so we know which way we are facing
+
+	// LRC- try to get an exact entity to use.
+	// (is this causing "use-buttons-through-walls" problems? Surely not!)
+	UTIL_TraceLine( EyePosition(), EyePosition() + (gpGlobals->v_forward * PLAYER_SEARCH_RADIUS), dont_ignore_monsters, edict(), &tr );
+
+	if( tr.pHit )
+	{
+		pObject = CBaseEntity::Instance( tr.pHit );
+		if( !pObject || !(pObject->ObjectCaps() & ( FCAP_IMPULSE_USE|FCAP_CONTINUOUS_USE|FCAP_ONOFF_USE|FCAP_HOLDABLE_ITEM )))
+		{
+			pObject = NULL;
+		}
+	}
+
+	if( !pObject ) //LRC- couldn't find a direct solid object to use, try the normal method
+	{	
+		while(( pObject = UTIL_FindEntityInSphere( pObject, GetAbsOrigin(), PLAYER_SEARCH_RADIUS )) != NULL )
+		{
+			int caps = pObject->ObjectCaps();
+			if( caps & (FCAP_IMPULSE_USE|FCAP_CONTINUOUS_USE|FCAP_ONOFF_USE|FCAP_HOLDABLE_ITEM) && !( caps & FCAP_ONLYDIRECT_USE ))
+			{
+				// !!!PERFORMANCE- should this check be done on a per case basis AFTER we've determined that
+				// this object is actually usable? This dot is being done for every object within PLAYER_SEARCH_RADIUS
+				// when player hits the use key. How many objects can be in that area, anyway? (sjb)
+				vecLOS = (VecBModelOrigin( pObject->pev ) - EyePosition());
+			
+				// This essentially moves the origin of the target to the corner nearest the player to test to see 
+				// if it's "hull" is in the view cone
+				vecLOS = UTIL_ClampVectorToBox( vecLOS, pObject->pev->size * 0.5 );
+
+				if( caps & FCAP_ONLYVISIBLE_USE )
+				{
+					UTIL_TraceLine( EyePosition(), pObject->Center(), dont_ignore_monsters, edict(), &tr );
+					if( tr.flFraction < 1.0f && tr.pHit != pObject->edict( ))
+						continue;
+				}
+
+				flDot = DotProduct (vecLOS , gpGlobals->v_forward);
+				if (flDot > flMaxDot )
+				{
+					// only if the item is in front of the user
+					pClosest = pObject;
+					flMaxDot = flDot;
+//					ALERT( at_console, "%s : %f\n", STRING( pObject->pev->classname ), flDot );
+				}
+//				ALERT( at_console, "%s : %f\n", STRING( pObject->pev->classname ), flDot );
+			}
+		}
+
+		pObject = pClosest;
+	}
+
+	return pObject;
+}
 
 void CBasePlayer::PlayerUse ( void )
 {
@@ -1478,65 +1542,7 @@ void CBasePlayer::PlayerUse ( void )
 		}
 	}
 
-	CBaseEntity *pObject = NULL;
-	CBaseEntity *pClosest = NULL;
-	float flMaxDot = VIEW_FIELD_NARROW;
-	TraceResult tr;
-	Vector vecLOS;
-	float flDot;
-
-	UTIL_MakeVectors( pev->v_angle ); // so we know which way we are facing
-
-	// LRC- try to get an exact entity to use.
-	// (is this causing "use-buttons-through-walls" problems? Surely not!)
-	UTIL_TraceLine( EyePosition(), EyePosition() + (gpGlobals->v_forward * PLAYER_SEARCH_RADIUS), dont_ignore_monsters, edict(), &tr );
-
-	if( tr.pHit )
-	{
-		pObject = CBaseEntity::Instance( tr.pHit );
-		if( !pObject || !(pObject->ObjectCaps() & ( FCAP_IMPULSE_USE|FCAP_CONTINUOUS_USE|FCAP_ONOFF_USE|FCAP_HOLDABLE_ITEM )))
-		{
-			pObject = NULL;
-		}
-	}
-
-	if( !pObject ) //LRC- couldn't find a direct solid object to use, try the normal method
-	{	
-		while(( pObject = UTIL_FindEntityInSphere( pObject, GetAbsOrigin(), PLAYER_SEARCH_RADIUS )) != NULL )
-		{
-			int caps = pObject->ObjectCaps();
-			if( caps & (FCAP_IMPULSE_USE|FCAP_CONTINUOUS_USE|FCAP_ONOFF_USE|FCAP_HOLDABLE_ITEM) && !( caps & FCAP_ONLYDIRECT_USE ))
-			{
-				// !!!PERFORMANCE- should this check be done on a per case basis AFTER we've determined that
-				// this object is actually usable? This dot is being done for every object within PLAYER_SEARCH_RADIUS
-				// when player hits the use key. How many objects can be in that area, anyway? (sjb)
-				vecLOS = (VecBModelOrigin( pObject->pev ) - EyePosition());
-			
-				// This essentially moves the origin of the target to the corner nearest the player to test to see 
-				// if it's "hull" is in the view cone
-				vecLOS = UTIL_ClampVectorToBox( vecLOS, pObject->pev->size * 0.5 );
-
-				if( caps & FCAP_ONLYVISIBLE_USE )
-				{
-					UTIL_TraceLine( EyePosition(), pObject->Center(), dont_ignore_monsters, edict(), &tr );
-					if( tr.flFraction < 1.0f && tr.pHit != pObject->edict( ))
-						continue;
-				}
-
-				flDot = DotProduct (vecLOS , gpGlobals->v_forward);
-				if (flDot > flMaxDot )
-				{
-					// only if the item is in front of the user
-					pClosest = pObject;
-					flMaxDot = flDot;
-//					ALERT( at_console, "%s : %f\n", STRING( pObject->pev->classname ), flDot );
-				}
-//				ALERT( at_console, "%s : %f\n", STRING( pObject->pev->classname ), flDot );
-			}
-		}
-
-		pObject = pClosest;
-	}
+	CBaseEntity *pObject = FindUseEntity();
 
 	// Found an object
 	if( pObject )
@@ -4792,6 +4798,7 @@ void CBasePlayer :: UpdateClientData( void )
 
 	SendAmmoUpdate();
 	SendInventory();
+	ObjectHints_Update( this );
 	CheckMessageBoxes();
 	if( m_bSendWeaponLimits )
 		SendWeaponLimits();

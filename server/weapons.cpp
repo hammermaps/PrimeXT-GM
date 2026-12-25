@@ -832,6 +832,11 @@ void CBasePlayerAmmo::Spawn( void )
 	SetTouch( &CBasePlayerAmmo::DefaultTouch );
 }
 
+bool CBasePlayerWeapon::IsUsefulFor( CBasePlayer *pPlayer )
+{
+	return g_pGameRules->CanHavePlayerItem( pPlayer, this ) != FALSE;
+}
+
 CBaseEntity* CBasePlayerAmmo::Respawn( void )
 {
 	pev->effects |= EF_NODRAW;

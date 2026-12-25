@@ -185,6 +185,7 @@ public:
 	int		m_iParentFilter;	// we are moving by pusher
 	int		m_iPushableFilter;	// we are moving by pushable
 
+	string_t		m_iszObjectHint;	// key "objecthint", a template of templates/objecthint.json
 	string_t		m_iszTemplate;	// key "ent_template", without it the class name counts
 	string_t		m_iszOwnerTemplate;	// template of the entity that has created this one
 
@@ -569,7 +570,8 @@ public:
 	void	MakeDormant( void );
 	int	IsDormant( void );
 	int	IsWater( void );
-	BOOL	IsLockedByMaster( void ) { return FALSE; }
+	virtual BOOL	IsLockedByMaster( void ) { return FALSE; }
+	virtual bool	IsUsefulFor( class CBasePlayer *pPlayer ) { return true; }	// for the look of object hints
 
 	static CBaseEntity *Instance( edict_t *pent )
 	{ 

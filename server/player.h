@@ -127,6 +127,9 @@ enum
 	INVENTORY_ITEM_COUNT_CHANGED,
 };
 
+#include "object_hints.h"
+
+#define PLAYER_SEARCH_RADIUS	64.0f	// of the use key
 #define MAX_JOURNAL_SECTIONS	8
 #define MAX_MESSAGE_BOXES	8
 #define SPECIAL_ITEMS		3	// antidotes, syringes against radiation, adrenaline
@@ -388,6 +391,10 @@ public:
 
 	int  GetMaxAmmo( int index ) const;
 	void SendWeaponLimits( void );
+
+	CBaseEntity *FindUseEntity( void );	// what the use key would reach
+	float		m_flNextHintUpdate;	// object_hints.cpp
+	std::vector<shown_hint_t> m_shownHints;
 
 	// notes on the screen (player_notes.cpp)
 	void ResendNotes( void );

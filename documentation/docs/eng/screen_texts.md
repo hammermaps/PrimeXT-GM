@@ -93,3 +93,29 @@ The look of the journal and of the message boxes is set by these optional parts 
 | `show_count_when_one` | Show the count also for a single item (off). |
 
 `special_items` changes the same keys for `item_antidote`, `item_radiation` and `item_adrenaline`, which are shown without an entry too.
+
+## Markers at usable objects
+
+`templates/objecthint.json` puts sprites at entities: at the one that the use key would reach, and at all near ones that are worth finding. Without the file nothing is marked. The file is read on the server when a map is loaded.
+
+```json
+{
+    "visuals": {
+        "usable": { "sprite": "sprites/hud_brackets.spr", "color": [255, 200, 50] },
+        "lock": { "sprite": "sprites/hud_brackets.spr", "color": [255, 50, 0] }
+    },
+    "templates": {
+        "button": { "interaction": { "default": "usable", "unusable": null, "locked": "lock" } },
+        "pickup": { "scan": { "default": "usable" }, "distance": 256 }
+    },
+    "entity_mapping": { "func_button": "button" },
+    "pickup_mapping": { "battery_red": "pickup" },
+    "category_mapping": { "ammo": "pickup", "weapon": "pickup" }
+}
+```
+
+- `visuals`: `sprite`, `color` (default: color of the HUD) and `scale`. The size follows the entity.
+- `templates`: `interaction` is the marker of the entity in reach of the use key, `scan` the one of all visible entities within `distance` in front of the player. Both have a `default`; `unusable` is shown when the entity is of no use at the moment (an empty charger, a pressed button, a medkit at full health), `locked` when its master is off. If one of the two is missing the default is used, `null` shows nothing. `vertical_offset` moves the marker.
+- `entity_mapping`, `pickup_mapping` and `category_mapping` connect class names, names of inventory items (for `item_pickup`) and all ammunition or weapons with a template.
+
+Every entity can also name its template itself with the key `objecthint`. An empty template (`"hidden": {}`) hides the marker of a single entity.

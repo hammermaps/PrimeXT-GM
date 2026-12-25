@@ -39,6 +39,8 @@ public:
 	virtual STATE GetState( void );
 	bool CalcRatio( CBaseEntity *locus, float *result ) override { *result = gSkillData.healthchargerCapacity > 0 ? m_iJuice / (float)gSkillData.healthchargerCapacity : 0.0f; return true; }
 
+	bool IsUsefulFor( CBasePlayer *pPlayer ) override { return m_iJuice > 0; }
+
 	DECLARE_DATADESC();
 
 	float m_flNextCharge; 

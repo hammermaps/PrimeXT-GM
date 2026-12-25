@@ -146,6 +146,11 @@ void CItem::ItemTouch( CBaseEntity *pOther )
 	}
 }
 
+bool CItem::IsUsefulFor( CBasePlayer *pPlayer )
+{
+	return g_pGameRules->CanHaveItem( pPlayer, this ) != FALSE;
+}
+
 CBaseEntity* CItem::Respawn( void )
 {
 	SetTouch( NULL );

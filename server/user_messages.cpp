@@ -27,6 +27,7 @@ int gmsgInventory = 0;
 int gmsgHudHint = 0;
 int gmsgMessageBox = 0;
 int gmsgJournal = 0;
+int gmsgObjectHint = 0;
 int gmsgInitHUD = 0;
 int gmsgShowGameTitle = 0;
 int gmsgCurWeapon = 0;
@@ -141,6 +142,7 @@ void LinkUserMessages()
 	gmsgHudHint = REG_USER_MSG("HudHint", -1);
 	gmsgMessageBox = REG_USER_MSG("MessageBox", -1);
 	gmsgJournal = REG_USER_MSG("Journal", -1);
+	gmsgObjectHint = REG_USER_MSG("ObjectHint", -1);
 	gmsgWeaponLimit = REG_USER_MSG("WeaponLimit", 4);
 	gmsgVisualFx = REG_USER_MSG("VisualFx", -1);
 }

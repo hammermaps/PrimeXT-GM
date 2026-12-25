@@ -69,6 +69,12 @@ public:
 	lock_sound_keys_t	m_lockKeys;
 	int	m_sounds;
 
+	bool IsUsefulFor( CBasePlayer *pPlayer ) override
+	{
+		if( PlayerCantUse() || m_iState == STATE_TURN_ON || m_iState == STATE_TURN_OFF )
+			return false;
+		return FBitSet( pev->spawnflags, SF_BUTTON_TOGGLE ) ? m_flToggleTime <= gpGlobals->time : m_iState == STATE_OFF;
+	}
 	bool PlayerCantUse( void ) const { return FBitSet( pev->spawnflags, SF_BUTTON_NO_PLAYER | SF_BUTTON_NO_PLAYER_NEW ); }
 	bool CheckMaster( void );	// plays the sounds, returns false if the button is locked
 	void OnLocked( void );

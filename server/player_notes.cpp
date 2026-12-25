@@ -134,6 +134,8 @@ void CBasePlayer::ResendNotes( void )
 	memset( m_iszClientItems, 0, sizeof( m_iszClientItems ));
 	memset( m_iClientItemCounts, 0, sizeof( m_iClientItemCounts ));
 	m_bSilentInventory = true;
+	m_shownHints.clear();
+	m_flNextHintUpdate = 0.0f;
 
 	for( int i = 0; i < MAX_JOURNAL_SECTIONS; i++ )
 	{
