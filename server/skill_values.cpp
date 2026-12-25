@@ -124,6 +124,9 @@ static const skill_default_t g_skillDefaults[] =
 	{ "civilian_health", { 0, 0, 0 } },	// 0: as the scientist
 	{ "rgrunt_explode", { 100, 100, 100 } },
 	{ "hwgrunt_health", { 100, 110, 120 } },
+	{ "archer_health", { 20, 20, 30 } },
+	{ "archer_dmg_bite", { 15, 20, 25 } },
+	{ "archer_dmg_zap", { 10, 15, 20 } },
 	{ "stuka_health", { 30, 50, 70 } },
 	{ "stuka_dmg_slash", { 15, 20, 25 } },
 	{ "stuka_dmg_bomb", { 10, 20, 35 } },

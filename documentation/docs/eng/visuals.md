@@ -53,6 +53,7 @@ The console command `dump_visuals [beginning of the name]` shows all visuals of 
 | `TorchGrunt.Beam`, `.DynLight` | `monster_human_torch_ally` |
 | `Voltigore.ChargeBeam`, `.DeathBeam` | `monster_alien_voltigore` |
 | `ChargedBolt.Sprite`, `.Beam`, `.HitBeam` | `charged_bolt` |
+| `Archer.PowerupLight`, `.ZapLight` | `monster_archer` |
 | `Floater.Blow`, `.BlowAlt`, `.BlowSpray`, `.BlowLight` | `monster_floater` |
 | `PitWorm.Beam`, `.EyeGlow`, `.EyeLight` | `monster_pitworm` |
 | `GeneWorm.EyeLight` | `monster_geneworm` |

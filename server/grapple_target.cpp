@@ -17,6 +17,8 @@ static const std::unordered_map<std::string_view, grapple_size_t> g_sizes =
 	{ "monster_alien_grunt", GRAPPLE_LARGE },
 	{ "monster_alien_slave", GRAPPLE_MEDIUM },
 	{ "monster_babycrab", GRAPPLE_SMALL },
+	{ "monster_archer", GRAPPLE_SMALL },
+	{ "monster_archerfish", GRAPPLE_SMALL },
 	{ "monster_barnacle", GRAPPLE_FIXED },
 	{ "monster_barney", GRAPPLE_MEDIUM },
 	{ "monster_bigmomma", GRAPPLE_LARGE },

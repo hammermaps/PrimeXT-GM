@@ -40,3 +40,7 @@ These monsters come from halflife-featureful. Their models and sounds are not pa
 ## Stukabat
 
 `monster_stukabat` flies, spits poison from a distance and claws at close range. Without an enemy it looks for a ceiling to hang from, where it sees all around but only 256 units far; a sound wakes it. After a victory it lands and eats. It falls to the ground when it dies. The model `models/stukabat.mdl` is part of Half-Life. Set `model` for another look.
+
+## Archer
+
+`monster_archer` (also `monster_archerfish`) is a fish of Xen for water. It bites enemies in the water and throws lightning at those within 260 units. It does not hurt its own kind with it.
