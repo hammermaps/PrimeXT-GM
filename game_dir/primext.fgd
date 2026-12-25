@@ -9247,6 +9247,10 @@
 @PointClass base(Weapon, Targetx, Parent, Reflection) studio("models/w_displacer.mdl") = weapon_displacer : "Displacer" []
 @PointClass base(Weapon, Targetx, Parent, Reflection) studio("models/w_penguinnest.mdl") = weapon_penguin : "Penguins" []
 @PointClass base(Weapon, Targetx, Parent, Reflection) studio("models/w_uzi.mdl") = weapon_uzi : "Uzi" []
+
+@PointClass base(Weapon, Targetx, Parent, Reflection) studio("models/w_minigun.mdl") = weapon_minigun : "Minigun" []
+
+@PointClass base(Weapon, Targetx, Parent, Reflection) studio("models/w_medkit.mdl") = weapon_medkit : "Medkit" []
 @PointClass base(Weapon, Targetx, Parent, Reflection) = weapon_melee : "Melee weapon of templates/weapons.json" []
 @PointClass base(Weapon, Targetx, Parent, Reflection) = weapon_pistol : "Pistol of templates/weapons.json" []
 @PointClass base(Weapon, Targetx, Parent, Reflection) = weapon_pistol2 : "Second pistol of templates/weapons.json" []

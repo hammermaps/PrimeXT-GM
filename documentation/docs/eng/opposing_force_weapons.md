@@ -35,3 +35,11 @@ The tongue holds on to monsters, players, `ammo_spore` and walls with a texture 
 - Several weapons share a slot of the weapon bar. A slot has room for ten.
 - `spawnobject` of [func_breakable](entities/func_breakable.md) has numbers for these weapons and their ammo.
 - The world model can be changed with an [entity template](entity_templates.md), the sounds with [sound scripts](sound_scripts.md) (`Eagle`, `SniperRifle`, `Knife`, `PipeWrench`). The other weapons use `ShockRifle`, `SporeLauncher`, `Displacer` and `Grapple`. The shots of guns and the swings of the knife and the wrench are played by the client and can't be changed there.
+
+## Minigun and medkit
+
+Two further weapons of halflife-featureful. They need the models `v_minigun.mdl` or `v_medkit.mdl`; without them they stay out of the game.
+
+- `weapon_minigun` uses the 556 ammunition. It takes one second to spin up; the secondary attack keeps the barrels turning without shots, and after release they need two seconds to stop. The player walks slower while carrying it (60 % of `sv_maxspeed`, 40 % while the barrels turn).
+- `weapon_medkit` heals an ally in front of the player with the primary attack and the player with the secondary one, up to `sk_plr_medkitshot` points (10) for as much medicine. The player carries at most 100 medicine. The medkit does not refill on its own in multiplayer.
+

@@ -19,11 +19,18 @@
 #include "weapons.h"
 #include "player.h"
 #include "weapons/gun.h"
+#include "weapons/minigun.h"
 #include "server_weapon_layer_impl.h"
 
 static const sound_script_default_t SOUND_LASER_ON = { "Eagle.LaserOn", CHAN_ITEM, { "weapons/desert_eagle_sight.wav" } };
 static const sound_script_default_t SOUND_LASER_OFF = { "Eagle.LaserOff", CHAN_ITEM, { "weapons/desert_eagle_sight2.wav" } };
 static const sound_script_default_t SOUND_ZOOM = { "SniperRifle.Zoom", CHAN_ITEM, { "weapons/sniper_zoom.wav" } };
+static const sound_script_default_t SOUNDS_MINIGUN[] =
+{
+	{ "Minigun.SpinUp", CHAN_WEAPON, { "hassault/hw_spinup.wav" } },
+	{ "Minigun.SpinDown", CHAN_WEAPON, { "hassault/hw_spindown.wav" } },
+	{ "Minigun.Spin", CHAN_WEAPON, { "hassault/hw_spin.wav" } },
+};
 
 class CGunWeapon : public CBasePlayerWeapon
 {
@@ -32,6 +39,12 @@ public:
 	explicit CGunWeapon( const gun_params_t &params ) : m_params( params )
 	{
 		m_pWeaponContext = std::make_unique<CGunWeaponContext>( std::make_unique<CServerWeaponLayerImpl>( this ), params );
+	}
+
+	// a gun with an own behavior brings its context
+	CGunWeapon( const gun_params_t &params, std::unique_ptr<CGunWeaponContext> (*create)( CGunWeapon * )) : m_params( params )
+	{
+		m_pWeaponContext = create( this );
 	}
 
 	void Spawn() override
@@ -103,6 +116,10 @@ void CGunWeapon::Precache()
 		PRECACHE_SOUND( "weapons/sniper_reload3.wav" );
 		PrecacheSoundScript( SOUND_ZOOM );
 		break;
+	case WEAPON_MINIGUN:
+		for( const sound_script_default_t &sound : SOUNDS_MINIGUN )
+			PrecacheSoundScript( sound );
+		break;
 	}
 }
 
@@ -126,3 +143,13 @@ public:
 	CSniperRifle() : CGunWeapon( g_sniperParams ) {}
 };
 LINK_ENTITY_TO_CLASS( weapon_sniperrifle, CSniperRifle );
+
+class CMinigun : public CGunWeapon
+{
+public:
+	CMinigun() : CGunWeapon( g_minigunParams, []( CGunWeapon *weapon ) -> std::unique_ptr<CGunWeaponContext>
+	{
+		return std::make_unique<CMinigunWeaponContext>( std::make_unique<CServerWeaponLayerImpl>( weapon ));
+	}) {}
+};
+LINK_ENTITY_TO_CLASS( weapon_minigun, CMinigun );

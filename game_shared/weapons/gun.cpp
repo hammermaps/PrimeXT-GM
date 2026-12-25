@@ -14,6 +14,7 @@
 ****/
 
 #include "gun.h"
+#include "minigun.h"
 #include "weaponinfo.h"
 #include "const.h"
 
@@ -228,7 +229,7 @@ const gun_params_t g_sniperParams = MakeSniper();
 
 const gun_params_t *GunParams( int weaponId )
 {
-	for( const gun_params_t *params : { &g_eagleParams, &g_m249Params, &g_sniperParams } )
+	for( const gun_params_t *params : { &g_eagleParams, &g_m249Params, &g_sniperParams, &g_minigunParams } )
 	{
 		if( params->id == weaponId )
 			return params;
@@ -305,14 +306,14 @@ void CGunWeaponContext::PrimaryAttack()
 	if( m_fInSpecialReload )
 		return;		// the weapon is still open
 
-	if( m_pLayer->GetPlayerWaterlevel() == 3 || m_iClip <= 0 )
+	if( m_pLayer->GetPlayerWaterlevel() == 3 || !HasRound( ))
 	{
 		PlayEmptySound();
 		m_flNextPrimaryAttack = GetNextPrimaryAttackDelay( 0.2f );
 		return;
 	}
 
-	m_iClip--;
+	SpendRound();
 
 	const uint32_t seed = m_pLayer->GetRandomSeed();
 	const Vector origin = m_pLayer->GetGunPosition();
@@ -477,7 +478,7 @@ void CGunWeaponContext::RemoveSpot()
 void CGunWeaponContext::UpdateSpot()
 {
 #ifndef CLIENT_DLL
-	if( !m_iLaserActive )
+	if( m_params.altMode != gun_params_t::ALT_LASER || !m_iLaserActive )
 		return;
 
 	if( !m_pSpot )

@@ -3028,6 +3028,7 @@ void CBasePlayer::Spawn( void )
 	pev->solid		= SOLID_SLIDEBOX;
 	pev->movetype		= MOVETYPE_WALK;
 	pev->max_health		= pev->health;
+	g_engfuncs.pfnSetClientMaxspeed( edict(), 0.0f );	// a heavy weapon may have slowed the player
 	pev->flags		   &= FL_PROXY;	// keep proxy flag sey by engine
 	pev->flags		   |= FL_CLIENT;
 	pev->air_finished	= gpGlobals->time + 12;

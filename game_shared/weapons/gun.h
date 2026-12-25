@@ -102,6 +102,11 @@ public:
 	const gun_params_t &m_params;
 	int m_iLaserActive;
 
+protected:
+	// a shot takes from the clip, unless a gun is fed otherwise
+	virtual bool HasRound() const { return m_iClip > 0; }
+	virtual void SpendRound() { m_iClip--; }
+
 private:
 	void Animate( int anim );
 	void Zoom( bool on );

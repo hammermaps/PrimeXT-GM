@@ -327,7 +327,7 @@ void UTIL_PrecacheOtherWeapon( const char *szClassname, bool precache = true )
 	REMOVE_ENTITY(pEntity->edict());
 }
 
-const optional_weapon_t g_optionalWeapons[10] =
+const optional_weapon_t g_optionalWeapons[12] =
 {
 	{ "weapon_pipewrench", "models/v_pipe_wrench.mdl", nullptr },
 	{ "weapon_knife", "models/v_knife.mdl", nullptr },
@@ -339,6 +339,8 @@ const optional_weapon_t g_optionalWeapons[10] =
 	{ "weapon_sporelauncher", "models/v_spore_launcher.mdl", nullptr },
 	{ "weapon_displacer", "models/v_displacer.mdl", nullptr },
 	{ "weapon_penguin", "models/v_penguin.mdl", nullptr },
+	{ "weapon_minigun", "models/v_minigun.mdl", "ammo_556" },
+	{ "weapon_medkit", "models/v_medkit.mdl", nullptr },
 };
 
 bool optional_weapon_t::IsAvailable() const
