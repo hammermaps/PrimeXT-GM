@@ -2945,14 +2945,13 @@ void CPhysicPhysX :: TeleportCharacter( CBaseEntity *pEntity )
 		return;
 
 	PxShape *pShape;
-	pRigidBody->getShapes(&pShape, sizeof(pShape)); // get only first shape, but it can be several
+	pRigidBody->getShapes(&pShape, 1); // get only first shape, but it can be several
 	Vector vecOffset = (pEntity->IsMonster()) ? Vector( 0, 0, pEntity->pev->maxs.z / 2.0f ) : g_vecZero;
 
 	if (pShape->getGeometryType() == PxGeometryType::eBOX)
 	{
-		PxBoxGeometry &box = pShape->getGeometry().box();
 		PxTransform pose = pRigidBody->getGlobalPose();
-		box.halfExtents = pEntity->pev->size * k_PaddingFactor;
+		pShape->setGeometry( PxBoxGeometry( pEntity->pev->size * k_PaddingFactor ));
 		pose.p = (pEntity->GetAbsOrigin() + vecOffset);
 		pRigidBody->setGlobalPose(pose);
 	}
@@ -3005,7 +3004,7 @@ void CPhysicPhysX :: MoveCharacter( CBaseEntity *pEntity )
 	}
 
 	PxShape *pShape;
-	pRigidBody->getShapes(&pShape, sizeof(pShape)); // get only first shape, but it can be several
+	pRigidBody->getShapes(&pShape, 1); // get only first shape, but it can be several
 
 	if (pEntity->IsPlayer())
 	{
