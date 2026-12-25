@@ -65,3 +65,4 @@ The console command `dump_visuals [beginning of the name]` shows all visuals of 
 | `GeneWorm.EyeLight` | `monster_geneworm` |
 | `GeneWorm.Cloud` | `env_genewormcloud` |
 | `GeneWorm.SpawnGlow`, `.SpawnGlowLight`, `.SpawnTeleSprite`, `.SpawnTeleLight`, `.SpawnTeleBeam`, `.SpawnTeleBeamHit` | `env_genewormspawn` |
+| `Wire.Lightning` | `env_electrified_wire` |

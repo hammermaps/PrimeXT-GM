@@ -19,6 +19,13 @@
 #include "CRopeSegment.h"
 
 #include "CElectrifiedWire.h"
+#include "beam.h"
+#include "visuals.h"
+
+#define SF_WIRE_OBEY_TRIGGER_TYPE	4
+
+static const visual_default_t VISUAL_LIGHTNING = visual_default_t( "Wire.Lightning" ).Model( "sprites/lgtning.spr" )
+	.Life( 0.1f ).Beam( 10, 80 ).Color( 255, 255, 255 ).Alpha( 255 );
 
 BEGIN_DATADESC( CElectrifiedWire )
 	DEFINE_FIELD( m_bIsActive, FIELD_BOOLEAN ),
@@ -34,7 +41,6 @@ BEGIN_DATADESC( CElectrifiedWire )
 	DEFINE_FIELD( m_iNumUninsulatedSegments, FIELD_INTEGER ),
 	DEFINE_ARRAY( m_iUninsulatedSegments, FIELD_INTEGER, MAX_SEGMENTS ),
 	
-	//DEFINE_FIELD( m_iLightningSprite, FIELD_INTEGER ), //Not restored, reset in Precache. - Solokiller
 	
 	DEFINE_FIELD( m_flLastSparkTime, FIELD_TIME ),
 END_DATADESC()
@@ -99,7 +105,7 @@ void CElectrifiedWire :: Precache( void )
 {
 	BaseClass::Precache();
 
-	m_iLightningSprite = PRECACHE_MODEL( "sprites/lgtning.spr" );
+	PrecacheVisual( VISUAL_LIGHTNING );
 }
 
 void CElectrifiedWire :: Spawn( void )
@@ -172,6 +178,10 @@ void CElectrifiedWire :: Think( void )
 
 void CElectrifiedWire::Use( CBaseEntity* pActivator, CBaseEntity* pCaller, USE_TYPE useType, float flValue )
 {
+	// without the flag every use toggles, as in Opposing Force
+	if( FBitSet( pev->spawnflags, SF_WIRE_OBEY_TRIGGER_TYPE ) && !ShouldToggle( useType, m_bIsActive ))
+		return;
+
 	m_bIsActive = !m_bIsActive;
 
 	if( m_iNumUninsulatedSegments > 0 )
@@ -237,34 +247,13 @@ void CElectrifiedWire :: DoLightning( void )
 	CRopeSegment* pSegment1 = GetSegments()[iSegment1];
 	CRopeSegment* pSegment2 = GetSegments()[iSegment2];
 
-	MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
+	const visual_t *visual = GetVisual( VISUAL_LIGHTNING );
+	CBeam *pBeam = CreateBeamFromVisual( visual );
+	if( !pBeam )
+		return;
 
-		if( IsSimulateBones( ))
-		{
-			WRITE_BYTE( TE_BEAMPOINTS);
-			WRITE_COORD( pSegment1->GetAbsOrigin().x);
-			WRITE_COORD( pSegment1->GetAbsOrigin().y);
-			WRITE_COORD( pSegment1->GetAbsOrigin().z);
-			WRITE_COORD( pSegment2->GetAbsOrigin().x);
-			WRITE_COORD( pSegment2->GetAbsOrigin().y);
-			WRITE_COORD( pSegment2->GetAbsOrigin().z);
-		}
-		else
-		{
-			WRITE_BYTE( TE_BEAMENTS );
-			WRITE_LONG( pSegment1->entindex() );
-			WRITE_LONG( pSegment2->entindex() );
-		}
-		WRITE_SHORT( m_iLightningSprite );
-		WRITE_BYTE( 0 );
-		WRITE_BYTE( 0 );
-		WRITE_BYTE( 1 );
-		WRITE_BYTE( 10 );
-		WRITE_BYTE( 80 );
-		WRITE_BYTE( 255 );
-		WRITE_BYTE( 255 );
-		WRITE_BYTE( 255 );
-		WRITE_BYTE( 255 );
-		WRITE_BYTE( 255 );
-	MESSAGE_END();
+	pBeam->PointsInit( pSegment1->GetAbsOrigin(), pSegment2->GetAbsOrigin( ));
+	pBeam->pev->spawnflags |= SF_BEAM_TEMPORARY;
+	pBeam->SetThink( &CBaseEntity::SUB_Remove );
+	pBeam->SetNextThink( Visual_Pick( visual->life ));
 }

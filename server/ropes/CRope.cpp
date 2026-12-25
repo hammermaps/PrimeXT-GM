@@ -29,12 +29,8 @@
 
 RopeSampleData g_pTempList[MAX_LIST_SEGMENTS][MAX_SEGMENTS];
 	
-static const char* const g_pszCreakSounds[] = 
-{
-	"items/rope1.wav",
-	"items/rope2.wav",
-	"items/rope3.wav"
-};
+static const sound_script_default_t SOUND_GRAB = { "Rope.Grab", CHAN_BODY, { "items/grab_rope.wav" }};
+static const sound_script_default_t SOUND_CREAK = { "Rope.Creak", CHAN_BODY, { "items/rope1.wav", "items/rope2.wav", "items/rope3.wav" }};
 
 void TruncateEpsilon( Vector& vec )
 {
@@ -62,6 +58,7 @@ LINK_ENTITY_TO_CLASS( env_rope, CRope );
 
 CRope :: CRope()
 {
+	m_iSegments = 16;	// a map may leave the key out
 	m_iszBodyModel = MAKE_STRING( "models/rope16.mdl" );
 	m_iszEndingModel = MAKE_STRING( "models/rope16.mdl" );
 }
@@ -95,11 +92,18 @@ void CRope :: KeyValue( KeyValueData* pkvd )
 		BaseClass::KeyValue( pkvd );
 }
 
+int CRope :: ObjectCaps()
+{
+	const int caps = BaseClass::ObjectCaps();
+	return FBitSet( pev->spawnflags, SF_ROPE_NO_TRANSITION ) ? caps & ~FCAP_ACROSS_TRANSITION : caps;
+}
+
 void CRope :: Precache( void )
 {
 	BaseClass::Precache();
 
-	PRECACHE_SOUND_ARRAY( g_pszCreakSounds );
+	PrecacheSoundScript( SOUND_GRAB );
+	PrecacheSoundScript( SOUND_CREAK );
 }
 
 void CRope :: Spawn( void )
@@ -283,7 +287,7 @@ void CRope :: Think( void )
 
 	if( ShouldCreak() )
 	{
-		EMIT_SOUND( edict(), CHAN_BODY, g_pszCreakSounds[RANDOM_LONG( 0, ARRAYSIZE( g_pszCreakSounds ) - 1 )], VOL_NORM, ATTN_NORM );
+		EmitSoundScript( "Rope.Creak" );
 	}
 
 	SendUpdateBones();

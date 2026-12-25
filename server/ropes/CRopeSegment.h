@@ -15,6 +15,8 @@
 #ifndef GAME_SERVER_ENTITIES_ROPE_CROPESEGMENT_H
 #define GAME_SERVER_ENTITIES_ROPE_CROPESEGMENT_H
 
+#define SF_ROPE_NO_TRANSITION	2
+
 class CRope;
 
 struct RopeSampleData
@@ -46,6 +48,12 @@ public:
 	void Spawn();
 
 	void Touch( CBaseEntity* pOther );
+
+	int ObjectCaps()
+	{
+		const int caps = BaseClass::ObjectCaps();
+		return FBitSet( pev->spawnflags, SF_ROPE_NO_TRANSITION ) ? caps & ~FCAP_ACROSS_TRANSITION : caps;
+	}
 
 	static CRopeSegment* CreateSegment( string_t iszModelName, float flRecipMass );
 	

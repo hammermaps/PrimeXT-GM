@@ -45,7 +45,6 @@ void CRopeSegment :: Precache()
 	BaseClass::Precache();
 
 	PRECACHE_MODEL( STRING( m_iszModelName ));
-	PRECACHE_SOUND( "items/grab_rope.wav" );
 }
 
 void CRopeSegment :: Spawn( void )
@@ -96,7 +95,8 @@ void CRopeSegment :: Touch( CBaseEntity* pOther )
 			}
 		}
 
-		if( GetMasterRope()->IsAcceptingAttachment() && !pPlayer->IsOnRope( ))
+		if( GetMasterRope()->IsAcceptingAttachment() && !pPlayer->IsOnRope() && pPlayer->pev->movetype != MOVETYPE_NOCLIP
+			&& !FBitSet( pPlayer->m_afPhysicsFlags, PFLAG_ONBARNACLE ))
 		{
 			if( m_bCanBeGrabbed )
 			{
@@ -117,7 +117,7 @@ void CRopeSegment :: Touch( CBaseEntity* pOther )
 
 				if( GetMasterRope()->IsSoundAllowed( ))
 				{
-					EMIT_SOUND( edict(), CHAN_BODY, "items/grab_rope.wav", 1.0, ATTN_NORM );
+					EmitSoundScript( "Rope.Grab" );
 				}
 			}
 			else
@@ -169,6 +169,7 @@ void CRopeSegment :: SetMasterRope( CRope* pRope )
 	pev->renderamt = pRope->pev->renderamt;
 	pev->scale = pRope->pev->scale;
 	pev->dmg = pRope->pev->dmg;
+	pev->spawnflags |= pRope->pev->spawnflags & SF_ROPE_NO_TRANSITION;
 }
 
 void CRopeSegment :: ApplyExternalForce( const Vector& vecForce )

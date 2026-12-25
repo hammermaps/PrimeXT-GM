@@ -55,7 +55,6 @@ private:
 
 	int m_iNumUninsulatedSegments;
 	int m_iUninsulatedSegments[MAX_SEGMENTS];
-	int m_iLightningSprite;
 
 	float m_flLastSparkTime;
 };

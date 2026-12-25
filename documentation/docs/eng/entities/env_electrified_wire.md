@@ -1,15 +1,25 @@
 # env_electrified_wire
-An entity representing a live wire.
+
+A [rope](env_rope.md) under current: it hurts who touches it, throws sparks and lightning.
+Triggering it switches the current off and on again. It starts switched on.
 
 ## Properties
-- **`Name`** - Entity name
-- **`Segments`** - Number of rope segments
-- **`Spark Frequency`** - Spark frequency
-- **`Body Spark Frequency`** - Frequency of sparks from the model
-- **`Lightning Frequency`** - Lightning frequency
-- **`X Force`** - Wire impulse force along the X axis
-- **`Y Force`** - Wire impulse force along the Y axis
-- **`Z Force`** - Wire impulse force along the Z axis
-- **`Disable Use`** - Sets whether the rope can be used
-- **`Ending Model`** - Model used for the last segment (bug, crash)
-- **`Body Model`** - Model used for all segments except the last
+
+All keys of `env_rope`, and:
+
+| Key | Meaning | Default |
+| --- | --- | --- |
+| `sparkfrequency` | sparks and jolts at the tip: one chance in this many, 10 times a second; 0 = none | 3 |
+| `bodysparkfrequency` | the same for every other segment | 100 |
+| `lightningfrequency` | the same for lightning between two segments | 150 |
+| `xforce`, `yforce`, `zforce` | strength of the jolts | 0 |
+| `dmg` | damage of a touch | 1 |
+
+## Spawnflags
+
+| Flag | Meaning |
+| --- | --- |
+| 2 | the wire is not taken into the next map |
+| 4 | triggering obeys the trigger type (on, off) instead of always toggling |
+
+The look of the lightning is the visual `Wire.Lightning`, see [visuals](../visuals.md).

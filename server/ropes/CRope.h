@@ -41,6 +41,8 @@ public:
 
 	void Spawn();
 
+	int ObjectCaps();
+
 	void OnRemove();
 
 	void Think();

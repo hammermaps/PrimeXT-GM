@@ -2855,6 +2855,11 @@
   ]
   endingmodel(studio) : "Ending Model" : "models/wire_copper16.mdl"
   bodymodel(studio) : "Body Model" : "models/wire_black16.mdl"
+  spawnflags(flags) =
+  [
+    2 : "No map transition" : 0
+    4 : "Obey trigger type" : 0
+  ]
 ]
 
 @PointClass base(Targetname) size(-16 -16 -16, 16 16 16) iconsprite("sprites/fgd/env_rope.spr") = env_rope : "Rope"
@@ -2867,6 +2872,10 @@
   ]
   endingmodel(string) : "Ending Model" : "models/rope16.mdl"
   bodymodel(string) : "Body Model" : "models/rope16.mdl"
+  spawnflags(flags) =
+  [
+    2 : "No map transition" : 0
+  ]
 ]
 
 
