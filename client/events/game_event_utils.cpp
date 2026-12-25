@@ -23,6 +23,16 @@ GNU General Public License for more details.
 
 void GameEventUtils::EjectBrass(const Vector &origin, const Vector &angles, const Vector &velocity, int modelIndex, int soundType)
 {
+	// in single player the server makes the shell a PhysX body, see sv_physics_shells
+	if( gEngfuncs.GetMaxClients() == 1 && gEngfuncs.pfnGetCvarFloat( "sv_physics_shells" ) > 0.0f )
+	{
+		char command[256];
+		Q_snprintf( command, sizeof( command ), "_brass %.1f %.1f %.1f %.1f %.1f %.1f %.1f %i %i",
+			origin.x, origin.y, origin.z, velocity.x, velocity.y, velocity.z, angles.y, modelIndex, soundType );
+		gEngfuncs.pfnServerCmd( command );
+		return;
+	}
+
 	gEngfuncs.pEfxAPI->R_TempModel( 
 		const_cast<float*>(&origin[0]), 
 		const_cast<float*>(&velocity[0]), 

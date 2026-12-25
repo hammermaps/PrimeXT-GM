@@ -34,6 +34,7 @@
 #include "gamerules.h"
 #include "sv_materials.h"
 #include "user_messages.h"
+#include "shell_casing.h"
 #include "filesystem_utils.h"
 
 extern int gEvilImpulse101;
@@ -218,6 +219,9 @@ void EjectBrass ( const Vector &vecOrigin, const Vector &vecVelocity, float rota
 {
 	// FIX: when the player shoots, their gun isn't in the same position as it is on the model other players see.
 
+	if( UTIL_ThrowPhysicsShell( vecOrigin, vecVelocity, rotation, model, soundtype ))
+		return;
+
 	MESSAGE_BEGIN( MSG_PVS, SVC_TEMPENTITY, vecOrigin );
 		WRITE_BYTE( TE_MODEL);
 		WRITE_COORD( vecOrigin.x);
@@ -355,6 +359,8 @@ bool optional_weapon_t::IsAvailable() const
 // called by worldspawn
 void W_Precache(void)
 {
+	PrecacheShellCasings();
+
 	memset( CBaseWeaponContext::ItemInfoArray, 0, sizeof(CBaseWeaponContext::ItemInfoArray) );
 	memset( CBaseWeaponContext::AmmoInfoArray, 0, sizeof(CBaseWeaponContext::AmmoInfoArray) );
 	giAmmoIndex = 0;

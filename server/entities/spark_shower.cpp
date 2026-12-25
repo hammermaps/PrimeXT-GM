@@ -14,6 +14,7 @@
 ****/
 
 #include "spark_shower.h"
+#include "game.h"
 
 LINK_ENTITY_TO_CLASS( spark_shower, CShower );
 
@@ -40,6 +41,14 @@ void CShower::Spawn( void )
 	pev->speed = RANDOM_FLOAT( 0.5, 1.5 );
 
 	SetAbsAngles( g_vecZero );
+
+	// the source of the sparks bounces as a body
+	if( g_physics_gibs.value > 0.0f && WorldPhysic->Initialized() && UTIL_PointContents( GetAbsOrigin( )) != CONTENTS_SOLID
+		&& WorldPhysic->CreateBodyFromEntity( this ))
+	{
+		pev->movetype = MOVETYPE_PHYSIC;
+		WorldPhysic->MakeDebris( this );
+	}
 }
 
 void CShower::Think( void )

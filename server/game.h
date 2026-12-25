@@ -21,6 +21,7 @@ extern void GameDLLShutdown( void );
 
 extern cvar_t	g_physics_gibs;
 extern cvar_t	g_physics_items;
+extern cvar_t	g_physics_shells;
 extern cvar_t	displaysoundlist;
 
 // multiplayer server rules

@@ -29,6 +29,7 @@
 #include "saverestore.h"
 #include "ropes/CRope.h"
 #include "player.h"
+#include "monsters.h"
 #include "spectator.h"
 #include "client.h"
 #include "soundent.h"
@@ -391,6 +392,18 @@ void ClientCommand( edict_t *pEntity )
 	else if ( FStrEq(pcmd, "say_team" ) )
 	{
 		Host_Say( pEntity, 1 );
+	}
+	else if( FStrEq( pcmd, "_brass" ))
+	{
+		// a shell ejected by the client, see GameEventUtils::EjectBrass
+		if( CMD_ARGC() == 10 && !g_pGameRules->IsMultiplayer( ))
+		{
+			const Vector origin( Q_atof( CMD_ARGV( 1 )), Q_atof( CMD_ARGV( 2 )), Q_atof( CMD_ARGV( 3 )));
+			const Vector velocity( Q_atof( CMD_ARGV( 4 )), Q_atof( CMD_ARGV( 5 )), Q_atof( CMD_ARGV( 6 )));
+			const int model = Q_atoi( CMD_ARGV( 8 ));
+			if( model > 1 && model < 16384 && ( origin - GetClassPtr(( CBasePlayer *)&pEntity->v )->EyePosition( )).Length() < 128.0f )
+				EjectBrass( origin, velocity, Q_atof( CMD_ARGV( 7 )), model, Q_atoi( CMD_ARGV( 9 )));
+		}
 	}
 	else if ( FStrEq(pcmd, "fullupdate" ) )
 	{

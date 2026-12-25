@@ -8,6 +8,8 @@ Gibs close to a player are PhysX bodies: they tumble, slide off edges, float and
 Up to 16 pieces of a broken object near a player count as such gibs, the other pieces stay an effect of the client.
 
 Lying ammunition, weapons and weapon boxes are PhysX bodies too: explosions and players push them. They are picked up as usual. `sv_physics_items 0` turns this off; multiplayer games keep the classic items.
+
+Ejected shells and cartridge cases of players and monsters are bodies as well, at most `sv_physics_shells` at once (default 32, 0 shows them as an effect of the client; multiplayer games always do). The source of the sparks after an explosion (`spark_shower`) bounces as a body while `sv_physics_gibs` is not 0; the sparks themselves are particles of the client.
 :::
 
 ## Properties
