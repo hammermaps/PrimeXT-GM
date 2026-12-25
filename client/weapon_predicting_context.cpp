@@ -36,6 +36,7 @@ GNU General Public License for more details.
 #include "weapons/melee.h"
 #include "weapons/minigun.h"
 #include "weapons/medkit.h"
+#include "weapons/tool.h"
 #include "weapons/alien_weapons.h"
 #include <cstring>
 #include "player_abilities.h"
@@ -421,6 +422,12 @@ CBaseWeaponContext* CWeaponPredictingContext::GetWeaponContext(uint32_t weaponID
 				break;
 			case WEAPON_MEDKIT:
 				m_weaponsState[weaponID] = std::make_unique<CMedkitWeaponContext>(std::make_unique<CClientWeaponLayerImpl>(m_playerState));
+				break;
+			case WEAPON_CAMERA:
+			case WEAPON_RADIO:
+			case WEAPON_BLOWTORCH:
+			case WEAPON_TOOL:
+				m_weaponsState[weaponID] = std::make_unique<CToolWeaponContext>(std::make_unique<CClientWeaponLayerImpl>(m_playerState), *ToolParams(weaponID));
 				break;
 			default: 
 				return nullptr;

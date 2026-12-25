@@ -4826,6 +4826,17 @@
 	]
 ]
 
+@SolidClass base(Targetname, Targetx) = trigger_usetool : "Zone in which a tool works"
+[
+	toolname(string) : "Tool (weapon_camera, weapon_radio, weapon_blowtorch, weapon_tool)" : ""
+	tooltarget(string) : "Position the player has to look at" : ""
+	master(string) : "Master" : ""
+	spawnflags(flags) =
+	[
+		1 : "Remove on use" : 0
+	]
+]
+
 @PointClass base(Targetname) size(-12 -12 -12, 12 12 12) = trigger_motion : "Set place and movement"
 [
 	target(string) : "Entity" : "" : "*locus for the activator"
@@ -9251,6 +9262,14 @@
 @PointClass base(Weapon, Targetx, Parent, Reflection) studio("models/w_minigun.mdl") = weapon_minigun : "Minigun" []
 
 @PointClass base(Weapon, Targetx, Parent, Reflection) studio("models/w_medkit.mdl") = weapon_medkit : "Medkit" []
+
+@PointClass base(Weapon, Targetx, Parent, Reflection) studio("models/w_camera.mdl") = weapon_camera : "Camera (tool)" []
+
+@PointClass base(Weapon, Targetx, Parent, Reflection) studio("models/w_radio.mdl") = weapon_radio : "Radio (tool)" []
+
+@PointClass base(Weapon, Targetx, Parent, Reflection) studio("models/w_btorch.mdl") = weapon_blowtorch : "Blowtorch (tool)" []
+
+@PointClass base(Weapon, Targetx, Parent, Reflection) studio("models/w_radio.mdl") = weapon_tool : "Tool" []
 @PointClass base(Weapon, Targetx, Parent, Reflection) = weapon_melee : "Melee weapon of templates/weapons.json" []
 @PointClass base(Weapon, Targetx, Parent, Reflection) = weapon_pistol : "Pistol of templates/weapons.json" []
 @PointClass base(Weapon, Targetx, Parent, Reflection) = weapon_pistol2 : "Second pistol of templates/weapons.json" []
