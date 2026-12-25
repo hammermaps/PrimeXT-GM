@@ -103,9 +103,12 @@ for ref in "$XASH"/ref/*/libref*.so; do
 	fi
 done
 
-# SDL3 runtime for engine (also resolved from ~/.local/opt/xashdeps in dev).
+# SDL3 runtime for engine: from build_sdl3.sh, otherwise from ~/.local/opt/xashdeps.
 DEPS="${XASHDEPS_ROOT:-$HOME/.local/opt/xashdeps}"
-if [ -e "$DEPS/usr/lib/x86_64-linux-gnu/libSDL3.so.0" ]; then
+SDL3_PREFIX="${SDL3_PREFIX:-$ROOT/build/sdl3/install}"
+if [ -e "$SDL3_PREFIX/lib/libSDL3.so.0" ]; then
+	cp -a "$SDL3_PREFIX/lib/libSDL3.so.0"* "$MOD/"
+elif [ -e "$DEPS/usr/lib/x86_64-linux-gnu/libSDL3.so.0" ]; then
 	cp -a "$DEPS/usr/lib/x86_64-linux-gnu/libSDL3.so.0"* "$MOD/"
 fi
 

@@ -7,6 +7,8 @@ DEPS="${XASHDEPS_ROOT:-$HOME/.local/opt/xashdeps}"
 JOBS="${JOBS:-$(nproc)}"
 BUILD_DEDICATED="${BUILD_DEDICATED:-0}"
 USE_SDL3="${USE_SDL3:-1}"
+# made by build_sdl3.sh, otherwise the SDL3 of the dependencies is used
+SDL3_PREFIX="${SDL3_PREFIX:-$ROOT/build/sdl3/install}"
 
 if [ -d "$DEPS/usr/lib/x86_64-linux-gnu" ]; then
 	export PKG_CONFIG_SYSROOT_DIR="$DEPS"
@@ -30,6 +32,10 @@ fi
 waf_args=(-8 --enable-bundled-deps --disable-werror)
 if [ "$USE_SDL3" = "1" ]; then
 	waf_args+=(--use-sdl3)
+	if [ -f "$SDL3_PREFIX/lib/libSDL3.so" ]; then
+		waf_args+=(--sdl2 "$SDL3_PREFIX")
+		export LD_LIBRARY_PATH="$SDL3_PREFIX/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+	fi
 fi
 if [ "$BUILD_DEDICATED" = "1" ]; then
 	waf_args+=(-d)
