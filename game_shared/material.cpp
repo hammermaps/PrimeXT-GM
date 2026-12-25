@@ -208,7 +208,7 @@ static bool COM_SoundExists(const std::string &sound)
 		return true;
 
 	const std::string base = path.substr(0, path.find_last_of('.'));
-	for (const char *extension : { ".wav", ".mp3", ".ogg", ".opus" })
+	for (const char *extension : { ".wav", ".mp3", ".ogg", ".opus", ".flac" })
 	{
 		if (fs::FileExists(base + extension))
 			return true;
