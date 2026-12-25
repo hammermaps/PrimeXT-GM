@@ -36,3 +36,7 @@ These monsters come from halflife-featureful. Their models and sounds are not pa
 ## Black Ops Osprey
 
 `monster_blkop_osprey` is the transport of the Black Ops. It works like `monster_osprey`, looks different and lets male assassins down on ropes. It brings back as many as there are on the map when it starts.
+
+## Stukabat
+
+`monster_stukabat` flies, spits poison from a distance and claws at close range. Without an enemy it looks for a ceiling to hang from, where it sees all around but only 256 units far; a sound wakes it. After a victory it lands and eats. It falls to the ground when it dies. The model `models/stukabat.mdl` is part of Half-Life. Set `model` for another look.

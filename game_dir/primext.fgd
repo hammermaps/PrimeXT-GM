@@ -7250,6 +7250,7 @@
 ]
 @PointClass base(Monster, Sequence) size(-32 -32 0, 32 32 128) studio("models/garg.mdl") = monster_gargantua : "Gargantua" []
 @PointClass base(Monster, Sequence) size(-32 -32 0, 32 32 64) studio("models/babygarg.mdl") = monster_babygarg : "Baby Gargantua" []
+@PointClass base(Monster, Sequence) size(-12 -12 0, 12 12 24) studio("models/stukabat.mdl") = monster_stukabat : "Stukabat" []
 @PointClass base(Monster, RenderFields, Sequence) size(-16 -16 -36, 16 16 36) studio() = monster_generic : "Generic Script Monster" 
 [
 	spawnflags(Flags) = 
