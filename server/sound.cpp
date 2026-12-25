@@ -128,6 +128,8 @@ public:
 	void InitModulationParms( void );
 	void PlaySound( float volume, float attenuation, int flags, int pitch );
 	virtual void ChooseSound( void ) {}	// before a sound starts, may change pev->message
+	virtual bool PlaysFromEntity( void ) { return !FStringNull( pev->target ); }
+	virtual CBaseEntity *FindPlayFrom( CBaseEntity *pActivator ) { return UTIL_FindEntityByTargetname( NULL, GetTarget(), pActivator ); }
 
 	DECLARE_DATADESC();
 
@@ -263,7 +265,7 @@ void CAmbientGeneric :: Precache( void )
 
 	if( m_fActive )
 	{
-		if( m_hParent != NULL || !FStringNull( pev->target ))
+		if( m_hParent != NULL || PlaysFromEntity( ))
 		{
 			SetThink( &CAmbientGeneric::StartDynamicSound ); 
 		}
@@ -289,8 +291,8 @@ void CAmbientGeneric :: PlaySound( float volume, float attenuation, int flags, i
 
 void CAmbientGeneric :: StartDynamicSound( void )
 {
-	if( !FStringNull( pev->target ) && m_hPlayFrom == NULL )
-		m_hPlayFrom = UTIL_FindEntityByTargetname( NULL, GetTarget( ));
+	if( PlaysFromEntity() && m_hPlayFrom == NULL )
+		m_hPlayFrom = FindPlayFrom( NULL );
 	if( m_fSpawning )
 		PlaySound( m_dpv.vol * 0.01, m_flAttenuation, SND_SPAWNING, m_dpv.pitch );
 
@@ -676,8 +678,8 @@ void CAmbientGeneric :: ToggleUse ( CBaseEntity *pActivator, CBaseEntity *pCalle
 		// init all ramp params for startup
 		InitModulationParms();
 
-		if( !FStringNull( pev->target ))
-			m_hPlayFrom = UTIL_FindEntityByTargetname( NULL, GetTarget(), pActivator );
+		if( PlaysFromEntity( ))
+			m_hPlayFrom = FindPlayFrom( pActivator );
 		ChooseSound();
 
 		// sentences show their caption on their own
@@ -853,6 +855,79 @@ void CAmbientGeneric :: KeyValue( KeyValueData *pkvd )
 		CBaseEntity::KeyValue( pkvd );
 }
 
+
+//=========================================================
+// ambient_extraspeaker: plays on an own entity that follows the target, or the player without
+// one, so that radio messages do not take the sound channels of the followed entity
+//=========================================================
+class CExtraSpeaker : public CPointEntity
+{
+	DECLARE_CLASS( CExtraSpeaker, CPointEntity );
+public:
+	int ObjectCaps( void ) override { return BaseClass::ObjectCaps() & ~FCAP_ACROSS_TRANSITION; }
+
+	void Spawn( void ) override
+	{
+		PRECACHE_MODEL( "sprites/null.spr" );
+		SET_MODEL( edict(), "sprites/null.spr" );
+		pev->solid = SOLID_NOT;
+		pev->movetype = MOVETYPE_FOLLOW;
+		SetNextThink( 1.0f );
+	}
+
+	void Think( void ) override
+	{
+		// gone together with what it follows
+		if( FNullEnt( pev->aiment ) || pev->aiment->free )
+			UTIL_Remove( this );
+		else
+			SetNextThink( 1.0f );
+	}
+
+	static CBaseEntity *For( CBaseEntity *pTarget )
+	{
+		CBaseEntity *pSpeaker = NULL;
+		while(( pSpeaker = UTIL_FindEntityByClassname( pSpeaker, "extra_speaker" )) != NULL )
+		{
+			if( pSpeaker->pev->aiment == pTarget->edict( ))
+				return pSpeaker;
+		}
+
+		CExtraSpeaker *pNew = GetClassPtr((CExtraSpeaker *)NULL );
+		pNew->pev->classname = MAKE_STRING( "extra_speaker" );
+		pNew->pev->aiment = pTarget->edict();
+		pNew->SetAbsOrigin( pTarget->GetAbsOrigin( ));
+		pNew->Spawn();
+		return pNew;
+	}
+};
+
+LINK_ENTITY_TO_CLASS( extra_speaker, CExtraSpeaker );
+
+class CAmbientExtraSpeaker : public CAmbientGeneric
+{
+	DECLARE_CLASS( CAmbientExtraSpeaker, CAmbientGeneric );
+public:
+	void Precache( void ) override
+	{
+		PRECACHE_MODEL( "sprites/null.spr" );
+		BaseClass::Precache();
+	}
+	bool PlaysFromEntity( void ) override { return true; }
+	CBaseEntity *FindPlayFrom( CBaseEntity *pActivator ) override
+	{
+		CBaseEntity *pTarget = NULL;
+		if( !FStringNull( pev->target ))
+			pTarget = BaseClass::FindPlayFrom( pActivator );
+		else if( pActivator && pActivator->IsPlayer( ))
+			pTarget = pActivator;
+		else
+			pTarget = UTIL_PlayerByIndex( 1 );
+		return pTarget ? CExtraSpeaker::For( pTarget ) : NULL;
+	}
+};
+
+LINK_ENTITY_TO_CLASS( ambient_extraspeaker, CAmbientExtraSpeaker );
 
 //
 // ambient_random - ambient_generic with up to five sounds, takes another one each time it starts

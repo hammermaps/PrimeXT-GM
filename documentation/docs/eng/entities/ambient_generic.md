@@ -34,3 +34,7 @@ Supported audio file formats: `.mp3`, `.wav`, `.ogg`, `.opus`
 - **`Large Radius`** - If checked, the sound can be heard at a long distance (up to 2000 units)
 - **`Start Silent`** - If checked, the sound will be off and will not play when the map starts; it must be turned on with a button or trigger
 - **`Not Toggled`** - If checked, the sound file will play once (without looping). Activate it again to play the sound again
+
+## ambient_extraspeaker
+
+The same keys as `ambient_generic`. The sound plays from an own, invisible entity that follows the target, or the player when no target is set. It does not take over the sound channels of what it follows, so radio and narrator messages can go along with the player.
