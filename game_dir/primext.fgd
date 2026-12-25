@@ -682,9 +682,13 @@
 		25: "Sniper rifle clip"
 		26: "Knife"
 		27: "M249"
+		28: "Penguins"
 		29: "M249 clip"
+		30: "Spore launcher"
+		31: "Displacer"
 		32: "9mm box"
 		35: "Desert Eagle"
+		36: "Barnacle grapple"
 		38: "HEV suit"
 	]
 	explodemagnitude(integer) : "Explode Magnitude (0=none)" : 0
@@ -2448,9 +2452,13 @@
 		25: "Sniper rifle clip"
 		26: "Knife"
 		27: "M249"
+		28: "Penguins"
 		29: "M249 clip"
+		30: "Spore launcher"
+		31: "Displacer"
 		32: "9mm box"
 		35: "Desert Eagle"
+		36: "Barnacle grapple"
 		38: "HEV suit"
 	]
 	explodemagnitude(integer) : "Explode Magnitude (0=none)" : 0
@@ -3302,9 +3310,13 @@
 		25: "Sniper rifle clip"
 		26: "Knife"
 		27: "M249"
+		28: "Penguins"
 		29: "M249 clip"
+		30: "Spore launcher"
+		31: "Displacer"
 		32: "9mm box"
 		35: "Desert Eagle"
+		36: "Barnacle grapple"
 		38: "HEV suit"
 	]
 	explodemagnitude(integer) : "Explode Magnitude (0=none)" : 0
@@ -6952,6 +6964,7 @@
 	]
 ]
 @PointClass base(Monster, Sequence) size(-16 -16 0, 16 16 36) studio("models/w_squeak.mdl") = monster_snark : "Armed Snark" []
+@PointClass base(Monster, Sequence) size(-16 -16 0, 16 16 36) studio("models/w_penguin.mdl") = monster_penguin : "Penguin with a Bomb" []
 @PointClass color(0 200 200) base(Targetname, Global, Parent) iconsprite("sprites/fgd/monster_target.spr") size(-16 -16 -16, 16 16 16) = monster_target : "Target for monsters to attack"
 [
 	frags(choices) : "Behave as" : 0 =
@@ -8336,6 +8349,24 @@
 	]
 ]
 
+@PointClass base(Targetname, Angles) size(-16 -16 0, 16 16 72) color(0 255 0) = info_displacer_xen_target : "Where the displacer takes the player"
+[
+	spawnflags(flags) =
+	[
+		1 : "Start disabled" : 0
+	]
+]
+
+@PointClass base(Targetname, Angles) size(-16 -16 0, 16 16 72) color(0 255 0) = info_displacer_earth_target : "Where the player comes back from Xen"
+[
+	spawnflags(flags) =
+	[
+		1 : "Start disabled" : 0
+	]
+]
+
+@SolidClass base(Targetname) = trigger_xen_return : "Takes the player back from Xen" []
+
 @SolidClass base(Trigger) = trigger_teleport : "Trigger Teleport" []
 
 @SolidClass base(Targetname) = trigger_transition : "Trigger: Select Transition Area" []
@@ -8352,6 +8383,11 @@
 @PointClass base(Weapon, Targetx, Parent, Reflection) studio("models/w_m40a1.mdl") = weapon_sniperrifle : "Sniper Rifle" []
 @PointClass base(Weapon, Targetx, Parent, Reflection) studio("models/w_knife.mdl") = weapon_knife : "Combat Knife" []
 @PointClass base(Weapon, Targetx, Parent, Reflection) studio("models/w_pipe_wrench.mdl") = weapon_pipewrench : "Pipe Wrench" []
+@PointClass base(Weapon, Targetx, Parent, Reflection) studio("models/w_bgrap.mdl") = weapon_grapple : "Barnacle Grapple" []
+@PointClass base(Weapon, Targetx, Parent, Reflection) studio("models/w_shock_rifle.mdl") = weapon_shockrifle : "Shock Rifle" []
+@PointClass base(Weapon, Targetx, Parent, Reflection) studio("models/w_spore_launcher.mdl") = weapon_sporelauncher : "Spore Launcher" []
+@PointClass base(Weapon, Targetx, Parent, Reflection) studio("models/w_displacer.mdl") = weapon_displacer : "Displacer" []
+@PointClass base(Weapon, Targetx, Parent, Reflection) studio("models/w_penguinnest.mdl") = weapon_penguin : "Penguins" []
 @PointClass base(Weapon, Targetx, Parent, Reflection) studio("models/w_9mmar.mdl") = weapon_9mmAR : "9mm Assault Rifle" []
 @PointClass base(Weapon, Targetx, Parent, Reflection) studio("models/w_shotgun.mdl") = weapon_shotgun : "Shotgun" []
 @PointClass base(Weapon, Targetx, Parent, Reflection) studio("models/w_rpg.mdl") = weapon_rpg : "RPG" []

@@ -1,0 +1,51 @@
+/*
+grapple_target.cpp - what the barnacle grapple can hold
+Copyright (C) 2026 PrimeXT contributors
+SPDX-License-Identifier: GPL-3.0-or-later
+*/
+
+#include "extdll.h"
+#include "util.h"
+#include "cbase.h"
+#include "grapple_target.h"
+#include <string_view>
+#include <unordered_map>
+
+static const std::unordered_map<std::string_view, grapple_size_t> g_sizes =
+{
+	{ "ammo_spore", GRAPPLE_FIXED },
+	{ "monster_alien_grunt", GRAPPLE_LARGE },
+	{ "monster_alien_slave", GRAPPLE_MEDIUM },
+	{ "monster_babycrab", GRAPPLE_SMALL },
+	{ "monster_barnacle", GRAPPLE_FIXED },
+	{ "monster_barney", GRAPPLE_MEDIUM },
+	{ "monster_bigmomma", GRAPPLE_LARGE },
+	{ "monster_bloater", GRAPPLE_SMALL },
+	{ "monster_bullchicken", GRAPPLE_MEDIUM },
+	{ "monster_cockroach", GRAPPLE_SMALL },
+	{ "monster_gargantua", GRAPPLE_LARGE },
+	{ "monster_gman", GRAPPLE_MEDIUM },
+	{ "monster_headcrab", GRAPPLE_SMALL },
+	{ "monster_houndeye", GRAPPLE_MEDIUM },
+	{ "monster_human_assassin", GRAPPLE_MEDIUM },
+	{ "monster_human_grunt", GRAPPLE_MEDIUM },
+	{ "monster_hwgrunt", GRAPPLE_MEDIUM },
+	{ "monster_ichthyosaur", GRAPPLE_LARGE },
+	{ "monster_leech", GRAPPLE_SMALL },
+	{ "monster_nihilanth", GRAPPLE_LARGE },
+	{ "monster_penguin", GRAPPLE_SMALL },
+	{ "monster_rat", GRAPPLE_SMALL },
+	{ "monster_scientist", GRAPPLE_MEDIUM },
+	{ "monster_sitting_scientist", GRAPPLE_MEDIUM },
+	{ "monster_snark", GRAPPLE_SMALL },
+	{ "monster_tentacle", GRAPPLE_FIXED },
+	{ "monster_zombie", GRAPPLE_MEDIUM },
+};
+
+grapple_size_t Grapple_SizeOf( CBaseEntity *entity )
+{
+	if( entity->IsPlayer( ))
+		return GRAPPLE_MEDIUM;
+	const auto it = g_sizes.find( entity->GetClassname( ));
+	return it != g_sizes.end() ? it->second : GRAPPLE_NOT_A_TARGET;
+}

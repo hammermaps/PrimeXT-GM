@@ -16,10 +16,32 @@
 #include "monster_snark.h"
 #include "weapons/snark.h"
 #include "entity_sounds.h"
+#include "skill_values.h"
 
 #define SQUEEK_DETONATE_DELAY		15.0
 
 LINK_ENTITY_TO_CLASS(monster_snark, CSqueakGrenade);
+
+// explodes like a hand grenade
+class CPenguinGrenade : public CSqueakGrenade
+{
+	DECLARE_CLASS(CPenguinGrenade, CSqueakGrenade);
+public:
+	const char *DefaultModel(void) override { return "models/w_penguin.mdl"; }
+	float DefaultHealth(void) override { return SkillValue("penguin_health"); }
+	float BiteDamage(void) override { return SkillValue("penguin_dmg_bite"); }
+	float PopDamage(void) override { return SkillValue("penguin_dmg_pop"); }
+	float AddedPopDamage(void) override { return SkillValue("penguin_add_dmg_pop"); }
+	float MaxPopDamage(void) override { return SkillValue("penguin_max_dmg_pop"); }
+	void Killed(entvars_t *pevAttacker, int iGib) override
+	{
+		if (m_hOwner != NULL)
+			pev->owner = m_hOwner->edict();	// gets the kills
+		UTIL_BloodDrips(GetAbsOrigin(), g_vecZero, BloodColor(), 80);
+		Detonate();
+	}
+};
+LINK_ENTITY_TO_CLASS(monster_penguin, CPenguinGrenade);
 
 static const sound_script_default_t SOUND_DIE = { "Snark.Die", CHAN_ITEM,
 	{ "squeek/sqk_blast1.wav" }, PITCH_NORM, 1.0f, 0.5f };
@@ -76,7 +98,7 @@ void CSqueakGrenade::Spawn(void)
 	pev->movetype = MOVETYPE_BOUNCE;
 	pev->solid = SOLID_BBOX;
 
-	SET_MODEL(ENT(pev), "models/w_squeak.mdl");
+	SET_MODEL(ENT(pev), DefaultModel());
 	UTIL_SetSize(pev, Vector(-4, -4, 0), Vector(4, 4, 8));
 
 	SetTouch(&CSqueakGrenade::SuperBounceTouch);
@@ -86,11 +108,11 @@ void CSqueakGrenade::Spawn(void)
 
 	pev->flags |= FL_MONSTER;
 	pev->takedamage = DAMAGE_AIM;
-	pev->health = gSkillData.snarkHealth;
+	pev->health = DefaultHealth();
 	pev->gravity = 0.5;
 	pev->friction = 0.5;
 
-	pev->dmg = gSkillData.snarkDmgPop;
+	pev->dmg = PopDamage();
 
 	m_flDie = gpGlobals->time + SQUEEK_DETONATE_DELAY;
 
@@ -107,7 +129,7 @@ void CSqueakGrenade::Spawn(void)
 
 void CSqueakGrenade::Precache(void)
 {
-	PRECACHE_MODEL("models/w_squeak.mdl");
+	PRECACHE_MODEL(DefaultModel());
 
 	PrecacheSoundScript( SOUND_DIE );
 	PrecacheSoundScript( SOUND_GIBBED );
@@ -319,13 +341,13 @@ void CSqueakGrenade::SuperBounceTouch(CBaseEntity *pOther)
 			{
 				// ALERT( at_console, "hit enemy\n");
 				ClearMultiDamage();
-				pOther->TraceAttack(pev, gSkillData.snarkDmgBite, gpGlobals->v_forward, &tr, DMG_SLASH);
+				pOther->TraceAttack(pev, BiteDamage(), gpGlobals->v_forward, &tr, DMG_SLASH);
 				if (m_hOwner != NULL)
 					ApplyMultiDamage(pev, m_hOwner->pev);
 				else
 					ApplyMultiDamage(pev, pev);
 
-				pev->dmg += gSkillData.snarkDmgPop; // add more explosion damage
+				pev->dmg = Q_min(pev->dmg + AddedPopDamage(), MaxPopDamage()); // add more explosion damage
 				// m_flDie += 2.0; // add more life
 
 				// make bite sound

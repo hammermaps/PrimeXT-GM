@@ -74,6 +74,7 @@ static const monster_hull_t MONSTER_HULLS[] =
 	{ "monster_osprey", 400, -100, 32 },
 	{ "monster_rat", 1, 0, 2 },
 	{ "monster_sentry", 16, 0, 64 },
+	{ "monster_penguin", 4, 0, 8 },
 	{ "monster_snark", 4, 0, 8 },
 	{ "monster_tentacle", 32, 0, 64 },
 	{ "monster_turret", 32, -16, 16 },

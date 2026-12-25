@@ -485,6 +485,12 @@ public:
 	float m_flNextChatTime;
 	int m_iStartMessage;	
 	int	m_iSndRoomtype;	// last roomtype set by sound entity
+
+	// the displacer took the player to Xen
+	BOOL	m_fInXen;
+	Vector	m_vecDisplacerReturn;
+	int	m_iDisplacerRoomtype;
+	void	LeaveXen( void );
  
 	float	m_flHoldableItemDistance;
 	Vector	m_vecHoldableItemPosition;

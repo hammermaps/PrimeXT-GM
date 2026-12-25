@@ -190,6 +190,9 @@ BEGIN_DATADESC( CBasePlayer )
 	DEFINE_AUTO_ARRAY( m_szAnimExtention, FIELD_CHARACTER ),
 	DEFINE_FUNCTION( PlayerDeathThink ),
 	DEFINE_FIELD( m_iSndRoomtype, FIELD_INTEGER ),
+	DEFINE_FIELD( m_fInXen, FIELD_BOOLEAN ),
+	DEFINE_FIELD( m_vecDisplacerReturn, FIELD_POSITION_VECTOR ),
+	DEFINE_FIELD( m_iDisplacerRoomtype, FIELD_INTEGER ),
 END_DATADESC()	
 
 LINK_ENTITY_TO_CLASS( player, CBasePlayer );
@@ -3030,6 +3033,7 @@ void CBasePlayer::Spawn( void )
 	pev->dmg_save		= 0;
 	pev->friction		= 1.0;
 	pev->gravity		= 1.0;
+	m_fInXen		= FALSE;
 	m_bitsHUDDamage		= -1;
 	m_bitsDamageType		= 0;
 	m_afPhysicsFlags		= 0;
@@ -4345,6 +4349,15 @@ ItemPostFrame
 Called every frame by the player PostThink
 ============
 */
+void CBasePlayer::LeaveXen( void )
+{
+	if( !m_fInXen )
+		return;
+	m_fInXen = FALSE;
+	pev->gravity = 1.0f;
+	m_iSndRoomtype = m_iDisplacerRoomtype;
+}
+
 void CBasePlayer::ItemPostFrame()
 {
 	static int fInSelect = FALSE;

@@ -32,7 +32,7 @@ struct optional_weapon_t
 	const char	*name, *model, *ammo;
 	bool IsAvailable() const;
 };
-extern const optional_weapon_t g_optionalWeapons[5];
+extern const optional_weapon_t g_optionalWeapons[10];
 
 // constant items
 #define ITEM_HEALTHKIT		1

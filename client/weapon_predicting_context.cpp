@@ -33,6 +33,7 @@ GNU General Public License for more details.
 #include "weapons/gauss.h"
 #include "weapons/gun.h"
 #include "weapons/melee.h"
+#include "weapons/alien_weapons.h"
 #include <cstring>
 #include "player_abilities.h"
 
@@ -383,6 +384,21 @@ CBaseWeaponContext* CWeaponPredictingContext::GetWeaponContext(uint32_t weaponID
 			case WEAPON_M249:
 			case WEAPON_SNIPERRIFLE:
 				m_weaponsState[weaponID] = std::make_unique<CGunWeaponContext>(std::make_unique<CClientWeaponLayerImpl>(m_playerState), *GunParams(weaponID));
+				break;
+			case WEAPON_SHOCKRIFLE:
+				m_weaponsState[weaponID] = std::make_unique<CShockRifleWeaponContext>(std::make_unique<CClientWeaponLayerImpl>(m_playerState));
+				break;
+			case WEAPON_SPORELAUNCHER:
+				m_weaponsState[weaponID] = std::make_unique<CSporeLauncherWeaponContext>(std::make_unique<CClientWeaponLayerImpl>(m_playerState));
+				break;
+			case WEAPON_DISPLACER:
+				m_weaponsState[weaponID] = std::make_unique<CDisplacerWeaponContext>(std::make_unique<CClientWeaponLayerImpl>(m_playerState));
+				break;
+			case WEAPON_GRAPPLE:
+				m_weaponsState[weaponID] = std::make_unique<CGrappleWeaponContext>(std::make_unique<CClientWeaponLayerImpl>(m_playerState));
+				break;
+			case WEAPON_PENGUIN:
+				m_weaponsState[weaponID] = std::make_unique<CSqueakWeaponContext>(std::make_unique<CClientWeaponLayerImpl>(m_playerState), g_penguinWeapon);
 				break;
 			case WEAPON_PIPEWRENCH:
 			case WEAPON_KNIFE:

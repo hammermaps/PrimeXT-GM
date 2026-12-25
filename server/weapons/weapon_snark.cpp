@@ -21,17 +21,24 @@
 
 LINK_ENTITY_TO_CLASS( weapon_snark, CSqueak );
 
-CSqueak::CSqueak()
+class CPenguin : public CSqueak
+{
+public:
+	CPenguin() : CSqueak(g_penguinWeapon) {}
+};
+LINK_ENTITY_TO_CLASS( weapon_penguin, CPenguin );
+
+CSqueak::CSqueak(const squeak_weapon_t &params) : m_params(params)
 {
 	auto layerImpl = std::make_unique<CServerWeaponLayerImpl>(this);
-	auto contextImpl = std::make_unique<CSqueakWeaponContext>(std::move(layerImpl));
+	auto contextImpl = std::make_unique<CSqueakWeaponContext>(std::move(layerImpl), params);
 	m_pWeaponContext = std::move(contextImpl);
 }
 
 void CSqueak::Spawn()
 {
 	Precache();
-	SET_MODEL(ENT(pev), "models/w_sqknest.mdl");
+	SET_MODEL(ENT(pev), m_params.worldModel);
 	FallInit();//get ready to fall down.
 		
 	pev->sequence = 1;
@@ -41,10 +48,10 @@ void CSqueak::Spawn()
 
 void CSqueak::Precache()
 {
-	PRECACHE_MODEL("models/w_sqknest.mdl");
-	PRECACHE_MODEL("models/v_squeak.mdl");
-	PRECACHE_MODEL("models/p_squeak.mdl");
+	PRECACHE_MODEL(m_params.worldModel);
+	PRECACHE_MODEL(m_params.viewModel);
+	PRECACHE_MODEL(m_params.playerModel);
 	PRECACHE_SOUND("squeek/sqk_hunt2.wav");
 	PRECACHE_SOUND("squeek/sqk_hunt3.wav");
-	UTIL_PrecacheOther("monster_snark");
+	UTIL_PrecacheOther(m_params.monster);
 }

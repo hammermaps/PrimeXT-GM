@@ -13,6 +13,13 @@ public:
 	void Execute();
 };
 
+class CAlienWeaponEvent : public CBaseGameEvent
+{
+public:
+	CAlienWeaponEvent( event_args_t *args ) : CBaseGameEvent( args ) {}
+	void Execute();
+};
+
 class CMeleeSwingEvent : public CBaseGameEvent
 {
 public:

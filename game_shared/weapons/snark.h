@@ -19,6 +19,7 @@
 #include <utility>
 
 #define WEAPON_SNARK		15
+#define WEAPON_PENGUIN		26
 #define SNARK_WEIGHT		5
 #define SNARK_MAX_CLIP		WEAPON_NOCLIP
 #define SNARK_DEFAULT_GIVE	5
@@ -41,12 +42,23 @@ enum squeak_e {
 	SQUEAK_THROW
 };
 
+struct squeak_weapon_t
+{
+	int			id, position;
+	const char	*name, *ammo;
+	int			maxCarry, defaultGive;
+	const char	*viewModel, *playerModel, *worldModel;
+	const char	*monster;
+};
+extern const squeak_weapon_t g_snarkWeapon;
+extern const squeak_weapon_t g_penguinWeapon;
+
 class CSqueakWeaponContext : public CBaseWeaponContext
 {
 public:
 	CSqueakWeaponContext() = delete;
 	~CSqueakWeaponContext() = default;
-	CSqueakWeaponContext(std::unique_ptr<IWeaponLayer> &&layer);
+	CSqueakWeaponContext(std::unique_ptr<IWeaponLayer> &&layer, const squeak_weapon_t &params = g_snarkWeapon);
 
 	int iItemSlot() override { return 5; }
 	int GetItemInfo(ItemInfo *p) const override;
@@ -56,6 +68,7 @@ public:
 	void WeaponIdle() override;
 
 private:
+	const squeak_weapon_t &m_params;
 	bool m_fJustThrown;
 	uint16_t m_usSnarkFire;
 };

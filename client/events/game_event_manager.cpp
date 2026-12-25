@@ -53,6 +53,10 @@ CGameEventManager::CGameEventManager()
 		CGunFireEvent event(args);
 		event.Execute();
 	});
+	gEngfuncs.pfnHookEvent("events/alien_weapon.sc", [](event_args_s *args) {
+		CAlienWeaponEvent event(args);
+		event.Execute();
+	});
 	gEngfuncs.pfnHookEvent("events/melee.sc", [](event_args_s *args) {
 		CMeleeSwingEvent event(args);
 		event.Execute();

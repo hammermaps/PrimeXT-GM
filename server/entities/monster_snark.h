@@ -25,10 +25,13 @@
 #include "soundent.h"
 #include "gamerules.h"
 #include "ggrenade.h"
+#include "skill.h"
+#include <cfloat>
 
 class CSqueakGrenade : public CGrenade
 {
 	DECLARE_CLASS(CSqueakGrenade, CGrenade);
+public:
 
 	bool IsDisplaceable(void) const override { return true; }
 	void Spawn(void);
@@ -41,6 +44,13 @@ class CSqueakGrenade : public CGrenade
 	void GibMonster(void);
 
 	DECLARE_DATADESC();
+
+	virtual const char *DefaultModel(void) { return "models/w_squeak.mdl"; }
+	virtual float DefaultHealth(void) { return gSkillData.snarkHealth; }
+	virtual float BiteDamage(void) { return gSkillData.snarkDmgBite; }
+	virtual float PopDamage(void) { return gSkillData.snarkDmgPop; }
+	virtual float AddedPopDamage(void) { return gSkillData.snarkDmgPop; }	// after each bite
+	virtual float MaxPopDamage(void) { return FLT_MAX; }
 
 	static float m_flNextBounceSoundTime;
 

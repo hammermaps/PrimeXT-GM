@@ -29,6 +29,7 @@ list(APPEND SVDLL_SOURCES
 	"nodes.cpp"
 	"physic.cpp"
 	"projectiles.cpp"
+	"grapple_target.cpp"
 	"plats.cpp"
 	"player.cpp"
 	"ropes/CElectrifiedWire.cpp"

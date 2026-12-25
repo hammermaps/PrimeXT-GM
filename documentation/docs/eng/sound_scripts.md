@@ -89,6 +89,11 @@ Sounds in the column "Based on" pass on their changes: `NPC.AttackHit` changes t
 | | `Weapon.Pickup`, `Battery.Pickup` | `Item.Pickup` |
 | weapon_eagle, weapon_sniperrifle | `Eagle.LaserOn`, `Eagle.LaserOff`, `SniperRifle.Zoom` | |
 | weapon_knife, weapon_pipewrench | `Knife.` and `PipeWrench.` `HitBody`, `HitWall`, `BigHitBody` | |
+| weapon_shockrifle | `ShockRifle.Fire`, `ShockRifle.Recharge`, `ShockRifle.Discharge` | |
+| weapon_sporelauncher | `SporeLauncher.Fire`, `SporeLauncher.AltFire`, `SporeLauncher.Reload`, `SporeLauncher.Pet` | |
+| weapon_displacer | `Displacer.Fire`, `Displacer.Spin`, `Displacer.SpinTeleport`, `Displacer.Teleport`, `Displacer.Empty` | |
+| weapon_grapple | `Grapple.Fire`, `Grapple.Release`, `Grapple.Pull`, `Grapple.Impact`, `Grapple.Cough`, `Grapple.Bite` | |
+| trigger_xen_return | `XenReturn.Teleport` | |
 | item_healthkit, item_sodacan, item_airtank | `HealthKit.Pickup`, `ItemSoda.Bounce`, `AirTank.Supply`, `AirTank.Deny` | |
 | item_antidote, item_radiation, item_adrenaline | `Antidote.Pickup`, `Antirad.Pickup`, `Adrenaline.Pickup`; use: `Player.AntiradUse`, `Player.AdrenalineUse` | |
 | item_pickup, item_flashlight, item_nvgs | `Inventory.Pickup`, `Flashlight.Pickup` | `Item.Pickup` |

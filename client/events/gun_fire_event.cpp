@@ -10,8 +10,11 @@
 #include "utils.h"
 #include "event_api.h"
 #include "event_args.h"
+#include "customentity.h"
 #include "weapons/gun.h"
 #include "weapons/melee.h"
+#include "weapons/alien_weapons.h"
+#include "r_efx.h"
 
 void CGunFireEvent::Execute()
 {
@@ -42,6 +45,36 @@ void CGunFireEvent::Execute()
 	GameEventUtils::FireBullet( m_arguments->entindex, camera, GetOrigin(), direction, 2 );
 	gEngfuncs.pEventAPI->EV_PlaySound( GetEntityIndex(), GetOrigin(), CHAN_WEAPON, gun->fireSound,
 		gEngfuncs.pfnRandomFloat( gun->minVolume, 1.0f ), ATTN_NORM, 0, gEngfuncs.pfnRandomLong( gun->minPitch, gun->maxPitch ));
+}
+
+// lightning between two attachments of the weapon
+static void WeaponBeam( int entity, int start, int end, float life, float amplitude, const Vector &color )
+{
+	gEngfuncs.pEfxAPI->R_BeamEnts( BEAMENT_INDEX( entity, start ), BEAMENT_INDEX( entity, end ), gEngfuncs.pEventAPI->EV_FindModelIndex( "sprites/lgtning.spr" ),
+		life, 1.0f, amplitude, 190.0f / 255.0f, 30.0f, 0, 10.0f, color.x / 255.0f, color.y / 255.0f, color.z / 255.0f );
+}
+
+void CAlienWeaponEvent::Execute()
+{
+	const int entity = m_arguments->entindex;
+	if( m_arguments->iparam1 == WEAPON_SHOCKRIFLE )
+	{
+		for( int end = 2; end <= 4; end++ )
+			WeaponBeam( entity, 1, end, 0.08f, 0.75f, Vector( 0, 253, 253 ));
+	}
+	else if( m_arguments->iparam1 == WEAPON_DISPLACER && m_arguments->bparam1 == ALIEN_EFFECT_SPIN )
+	{
+		WeaponBeam( entity, 2, 3, 1.0f, 0.6f, Vector( 96, 128, 16 ));
+		WeaponBeam( entity, 3, 2, 1.0f, 0.6f, Vector( 96, 128, 16 ));
+		WeaponBeam( entity, 4, 3, 1.0f, 0.6f, Vector( 96, 128, 16 ));
+	}
+	else if( m_arguments->iparam1 == WEAPON_SPORELAUNCHER )
+	{
+		const matrix3x3 camera( GetAngles( ));
+		Vector origin = GetOrigin() + camera.GetForward() * 16.0f + camera.GetRight() * 8.0f - camera.GetUp() * 20.0f;
+		Vector direction = camera.GetForward();
+		gEngfuncs.pEfxAPI->R_Sprite_Spray( origin, direction, gEngfuncs.pEventAPI->EV_FindModelIndex( "sprites/tinyspit.spr" ), 8, 210, 25 );
+	}
 }
 
 void CMeleeSwingEvent::Execute()

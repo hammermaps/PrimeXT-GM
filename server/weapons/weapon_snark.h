@@ -24,12 +24,16 @@
 #include "player.h"
 #include "gamerules.h"
 #include "ggrenade.h"
+#include "weapons/snark.h"
 
 class CSqueak : public CBasePlayerWeapon
 {
 	DECLARE_CLASS(CSqueak, CBasePlayerWeapon);
 public:
-	CSqueak();
+	explicit CSqueak(const squeak_weapon_t &params = g_snarkWeapon);
 	void Spawn();
 	void Precache();
+
+private:
+	const squeak_weapon_t &m_params;
 };

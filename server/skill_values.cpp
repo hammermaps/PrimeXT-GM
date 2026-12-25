@@ -28,6 +28,13 @@ static const skill_default_t g_skillDefaults[] =
 	{ "plr_eagle", { 34, 34, 34 } },
 	{ "plr_556_bullet", { 15, 15, 15 } },		// M249
 	{ "plr_762_bullet", { 100, 100, 100 } },	// sniper rifle
+	{ "plr_grapple", { 25, 25, 25 } },
+	{ "plr_shockroach_discharge_factor", { 100, 100, 100 } },	// damage for each shot that is left, under water
+	{ "penguin_health", { 2, 2, 2 } },
+	{ "penguin_dmg_bite", { 10, 10, 10 } },
+	{ "penguin_dmg_pop", { 100, 100, 100 } },
+	{ "penguin_add_dmg_pop", { 100, 100, 100 } },	// after each bite
+	{ "penguin_max_dmg_pop", { 500, 500, 500 } },
 	{ "plr_knife", { 10, 10, 10 } },
 	{ "plr_knife_stab_base", { 20, 20, 20 } },	// secondary attack
 	{ "plr_knife_stab_factor", { 10, 10, 10 } },	// more damage for each second

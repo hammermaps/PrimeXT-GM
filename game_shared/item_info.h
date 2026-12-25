@@ -54,6 +54,9 @@
 #define M203_GRENADE_MAX_CARRY	10
 #define _556_MAX_CARRY			200
 #define _762_MAX_CARRY			15
+#define SHOCK_MAX_CARRY			10
+#define SPORE_MAX_CARRY			20
+#define PENGUIN_MAX_CARRY		9
 
 // bullet types
 typedef	enum

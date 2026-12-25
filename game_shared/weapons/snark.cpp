@@ -21,25 +21,31 @@
 #include "weapon_snark.h"
 #endif
 
-CSqueakWeaponContext::CSqueakWeaponContext(std::unique_ptr<IWeaponLayer>&& layer) :
-	CBaseWeaponContext(std::move(layer))
+const squeak_weapon_t g_snarkWeapon = { WEAPON_SNARK, 3, CLASSNAME_STR(SNARK_CLASSNAME), "Snarks", SNARK_MAX_CARRY, SNARK_DEFAULT_GIVE,
+	"models/v_squeak.mdl", "models/p_squeak.mdl", "models/w_sqknest.mdl", "monster_snark" };
+const squeak_weapon_t g_penguinWeapon = { WEAPON_PENGUIN, 4, "weapon_penguin", "Penguins", PENGUIN_MAX_CARRY, 3,
+	"models/v_penguin.mdl", "models/p_penguin.mdl", "models/w_penguinnest.mdl", "monster_penguin" };
+
+CSqueakWeaponContext::CSqueakWeaponContext(std::unique_ptr<IWeaponLayer>&& layer, const squeak_weapon_t &params) :
+	CBaseWeaponContext(std::move(layer)),
+	m_params(params)
 {
-	m_iId = WEAPON_SNARK;
-	m_iDefaultAmmo = SNARK_DEFAULT_GIVE;
+	m_iId = params.id;
+	m_iDefaultAmmo = params.defaultGive;
 	m_fJustThrown = false;
 	m_usSnarkFire = m_pLayer->PrecacheEvent("events/snarkfire.sc");
 }
 
 int CSqueakWeaponContext::GetItemInfo(ItemInfo *p) const
 {
-	p->pszName = CLASSNAME_STR(SNARK_CLASSNAME);
-	p->pszAmmo1 = "Snarks";
-	p->iMaxAmmo1 = SNARK_MAX_CARRY;
+	p->pszName = m_params.name;
+	p->pszAmmo1 = m_params.ammo;
+	p->iMaxAmmo1 = m_params.maxCarry;
 	p->pszAmmo2 = NULL;
 	p->iMaxAmmo2 = -1;
 	p->iMaxClip = WEAPON_NOCLIP;
 	p->iSlot = 4;
-	p->iPosition = 3;
+	p->iPosition = m_params.position;
 	p->iId = m_iId;
 	p->iWeight = SNARK_WEIGHT;
 	p->iFlags = ITEM_FLAG_LIMITINWORLD | ITEM_FLAG_EXHAUSTIBLE;
@@ -60,7 +66,7 @@ bool CSqueakWeaponContext::Deploy()
 
 	pWeapon->m_pPlayer->m_iWeaponVolume = QUIET_GUN_VOLUME;
 #endif
-	return DefaultDeploy( "models/v_squeak.mdl", "models/p_squeak.mdl", SQUEAK_UP, "squeak" );
+	return DefaultDeploy( const_cast<char *>( m_params.viewModel ), const_cast<char *>( m_params.playerModel ), SQUEAK_UP, "squeak" );
 }
 
 void CSqueakWeaponContext::Holster()
@@ -72,7 +78,7 @@ void CSqueakWeaponContext::Holster()
 	if (m_pLayer->GetPlayerAmmo(m_iPrimaryAmmoType) < 1)
 	{
 #ifndef CLIENT_DLL
-		pWeapon->m_pPlayer->RemoveWeapon( WEAPON_SNARK );
+		pWeapon->m_pPlayer->RemoveWeapon( m_iId );
 		pWeapon->SetThink( &CSqueak::DestroyItem );
 		pWeapon->pev->nextthink = gpGlobals->time + 0.1;
 #endif
@@ -104,7 +110,7 @@ void CSqueakWeaponContext::PrimaryAttack()
 			// player "shoot" animation
 			pWeapon->m_pPlayer->SetAnimation( PLAYER_ATTACK1 );
 
-			CBaseEntity *pSqueak = CBaseEntity::Create( "monster_snark", tr.vecEndPos, pWeapon->m_pPlayer->pev->v_angle, pWeapon->m_pPlayer->edict() );
+			CBaseEntity *pSqueak = CBaseEntity::Create( const_cast<char *>( m_params.monster ), tr.vecEndPos, pWeapon->m_pPlayer->pev->v_angle, pWeapon->m_pPlayer->edict() );
 			Vector vecGround;
 
 			if( pWeapon->m_pPlayer->GetGroundEntity( ))
