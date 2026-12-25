@@ -4,7 +4,7 @@ sidebar_position: 19
 
 # Sound Scripts
 
-Sounds of monsters and their projectiles have names, for example `Zombie.Pain`. The optional file `sound/soundscripts.json` in the game folder changes the files, volume, range and pitch of these sounds without new code. Format and names are those of [Half-Life Featureful](https://github.com/FreeSlave/halflife-featureful). Without the file, the sounds are the usual ones.
+Sounds of monsters, items, the player and many other entities have names, for example `Zombie.Pain`. The optional file `sound/soundscripts.json` in the game folder changes the files, volume, range and pitch of these sounds without new code. Format and names are those of [Half-Life Featureful](https://github.com/FreeSlave/halflife-featureful). Without the file, the sounds are the usual ones.
 
 ```json
 {
@@ -77,6 +77,32 @@ Sounds in the column "Based on" pass on their changes: `NPC.AttackHit` changes t
 | xen_tree | `XenTree.AttackHit`, `XenTree.AttackMiss` | `NPC.*` |
 | monster_zombie | `Zombie.` `Idle`, `Alert`, `Attack`, `Pain` | |
 | | `Zombie.AttackHit`, `Zombie.AttackMiss` | `NPC.*` |
+
+### Player, items and objects
+
+| Entity | Names | Based on |
+| --- | --- | --- |
+| Player | `Player.` `Pain`, `Death`, `FallBodySplat`, `UnderwaterExhale`, `Undrown`, `EmergeInhale`, `Wade`, `Use`, `UseDeny`, `TrainUse`, `FlashlightOn`, `FlashlightOff` | |
+| | `SprayCan.Paint` | |
+| Ammunition and weapons | `Ammo.Pickup`, `Weapon.Drop`, `Item.Materialize` (respawn in multiplayer) | |
+| | `Weapon.Pickup`, `Battery.Pickup` | `Item.Pickup` |
+| item_healthkit, item_sodacan, item_airtank | `HealthKit.Pickup`, `ItemSoda.Bounce`, `AirTank.Supply`, `AirTank.Deny` | |
+| func_healthcharger | `WallHealth.` `Deny`, `Start`, `ChargingLoop`, `Recharge` | |
+| func_recharge | `SuitRecharge.` `Deny`, `Start`, `ChargingLoop` | |
+| Grenades | `Grenade.Bounce`, `BaseGrenade.Debris`, `SatchelCharge.Bounce` | |
+| monster_tripmine | `TripmineGrenade.` `Deploy`, `Charge`, `Activate` | |
+| Projectiles | `RPG.RocketIgnite`, `Crossbow.BoltHitBody`, `Crossbow.BoltHitWorld` | |
+| func_breakable, func_physbox | Damage: `Breakable.` `Wood`, `Flesh`, `Metal`, `Concrete`, `Glass`, `Computer`, `Spark` | |
+| | Breaking: `Breakable.` `BustWood`, `BustFlesh`, `BustMetal`, `BustComputer`, `BustGlass`, `BustConcrete`, `BustRocks`, `BustCeiling` | |
+| func_pushable | `Pushable.Move` | |
+| func_light | `FuncLight.Break`, `FuncLight.Spark` | |
+| func_mortar_field | `MortarField.Launch` | |
+| env_warpball | `WarpBall.Start`, `WarpBall.Flash` | |
+| Several | `DoSpark`, `Object.EnterWater`, `Object.LeaveWater`, `NPC.Gibbed`, `NPC.BodyDrop_Heavy`, `NPC.BodyDrop_Light`, `NPC.SwishSound` | |
+
+The sounds of doors, trains, platforms and buttons are not in this list, because the mapper chooses them for each entity. Shots and reloading of the player's weapons are not in the list yet.
+
+## Notes
 
 Other names in the file have no effect. Some entities change the pitch on their own in addition: each scientist and vortigaunt has its own voice, baby headcrabs sound higher, and snarks and rotors change their pitch over time. Give rotors only one file, the game plays the others only at the start.
 
