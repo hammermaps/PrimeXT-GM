@@ -1550,7 +1550,8 @@ BOOL CBaseMonster :: BuildRoute ( const Vector &vecGoal, int iMoveFlag, CBaseEnt
 	}
 
 // last ditch, try nodes
-	if ( FGetNodeRoute( vecGoal ) )
+	// the last part leads to the enemy or target itself, which must not count as an obstacle then
+	if ( FGetNodeRoute( vecGoal, iMoveFlag & ( bits_MF_TO_TARGETENT|bits_MF_TO_ENEMY )) )
 	{
 //		ALERT ( at_console, "Can get there on nodes\n" );
 		m_vecMoveGoal = vecGoal;
@@ -2273,7 +2274,6 @@ BOOL CBaseMonster :: FindCover ( Vector vecThreat, Vector vecViewOffset, float f
 		int nodeNumber = (i + WorldGraph.m_iLastCoverSearch) % WorldGraph.m_cNodes;
 
 		CNode &node = WorldGraph.Node( nodeNumber );
-		WorldGraph.m_iLastCoverSearch = nodeNumber + 1; // next monster that searches for cover node will start where we left off here.
 
 		// could use an optimization here!!
 		flDist = ( GetAbsOrigin() - node.m_vecOrigin ).Length();
@@ -2292,6 +2292,7 @@ BOOL CBaseMonster :: FindCover ( Vector vecThreat, Vector vecViewOffset, float f
 				{
 					if ( FValidateCover ( node.m_vecOrigin ) && MoveToLocation( ACT_RUN, 0, node.m_vecOrigin ) )
 					{
+						WorldGraph.m_iLastCoverSearch = nodeNumber + 1; // next monster that searches for cover node will start where we left off here.
 						/*
 						MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
 							WRITE_BYTE( TE_SHOWLINE);
@@ -2371,7 +2372,6 @@ BOOL CBaseMonster :: BuildNearestRoute ( Vector vecThreat, Vector vecViewOffset,
 		int nodeNumber = (i + WorldGraph.m_iLastCoverSearch) % WorldGraph.m_cNodes;
 
 		CNode &node = WorldGraph.Node( nodeNumber );
-		WorldGraph.m_iLastCoverSearch = nodeNumber + 1; // next monster that searches for cover node will start where we left off here.
 
 		// can I get there?
 		if (WorldGraph.NextNodeInRoute( iMyNode, nodeNumber, iMyHullIndex, 0 ) != iMyNode)
@@ -2391,6 +2391,7 @@ BOOL CBaseMonster :: BuildNearestRoute ( Vector vecThreat, Vector vecViewOffset,
 					{
 						flMaxDist = flDist;
 						m_vecMoveGoal = node.m_vecOrigin;
+						WorldGraph.m_iLastCoverSearch = nodeNumber + 1; // next monster that searches for cover node will start where we left off here.
 						return TRUE; // UNDONE: keep looking for something closer!
 					}
 				}
@@ -2822,7 +2823,7 @@ Vector CBaseMonster :: GetGunPosition( )
 // succeeds (path is valid) or FALSE if failed (no path 
 // exists )
 //=========================================================
-BOOL CBaseMonster :: FGetNodeRoute ( Vector vecDest )
+BOOL CBaseMonster :: FGetNodeRoute ( Vector vecDest, int iGoalFlag )
 {
 	int iPath[ MAX_PATH_SIZE ];
 	int iSrcNode, iDestNode;
@@ -2849,7 +2850,7 @@ BOOL CBaseMonster :: FGetNodeRoute ( Vector vecDest )
 	// valid src and dest nodes were found, so it's safe to proceed with
 	// find shortest path
 	int iNodeHull = WorldGraph.HullIndex( this ); // make this a monster virtual function
-	iResult = WorldGraph.FindShortestPath ( iPath, iSrcNode, iDestNode, iNodeHull, m_afCapability );
+	iResult = WorldGraph.FindShortestPath ( iPath, ARRAYSIZE( iPath ), iSrcNode, iDestNode, iNodeHull, m_afCapability );
 
 	if ( !iResult )
 	{
@@ -2859,7 +2860,7 @@ BOOL CBaseMonster :: FGetNodeRoute ( Vector vecDest )
 #else
 		BOOL bRoutingSave = WorldGraph.m_fRoutingComplete;
 		WorldGraph.m_fRoutingComplete = FALSE;
-		iResult = WorldGraph.FindShortestPath(iPath, iSrcNode, iDestNode, iNodeHull, m_afCapability);
+		iResult = WorldGraph.FindShortestPath(iPath, ARRAYSIZE( iPath ), iSrcNode, iDestNode, iNodeHull, m_afCapability);
 		WorldGraph.m_fRoutingComplete = bRoutingSave;
 		if ( !iResult )
 		{
@@ -2896,7 +2897,7 @@ BOOL CBaseMonster :: FGetNodeRoute ( Vector vecDest )
 	if ( iNumToCopy < ROUTE_SIZE )
 	{
 		m_Route[ iNumToCopy ].vecLocation = vecDest;
-		m_Route[ iNumToCopy ].iType |= bits_MF_IS_GOAL;
+		m_Route[ iNumToCopy ].iType = iGoalFlag | bits_MF_IS_GOAL;
 	}
 
 	return TRUE;
@@ -3509,7 +3510,14 @@ CBaseEntity* CBaseMonster :: DropItem ( char *pszItemName, const Vector &vecPos,
 		return nullptr;
 	}
 
-	CBaseEntity *pItem = CBaseEntity::Create( pszItemName, vecPos, vecAng, edict() );
+	// the gun of a monster at a wall can be inside of the wall
+	TraceResult tr;
+	Vector vecDrop = vecPos;
+	UTIL_TraceLine( Center(), vecPos, ignore_monsters, edict(), &tr );
+	if ( !tr.fStartSolid && tr.flFraction != 1.0f )
+		vecDrop = Center();
+
+	CBaseEntity *pItem = CBaseEntity::Create( pszItemName, vecDrop, vecAng, edict() );
 
 	if ( pItem )
 	{

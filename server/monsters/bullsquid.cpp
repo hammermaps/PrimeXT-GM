@@ -324,6 +324,9 @@ void CBullsquid :: HandleAnimEvent( MonsterEvent_t *pEvent )
 	{
 		case BSQUID_AE_SPIT:
 		{
+			if ( m_hEnemy == NULL )
+				break;
+
 			Vector	vecSpitOffset;
 			Vector	vecSpitDir;
 

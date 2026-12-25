@@ -520,6 +520,12 @@ void CTalkMonster :: RunTask( Task_t *pTask )
 
 		if ( pTask->iTask == TASK_TLK_CLIENT_STARE )
 		{
+			if ( !pPlayer )
+			{
+				TaskFail();
+				return;
+			}
+
 			// fail out if the player looks away or moves away.
 			if ( ( pPlayer->GetAbsOrigin() - GetAbsOrigin() ).Length2D() > TLK_STARE_DIST )
 			{
@@ -945,7 +951,8 @@ void CTalkMonster :: Touch( CBaseEntity *pOther )
 		if ( speed > 50 )
 		{
 			SetConditions( bits_COND_CLIENT_PUSH );
-			MakeIdealYaw( pOther->GetAbsOrigin() );
+			if ( m_MonsterState != MONSTERSTATE_SCRIPT )
+				MakeIdealYaw( pOther->GetAbsOrigin() );
 		}
 	}
 }
@@ -1460,9 +1467,9 @@ void CTalkMonster::StartFollowing( CBaseEntity *pLeader )
 
 BOOL CTalkMonster::CanFollow( void )
 {
-	if ( m_MonsterState == MONSTERSTATE_SCRIPT )
+	if ( m_MonsterState == MONSTERSTATE_SCRIPT || m_IdealMonsterState == MONSTERSTATE_SCRIPT )
 	{
-		if ( !m_pCine->CanInterrupt() )
+		if ( !m_pCine || !m_pCine->CanInterrupt() )
 			return FALSE;
 	}
 	

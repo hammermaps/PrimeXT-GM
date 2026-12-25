@@ -57,6 +57,7 @@ void CApache :: Spawn( void )
 	pev->flags |= FL_MONSTER;
 	pev->takedamage		= DAMAGE_AIM;
 	pev->health			= gSkillData.apacheHealth;
+	pev->max_health		= pev->health;
 
 	m_flFieldOfView = -0.707; // 270 degrees
 
@@ -68,14 +69,15 @@ void CApache :: Spawn( void )
 
 	if (pev->spawnflags & SF_WAITFORTRIGGER)
 	{
+		SetThink( &CApache::NullThink );
 		SetUse( &CApache::StartupUse );
 	}
 	else
 	{
 		SetThink( &CApache::HuntThink );
 		SetTouch( &CApache::FlyTouch );
-		pev->nextthink = gpGlobals->time + 1.0;
 	}
+	pev->nextthink = gpGlobals->time + 1.0;
 
 	m_iRockets = 10;
 }
@@ -109,6 +111,7 @@ void CApache::Precache( void )
 void CApache::NullThink( void )
 {
 	StudioFrameAdvance( );
+	FCheckAITrigger( );
 	pev->nextthink = gpGlobals->time + 0.5;
 }
 
@@ -134,6 +137,8 @@ void CApache :: Killed( entvars_t *pevAttacker, int iGib )
 	pev->nextthink = gpGlobals->time + 0.1;
 	pev->health = 0;
 	pev->takedamage = DAMAGE_NO;
+	pev->deadflag = DEAD_DYING;
+	FCheckAITrigger( );
 
 	if (pev->spawnflags & SF_NOWRECKAGE)
 	{
@@ -390,7 +395,11 @@ void CApache :: HuntThink( void )
 	{
 		Look( 4092 );
 		m_hEnemy = BestVisibleEnemy( );
+		m_MonsterState = ( m_hEnemy != NULL ) ? MONSTERSTATE_COMBAT : MONSTERSTATE_ALERT;
 	}
+
+	Listen( );
+	FCheckAITrigger( );
 
 	// generic speed up
 	if (m_flGoalSpeed < 800)
@@ -835,7 +844,15 @@ int CApache :: TakeDamage( entvars_t* pevInflictor, entvars_t* pevAttacker, floa
 	*/
 
 	// ALERT( at_console, "%.0f\n", flDamage );
-	return CBaseEntity::TakeDamage(  pevInflictor, pevAttacker, flDamage, bitsDamageType );
+	int result = CBaseEntity::TakeDamage(  pevInflictor, pevAttacker, flDamage, bitsDamageType );
+
+	// for FCheckAITrigger, there is no schedule that would do it
+	if (pev->health < pev->max_health)
+		SetConditions( bits_COND_LIGHT_DAMAGE );
+	if (pev->health < pev->max_health / 2)
+		SetConditions( bits_COND_HEAVY_DAMAGE );
+
+	return result;
 }
 
 void CApache::TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vecDir, TraceResult *ptr, int bitsDamageType)

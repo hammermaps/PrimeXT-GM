@@ -221,7 +221,7 @@ public:
 		void PushEnemy( CBaseEntity *pEnemy, Vector &vecLastKnownPos );
 		BOOL PopEnemy( void );
 
-		BOOL FGetNodeRoute ( Vector vecDest );
+		BOOL FGetNodeRoute ( Vector vecDest, int iGoalFlag = 0 );
 		
 		inline void TaskComplete( void ) { if ( !HasConditions(bits_COND_TASK_FAILED) ) m_iTaskStatus = TASKSTATUS_COMPLETE; }
 		void MovementComplete( void );

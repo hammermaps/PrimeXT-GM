@@ -580,9 +580,10 @@ int CGraph::NextNodeInRoute( int iCurrentNode, int iDest, int iHull, int iCap )
 //
 // accepts a capability mask (afCapMask), and will only 
 // find a path usable by a monster with those capabilities
-// returns the number of nodes copied into supplied array
+// returns the number of nodes copied into supplied array, which holds
+// iPathSize nodes. A longer path is cut off at its end.
 //=========================================================
-int CGraph :: FindShortestPath ( int *piPath, int iStart, int iDest, int iHull, int afCapMask)
+int CGraph :: FindShortestPath ( int *piPath, int iPathSize, int iStart, int iDest, int iHull, int afCapMask)
 {
 	int		iVisitNode;
 	int		iCurrentNode;
@@ -595,7 +596,7 @@ int CGraph :: FindShortestPath ( int *piPath, int iStart, int iDest, int iHull, 
 		return FALSE;
 	}
 	
-	if ( iStart < 0 || iStart > m_cNodes )
+	if ( iStart < 0 || iStart >= m_cNodes )
 	{// The start node is bad?
 		ALERT ( at_aiconsole, "Can't build a path, iStart is %d!\n", iStart );
 		return FALSE;
@@ -632,7 +633,7 @@ int CGraph :: FindShortestPath ( int *piPath, int iStart, int iDest, int iHull, 
 				return 0;
 				break;
 			}
-			if (iNumPathNodes >= MAX_PATH_SIZE) 
+			if (iNumPathNodes >= Q_min( iPathSize, MAX_PATH_SIZE ))
 			{
 				//ALERT(at_aiconsole, "SVD: Don't return the entire path.\n");
 				break;
@@ -736,9 +737,11 @@ int CGraph :: FindShortestPath ( int *piPath, int iStart, int iDest, int iHull, 
 		iCurrentNode = iDest;
 		for ( i = iNumPathNodes - 1 ; i >= 0 ; i-- )
 		{
-			piPath[ i ] = iCurrentNode;
+			if ( i < iPathSize )
+				piPath[ i ] = iCurrentNode;
 			iCurrentNode = m_pNodes [ iCurrentNode ].m_iPreviousNode;
 		}
+		iNumPathNodes = Q_min( iNumPathNodes, iPathSize );
 	}
 
 #if 0
@@ -834,7 +837,10 @@ void CGraph :: CheckNode(Vector vecOrigin, int iNode)
 		TraceResult tr;
 
 		// make sure that vecOrigin can trace to this node!
-		UTIL_TraceLine ( vecOrigin, m_pNodes[ iNode ].m_vecOriginPeek, ignore_monsters, 0, &tr );
+		// Start above the floor like the node does, otherwise every small step hides it.
+		UTIL_TraceLine ( vecOrigin + Vector( 0, 0, NODE_HEIGHT ), m_pNodes[ iNode ].m_vecOriginPeek, ignore_monsters, 0, &tr );
+		if ( tr.fStartSolid )
+			UTIL_TraceLine ( vecOrigin, m_pNodes[ iNode ].m_vecOriginPeek, ignore_monsters, 0, &tr );
 
 		if ( tr.flFraction == 1.0 )
 		{
@@ -2065,7 +2071,7 @@ void CTestHull :: PathFind ( void )
 		return;
 	}
 
-	iPathSize = WorldGraph.FindShortestPath ( iPath, 0, 19, 0, 0 ); // UNDONE use hull constant
+	iPathSize = WorldGraph.FindShortestPath ( iPath, ARRAYSIZE( iPath ), 0, 19, 0, 0 ); // UNDONE use hull constant
 
 	if ( !iPathSize )
 	{
@@ -3063,7 +3069,7 @@ void CGraph :: ComputeStaticRoutingTables( void )
 					{
 						if (Routes[FROM_TO(iFrom, iTo)] != -1) continue;
 
-						int cPathSize = FindShortestPath(pMyPath, iFrom, iTo, iHull, iCapMask);
+						int cPathSize = FindShortestPath(pMyPath, m_cNodes, iFrom, iTo, iHull, iCapMask);
 
 						// Use the computed path to update the routing table.
 						//
@@ -3345,9 +3351,9 @@ void CGraph :: TestRoutingTables( void )
 					for (int iTo = 0; iTo < m_cNodes; iTo++)
 					{
 						m_fRoutingComplete = FALSE;
-						int cPathSize1 = FindShortestPath(pMyPath, iFrom, iTo, iHull, iCapMask);
+						int cPathSize1 = FindShortestPath(pMyPath, m_cNodes, iFrom, iTo, iHull, iCapMask);
 						m_fRoutingComplete = TRUE;
-						int cPathSize2 = FindShortestPath(pMyPath2, iFrom, iTo, iHull, iCapMask);
+						int cPathSize2 = FindShortestPath(pMyPath2, m_cNodes, iFrom, iTo, iHull, iCapMask);
 
 						// Unless we can look at the entire path, we can verify that it's correct.
 						//
@@ -3423,9 +3429,9 @@ void CGraph :: TestRoutingTables( void )
 							}
 							ALERT(at_aiconsole, "\n");
 							m_fRoutingComplete = FALSE;
-							cPathSize1 = FindShortestPath(pMyPath, iFrom, iTo, iHull, iCapMask);
+							cPathSize1 = FindShortestPath(pMyPath, m_cNodes, iFrom, iTo, iHull, iCapMask);
 							m_fRoutingComplete = TRUE;
-							cPathSize2 = FindShortestPath(pMyPath2, iFrom, iTo, iHull, iCapMask);
+							cPathSize2 = FindShortestPath(pMyPath2, m_cNodes, iFrom, iTo, iHull, iCapMask);
 							goto EnoughSaid;
 						}
 					}

@@ -68,6 +68,7 @@ void COsprey :: Spawn( void )
 	m_flRightHealth		= 200;
 	m_flLeftHealth		= 200;
 	pev->health			= 400;
+	pev->max_health		= pev->health;
 
 	m_flFieldOfView = 0; // 180 degrees
 
@@ -253,7 +254,7 @@ void COsprey :: HoverThink( void )
 
 	pev->nextthink = gpGlobals->time + 0.1;
 	UTIL_MakeAimVectors( GetAbsAngles() );
-	ShowDamage( );
+	Update( );
 }
 
 
@@ -366,7 +367,25 @@ void COsprey::FlyThink( void )
 	}
 
 	Flight( );
+	Update( );
+}
+
+// keeps the conditions up to date that can fire the trigger of the monster
+void COsprey::Update( void )
+{
+	Look( 4092 );
+	Listen( );
 	ShowDamage( );
+	FCheckAITrigger( );
+}
+
+int COsprey::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType )
+{
+	// it does not fight, so its enemy is whoever shoots at it
+	m_hEnemy = Instance( pevAttacker );
+	m_MonsterState = MONSTERSTATE_COMBAT;
+
+	return BaseClass::TakeDamage( pevInflictor, pevAttacker, flDamage, bitsDamageType );
 }
 
 
@@ -465,6 +484,8 @@ void COsprey :: Killed( entvars_t *pevAttacker, int iGib )
 	SetNextThink( 0.1 );
 	pev->health = 0;
 	pev->takedamage = DAMAGE_NO;
+	pev->deadflag = DEAD_DYING;
+	FCheckAITrigger( );
 
 	m_startTime = gpGlobals->time + 4.0;
 }

@@ -56,6 +56,7 @@ BOOL CBaseMonster :: CineCleanup( void )
 		pev->movetype = m_pCine->m_saved_movetype;
 		pev->solid = m_pCine->m_saved_solid;
 		pev->effects = m_pCine->m_saved_effects;
+		m_pCine->m_iDelay = 0;	// an interrupted script can be started again
 	}
 	else
 	{

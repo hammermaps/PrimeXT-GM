@@ -493,7 +493,8 @@ void CBaseMonster :: RunTask ( Task_t *pTask )
 		{
 			if ( m_fSequenceFinished )
 			{
-				m_Activity = ACT_RESET;
+				// also the ideal one, otherwise the attack and its events begin again
+				m_Activity = m_IdealActivity = ACT_RESET;
 				TaskComplete();
 			}
 			break;
@@ -511,7 +512,7 @@ void CBaseMonster :: RunTask ( Task_t *pTask )
 
 			if ( m_fSequenceFinished )
 			{
-				m_Activity = ACT_RESET;
+				m_Activity = m_IdealActivity = ACT_RESET;
 				TaskComplete();
 			}
 			break;
@@ -526,7 +527,9 @@ void CBaseMonster :: RunTask ( Task_t *pTask )
 		break;
 	case TASK_WAIT_FOR_SCRIPT:
 		{
-			if ( m_pCine->m_iDelay <= 0 && gpGlobals->time >= m_pCine->m_startTime )
+			if ( !m_pCine )
+				TaskFail();
+			else if ( m_pCine->m_iDelay <= 0 && gpGlobals->time >= m_pCine->m_startTime )
 			{
 				TaskComplete();
 				m_pCine->StartSequence( (CBaseMonster *)this, m_pCine->m_iszPlay, TRUE );
@@ -541,7 +544,10 @@ void CBaseMonster :: RunTask ( Task_t *pTask )
 		{
 			if (m_fSequenceFinished)
 			{
-				m_pCine->SequenceDone( this );
+				if ( m_pCine )
+					m_pCine->SequenceDone( this );
+				else
+					TaskComplete();
 			}
 			break;
 		}
@@ -883,7 +889,11 @@ void CBaseMonster :: StartTask ( Task_t *pTask )
 		}
 	case TASK_MOVE_TO_TARGET_RANGE:
 		{
-			if ( (m_hTargetEnt->GetAbsOrigin() - GetLocalOrigin()).Length() < 1 )
+			if ( m_hTargetEnt == NULL )
+			{
+				TaskFail();
+			}
+			else if ( (m_hTargetEnt->GetAbsOrigin() - GetLocalOrigin()).Length() < 1 )
 			{
 				TaskComplete();
 			}
@@ -899,6 +909,12 @@ void CBaseMonster :: StartTask ( Task_t *pTask )
 	case TASK_WALK_TO_TARGET:
 		{
 			Activity newActivity;
+
+			if ( m_hTargetEnt == NULL )
+			{
+				TaskFail();
+				break;
+			}
 
 			if ( (m_hTargetEnt->GetAbsOrigin() - GetLocalOrigin()).Length() < 1 )
 			{
@@ -1259,7 +1275,7 @@ case TASK_GET_PATH_TO_BESTSCENT:
 		}
 	case TASK_WAIT_FOR_SCRIPT:
 		{
-			if (m_pCine->m_iszIdle)
+			if (m_pCine && m_pCine->m_iszIdle)
 			{
 				m_pCine->StartSequence( (CBaseMonster *)this, m_pCine->m_iszIdle, FALSE );
 				if (FStrEq( STRING(m_pCine->m_iszIdle), STRING(m_pCine->m_iszPlay)))
@@ -1281,7 +1297,8 @@ case TASK_GET_PATH_TO_BESTSCENT:
 		}
 	case TASK_ENABLE_SCRIPT:
 		{
-			m_pCine->DelayStart( 0 );
+			if ( m_pCine )
+				m_pCine->DelayStart( 0 );
 			TaskComplete();
 			break;
 		}

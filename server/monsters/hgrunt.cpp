@@ -242,17 +242,13 @@ BOOL CHGrunt :: FCanCheckAttacks ( void )
 //=========================================================
 BOOL CHGrunt :: CheckMeleeAttack1 ( float flDot, float flDist )
 {
-	CBaseMonster *pEnemy;
+	CBaseMonster *pEnemy = NULL;
 
 	if ( m_hEnemy != NULL )
-	{
 		pEnemy = m_hEnemy->MyMonsterPointer();
 
-		if ( !pEnemy )
-		{
-			return FALSE;
-		}
-	}
+	if ( !pEnemy )
+		return FALSE;
 
 	if ( flDist <= 64 && flDot >= 0.7	&& 
 		 pEnemy->Classify() != CLASS_ALIEN_BIOWEAPON &&
@@ -680,6 +676,9 @@ void CHGrunt :: HandleAnimEvent( MonsterEvent_t *pEvent )
 
 			if( pev->spawnflags & SF_MONSTER_NO_WPN_DROP )
 				break; //LRC
+
+			if( GetBodygroup( GUN_GROUP ) == GUN_NONE )
+				break; // dropped before the game was saved
 
 			Vector	vecGunPos;
 			Vector	vecGunAngles;

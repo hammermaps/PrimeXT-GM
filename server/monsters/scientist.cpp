@@ -560,6 +560,12 @@ void CScientist :: HandleAnimEvent( MonsterEvent_t *pEvent )
 //=========================================================
 void CScientist :: Spawn( void )
 {
+	// before Precache, which selects the voice for the head
+	if ( pev->body == -1 )
+	{// -1 chooses a random head
+		pev->body = RANDOM_LONG(0, g_features.scientist_random_heads-1);// pick a head, any head
+	}
+
 	Precache( );
 
 	if (pev->model)
@@ -583,11 +589,6 @@ void CScientist :: Spawn( void )
 
 	// White hands
 	pev->skin = 0;
-
-	if ( pev->body == -1 )
-	{// -1 chooses a random head
-		pev->body = RANDOM_LONG(0, g_features.scientist_random_heads-1);// pick a head, any head
-	}
 
 	// Luther is black, make his hands black
 	if ( pev->body == HEAD_LUTHER )
@@ -669,7 +670,7 @@ void CScientist :: TalkInit()
           }
 
 	// get voice for head
-	switch (pev->body % 3)
+	switch (pev->body % NUM_SCIENTIST_HEADS)
 	{
 	default:
 	case HEAD_GLASSES:	m_voicePitch = 105; break;	//glasses
@@ -702,6 +703,9 @@ int CScientist :: ISoundMask ( void )
 {
 	return	bits_SOUND_WORLD	|
 			bits_SOUND_COMBAT	|
+			bits_SOUND_CARCASS	|
+			bits_SOUND_MEAT		|
+			bits_SOUND_GARBAGE	|
 			bits_SOUND_DANGER	|
 			bits_SOUND_PLAYER;
 }

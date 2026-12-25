@@ -165,7 +165,7 @@ public:
 	// functions to create the graph
 	int		LinkVisibleNodes ( CLink *pLinkPool, CVirtualFS *file, int *piBadNode );
 	int		RejectInlineLinks ( CLink *pLinkPool, CVirtualFS *file );
-	int		FindShortestPath ( int *piPath, int iStart, int iDest, int iHull, int afCapMask);
+	int		FindShortestPath ( int *piPath, int iPathSize, int iStart, int iDest, int iHull, int afCapMask);
 	int		FindNearestNode ( const Vector &vecOrigin, CBaseEntity *pEntity );
 	int		FindNearestNode ( const Vector &vecOrigin, int afNodeTypes );
 	//int		FindNearestLink ( const Vector &vecTestPoint, int *piNearestLink, BOOL *pfAlongLine );
@@ -212,7 +212,7 @@ public:
 	inline	CNode &Node( int i )
 	{
 #ifdef _DEBUG
-		if ( !m_pNodes || i < 0 || i > m_cNodes )
+		if ( !m_pNodes || i < 0 || i >= m_cNodes )
 			ALERT( at_error, "Bad Node!\n" );
 #endif
 		return m_pNodes[i];
@@ -221,7 +221,7 @@ public:
 	inline	CLink &Link( int i )
 	{
 #ifdef _DEBUG
-		if ( !m_pLinkPool || i < 0 || i > m_cLinks )
+		if ( !m_pLinkPool || i < 0 || i >= m_cLinks )
 			ALERT( at_error, "Bad link!\n" );
 #endif
 		return m_pLinkPool[i];

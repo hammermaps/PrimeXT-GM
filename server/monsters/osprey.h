@@ -66,6 +66,8 @@ public:
 
 	void TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vecDir, TraceResult *ptr, int bitsDamageType);
 	void ShowDamage( void );
+	void Update( void );
+	int  TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType );
 
 	CBaseEntity *m_pGoalEnt;
 	Vector m_vel1;

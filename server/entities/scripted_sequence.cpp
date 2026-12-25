@@ -127,6 +127,12 @@ void CCineMonster :: OnRemove( void )
 {
 	// entity will be removed, cancel script playing
 	CancelScript();
+
+	// a monster that is not yet or no longer in the script state keeps a pointer to us
+	CBaseEntity *pEntity = m_hTargetEnt;
+	CBaseMonster *pMonster = pEntity ? pEntity->MyMonsterPointer() : NULL;
+	if ( pMonster && pMonster->m_pCine == this )
+		pMonster->CineCleanup();
 }
 
 //=========================================================
@@ -385,7 +391,7 @@ void ScriptEntityCancel( edict_t *pentCine )
 		if (pTarget)
 		{
 			// make sure their monster is actually playing a script
-			if ( pTarget->m_MonsterState == MONSTERSTATE_SCRIPT )
+			if ( pTarget->m_MonsterState == MONSTERSTATE_SCRIPT || pTarget->m_IdealMonsterState == MONSTERSTATE_SCRIPT )
 			{
 				// tell them do die
 				pTarget->m_scriptState = CCineMonster::SCRIPT_CLEANUP;
@@ -419,6 +425,17 @@ void CCineMonster :: CancelScript( void )
 // find all the cinematic entities with my targetname and tell them to wait before starting
 void CCineMonster :: DelayStart( int state )
 {
+	// without a name there is no group to wait for, and the search below finds nothing
+	if ( FStringNull( pev->targetname ))
+	{
+		if ( !state )
+		{
+			m_iState = STATE_ON;
+			UTIL_FireTargets( m_iszFireOnBegin, this, this, USE_TOGGLE, 0 );
+		}
+		return;
+	}
+
 	edict_t *pentCine = FIND_ENTITY_BY_TARGETNAME(NULL, STRING(pev->targetname));
 
 	while (!FNullEnt(pentCine))
