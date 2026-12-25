@@ -14,3 +14,6 @@ Cubemaps can serve different purposes, so place them accordingly. For the best p
 - If a cubemap is intended for static world geometry, place `env_cubemap` a reasonable distance (usually 16 units) from all brush surfaces.
 - Use separate cubemaps in areas with strong visual contrast. A corridor with bright yellow lighting needs its own `env_cubemap`, especially if it is next to a room with dim blue lighting. Without two `env_cubemap` entities, reflections on entities and world geometry will look wrong in one of the areas.
 - Transitions between areas, such as room-to-room or room-to-outdoors transitions with large visual changes, need `env_cubemap` entities at equal distances from the transition point on both sides. For example, when connecting two rooms, place cubemaps 16 units from the doorway in each room. This makes the transition between cubemaps smooth and prevents the exterior from appearing in the room's cubemap, or vice versa.
+
+## Maps without cubemaps
+Without any `env_cubemap` on the map, models reflect the sky where it is in sight. Below a roof they reflect the ambient light of their surroundings instead. Reflective world textures need at least one `env_cubemap`.
