@@ -1,0 +1,27 @@
+From 36745dab4e7ecd94e03e5f7ee00a972b984f7b44 Mon Sep 17 00:00:00 2001
+From: Lucas <godkiller_nt@hammermaps.de>
+Date: Fri, 25 Dec 2026 05:17:58 +0100
+Subject: [PATCH] Fix rotating angles in trigger_motion
+
+"Rotate by [LV]" read the key of the velocity instead of the angles. Without a
+velocity it only printed an error, otherwise it turned by the wrong direction.
+---
+ dlls/triggers.cpp | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/dlls/triggers.cpp b/dlls/triggers.cpp
+index 9e0240fb..6ac11fe3 100644
+--- a/dlls/triggers.cpp
++++ b/dlls/triggers.cpp
+@@ -6167,7 +6167,7 @@ void CTriggerMotion::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYP
+ 			}
+ 			break;
+ 		case ANGMOD_ROTATE:
+-			if (TryCalcLocus_Velocity( this, pActivator, STRING(m_iszVelocity), vecTemp )) {
++			if (TryCalcLocus_Velocity( this, pActivator, STRING(m_iszAngles), vecTemp )) {
+ 				vecOld = pTarget->pev->angles;
+ 				pTarget->pev->angles = pTarget->pev->angles + UTIL_VecToAngles( vecTemp );
+ 				if (debug)
+-- 
+2.43.0
+

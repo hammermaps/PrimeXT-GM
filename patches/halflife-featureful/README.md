@@ -26,12 +26,13 @@ Each patch can also be used alone, only 0008 needs 0007.
 | 0010 | Random number with more than 127 characters before `..`: the server crashes, signal 6 | Works | `q_long` |
 | 0011 | `trigger_check_state` with `*locus` as the entity: always on, because it checks itself | State of the activator | `q_locus` |
 | 0012 | `trigger_changevalue` refuses "Replace" for keys outside of `entvars_t`, for example `max_delay`; the FGD says it works for all | The key is replaced | `q_replace` |
+| 0013 | `trigger_motion`, "Rotate by [LV]" for the angles: an error, or turned by the velocity key instead | Turns by the angles key: `0 1 0` gives 90 degrees | `q_mrot` |
 
 ## How it was tested
 
 - Linux x64, GCC, `-D64BIT=ON`, server library on the dedicated server of Xash3D FWGS `5c0b95ca` with two slots, 45 seconds for each map (14 seconds for `q_*`).
 - Temporary console output for the position of the osprey, the captions and the played sounds; it is not part of the patches.
-- 0005 to 0012: no additional output. `trigger_changevalue` writes the results to the console with `-dev 2`.
+- 0005 to 0013: no additional output. `trigger_changevalue` writes the results to the console with `-dev 2`, `trigger_motion` with its flag "Debug".
 - 0003: standalone program with the structure taken from the source file.
 - An osprey on a normal closed path flies exactly as before.
 - Not tested: Windows, the engine of Half-Life, saved games, single player.
