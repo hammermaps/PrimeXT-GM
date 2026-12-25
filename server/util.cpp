@@ -883,6 +883,32 @@ CBaseEntity *UTIL_FindEntityByTargetname( CBaseEntity *pStartEntity, const char 
 	return UTIL_FindEntityByTargetname( pStartEntity, szName );
 }
 
+std::vector<EHANDLE> UTIL_FindEntities( const char *name, const char *classname, CBaseEntity *pActivator )
+{
+	std::vector<EHANDLE> list;
+	const bool useName = name && *name, useClass = classname && *classname;
+	CBaseEntity *entity = NULL;
+
+	while( useName || useClass )
+	{
+		entity = useName ? UTIL_FindEntityByTargetname( entity, name, pActivator ) : UTIL_FindEntityByClassname( entity, classname );
+		if( !entity )
+			break;
+		if( !useName || !useClass || FClassnameIs( entity->pev, classname ))
+			list.push_back( EHANDLE( entity ));
+	}
+	return list;
+}
+
+void UTIL_KillEntity( CBaseEntity *pEntity, entvars_t *pevInflictor, entvars_t *pevAttacker, bool gib )
+{
+	// some monsters take only a part of the damage or none in some states, so it has to grow
+	double damage = ceil( Q_max( pEntity->pev->health, 1.0f ));
+
+	for( int i = 0; i < 6 && pEntity->pev->takedamage != DAMAGE_NO && pEntity->pev->deadflag == DEAD_NO && pEntity->pev->health > 0.0f; i++, damage *= 10.0 )
+		pEntity->TakeDamage( pevInflictor, pevAttacker, damage, DMG_GENERIC | ( gib ? DMG_ALWAYSGIB : DMG_NEVERGIB ));
+}
+
 CBaseEntity *UTIL_FindEntityByTarget( CBaseEntity *pStartEntity, const char *szName )
 {
 	return UTIL_FindEntityByString( pStartEntity, "target", szName );

@@ -28,6 +28,7 @@
 #endif
 
 #include "datamap.h"
+#include <vector>
 #include "xashxt_strings.h"
 #include "extdll.h"
 #include "com_model.h"
@@ -322,6 +323,10 @@ extern CBaseEntity	*UTIL_FindEntityByString(CBaseEntity *pStartEntity, const cha
 extern CBaseEntity	*UTIL_FindEntityByClassname(CBaseEntity *pStartEntity, const char *szName );
 extern CBaseEntity	*UTIL_FindEntityByTargetname(CBaseEntity *pStartEntity, const char *szName );
 extern CBaseEntity	*UTIL_FindEntityByTargetname( CBaseEntity *pStartEntity, const char *szName, CBaseEntity *pActivator );
+// all entities with this name and classname, one of them can be empty. Use the list if the entities are activated or removed.
+extern std::vector<EHANDLE> UTIL_FindEntities( const char *name, const char *classname, CBaseEntity *pActivator = NULL );
+// kills monsters, players and breakable objects even if they weaken this kind of damage
+extern void UTIL_KillEntity( CBaseEntity *pEntity, entvars_t *pevInflictor, entvars_t *pevAttacker, bool gib );
 extern CBaseEntity	*UTIL_FindEntityGeneric(const char *szName, const Vector &vecSrc, float flRadius );
 extern CBaseEntity	*UTIL_FindEntityByTarget( CBaseEntity *pStartEntity, const char *szName );
 extern CBaseEntity	*UTIL_FindEntityByMonsterTarget( CBaseEntity *pStartEntity, const char *szName );

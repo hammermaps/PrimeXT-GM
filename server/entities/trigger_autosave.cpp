@@ -43,7 +43,10 @@ void CTriggerSave::SaveTouch( CBaseEntity *pOther )
 	if ( !pOther->IsPlayer() )
 		return;
     
+	// a saved game with little health must not replace the last one
+	const bool save = pOther->pev->health >= pev->health;
 	SetTouch( NULL );
 	UTIL_Remove( this );
-	SERVER_COMMAND( "autosave\n" );
+	if( save )
+		SERVER_COMMAND( "autosave\n" );
 }

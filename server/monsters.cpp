@@ -2167,9 +2167,9 @@ int CBaseMonster::TaskIsRunning( void )
 // IRelationship - returns an integer that describes the 
 // relationship between two types of monster.
 //=========================================================
-int CBaseMonster::IRelationship ( CBaseEntity *pTarget )
+int CBaseMonster::DefaultRelationship( int classFrom, int classTo )
 {
-	static int iEnemy[17][17] =
+	static const int iEnemy[17][17] =
 	{			 //   NONE	MACH	PLYR	HPASS	HMIL	AMIL	APASS	AMONST	APREY	APRED	INSECT	PLRALY	PBWPN	ABWPN	FACT_A	FACT_B	FACT_C
 	/*NONE*/		{ R_NO,	R_NO,	R_NO,	R_NO,	R_NO,	R_NO,	R_NO,	R_NO,	R_NO,	R_NO,	R_NO,	R_NO,	R_NO,	R_NO,	R_NO,	R_NO,	R_NO },
 	/*MACHINE*/		{ R_NO,	R_NO,	R_DL,	R_DL,	R_NO,	R_DL,	R_DL,	R_DL,	R_DL,	R_DL,	R_NO,	R_DL,	R_DL,	R_DL,	R_DL,	R_DL,	R_DL },
@@ -2190,6 +2190,14 @@ int CBaseMonster::IRelationship ( CBaseEntity *pTarget )
 	/*FACTION_C*/   { R_NO,	R_DL,	R_DL,	R_DL,	R_DL,	R_DL,	R_DL,	R_DL,	R_DL,	R_DL,	R_NO,	R_DL,	R_DL,	R_DL,	R_DL,	R_DL,	R_AL }
 	};
 
+	// CLASS_BARNACLE and classes set by the map can be outside of the table
+	if( classFrom < 0 || classFrom >= (int)ARRAYSIZE( iEnemy ) || classTo < 0 || classTo >= (int)ARRAYSIZE( iEnemy ))
+		return R_NO;
+	return iEnemy[classFrom][classTo];
+}
+
+int CBaseMonster::IRelationship ( CBaseEntity *pTarget )
+{
 	int iTargClass = pTarget->Classify();
 
 	if (iTargClass == CLASS_PLAYER && m_iPlayerReact) //LRC
@@ -2204,7 +2212,7 @@ int CBaseMonster::IRelationship ( CBaseEntity *pTarget )
 			return R_NO;
 	}
 
-	return iEnemy[ Classify() ][ pTarget->Classify() ];
+	return DefaultRelationship( Classify(), iTargClass );
 }
 
 //=========================================================

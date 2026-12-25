@@ -98,6 +98,7 @@ Sounds in the column "Based on" pass on their changes: `NPC.AttackHit` changes t
 | func_light | `FuncLight.Break`, `FuncLight.Spark` | |
 | func_mortar_field | `MortarField.Launch` | |
 | env_warpball | `WarpBall.Start`, `WarpBall.Flash` | |
+| trigger_jump | `TriggerJump.Self`, `TriggerJump.Other` | Silent without the file |
 | Several | `DoSpark`, `Object.EnterWater`, `Object.LeaveWater`, `NPC.Gibbed`, `NPC.BodyDrop_Heavy`, `NPC.BodyDrop_Light`, `NPC.SwishSound`, `Material.Spark` | |
 
 The sounds of doors, trains, platforms and buttons are not in this list, because the mapper chooses them for each entity. Shots and reloading of the player's weapons are not in the list yet.

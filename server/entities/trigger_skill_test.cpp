@@ -16,7 +16,7 @@ class CTriggerSkillTest : public CPointEntity
 public:
 	void KeyValue( KeyValueData *pkvd ) override;
 	void Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value ) override;
-	STATE GetState( void ) override { return logic::Compare( g_iSkillLevel, pev->button, pev->impulse ) ? STATE_ON : STATE_OFF; }
+	STATE GetState( void ) override { return logic::Compare<int>( g_iSkillLevel, pev->button, pev->impulse ) ? STATE_ON : STATE_OFF; }
 	bool CalcRatio( CBaseEntity *locus, float *result ) override { *result = g_iSkillLevel; return true; }
 
 	DECLARE_DATADESC();

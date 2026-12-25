@@ -3386,6 +3386,333 @@
 	trigger_on_limit(target_destination) : "Target at the limit"
 ]
 
+@PointClass base(Targetname) size(-12 -12 -12, 12 12 12) = trigger_condition : "Compare a key of an entity"
+[
+	spawnflags(flags) =
+	[
+		1: "Start off" : 0
+		2: "Without X" : 0
+		4: "Without Y" : 0
+		8: "Without Z" : 0
+		32: "Check once" : 0
+		64: "Keep activator" : 0
+		128: "Ignore first result" : 0
+		512: "Check at once" : 0
+	]
+	target(string) : "Entity" : "" : "Name of the entity, *locus for the activator"
+	m_iszValueName(string) : "Key" : "" : "For example health, frags or m_iClass"
+	m_iszCheckValue(string) : "Value"
+	m_iszSourceName(string) : "Second entity" : "" : "Takes the value from a key of this entity instead"
+	m_iszSourceKey(string) : "Key of the second entity"
+	m_iCheckType(choices) : "Test" : 0 : "What the key must be compared with the value" =
+	[
+		0 : "Equal"
+		1 : "Not equal"
+		2 : "Less"
+		3 : "Greater"
+		4 : "Less or equal"
+		5 : "Greater or equal"
+		6 : "Has one of the bits"
+	]
+	netname(string) : "Target if true"
+	message(string) : "Target if false"
+	m_iCheckBehaviour(choices) : "Activate" : 0 =
+	[
+		0 : "When the result changes"
+		1 : "Also while it stays true"
+		2 : "Also while it stays false"
+		3 : "After each check"
+	]
+	m_fCheckInterval(string) : "Interval" : "0.1" : "Seconds between two checks, 0 for every frame"
+]
+
+@SolidClass base(Targetname, Parent) = trigger_look : "Player looks at an entity"
+[
+	spawnflags(flags) =
+	[
+		1: "Only once" : 0
+	]
+	netname(string) : "Look at" : "" : "Name of the entity"
+	look_time(string) : "Time" : "1" : "Seconds the player must look at it without a break"
+	field_of_view(string) : "Accuracy" : "0.7" : "1 straight at it, 0 in a half circle, -1 in all directions"
+	target(string) : "Target"
+	delay(string) : "Delay" : "0"
+	killtarget(string) : "Kill target"
+	master(string) : "Master"
+]
+
+@PointClass base(Targetname) size(-12 -12 -12, 12 12 12) = trigger_sensor : "Find entities nearby"
+[
+	target(string) : "Target"
+	radius(integer) : "Radius" : 192
+	position(string) : "Center" : "" : "Position, this place if empty. See Values in map logic"
+	line_blocked(choices) : "View is blocked by" : 2 =
+	[
+		0 : "Nothing"
+		1 : "Walls"
+		2 : "Walls and glass"
+		3 : "Walls and monsters"
+		4 : "Walls, glass and monsters"
+	]
+	trace_to(choices) : "View to" : 1 : "Point of the entity that must be visible" =
+	[
+		0 : "Origin"
+		1 : "Center"
+		2 : "Eyes"
+		3 : "Body"
+	]
+	fire_trigger_policy(choices) : "Activate for" : 0 =
+	[
+		0 : "All"
+		1 : "The nearest"
+		2 : "The farthest"
+	]
+	alive_filter(choices) : "Alive" : 0 =
+	[
+		-1 : "Only dead"
+		0 : "All"
+		1 : "Only living"
+	]
+	takedamage_filter(choices) : "Can be damaged" : 0 =
+	[
+		-1 : "No"
+		0 : "All"
+		1 : "Yes"
+		2 : "Yes, and monsters aim at it"
+	]
+	sensed_classname(string) : "Class name" : "" : "Only entities of this class"
+	sensed_master(string) : "Master" : "" : "Asked with the found entity as the activator"
+	relationship_filter(choices) : "Relationship" : 0 =
+	[
+		0 : "All"
+		1 : "Neutral"
+		2 : "Enemy"
+		3 : "Enemy or neutral"
+		4 : "Ally"
+		5 : "Ally or neutral"
+	]
+	classify(choices) : "Seen as" : 0 : "Class for the relationship" =
+	[
+		0 : "None"
+		1 : "Machine"
+		2 : "Player"
+		3 : "Human passive"
+		4 : "Human military"
+		5 : "Alien military"
+		6 : "Alien passive"
+		7 : "Alien monster"
+		8 : "Alien prey"
+		9 : "Alien predator"
+		10 : "Insect"
+		11 : "Player ally"
+		12 : "Player bioweapon"
+		13 : "Alien bioweapon"
+		14 : "Faction A"
+		15 : "Faction B"
+		16 : "Faction C"
+	]
+]
+
+@PointClass base(Targetname) size(-12 -12 -12, 12 12 12) = trigger_killmonster : "Kill monsters"
+[
+	spawnflags(flags) =
+	[
+		1: "Only once" : 0
+		16: "Gib" : 0
+	]
+	target(string) : "Name"
+	message(string) : "Class name"
+	netname(string) : "Squad"
+]
+
+@PointClass base(Targetname) size(-12 -12 -12, 12 12 12) = trigger_change_class : "Change the class of monsters"
+[
+	target(string) : "Monsters"
+	classify(choices) : "Class" : 0 =
+	[
+		-1 : "None"
+		0 : "Default"
+		1 : "Machine"
+		2 : "Player"
+		3 : "Human passive"
+		4 : "Human military"
+		5 : "Alien military"
+		6 : "Alien passive"
+		7 : "Alien monster"
+		8 : "Alien prey"
+		9 : "Alien predator"
+		10 : "Insect"
+		11 : "Player ally"
+		12 : "Player bioweapon"
+		13 : "Alien bioweapon"
+		14 : "Faction A"
+		15 : "Faction B"
+		16 : "Faction C"
+	]
+]
+
+@PointClass base(Targetname) size(-12 -12 -12, 12 12 12) = trigger_entity_iterator : "Activate a target for each entity"
+[
+	name_filter(string) : "Name"
+	classname_filter(string) : "Class name" : "" : "If both are set, both must fit"
+	status_filter(choices) : "Alive" : 0 =
+	[
+		0 : "All"
+		1 : "Only living"
+		2 : "Only dead"
+	]
+	target(string) : "Target"
+	triggerstate(choices) : "Trigger type" : 2 =
+	[
+		0 : "Off"
+		1 : "On"
+		2 : "Toggle"
+	]
+	trigger_after_run(string) : "Target at the end" : "" : "Activated once afterwards with the original activator"
+	maximum_runs(integer) : "Runs" : 0 : "Removes itself after this number of activations, 0 for no limit"
+]
+
+@PointClass base(Targetname) size(-12 -12 -12, 12 12 12) = trigger_hurt_remote : "Hurt entities anywhere"
+[
+	spawnflags(flags) =
+	[
+		1: "Kill" : 0
+		2: "Repeat" : 0
+		4: "Start on" : 0
+		8: "Damage armor" : 0
+		16: "Also corpses" : 0
+		256: "Ignore armor" : 0
+		512: "No shaking" : 0
+	]
+	target(string) : "Name" : "" : "*locus for the activator"
+	targetclass(string) : "Class name" : "" : "Independent of the name, an entity that fits to both is hurt twice"
+	dmg(string) : "Damage" : "10" : "A negative number heals"
+	damagetype(choices) : "Damage type" : 0 =
+	[
+		0 : "General"
+		1 : "Crush"
+		2 : "Bullet"
+		4 : "Slash"
+		8 : "Burn"
+		16 : "Freeze"
+		32 : "Fall"
+		64 : "Blast"
+		128 : "Club"
+		256 : "Shock"
+		512 : "Sonic"
+		1024 : "Energy beam"
+		16384 : "Drown"
+		32768 : "Paralyse"
+		65536 : "Nerve gas"
+		131072 : "Poison"
+		262144 : "Radiation"
+		1048576 : "Acid"
+		2097152 : "Slow burn"
+		4194304 : "Slow freeze"
+	]
+	min_health(string) : "Remaining health" : "0" : "The health does not get lower than this"
+	armordmg(string) : "Armor damage" : "0" : "Only with Damage armor, a negative number gives armor"
+	gib_policy(choices) : "Gib" : 0 =
+	[
+		0 : "Normal"
+		1 : "Always"
+		2 : "Never"
+	]
+	delay(string) : "Interval" : "1" : "Seconds, only with Repeat"
+]
+
+@PointClass base(Targetname) size(-12 -12 -12, 12 12 12) = trigger_cleanse : "End lasting damage"
+[
+	timeddmgtype(choices) : "Damage type" : -1 =
+	[
+		-1 : "All"
+		32768 : "Paralyse"
+		65536 : "Nerve gas"
+		131072 : "Poison"
+		262144 : "Radiation"
+		1048576 : "Acid"
+		2097152 : "Slow burn"
+		4194304 : "Slow freeze"
+	]
+]
+
+@SolidClass base(Targetname, Parent) = trigger_safe_fall : "Fall without damage"
+[
+	master(string) : "Master"
+]
+
+@SolidClass base(Targetname, Parent) = trigger_jump : "Jump pad"
+[
+	spawnflags(flags) =
+	[
+		1: "Monsters" : 0
+		2: "No Clients" : 0
+		4: "Pushables" : 0
+		16: "All Physics" : 0
+	]
+	netname(string) : "Only for this name or class"
+	target(string) : "Destination" : "" : "Entity or position, see Values in map logic"
+	height(string) : "Height" : "0" : "Height of the flight above the start, 0 for automatic"
+	trigger_on_jump(string) : "Target" : "" : "Activated by each jump"
+	master(string) : "Master"
+]
+
+@PointClass base(Targetname) size(-12 -12 -12, 12 12 12) = trigger_respawn : "Bring players back to the start"
+[
+	spawnflags(flags) =
+	[
+		4: "Only dead players" : 0
+	]
+]
+
+@PointClass base(Targetname, Angles) size(-12 -12 -12, 12 12 12) = trigger_player_teleport : "Move the player"
+[
+	spawnflags(flags) =
+	[
+		64: "Random destination" : 0
+		256: "Keep angles" : 0
+		512: "Keep velocity" : 0
+	]
+	target(string) : "Destination" : "" : "Name of an entity, this place if empty"
+]
+
+@PointClass base(Targetname) size(-12 -12 -12, 12 12 12) = game_autosave : "Save the game"
+[
+	health(integer) : "Minimum health" : 0 : "Does not save if the player has less"
+]
+
+@PointClass base(Targetname) size(-12 -12 -12, 12 12 12) = trigger_motion : "Set place and movement"
+[
+	target(string) : "Entity" : "" : "*locus for the activator"
+	m_iszPosition(string) : "Position"
+	m_iPosMode(choices) : "The position" : 0 =
+	[
+		0 : "Replaces the place"
+		1 : "Is added to the place"
+	]
+	m_iszAngles(string) : "Angles"
+	m_iAngMode(choices) : "The angles are a" : 0 =
+	[
+		0 : "Direction to look at"
+		1 : "Direction to turn by"
+		2 : "Turn by pitch, yaw and roll"
+	]
+	m_iszVelocity(string) : "Velocity"
+	m_iVelMode(choices) : "The velocity" : 0 =
+	[
+		0 : "Replaces the velocity"
+		1 : "Is added"
+		2 : "Is a direction to turn the velocity by"
+		3 : "Is pitch, yaw and roll to turn the velocity by"
+	]
+	m_iszAVelocity(string) : "Turning speed" : "" : "Pitch, yaw and roll in degrees per second"
+	m_iAVelMode(choices) : "The turning speed" : 0 =
+	[
+		0 : "Replaces the turning speed"
+		1 : "Is added"
+	]
+]
+
 //
 // game entities (requires Half-Life 1.0.0.9)
 //
@@ -4988,6 +5315,7 @@
 @SolidClass base(Targetname, Parent) = trigger_autosave : "AutoSave Trigger"
 [
 	master(target_destination) : "Master"
+	health(integer) : "Minimum health" : 0 : "Does not save if the player has less"
 	spawnflags(flags) =
 	[
 		8 : "Check Anlges" : 0

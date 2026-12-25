@@ -157,6 +157,7 @@ public:
 		virtual void MonsterThink( void );
 		void CallMonsterThink( void ) { this->MonsterThink(); }
 		virtual int IRelationship ( CBaseEntity *pTarget );
+		static int DefaultRelationship( int classFrom, int classTo );	// by the table only, R_NO for unknown classes
 		virtual void MonsterInit ( void );
 		virtual void MonsterInitDead( void );	// Call after animation/pose is set up
 		virtual void BecomeDead( void );

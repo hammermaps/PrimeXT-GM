@@ -115,6 +115,7 @@ BEGIN_DATADESC( CBasePlayer )
 	DEFINE_FIELD( m_iTrain, FIELD_INTEGER ),
 	DEFINE_FIELD( m_bitsHUDDamage, FIELD_INTEGER ),
 	DEFINE_FIELD( m_flFallVelocity, FIELD_FLOAT ),
+	DEFINE_FIELD( m_fSafeFall, FIELD_BOOLEAN ),
 	DEFINE_FIELD( m_iTargetVolume, FIELD_INTEGER ),
 	DEFINE_FIELD( m_iWeaponVolume, FIELD_INTEGER ),
 	DEFINE_FIELD( m_iExtraSoundTypes, FIELD_INTEGER ),
@@ -297,6 +298,29 @@ void CBasePlayer :: TraceAttack( entvars_t *pevAttacker, float flDamage, Vector 
 
 #define ARMOR_RATIO	 0.2	// Armor Takes 80% of the damage
 #define ARMOR_BONUS  0.5	// Each Point of Armor is work 1/x points of health
+
+float CBasePlayer::GetDamageForHealth( float health, int bitsDamageType ) const
+{
+	if( health <= 0.0f || pev->armorvalue <= 0.0f || FBitSet( bitsDamageType, DMG_FALL|DMG_DROWN ))
+		return Q_max( health, 0.0f );
+
+	const float bonus = FBitSet( bitsDamageType, DMG_BLAST ) && g_pGameRules->IsMultiplayer() ? ARMOR_BONUS * 2.0f : ARMOR_BONUS;
+	return Q_min( health / ARMOR_RATIO, health + pev->armorvalue / bonus );
+}
+
+void CBasePlayer::LetGoRope( void )
+{
+	if( !IsOnRope( ))
+		return;
+
+	if( CRope *rope = GetRope( ))
+		rope->DetachObject();
+	SetOnRopeState( false );
+	SetRope( NULL );
+	SetIsClimbing( false );
+	pev->movetype = MOVETYPE_WALK;
+	pev->solid = SOLID_SLIDEBOX;
+}
 
 int CBasePlayer :: TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType )
 {
@@ -2698,7 +2722,7 @@ void CBasePlayer::PostThink()
 		else if ( m_flFallVelocity > PLAYER_MAX_SAFE_FALL_SPEED )
 		{// after this point, we start doing damage
 			
-			float flFallDamage = g_pGameRules->FlPlayerFallDamage( this );
+			float flFallDamage = m_fSafeFall ? 0.0f : g_pGameRules->FlPlayerFallDamage( this );
 
 			if ( flFallDamage > pev->health )
 			{//splat
@@ -2727,6 +2751,7 @@ void CBasePlayer::PostThink()
 			// ALERT( at_console, "fall %f\n", m_flFallVelocity );
 		}
 		m_flFallVelocity = 0;
+		m_fSafeFall = FALSE;
 	}
 
 	// select the proper animation for the player character	

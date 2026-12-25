@@ -165,4 +165,17 @@ extern CGlobalState gGlobalState;
 // field of entvars_t with this name, NULL if there is none
 extern const TYPEDESCRIPTION *UTIL_FindEntvarsField( const char *name );
 
+// current value of a key of an entity
+struct key_value_t
+{
+	enum { NONE = 0, INTEGER, NUMBER, VECTOR, TEXT } type = NONE;
+	int	integer = 0;
+	float	number = 0.0f;
+	Vector	vector = g_vecZero;
+	string_t	text = 0;
+};
+
+// reads fields of entvars_t and keys that the entity has in its data description
+extern bool UTIL_ReadKey( CBaseEntity *entity, const char *name, key_value_t &result );
+
 #endif//SAVERESTORE_H

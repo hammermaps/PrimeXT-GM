@@ -259,6 +259,7 @@ public:
 	Vector		m_vecOldBounds;
 
 	float		m_flShowHostile;	// for sprite monsters wake-up
+	float		m_flJumpPadTime;	// trigger_jump does not throw it again until then, not saved
 
 	float		m_flPoseParameter[MAXSTUDIOPOSEPARAM];
 

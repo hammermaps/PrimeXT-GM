@@ -429,6 +429,9 @@ static void Cmd_EntCheck_f( void )
 		const char *target = STRING( ent->pev->target );
 		if( *target == '+' || *target == '-' || *target == '<' || *target == '>' || *target == '!' )
 			target++;
+		// trigger_jump and other entities take a position here
+		if( isdigit( (byte)*target ))
+			continue;
 		// "name.state" and "name(value)" address an entity called "name"
 		const std::string targetName( target, strcspn( target, "(" ));
 		if( *target && *target != '*' && !UTIL_FindEntityByTargetname( NULL, targetName.c_str( ))

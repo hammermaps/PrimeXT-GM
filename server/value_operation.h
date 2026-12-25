@@ -15,7 +15,8 @@ namespace logic
 	// values of the key testtype
 	enum { TEST_EQUAL = 0, TEST_GREATER_EQUAL, TEST_GREATER, TEST_LESS_EQUAL, TEST_LESS, TEST_NOT_EQUAL };
 
-	inline bool Compare( float a, float b, int test )
+	template<typename T>
+	inline bool Compare( T a, T b, int test )
 	{
 		switch( test )
 		{

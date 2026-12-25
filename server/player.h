@@ -138,6 +138,7 @@ public:
 	float		m_flSndRange;			// dist from player to sound entity
 	float		m_flSndRoomtype;
 	float		m_flFallVelocity;
+	BOOL		m_fSafeFall;	// the next landing does no damage
 	
 	int		m_rgItems[MAX_ITEMS];
 	int		m_fKnownItem;		// True when a new item needs to be added
@@ -339,6 +340,10 @@ public:
  
 	void SetCustomDecalFrames( int nFrames );
 	int GetCustomDecalFrames( void );
+
+	void LetGoRope( void );
+	// greatest damage that takes no more than this health, because armor takes a part
+	float GetDamageForHealth( float health, int bitsDamageType ) const;
 
 	bool IsOnRope() const { return ( m_afPhysicsFlags & PFLAG_ONROPE ) != 0; }
 

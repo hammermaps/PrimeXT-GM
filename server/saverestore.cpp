@@ -612,6 +612,65 @@ const TYPEDESCRIPTION *UTIL_FindEntvarsField( const char *name )
 	return NULL;
 }
 
+static bool ReadField( const TYPEDESCRIPTION &field, const void *base, key_value_t &result )
+{
+	const void *data = (const byte *)base + field.fieldOffset;
+
+	switch( field.fieldType )
+	{
+	case FIELD_FLOAT:
+	case FIELD_TIME:
+		result.type = key_value_t::NUMBER;
+		result.number = *(const float *)data;
+		return true;
+	case FIELD_INTEGER:
+	case FIELD_BOOLEAN:
+		result.type = key_value_t::INTEGER;
+		result.integer = *(const int *)data;
+		return true;
+	case FIELD_SHORT:
+		result.type = key_value_t::INTEGER;
+		result.integer = *(const short *)data;
+		return true;
+	case FIELD_CHARACTER:
+		result.type = key_value_t::INTEGER;
+		result.integer = *(const byte *)data;
+		return true;
+	case FIELD_VECTOR:
+	case FIELD_POSITION_VECTOR:
+		result.type = key_value_t::VECTOR;
+		result.vector = *(const Vector *)data;
+		return true;
+	case FIELD_STRING:
+	case FIELD_MODELNAME:
+	case FIELD_SOUNDNAME:
+		result.type = key_value_t::TEXT;
+		result.text = *(const string_t *)data;
+		return true;
+	default:
+		return false;
+	}
+}
+
+bool UTIL_ReadKey( CBaseEntity *entity, const char *name, key_value_t &result )
+{
+	result = key_value_t();
+
+	if( const TYPEDESCRIPTION *field = UTIL_FindEntvarsField( name ))
+		return ReadField( *field, entity->pev, result );
+
+	for( const DATAMAP *map = entity->GetDataDescMap(); map; map = map->baseMap )
+	{
+		for( int i = 0; i < map->dataNumFields; i++ )
+		{
+			const TYPEDESCRIPTION &field = map->dataDesc[i];
+			if( FBitSet( field.flags, FTYPEDESC_KEY ) && field.mapName && field.fieldSize == 1 && !Q_stricmp( field.mapName, name ))
+				return ReadField( field, entity, result );
+		}
+	}
+	return false;
+}
+
 void EntvarsKeyvalue( entvars_t *pev, KeyValueData *pkvd )
 {
 	TYPEDESCRIPTION *pField;
