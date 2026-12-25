@@ -107,6 +107,7 @@ CBaseEntity *ED_ParseEdict( char **pfile, edict_t *ent )
 {
 	KeyValueData	pkvd[256]; // per one entity
 	int		i, numpairs = 0;
+	bool		toomany = false;
 	const char	*classname = NULL;
 	char		token[2048];
 
@@ -140,6 +141,20 @@ CBaseEntity *ED_ParseEdict( char **pfile, edict_t *ent )
 		// ignore attempts to set value ""
 		if( !token[0] ) continue;
 
+		// numbers of the PXWM loader. Entities like multi_manager would
+		// take each unknown key for the name of a target
+		if( !Q_strcmp( keyname, "pxwm_id" ) || !Q_strcmp( keyname, "pxwm_cell" ))
+			continue;
+
+		// the rest of the entity still has to be read up to the closing brace
+		if( numpairs >= (int)ARRAYSIZE( pkvd ))
+		{
+			if( !toomany )
+				ALERT( at_error, "ED_ParseEdict: too many keys for %s\n", classname ? classname : "an entity" );
+			toomany = true;
+			continue;
+		}
+
 		// create keyvalue strings
 		pkvd[numpairs].szClassName = (char *)classname;	// unknown at this moment
 		pkvd[numpairs].szKeyName = copystring( keyname );
@@ -148,11 +163,12 @@ CBaseEntity *ED_ParseEdict( char **pfile, edict_t *ent )
 
 		if( !Q_strcmp( keyname, "classname" ) && classname == NULL )
 			classname = pkvd[numpairs].szValue;
-		if( ++numpairs >= 256 ) break;
+		numpairs++;
 	}
 
 	CBaseEntity *pEntity;
 	string_t iszClassName = ALLOC_STRING( classname ); // need to have a valid copy of this string
+	classname = STRING( iszClassName ); // the key it came from is released below
 
 	if( ent )
 	{
