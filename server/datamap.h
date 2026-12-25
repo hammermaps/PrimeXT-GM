@@ -15,6 +15,7 @@
 #include "ehandle.h"
 #include <stdint.h>
 #include <functional>
+#include <type_traits>
 
 // SINGLE_INHERITANCE restricts the size of CBaseEntity pointers-to-member-functions to 4 bytes
 class __single_inheritance CBaseEntity;
@@ -73,7 +74,22 @@ DECLARE_FIELD_SIZE( FIELD_TIME,			sizeof(float),			sizeof(float) )
 DECLARE_FIELD_SIZE( FIELD_MODELNAME,	sizeof(int),			sizeof(int) )
 DECLARE_FIELD_SIZE( FIELD_SOUNDNAME,	sizeof(int),			sizeof(int) )
 
-#define _FIELD( name, fieldtype, count, flags, mapname )	{ fieldtype, #name, offsetof(classNameTypedef, name), count, flags, mapname, NULL, NULL, NULL }
+#define FTYPEDESC_BYTEBOOL	0x4000	// FIELD_BOOLEAN of a bool with one byte, set by _FIELD
+
+// The member behind FIELD_BOOLEAN is a BOOL (int) or a bool with one byte, the saved value always has 4 bytes.
+// Any other size that does not fit would damage the members next to it.
+template <typename Member, int FIELD_TYPE, int COUNT>
+constexpr short DatamapFieldFlags( int flags )
+{
+	using element_t = std::remove_all_extents_t<Member>;
+	constexpr bool isBool = std::is_same_v<element_t, bool>;
+	constexpr size_t size = FIELD_SIZE( FIELD_TYPE );
+	static_assert( isBool ? FIELD_TYPE == FIELD_BOOLEAN : sizeof( element_t ) % size == 0, "the member does not have the size of the field type" );
+	static_assert( isBool ? sizeof( Member ) >= COUNT : sizeof( Member ) >= size * COUNT, "the field has more elements than the member" );
+	return static_cast<short>( isBool && FIELD_TYPE == FIELD_BOOLEAN ? flags | FTYPEDESC_BYTEBOOL : flags );
+}
+
+#define _FIELD( name, fieldtype, count, flags, mapname )	{ fieldtype, #name, offsetof(classNameTypedef, name), count, DatamapFieldFlags<decltype(classNameTypedef::name), fieldtype, count>(flags), mapname, NULL, NULL, NULL }
 #define _EFIELD( name, fieldtype, count, flags, mapname )	{ fieldtype, #name, offsetof(entvars_t, name), count, flags, mapname, NULL, NULL, NULL }
 #define _CFIELD( name, fieldtype, count, flags, mapname, getter, setter )	{ fieldtype, #name, 0, count, flags, mapname, NULL, getter, setter }
 

@@ -66,7 +66,7 @@ public:
 	DECLARE_DATADESC();
 
 private:
-	byte	m_bStopAtStartPos;
+	bool	m_bStopAtStartPos;
 	float	m_flFanFriction;
 	float	m_flAttenuation;
 	float	m_flTargetSpeed;

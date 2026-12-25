@@ -371,6 +371,8 @@ unsigned short CSaveRestoreBuffer :: TokenHash( const char *pszToken )
 int CSaveRestoreBuffer::GetFieldSize(TYPEDESCRIPTION *type)
 {
 	// TODO add out-of-bounds checks?
+	if( FBitSet( type->flags, FTYPEDESC_BYTEBOOL ))
+		return sizeof( bool );
 	return gSizes[type->fieldType];
 }
 
@@ -626,7 +628,7 @@ static bool ReadField( const TYPEDESCRIPTION &field, const void *base, key_value
 	case FIELD_INTEGER:
 	case FIELD_BOOLEAN:
 		result.type = key_value_t::INTEGER;
-		result.integer = *(const int *)data;
+		result.integer = FBitSet( field.flags, FTYPEDESC_BYTEBOOL ) ? *(const bool *)data : *(const int *)data;
 		return true;
 	case FIELD_SHORT:
 		result.type = key_value_t::INTEGER;
@@ -869,6 +871,15 @@ int CSave :: WriteFields( const char *pname, const void *pBaseData, DATAMAP *pMa
 			WriteVector( pTest->fieldName, (float *)pOutputData, pTest->fieldSize );
 			break;
 		case FIELD_BOOLEAN:
+			if( FBitSet( pTest->flags, FTYPEDESC_BYTEBOOL ))
+			{
+				std::vector<int> values( pTest->fieldSize );
+				for( j = 0; j < pTest->fieldSize; j++ )
+					values[j] = ((const bool *)pOutputData)[j] ? 1 : 0;
+				WriteInt( pTest->fieldName, values.data(), pTest->fieldSize );
+				break;
+			}
+			// fall through
 		case FIELD_INTEGER:
 			WriteInt( pTest->fieldName, (int *)pOutputData, pTest->fieldSize );
 			break;
@@ -1084,6 +1095,13 @@ int CRestore::ReadField( const void *pBaseData, DATAMAP *pMap, TYPEDESCRIPTION *
 						((float *)pOutputData)[2] = ((float *)pInputData)[2] + position.z;
 						break;
 					case FIELD_BOOLEAN:
+						if( FBitSet( pTest->flags, FTYPEDESC_BYTEBOOL ))
+						{
+							// older games contain the bytes next to it, only the first one is valid
+							*((bool *)pOutputData) = *(const byte *)pInputData != 0;
+							break;
+						}
+						// fall through
 					case FIELD_INTEGER:
 						*((int *)pOutputData) = *(int *)pInputData;
 						break;
