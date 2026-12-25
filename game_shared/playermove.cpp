@@ -174,7 +174,16 @@ void PM_PlayStepSound(int step, float fvol)
 			iSkipStep = 0;
 	}
 
-	const char *sound = COM_MatdefStepSound(PM_StepMaterial(step), pmove->iStepLeft != 0, irand);
+	bool leftFoot = pmove->iStepLeft != 0;
+	if (!pmove->server)
+	{
+		// iStepLeft is not sent to the client, the prediction would always start with the same foot
+		static bool clientLeftFoot = false;
+		clientLeftFoot = !clientLeftFoot;
+		leftFoot = clientLeftFoot;
+	}
+
+	const char *sound = COM_MatdefStepSound(PM_StepMaterial(step), leftFoot, irand);
 	if (sound)
 		pmove->PM_PlaySound(CHAN_BODY, sound, fvol, ATTN_NORM, 0, PITCH_NORM);
 }
@@ -327,6 +336,18 @@ void PM_UpdateStepSound( void )
 		if ( pmove->flags & FL_DUCKING )
 		{
 			fvol *= 0.35;
+		}
+
+		// The prediction starts again with the timer of the server at every server frame. The server
+		// does not play steps while the player is pushed against a wall, but the prediction can see
+		// a small movement there, it must not play a step for each of these frames.
+		if( !pmove->server && pmove->runfuncs )
+		{
+			static float nextStep = 0.0f;
+
+			if( pmove->time < nextStep && nextStep - pmove->time <= pmove->flTimeStepSound )
+				return;
+			nextStep = pmove->time + pmove->flTimeStepSound - 50.0f;
 		}
 
 		PM_PlayStepSound( step, fvol );
