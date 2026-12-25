@@ -22,6 +22,7 @@ GNU General Public License for more details.
 #include "gl_aurora.h"
 #include "gl_rpart.h"
 #include "gl_studio.h"
+#include "gl_model_shadows.h"
 #include "gl_sprite.h"
 #include "event_api.h"
 #include "gl_world.h"
@@ -1037,6 +1038,7 @@ void R_RenderScene( const ref_viewpass_t *rvp, RefParams params )
 	{
 		CGpuTimerScope gpuTimer( "shadowmaps" );
 		R_RenderShadowmaps(); // draw all the shadowmaps
+		R_UpdateModelShadows();
 	}
 
 	R_SetupGLstate();

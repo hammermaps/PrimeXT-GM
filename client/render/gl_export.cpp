@@ -22,6 +22,7 @@ GNU General Public License for more details.
 #include "gl_world.h"
 #include "gl_decals.h"
 #include "gl_studio.h"
+#include "gl_model_shadows.h"
 #include "gl_grass.h"
 #include "material.h"
 #include "gl_occlusion.h"
@@ -1101,6 +1102,7 @@ void GL_Shutdown( void )
 
 	tr.fbo_shadow2D.Free();
 	tr.fbo_shadowCM.Free();
+	R_FreeModelShadows();
 
 	for( i = 0; i < MAX_SHADOWMAPS; i++ )
 	{

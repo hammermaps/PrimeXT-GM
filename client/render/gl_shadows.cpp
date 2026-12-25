@@ -195,7 +195,7 @@ static uint32_t R_ShadowSettings( void )
 	return hash;
 }
 
-static bool R_StudioIsAnimated( const cl_entity_t *ent )
+bool R_StudioIsAnimated( const cl_entity_t *ent )
 {
 	const studiohdr_t *header = (const studiohdr_t *)IEngineStudio.Mod_Extradata( ent->model );
 	if( !header || ent->player || ent->curstate.movetype == MOVETYPE_FOLLOW )

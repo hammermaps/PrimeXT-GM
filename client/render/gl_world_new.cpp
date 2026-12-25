@@ -31,6 +31,7 @@ GNU General Public License for more details.
 #include "gl_pxwm.h"
 #include "world_scene.h"
 #include "gl_foliage.h"
+#include "gl_model_shadows.h"
 
 static gl_world_t	worlddata;
 gl_world_t *world = &worlddata;
@@ -2887,6 +2888,9 @@ void R_RenderSolidBrushList( void )
 	// draw grass on visible surfaces
 	R_RenderGrassOnList();
 	R_RenderFoliage();
+
+	// they darken the light of the map only, not the dynamic lights
+	R_DrawModelShadows();
 
 	// draw dynamic lighting for world and bmodels
 	R_RenderDynLightList( true );

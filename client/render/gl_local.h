@@ -940,6 +940,7 @@ void R_LoadLandscapes( const char *filename );
 terrain_t *R_FindTerrain( const char *texname );
 void R_InitShadowTextures( void );
 void R_ClearShadowCache( void );
+bool R_StudioIsAnimated( const cl_entity_t *ent );
 void R_UpdateLightBudget( void );
 bool R_LightIsBright( const CDynLight *pl );
 void R_FreeLandscapes( void );

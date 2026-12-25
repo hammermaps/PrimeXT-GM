@@ -4,6 +4,7 @@
 //		2006
 
 #include "gl_gpu_timer.h"
+#include "gl_model_shadows.h"
 #include "gl_postprocess.h"
 #include "gl_common.h"
 #include "const.h"
@@ -520,6 +521,7 @@ void InitPostEffects()
 	r_bloom_scale = CVAR_REGISTER("r_bloom_scale", "0.7", FCVAR_ARCHIVE);
 	memset( &post, 0, sizeof( post ));
 	post.InitializeShaders();
+	R_InitModelShadows();
 }
 
 void InitPostTextures()
@@ -531,6 +533,7 @@ void InitPostTextures()
 void InitPostprocessShaders()
 {
 	post.InitializeShaders();
+	R_InitModelShadows();
 }
 
 // rectangle version

@@ -112,6 +112,8 @@ cvar_t *r_foliage;
 cvar_t *r_foliage_lod;
 cvar_t *r_foliage_dist;
 cvar_t *r_foliage_shadows;
+cvar_t *r_model_shadows;
+cvar_t *r_model_shadows_dist;
 cvar_t *r_foliage_density;
 cvar_t *r_foliage_profile;
 cvar_t *r_sky_seamless;
@@ -166,6 +168,8 @@ static const quality_setting_t g_qualitySettings[] =
 	{ "r_weather_particles",	{ 0.35f,	0.7f,	1.0f,	1.0f } },
 	{ "r_weather_lens",		{ 0.0f,	1.0f,	1.0f,	1.0f } },
 	{ "r_foliage_shadows",	{ 0.0f,	1024.0f,	2048.0f,	4096.0f } },
+	{ "r_model_shadows",	{ 0.0f,	6.0f,	12.0f,	16.0f } },
+	{ "r_model_shadows_dist",	{ 768.0f,	768.0f,	1024.0f,	1536.0f } },
 };
 
 // number of the level that fits to the cvars, 0 if none does
@@ -326,5 +330,7 @@ void R_InitializeConVars()
 	r_sky_seamless = CVAR_REGISTER("r_sky_seamless", "1", FCVAR_ARCHIVE);
 	r_foliage_profile = CVAR_REGISTER("r_foliage_profile", "", 0);
 	r_foliage_shadows = CVAR_REGISTER("r_foliage_shadows", "2048", FCVAR_ARCHIVE);
+	r_model_shadows = CVAR_REGISTER("r_model_shadows", "12", FCVAR_ARCHIVE);
+	r_model_shadows_dist = CVAR_REGISTER("r_model_shadows_dist", "1024", FCVAR_ARCHIVE);
 }
 

@@ -263,6 +263,7 @@ static uniformTable_t glsl_uniformTable[] =
 { "u_FogRange",		UT_FOGRANGE,		UFL_GLOBAL_PARM },
 { "u_WeatherParams",	UT_WEATHERPARAMS,		UFL_GLOBAL_PARM },
 { "u_MistParams",		UT_MISTPARAMS,		UFL_GLOBAL_PARM },
+{ "u_ModelShadow",		UT_MODELSHADOW,		0 },
 { "u_PrecipParams",		UT_PRECIPPARAMS,		0 },
 { "u_PrecipLights",		UT_PRECIPLIGHTS,		0 },
 { "u_LensParams",		UT_LENSPARAMS,		UFL_GLOBAL_PARM },

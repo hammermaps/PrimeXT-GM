@@ -112,6 +112,8 @@ extern cvar_t *r_foliage;
 extern cvar_t *r_foliage_lod;
 extern cvar_t *r_foliage_dist;
 extern cvar_t *r_foliage_shadows;
+extern cvar_t *r_model_shadows;
+extern cvar_t *r_model_shadows_dist;
 extern cvar_t *r_foliage_density;
 extern cvar_t *r_foliage_profile;
 extern cvar_t *r_sky_seamless;
