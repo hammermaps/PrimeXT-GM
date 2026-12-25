@@ -46,6 +46,15 @@ static const sound_script_default_t SOUND_FLAP = { "Stukabat.Flap", CHAN_BODY,
 static const sound_script_default_t SOUND_BOMB_HIT = { "Stukabat.BombHit", CHAN_WEAPON,
 	{ "bullchicken/bc_spithit1.wav", "bullchicken/bc_spithit2.wav" }, { 90, 110 } };
 
+// without a voice of its own, a sound replacement file can give it one
+static const sound_script_default_t SOUNDS_VOICE[] =
+{
+	{ "Stukabat.Idle", CHAN_VOICE, {} },
+	{ "Stukabat.Alert", CHAN_VOICE, {} },
+	{ "Stukabat.Pain", CHAN_VOICE, {} },
+	{ "Stukabat.Die", CHAN_VOICE, {} },
+};
+
 //=========================================================
 // the poison it spits
 //=========================================================
@@ -290,6 +299,8 @@ void CStukabat::Precache( void )
 	PrecacheSoundScript( SOUND_ATTACK_HIT );
 	PrecacheSoundScript( SOUND_ATTACK_MISS );
 	PrecacheSoundScript( SOUND_FLAP );
+	for( const sound_script_default_t &sound : SOUNDS_VOICE )
+		PrecacheSoundScript( sound );
 }
 
 // at the ceiling it sees all around, but not far
