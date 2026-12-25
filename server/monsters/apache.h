@@ -32,6 +32,7 @@ class CApache : public CBaseMonster
 {
 	DECLARE_CLASS( CApache, CBaseMonster );
 
+protected:	// for monster_blkop_apache
 	void Spawn( void );
 	void Precache( void );
 	int  Classify( void ) { return m_iClass ? m_iClass : CLASS_HUMAN_MILITARY; };

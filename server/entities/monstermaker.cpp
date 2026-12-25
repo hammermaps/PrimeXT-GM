@@ -40,7 +40,7 @@ static const char *const RENAMED_KEYS[][2] =
 
 static const char *const FORWARDED_KEYS[] =
 {
-	"TriggerTarget", "TriggerCondition", "TriggerAltCondition", "trigger_on_death", "is_player_ally", "weapons", "pose", "head",
+	"TriggerTarget", "TriggerCondition", "TriggerAltCondition", "trigger_on_death", "is_player_ally", "weapons", "pose", "head", "bodystate",
 	"UseSentence", "UnUseSentence", "RefusalSentence", "SpeakAs", "classify", "bloodcolor", "field_of_view", "gibmodel", "minhullsize", "maxhullsize",
 	"soundmask", "prisonerto", "ignoredby", "gib_policy", "followage_policy",
 };

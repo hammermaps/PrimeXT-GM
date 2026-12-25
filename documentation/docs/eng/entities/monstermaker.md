@@ -14,6 +14,7 @@ Creates monsters, either in intervals or each time it is triggered (`Cyclic`). `
 
 - **`Monster Type`**, **`Childrens' Name`**, **`Number of Monsters`**, **`Frequency`**, **`Max live children`**
 - **`new_model`**, `health`, `body`, `skin`, `weapons`, `classify`, `gag`, `respawn_as_playerally`, `prisonerto`, `ignoredby`, `bloodcolor`, `gibmodel`, `gib_policy`, `field_of_view`, `soundmask`, `minhullsize`, `maxhullsize`, `UseSentence`, `UnUseSentence`, `RefusalSentence`, `followage_policy` - As in the [monster](../monster_keys.md)
+- **`head`**, **`bodystate`** - Head and gun of `monster_otis`, see [Opposing Force monsters](../opposing_force_monsters.md)
 - **`trigger_target`**, `trigger_condition`, `trigger_alt_condition`, `trigger_on_death` - Trigger target and conditions of the monster
 - **`#key`** - Any other key of the monster: `#pose` with the value `2` sets `pose` of each monster. Keys the monster doesn't know are printed with `-dev 2`. At most 32 keys can be passed on
 - **`change_rendermode`** - 1 gives the render mode of the monstermaker to the monsters

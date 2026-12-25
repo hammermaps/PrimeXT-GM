@@ -23,6 +23,11 @@ PrimeXT has the code of these monsters, but not their models and sounds. They co
 | `monster_grunt_ally_repel`, `monster_torch_ally_repel`, `monster_medic_ally_repel` | The same soldiers, coming down on a rope when triggered | |
 | `monster_pitworm_up`, `monster_pitworm` | Stays in its pit, sweeps a beam from its eye and hits with its claws. Only the eye can be hurt, which makes it flinch | `pitworm_health` (damage until it flinches), `pitworm_dmg_swipe`, `pitworm_dmg_beam` |
 | `monster_geneworm` | The last enemy: see [Gene Worm](#gene-worm) | `geneworm_health` (damage for one wound), `geneworm_dmg_spit`, `geneworm_dmg_hit` |
+| `monster_otis` | Like `monster_barney`, with a Desert Eagle (`weapon_eagle` when dropped) and without vest and helmet. `head` 0 or 1, `bodystate` 0 in the holster, 1 drawn, 2 donut, -1 random | `otis_health` (0: as Barney), `357_bullet` |
+| `monster_recruit`, `monster_drillsergeant` | Talk like other allies, have no weapon, can't follow and take cover in a fight | `barney_health` |
+| `monster_cleansuit_scientist`, `monster_sitting_cleansuit_scientist` | Like the scientists, but they don't heal | `cleansuit_scientist_health` (0: as the scientist) |
+| `monster_op4loader` | Plays sequences and can't be damaged | |
+| `monster_blkop_apache` | Like `monster_apache`, on the side of the Black Ops | `apache_health` |
 
 - With `gonome_lock_player` 1, a player can't move while the gonome bites. The default is 0.
 - The key `initammo` of the pit drone is the number of spikes at the start, 1 to 6. With 0 it has six, with -1 it never has any.

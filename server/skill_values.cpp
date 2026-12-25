@@ -56,6 +56,8 @@ static const skill_default_t g_skillDefaults[] =
 	{ "adrenaline_deathsaves", { 1, 1, 1 } },	// number of them
 	{ "healthcharger_rate", { 1, 1, 1 } },		// health in 0.1 seconds
 	{ "suitcharger_rate", { 1, 1, 1 } },		// the same for armor
+	{ "otis_health", { 0, 0, 0 } },		// 0: as Barney
+	{ "cleansuit_scientist_health", { 0, 0, 0 } },	// 0: as the scientist
 	{ "zombie_barney_health", { 50, 50, 100 } },
 	{ "zombie_barney_dmg_one_slash", { 10, 20, 20 } },
 	{ "zombie_barney_dmg_both_slash", { 25, 40, 40 } },

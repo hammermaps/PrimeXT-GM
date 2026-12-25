@@ -203,6 +203,12 @@ int	CBarney :: Classify ( void )
 	return m_iClass ? m_iClass : CLASS_PLAYER_ALLY;
 }
 
+const char *CBarney::SpeechLine( const char *suffix, char *buffer, size_t size )
+{
+	snprintf( buffer, size, "%s_%s", m_iszSpeakAs ? STRING( m_iszSpeakAs ) : SpeechPrefix(), suffix );
+	return buffer;
+}
+
 //=========================================================
 // ALertSound - barney says "Freeze!"
 //=========================================================
@@ -212,7 +218,8 @@ void CBarney :: AlertSound( void )
 	{
 		if ( FOkToSpeak() )
 		{
-			PlaySentence( "BA_ATTACK", RANDOM_FLOAT(2.8, 3.2), VOL_NORM, ATTN_IDLE );
+			char line[32];
+			PlaySentence( SpeechLine( "ATTACK", line, sizeof( line )), RANDOM_FLOAT(2.8, 3.2), VOL_NORM, ATTN_IDLE );
 		}
 	}
 
@@ -478,17 +485,8 @@ int CBarney :: TakeDamage( entvars_t* pevInflictor, entvars_t* pevAttacker, floa
 			if( (m_afMemory & bits_MEMORY_SUSPICIOUS) || UTIL_IsFacing( pevAttacker, GetAbsOrigin() ))
 			{
 				// Alright, now I'm pissed!
-				if (m_iszSpeakAs)
-				{
-					char szBuf[32];
-					strcpy(szBuf,STRING(m_iszSpeakAs));
-					strcat(szBuf,"_MAD");
-					PlaySentence( szBuf, 4, VOL_NORM, ATTN_NORM );
-				}
-				else
-				{
-					PlaySentence( "BA_MAD", 4, VOL_NORM, ATTN_NORM );
-				}
+				char line[32];
+				PlaySentence( SpeechLine( "MAD", line, sizeof( line )), 4, VOL_NORM, ATTN_NORM );
 
 				Remember( bits_MEMORY_PROVOKED );
 				StopFollowing( TRUE );
@@ -496,33 +494,15 @@ int CBarney :: TakeDamage( entvars_t* pevInflictor, entvars_t* pevAttacker, floa
 			else
 			{
 				// Hey, be careful with that
-				if (m_iszSpeakAs)
-				{
-					char szBuf[32];
-					strcpy(szBuf,STRING(m_iszSpeakAs));
-					strcat(szBuf,"_SHOT");
-					PlaySentence( szBuf, 4, VOL_NORM, ATTN_NORM );
-				}
-				else
-				{
-					PlaySentence( "BA_SHOT", 4, VOL_NORM, ATTN_NORM );
-				}
+				char line[32];
+				PlaySentence( SpeechLine( "SHOT", line, sizeof( line )), 4, VOL_NORM, ATTN_NORM );
 				Remember( bits_MEMORY_SUSPICIOUS );
 			}
 		}
 		else if ( !(m_hEnemy->IsPlayer()) && pev->deadflag == DEAD_NO )
 		{
-			if (m_iszSpeakAs)
-			{
-				char szBuf[32];
-				strcpy(szBuf,STRING(m_iszSpeakAs));
-				strcat(szBuf,"_SHOT");
-				PlaySentence( szBuf, 4, VOL_NORM, ATTN_NORM );
-			}
-			else
-			{
-				PlaySentence( "BA_SHOT", 4, VOL_NORM, ATTN_NORM );
-			}
+			char line[32];
+			PlaySentence( SpeechLine( "SHOT", line, sizeof( line )), 4, VOL_NORM, ATTN_NORM );
 		}
 	}
 
@@ -673,17 +653,8 @@ Schedule_t *CBarney :: GetSchedule ( void )
 	if ( HasConditions( bits_COND_ENEMY_DEAD ) && FOkToSpeak() )
 	{
 		// Hey, be careful with that
-		if (m_iszSpeakAs)
-		{
-			char szBuf[32];
-			strcpy(szBuf,STRING(m_iszSpeakAs));
-			strcat(szBuf,"_KILL");
-			PlaySentence( szBuf, 4, VOL_NORM, ATTN_NORM );
-		}
-		else
-		{
-			PlaySentence( "BA_KILL", 4, VOL_NORM, ATTN_NORM );
-		}
+		char line[32];
+		PlaySentence( SpeechLine( "KILL", line, sizeof( line )), 4, VOL_NORM, ATTN_NORM );
 	}
 
 	switch( m_MonsterState )

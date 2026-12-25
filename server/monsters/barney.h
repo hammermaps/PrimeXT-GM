@@ -71,7 +71,9 @@ public:
 	void DeathSound( void );
 	void PainSound( void );
 	
-	void TalkInit( void );
+	virtual void TalkInit( void );
+	virtual const char *SpeechPrefix( void ) { return "BA"; }	// sentence groups of this kind of guard
+	const char *SpeechLine( const char *suffix, char *buffer, size_t size );
 
 	void TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vecDir, TraceResult *ptr, int bitsDamageType);
 	void Killed( entvars_t *pevAttacker, int iGib );
