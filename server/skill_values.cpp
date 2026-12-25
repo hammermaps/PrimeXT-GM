@@ -122,6 +122,8 @@ static const skill_default_t g_skillDefaults[] =
 	{ "floater_bloat_time", { 2.1f, 2.1f, 2.1f } },
 	{ "floater_bloat_distance", { 128, 128, 128 } },
 	{ "civilian_health", { 0, 0, 0 } },	// 0: as the scientist
+	{ "rgrunt_explode", { 100, 100, 100 } },
+	{ "hwgrunt_health", { 100, 110, 120 } },
 	{ "eyescanner_sentence_delay", { 0, 0, 0 } },	// seconds between the sound and the sentence
 };
 

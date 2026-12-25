@@ -6148,6 +6148,19 @@
 @PointClass base(Monster, Sequence) size(-24 -24 0, 24 24 64) studio("models/panthereye.mdl") = monster_panther : "Panthereye (other name)" []
 @PointClass base(Monster, Sequence) size(-16 -16 0, 16 16 36) studio("models/floater.mdl") = monster_floater : "Floater (bursts)" []
 @PointClass base(Monster, TalkMonster, Sequence) size(-16 -16 0, 16 16 72) studio("models/scientist.mdl") = monster_civilian : "Civilian" []
+@PointClass base(Monster, Sequence) size(-16 -16 0, 16 16 72) studio("models/rgrunt.mdl") = monster_robogrunt : "Robo Grunt"
+[
+	weapons(flags) =
+	[
+		1 : "9mmAR" : 0
+		2 : "Hand Grenades" : 0
+		4 : "Grenade Launcher" : 0
+		8 : "Shotgun" : 0
+	]
+]
+@PointClass base(Monster, Sequence) size(-16 -16 0, 16 16 72) studio("models/hwgrunt.mdl") = monster_hwgrunt : "Heavy Weapons Grunt" []
+@PointClass base(Monster, Sequence) size(-16 -16 0, 16 16 72) studio("models/rgrunt.mdl") = monster_robogrunt_repel : "Robo Grunt on a rope" []
+@PointClass base(Monster, Sequence) size(-16 -16 0, 16 16 72) studio("models/hwgrunt.mdl") = monster_hwgrunt_repel : "Heavy Weapons Grunt on a rope" []
 @PointClass base(Monster, Sequence) size(-360 -360 -172, 360 360 8) studio("models/blkop_apache.mdl") = monster_blkop_apache : "Black Ops Apache"
 [
 	spawnflags(Flags) =

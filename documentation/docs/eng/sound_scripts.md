@@ -97,6 +97,9 @@ Sounds in the column "Based on" pass on their changes: `NPC.AttackHit` changes t
 | | `PantherEye.AttackHit`, `PantherEye.AttackMiss` | `NPC.*` |
 | monster_floater | `Floater.` `Pain`, `Howl`, `Bloat`, `Explode` | |
 | monster_civilian | `Civilian.` `Pain`, `Die` | |
+| monster_robogrunt | `RGrunt.` `Die`, `Pain`, `Spark` | |
+| | `RGrunt.` `Reload`, `9MM`, `GrenadeLaunch`, `Shotgun` | `NPC.*` |
+| monster_hwgrunt | `HWGrunt.` `Pain`, `Die`, `Shoot`, `Spinup`, `Spindown` | |
 | monster_alien_voltigore | `Voltigore.` `Idle`, `Alert`, `Pain`, `Die`, `BeamAttack` | |
 | | `Voltigore.AttackHit`, `Voltigore.AttackMiss` | `NPC.*` |
 | monster_alien_babyvoltigore | `BabyVoltigore.` `Attack`, `Footstep` | |

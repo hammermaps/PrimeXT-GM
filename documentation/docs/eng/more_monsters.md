@@ -20,3 +20,11 @@ These monsters come from halflife-featureful. Their models and sounds are not pa
 ## Civilian
 
 `monster_civilian` behaves like a scientist, but cannot heal. Set `model` for another look. Its sounds are `Civilian.Pain` and `Civilian.Die`.
+
+## Robo Grunt
+
+`monster_robogrunt` fights like a human grunt, with the sentences `RB_*` of `sentences.txt`. Its armour takes four fifths of the damage of bullets, claws and clubs; energy beams, explosions, mortars, shocks, frost, acid and crushing hurt fully. It does not bleed, throws sparks when badly damaged and blows up after its death. `monster_robogrunt_repel` comes down on a rope.
+
+## Heavy Weapons Grunt
+
+`monster_hwgrunt` carries a minigun. He spins it up and keeps firing, 100 rounds at most, and goes on for a moment when the enemy hides. There is no weapon for the player to pick up. `monster_hwgrunt_repel` comes down on a rope.
