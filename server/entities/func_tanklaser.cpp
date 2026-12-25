@@ -15,6 +15,7 @@
 #include "func_tanklaser.h"
 
 LINK_ENTITY_TO_CLASS( func_tanklaser, CFuncTankLaser );
+LINK_ENTITY_TO_CLASS( func_tanklaser_of, CFuncTankLaser );	// Opposing Force
 
 BEGIN_DATADESC( CFuncTankLaser )
 	DEFINE_FIELD( m_hLaser, FIELD_EHANDLE ),

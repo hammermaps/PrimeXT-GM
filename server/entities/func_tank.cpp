@@ -15,6 +15,7 @@
 #include "func_tank.h"
 
 LINK_ENTITY_TO_CLASS( func_tank, CFuncTankGun );
+LINK_ENTITY_TO_CLASS( func_tank_of, CFuncTankGun );	// Opposing Force
 
 void CFuncTankGun::Fire( const Vector &barrelEnd, const Vector &forward, entvars_t *pevAttacker )
 {

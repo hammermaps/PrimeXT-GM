@@ -17,6 +17,7 @@
 #include "projectiles.h"
 
 LINK_ENTITY_TO_CLASS( func_tankrocket, CFuncTankRocket );
+LINK_ENTITY_TO_CLASS( func_tankrocket_of, CFuncTankRocket );	// Opposing Force
 
 BEGIN_DATADESC( CFuncTankRocket )
 	DEFINE_KEYFIELD( m_iszProjectile, FIELD_STRING, "projectile_name" ),

@@ -94,6 +94,11 @@ Sounds in the column "Based on" pass on their changes: `NPC.AttackHit` changes t
 | monster_alien_babyvoltigore | `BabyVoltigore.` `Attack`, `Footstep` | |
 | | `BabyVoltigore.` `Idle`, `Alert`, `Pain`, `Die` | `Voltigore.*` |
 | | `BabyVoltigore.AttackHit`, `BabyVoltigore.AttackMiss` | `NPC.*` |
+| monster_pitworm | `PitWorm.` `Idle`, `Alert`, `Pain`, `Die`, `Blast`, `Swipe`, `Shoot`, `HitGround` | |
+| | `PitWorm.AttackHit` | `NPC.AttackHit` |
+| monster_geneworm | `GeneWorm.` `Idle`, `Die`, `Entry`, `Attack1`, `Attack2`, `Attack3`, `BeamAttack`, `BigPain1`, `BigPain2`, `BigPain3`, `BigPain4`, `EyePain`, `LaunchSpawn` | |
+| env_genewormspawn | `GeneWorm.Spawn` | |
+| trigger_geneworm_hit | `GeneWorm.AttackHit` | `NPC.AttackHit` |
 | xen_tree | `XenTree.AttackHit`, `XenTree.AttackMiss` | `NPC.*` |
 | monster_zombie | `Zombie.` `Idle`, `Alert`, `Attack`, `Pain` | |
 | | `Zombie.AttackHit`, `Zombie.AttackMiss` | `NPC.*` |

@@ -3513,12 +3513,34 @@
 	
 ]
 
+@SolidClass base(BaseTank, ZHLT) = func_tank_of : "Brush Gun Turret (Opposing Force)" 
+[
+	bullet(choices) : "Bullets" : 0 = 
+	[
+		0: "None"
+		1: "9mm"
+		2: "MP5"
+		3: "12mm"
+	]
+	
+]
+
 @SolidClass base(Targetname, Parent) = func_tankcontrols : "Tank controls"
 [
 	target(target_destination) : "Tank entity name(can be multiple)"
 ]
 
+@SolidClass base(Targetname, Parent) = func_tankcontrols_of : "Tank controls (Opposing Force)"
+[
+	target(target_destination) : "Tank entity name(can be multiple)"
+]
+
 @SolidClass base(BaseTank, ZHLT) = func_tanklaser : "Brush Laser Turret" 
+[
+	laserentity(target_source) : "env_laser Entity"
+]
+
+@SolidClass base(BaseTank, ZHLT) = func_tanklaser_of : "Brush Laser Turret (Opposing Force)" 
 [
 	laserentity(target_source) : "env_laser Entity"
 ]
@@ -3539,6 +3561,39 @@
 		"squidspit" : "Bullsquid spit"
 		"gonomeguts" : "Gonome guts"
 		"pitdronespike" : "Pit drone spike"
+		"env_genewormcloud" : "Acid cloud of the gene worm"
+		"charged_bolt" : "Voltigore charged bolt"
+		"bmortar" : "Big Momma mortar"
+		"controller_energy_ball" : "Controller energy ball"
+		"hvr_rocket" : "Apache rocket"
+		"spore" : "Spore, thrown"
+		"spore bouncy" : "Spore, bouncing"
+		"spore rocket" : "Spore, flies straight"
+		"shock_beam" : "Shock rifle"
+		"displacer_ball" : "Displacer"
+		"mortar_shell" : "Shell of op4mortar"
+	]
+	detonation_delay(string) : "Time until a grenade explodes" : "0"
+	projectile_speed(string) : "Speed (0 = usual)" : "0"
+]
+
+@SolidClass base(BaseTank, ZHLT) = func_tankrocket_of : "Brush Rocket Turret (Opposing Force)"
+[
+	projectile_name(choices) : "Projectile" : "rpg_rocket" =
+	[
+		"rpg_rocket" : "Rocket"
+		"rpg_rocket straight" : "Rocket, straight"
+		"grenade" : "Grenade that explodes on contact"
+		"hand grenade" : "Hand grenade"
+		"grenaderound" : "Bouncing grenade"
+		"crossbow_bolt" : "Crossbow bolt"
+		"crossbow_bolt explosive" : "Crossbow bolt, explosive"
+		"hornet" : "Hornet"
+		"hornet dart" : "Hornet, straight"
+		"squidspit" : "Bullsquid spit"
+		"gonomeguts" : "Gonome guts"
+		"pitdronespike" : "Pit drone spike"
+		"env_genewormcloud" : "Acid cloud of the gene worm"
 		"charged_bolt" : "Voltigore charged bolt"
 		"bmortar" : "Big Momma mortar"
 		"controller_energy_ball" : "Controller energy ball"
@@ -3556,6 +3611,11 @@
 
 
 @SolidClass base(BaseTank, ZHLT) = func_tankmortar : "Brush Mortar Turret" 
+[
+	iMagnitude(Integer) : "Explosion Magnitude" : 100
+]
+
+@SolidClass base(BaseTank, ZHLT) = func_tankmortar_of : "Brush Mortar Turret (Opposing Force)" 
 [
 	iMagnitude(Integer) : "Explosion Magnitude" : 100
 ]
@@ -7560,6 +7620,32 @@
 		3 : "Shock rifle + spores"
 	]
 ]
+@PointClass base(Monster) size(-32 -32 0, 32 32 64) studio("models/pit_worm_up.mdl") = monster_pitworm_up : "Pit Worm"
+[
+	target(string) : "Start level (pw_leveldead, pw_level1, pw_level2, pw_level3)"
+]
+@PointClass base(Monster) size(-32 -32 0, 32 32 64) studio("models/pit_worm_up.mdl") = monster_pitworm : "Pit Worm (the same)"
+[
+	target(string) : "Start level (pw_leveldead, pw_level1, pw_level2, pw_level3)"
+]
+@PointClass base(Targetname) size(-8 -8 -8, 8 8 8) = info_pitworm_steam_lock : "Keeps the pit worm below the highest level" []
+@PointClass base(Targetname, Angles) size(-8 -8 -8, 8 8 8) = pitworm_gibshooter : "Throws one piece of the pit worm"
+[
+	m_flVelocity(string) : "Speed" : "200"
+]
+@PointClass base(Monster) size(-32 -32 0, 32 32 64) studio("models/geneworm.mdl") = monster_geneworm : "Gene Worm" []
+@SolidClass base(Targetname, Target) = trigger_geneworm_hit : "Blow of the gene worm"
+[
+	spawnflags(flags) =
+	[
+		1: "Target Once" : 0
+		2: "Start Off" : 0
+		8: "No clients" : 0
+		16: "FireClientOnly" : 0
+		32: "TouchClientOnly" : 0
+	]
+	damage(string) : "Damage, empty = skill value geneworm_dmg_hit"
+]
 @PointClass base(Monster, Sequence) size(-80 -80 0, 80 80 90) studio("models/voltigore.mdl") = monster_alien_voltigore : "Voltigore"
 [
 	spawnflags(Flags) =
@@ -8182,6 +8268,7 @@
 		"squidspit" : "Bullsquid spit"
 		"gonomeguts" : "Gonome guts"
 		"pitdronespike" : "Pit drone spike"
+		"env_genewormcloud" : "Acid cloud of the gene worm"
 		"charged_bolt" : "Voltigore charged bolt"
 		"bmortar" : "Big Momma mortar"
 		"controller_energy_ball" : "Controller energy ball"

@@ -77,6 +77,12 @@ static const skill_default_t g_skillDefaults[] =
 	{ "762_bullet", { 35, 35, 40 } },	// sniper rifle of a monster
 	{ "357_bullet", { 32, 32, 32 } },	// Desert Eagle of a monster
 	{ "556_bullet", { 12, 12, 12 } },		// M249 of a monster
+	{ "pitworm_health", { 70, 90, 100 } },	// damage until it flinches
+	{ "pitworm_dmg_swipe", { 30, 40, 50 } },
+	{ "pitworm_dmg_beam", { 10, 15, 20 } },
+	{ "geneworm_health", { 70, 90, 100 } },	// damage for one of four wounds
+	{ "geneworm_dmg_spit", { 10, 20, 30 } },
+	{ "geneworm_dmg_hit", { 20, 30, 40 } },	// of trigger_geneworm_hit
 	{ "hgrunt_ally_health", { 50, 50, 50 } },
 	{ "hgrunt_ally_kick", { 10, 10, 5 } },
 	{ "hgrunt_ally_pellets", { 5, 5, 3 } },

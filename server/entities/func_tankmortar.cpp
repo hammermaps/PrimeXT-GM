@@ -15,6 +15,7 @@
 #include "func_tankmortar.h"
 
 LINK_ENTITY_TO_CLASS( func_tankmortar, CFuncTankMortar );
+LINK_ENTITY_TO_CLASS( func_tankmortar_of, CFuncTankMortar );	// Opposing Force
 
 void CFuncTankMortar :: KeyValue( KeyValueData *pkvd )
 {

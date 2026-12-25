@@ -16,6 +16,7 @@
 #include "base_tank.h"
 
 LINK_ENTITY_TO_CLASS( func_tankcontrols, CFuncTankControls );
+LINK_ENTITY_TO_CLASS( func_tankcontrols_of, CFuncTankControls );	// Opposing Force
 
 BEGIN_DATADESC( CFuncTankControls )
 	DEFINE_FIELD( m_hController, FIELD_EHANDLE ),

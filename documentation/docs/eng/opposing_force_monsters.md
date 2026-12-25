@@ -21,6 +21,8 @@ PrimeXT has the code of these monsters, but not their models and sounds. They co
 | `monster_human_torch_ally` | Like the soldier, with a Desert Eagle and a blow torch for scripts. The gas tank on the back explodes when it is hit | `torch_ally_health`, `torch_ally_kick`, `torch_ally_gspeed`, `357_bullet` |
 | `monster_human_medic_ally` | Like the soldier, with a pistol. Heals the player and other allies | `medic_ally_health`, `medic_ally_kick`, `medic_ally_gspeed`, `medic_ally_heal` (health it can give in all), `357_bullet` |
 | `monster_grunt_ally_repel`, `monster_torch_ally_repel`, `monster_medic_ally_repel` | The same soldiers, coming down on a rope when triggered | |
+| `monster_pitworm_up`, `monster_pitworm` | Stays in its pit, sweeps a beam from its eye and hits with its claws. Only the eye can be hurt, which makes it flinch | `pitworm_health` (damage until it flinches), `pitworm_dmg_swipe`, `pitworm_dmg_beam` |
+| `monster_geneworm` | The last enemy: see [Gene Worm](#gene-worm) | `geneworm_health` (damage for one wound), `geneworm_dmg_spit`, `geneworm_dmg_hit` |
 
 - With `gonome_lock_player` 1, a player can't move while the gonome bites. The default is 0.
 - The key `initammo` of the pit drone is the number of spikes at the start, 1 to 6. With 0 it has six, with -1 it never has any.
@@ -29,8 +31,23 @@ PrimeXT has the code of these monsters, but not their models and sounds. They co
 - The key `weapons` of the male assassin adds up 1 (9mmAR), 2 (hand grenades), 4 (grenade launcher) and 8 (sniper rifle). The key `head` is 0 (white), 1 (black), 2 (goggles) or -1 (0 or 1 at random), also for `monster_assassin_repel`.
 - With `blackops_classify` male assassins, their corpses and `monster_human_assassin` are of the class of the black ops, see [Game Features File](game_features.md).
 - Gonomes, pit drones and voltigores eat dead bodies. This heals them if `monsters_eat_for_health` is on, see [Game Features File](game_features.md).
-- [env_blowercannon](entities/env_blowercannon.md) can fire `gonomeguts`, `pitdronespike` and `charged_bolt`.
+- [env_blowercannon](entities/env_blowercannon.md) can fire `gonomeguts`, `pitdronespike`, `charged_bolt` and `env_genewormcloud`.
 - Sounds and effects have names, see [Sound Scripts](sound_scripts.md) and [Visuals](visuals.md).
+
+## Pit worm
+
+- The map places it in its pit. `info_target` entities named `pw_tleveldead`, `pw_tlevel1`, `pw_tlevel2` and `pw_tlevel3` give the heights it moves between: it goes to the level on which its enemy stands.
+- It can't die by damage. Triggering it (use with "off" or "toggle") lets it die and sink.
+- `info_pitworm_steam_lock` keeps it below the highest level for good.
+- `pitworm_gibshooter` throws one piece in the direction of its angles with the speed `m_flVelocity`.
+
+## Gene worm
+
+- It is invisible until the map triggers it.
+- A laser (`env_laser`) named `left_eye_laser` blinds its left eye, `right_eye_laser` its right eye. Blind on both, it opens its orifice for 20 seconds. Then weapons can hurt it there. After that it sends a shock trooper and sees again.
+- With four wounds it dies. It fires `GeneWormDead`, and after 15 seconds moves the player with the `trigger_teleport` named `GeneWormTeleport`.
+- Its blows switch `trigger_geneworm_hit` entities named `GeneWormLeftSlash`, `GeneWormCenterSlash` and `GeneWormRightSlash` on and off. When it gets angry it fires `GeneWormWallHit`.
+- The maps of Opposing Force use `func_tank_of`, `func_tanklaser_of`, `func_tankrocket_of`, `func_tankmortar_of` and `func_tankcontrols_of`. They are the same as the classes without `_of`.
 
 ## Allied soldiers
 

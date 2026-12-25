@@ -53,3 +53,7 @@ The console command `dump_visuals [beginning of the name]` shows all visuals of 
 | `TorchGrunt.Beam`, `.DynLight` | `monster_human_torch_ally` |
 | `Voltigore.ChargeBeam`, `.DeathBeam` | `monster_alien_voltigore` |
 | `ChargedBolt.Sprite`, `.Beam`, `.HitBeam` | `charged_bolt` |
+| `PitWorm.Beam`, `.EyeGlow`, `.EyeLight` | `monster_pitworm` |
+| `GeneWorm.EyeLight` | `monster_geneworm` |
+| `GeneWorm.Cloud` | `env_genewormcloud` |
+| `GeneWorm.SpawnGlow`, `.SpawnGlowLight`, `.SpawnTeleSprite`, `.SpawnTeleLight`, `.SpawnTeleBeam`, `.SpawnTeleBeamHit` | `env_genewormspawn` |
