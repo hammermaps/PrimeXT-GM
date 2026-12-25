@@ -1,0 +1,11 @@
+{
+	"size": 1024, "seed": 6,
+	"gradient": [[-90, 40, 20, 26], [-3, 92, 34, 26], [2, 226, 80, 28], [6, 176, 56, 38], [12, 108, 44, 58], [24, 68, 42, 70], [60, 44, 34, 60], [90, 34, 27, 48]],
+	"gradientAway": [[-90, 34, 20, 28], [0, 74, 40, 54], [12, 62, 38, 60], [40, 44, 32, 56], [90, 34, 27, 48]],
+	"sun": { "yaw": 58, "elevation": 1, "color": [56, 38, 6], "width": 26 },
+	"clouds": { "amount": 0.6, "scale": 1.5, "stretch": 2.2, "yaw": -32, "lit": [250, 96, 36], "dark": [58, 40, 64], "litHeight": 13 },
+	"horizon": [
+		{ "type": "mesas", "bottom": -1, "height": 19, "count": 15, "color": [62, 26, 34], "haze": [104, 42, 44], "hazeAmount": 0.45, "contrast": 0.28, "seed": 1, "spires": [[70, 4, 17]] },
+		{ "type": "mesas", "bottom": -2, "height": 9, "count": 26, "color": [58, 26, 34], "haze": [88, 40, 48], "hazeAmount": 0.35, "contrast": 0.45, "seed": 2 }
+	]
+}

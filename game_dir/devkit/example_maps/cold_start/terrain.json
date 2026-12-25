@@ -1,0 +1,39 @@
+{
+	"min": [-3072, -3072], "size": [6144, 6144], "cell": 96, "seed": 4, "thickness": 64,
+	"features": [
+		{ "type": "noise", "height": 70, "scale": 1500, "octaves": 3 },
+		{ "type": "border", "height": 330, "width": 800, "rough": 0.6, "scale": 900 },
+		{ "type": "mesa", "at": [2640, -1150], "radius": [1000, 1150], "height": 400, "falloff": 480, "rough": 0.25 },
+		{ "type": "mountain", "at": [-2500, 1500], "radius": [1300, 1700], "height": 420, "rough": 0.6, "scale": 700 },
+		{ "type": "crater", "at": [800, 800], "radius": [1000, 940], "depth": 640, "height": 70, "rough": 0.45, "scale": 1100 },
+		{ "type": "noise", "height": 34, "scale": 330, "octaves": 4 },
+		{ "type": "erosion", "iterations": 6, "amount": 0.35 },
+		{ "type": "smooth", "amount": 0.35 },
+		{ "type": "path", "points": [[-2400, -1950, 40], [-1300, -1650, 20], [-200, -1400, 5], [800, -1080, 0], [1500, -1008, 0]], "width": 300, "falloff": 330 },
+		{ "type": "flatten", "at": [-620, 420], "radius": [260], "height": 70, "falloff": 220 },
+		{ "type": "flatten", "at": [1900, 2060], "radius": [280], "height": 110, "falloff": 260 },
+		{ "type": "flatten", "at": [2208, -430], "radius": [130], "height": 400, "falloff": 200 },
+		{ "type": "flatten", "at": [560, -1560], "radius": [190], "height": 8, "falloff": 160 },
+		// the entrance is cut into the hill: flat in front of x 1728, full height behind it
+		{ "type": "flatten", "rect": [1300, -1248, 1728, -768], "height": 0, "falloff": 230, "cells": [-3072, -3072, 1728, 3072] },
+		{ "type": "flatten", "rect": [1728, -1248, 2520, -768], "height": 268, "falloff": 190, "cells": [1728, -3072, 3072, 3072] },
+		{ "type": "flatten", "rect": [2300, -1600, 2520, -1100], "height": 300, "falloff": 120, "cells": [1728, -3072, 3072, 3072] }
+	],
+	"clear": [
+		[1728, -1136, -40, 2336, -880, 200],
+		[2272, -1530, -300, 2528, -880, 200],
+		[1450, -2150, -300, 3060, -1240, -90]
+	],
+	"cliffTexture": "CS_ROCKDARK", "cliffScale": 1.5,
+	"materials": [
+		{ "texture": "CS_RUBBLE", "scale": 1.5, "near": [800, 800, 560] },
+		{ "texture": "CS_ROCKDARK", "scale": 1.5, "slope": [38, 90] },
+		{ "texture": "CS_ROCK", "scale": 1.5 }
+	],
+	"rocks": [
+		{ "texture": "CS_RUBBLE", "count": 90, "radius": [14, 75], "rect": [-2300, -2300, 2300, 2500], "avoid": [[-620, 420, 260], [1900, 2060, 300], [560, -1560, 230], [2208, -430, 140]],
+			"avoidLines": [[-2400, -1950, -1300, -1650, 150], [-1300, -1650, -200, -1400, 150], [-200, -1400, 800, -1080, 150], [800, -1080, 2600, -1008, 300]] },
+		{ "texture": "CS_RUBBLE", "count": 40, "radius": [12, 60], "rect": [300, 300, 1300, 1300] }
+	],
+	"sky": { "bottom": -900, "top": 1600 }
+}

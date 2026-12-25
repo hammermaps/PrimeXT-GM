@@ -1,0 +1,22 @@
+{
+"classname" "worldspawn"
+"mapversion" "220"
+"wad" "coldstart.wad"
+}
+{
+"classname" "env_static"
+"origin" "0 0 0"
+"model" "models/shed.mdl"
+"angles" "0 0 0"
+"scale" "1.0"
+"spawnflags" "1"
+}
+{
+"classname" "light"
+"origin" "128 96 100"
+"_light" "255 206 146 300"
+}
+{
+"classname" "env_cubemap"
+"origin" "128 96 72"
+}

@@ -1,0 +1,27 @@
+{
+	"textures": [
+		{ "name": "cs_rock", "kind": "rock", "size": 1024, "wadSize": 256, "seed": 1, "colors": [[56, 42, 40], [104, 78, 70], [134, 104, 92], [172, 142, 126]], "second": [88, 70, 68], "amount": 0.5, "bump": 1.6 },
+		{ "name": "cs_rockdark", "kind": "rock", "size": 1024, "wadSize": 256, "seed": 2, "colors": [[44, 32, 34], [90, 66, 62], [118, 88, 80], [152, 120, 108]], "second": [72, 58, 60], "amount": 0.5, "bump": 2.2 },
+		{ "name": "cs_rubble", "kind": "rock", "size": 1024, "wadSize": 256, "seed": 3, "colors": [[28, 25, 26], [78, 70, 68], [106, 97, 92], [148, 138, 130]], "second": [84, 60, 50], "amount": 0.4, "bump": 2 },
+		{ "name": "cs_conc", "kind": "concrete", "seed": 4, "colors": [[88, 80, 68], [130, 120, 104], [164, 152, 132]], "second": [70, 60, 46], "amount": 0.6, "parts": 1, "bump": 1 },
+		{ "name": "cs_concwall", "kind": "concrete", "seed": 5, "colors": [[82, 76, 66], [120, 112, 98], [150, 140, 122]], "second": [66, 58, 44], "amount": 0.5, "parts": 2, "bump": 1 },
+		{ "name": "cs_floor", "kind": "concrete", "seed": 6, "colors": [[54, 52, 48], [84, 81, 74], [108, 104, 94]], "second": [44, 38, 32], "amount": 0.7, "parts": 2, "bump": 0.8 },
+		{ "name": "cs_rust", "kind": "metal", "seed": 7, "colors": [[52, 44, 42], [84, 74, 70]], "second": [96, 50, 30], "amount": 0.75, "bump": 1.4 },
+		{ "name": "cs_dish", "kind": "metal", "seed": 8, "colors": [[104, 100, 92], [150, 146, 134]], "second": [92, 62, 44], "amount": 0.35, "frame": true, "bump": 1 },
+		{ "name": "cs_metal", "kind": "metal", "seed": 9, "colors": [[46, 48, 50], [82, 84, 86]], "second": [78, 50, 34], "amount": 0.15, "bump": 0.8 },
+		{ "name": "cs_green", "kind": "metal", "seed": 10, "colors": [[44, 50, 34], [74, 82, 56]], "second": [66, 52, 36], "amount": 0.2, "frame": true, "bump": 1 },
+		{ "name": "cs_red", "kind": "metal", "seed": 11, "colors": [[96, 24, 18], [140, 40, 28]], "second": [60, 38, 28], "amount": 0.25, "bump": 0.8 },
+		{ "name": "cs_yellow", "kind": "metal", "seed": 12, "colors": [[150, 112, 24], [196, 152, 40]], "second": [90, 60, 30], "amount": 0.25, "bump": 0.8 },
+		{ "name": "cs_door", "kind": "metal", "seed": 13, "colors": [[62, 64, 60], [94, 96, 88]], "second": [84, 54, 36], "amount": 0.3, "frame": true, "bump": 1.4 },
+		{ "name": "cs_crate", "kind": "planks", "seed": 14, "colors": [[66, 46, 28], [118, 86, 52], [152, 116, 74]], "second": [56, 44, 32], "amount": 0.4, "parts": 5, "frame": true, "bump": 1.4 },
+		{ "name": "cs_planks", "kind": "planks", "seed": 15, "colors": [[58, 42, 28], [104, 78, 50], [136, 106, 70]], "second": [50, 40, 30], "amount": 0.4, "parts": 6, "bump": 1.2 },
+		{ "name": "cs_sand", "kind": "cloth", "seed": 16, "colors": [[92, 78, 56], [138, 120, 88], [168, 148, 112]], "second": [86, 66, 48], "amount": 0.5, "bump": 1 },
+		{ "name": "cs_cable", "kind": "metal", "seed": 17, "colors": [[16, 16, 18], [38, 38, 42]], "second": [40, 34, 30], "amount": 0.1, "bump": 0 },
+		{ "name": "cs_radio", "kind": "panel", "wadSize": 256, "seed": 18, "colors": [[38, 38, 36], [58, 58, 54]], "second": [226, 208, 160], "bump": 1 },
+		{ "name": "cs_lampwarm", "kind": "lamp", "size": 256, "wadSize": 64, "seed": 19, "colors": [[214, 170, 92], [255, 236, 176]], "parts": 2, "bump": 0 },
+		{ "name": "cs_lampwhite", "kind": "lamp", "size": 256, "wadSize": 64, "seed": 20, "colors": [[196, 206, 208], [244, 250, 255]], "parts": 2, "bump": 0 },
+		{ "name": "cs_lampred", "kind": "lamp", "size": 256, "wadSize": 64, "seed": 21, "colors": [[190, 20, 14], [255, 60, 40]], "parts": 0, "bump": 0 },
+		{ "name": "{cs_fence", "kind": "fence", "seed": 22, "colors": [[44, 40, 38], [92, 86, 80]], "parts": 8, "bump": 0 },
+		{ "name": "{cs_net", "kind": "camo", "seed": 23, "colors": [[40, 42, 26], [92, 76, 46], [66, 72, 42]], "amount": 0.4, "bump": 0 }
+	]
+}
