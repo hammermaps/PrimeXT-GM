@@ -18,8 +18,12 @@
 //=========================================================
 
 #include	"controller_energy_ball.h"
+#include "entity_sounds.h"
 
 LINK_ENTITY_TO_CLASS( controller_energy_ball, CControllerZapBall );
+
+static const sound_script_default_t SOUND_ZAP_ELECTRO = { "Controller.ZapElectro", CHAN_STATIC,
+	{ "weapons/electro4.wav" }, { 90, 99 }, 0.3f };
 
 BEGIN_DATADESC( CControllerZapBall )
 	DEFINE_FUNCTION( AnimateThink ),
@@ -55,8 +59,8 @@ void CControllerZapBall :: Spawn( void )
 void CControllerZapBall :: Precache( void )
 {
 	PRECACHE_MODEL("sprites/xspark4.spr");
-	// PRECACHE_SOUND("debris/zap4.wav");
-	// PRECACHE_SOUND("weapons/electro4.wav");
+
+	PrecacheSoundScript( SOUND_ZAP_ELECTRO );
 }
 
 
@@ -93,7 +97,7 @@ void CControllerZapBall::ExplodeTouch( CBaseEntity *pOther )
 		pOther->TraceAttack(pevOwner, gSkillData.controllerDmgBall, GetAbsVelocity().Normalize(), &tr, DMG_ENERGYBEAM ); 
 		ApplyMultiDamage( pevOwner, pevOwner );
 
-		UTIL_EmitAmbientSound( ENT(pev), tr.vecEndPos, "weapons/electro4.wav", 0.3, ATTN_NORM, 0, RANDOM_LONG( 90, 99 ) );
+		EmitAmbientSoundScript( tr.vecEndPos, "Controller.ZapElectro" );
 
 	}
 

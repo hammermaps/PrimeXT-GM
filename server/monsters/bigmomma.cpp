@@ -433,9 +433,6 @@ void CBigMomma :: Precache()
 	gSpitSprite = PRECACHE_MODEL("sprites/mommaspout.spr");// client side spittle.
 	gSpitDebrisSprite = PRECACHE_MODEL("sprites/mommablob.spr" );
 
-	PRECACHE_SOUND( "bullchicken/bc_acid1.wav" );
-	PRECACHE_SOUND( "bullchicken/bc_spithit1.wav" );
-	PRECACHE_SOUND( "bullchicken/bc_spithit2.wav" );
 
 	PrecacheSoundScript( "BigMomma.AttackHit", SOUND_NPC_ATTACK_HIT );
 	PrecacheSoundScript( SOUND_ATTACK );
@@ -450,6 +447,8 @@ void CBigMomma :: Precache()
 	PrecacheSoundScript( SOUND_FOOTSTEP_RIGHT );
 	PrecacheSoundScript( SOUND_LAY_HEADCRAB );
 	PrecacheSoundScript( SOUND_LAUNCH_MORTAR );
+	PrecacheSoundScript( "BigMomma.SpitTouch", SOUND_NPC_SPIT_TOUCH );
+	PrecacheSoundScript( "BigMomma.SpitHit", SOUND_NPC_SPIT_HIT );
 }	
 
 

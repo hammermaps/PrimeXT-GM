@@ -59,6 +59,8 @@ static const sound_script_default_t SOUND_PAIN = { "Garg.Pain", CHAN_VOICE,
 	{ "garg/gar_pain1.wav", "garg/gar_pain2.wav", "garg/gar_pain3.wav" }, PITCH_NORM, 1.0f, ATTN_GARG };
 static const sound_script_default_t SOUND_STOMP_SOUND = { "Garg.StompSound", CHAN_WEAPON,
 	{ "garg/gar_stomp1.wav" }, { 90, 110 }, 1.0f, ATTN_GARG };
+static const sound_script_default_t SOUND_STOMP_BUZZ = { "Garg.StompBuzz", CHAN_BODY,
+	{ "weapons/mine_charge.wav" }, 55 };
 static const sound_script_default_t SOUND_BREATH = { "Garg.Breath", CHAN_VOICE,
 	{ "garg/gar_breathe1.wav", "garg/gar_breathe2.wav", "garg/gar_breathe3.wav" }, { 90, 110 }, 1.0f, ATTN_GARG };
 
@@ -524,7 +526,6 @@ void CGargantua :: Precache()
 	PRECACHE_MODEL( GARG_BEAM_SPRITE2 );
 	gStompSprite = PRECACHE_MODEL( GARG_STOMP_SPRITE_NAME );
 	gGargGibModel = PRECACHE_MODEL( GARG_GIB_MODEL );
-	PRECACHE_SOUND( GARG_STOMP_BUZZ_SOUND );
 
 	for ( i = 0; i < ARRAYSIZE( pRicSounds ); i++ )
 		PRECACHE_SOUND((char *)pRicSounds[i]);
@@ -545,6 +546,7 @@ void CGargantua :: Precache()
 	PrecacheSoundScript( SOUND_PAIN );
 	PrecacheSoundScript( SOUND_STOMP_SOUND );
 	PrecacheSoundScript( SOUND_BREATH );
+	PrecacheSoundScript( SOUND_STOMP_BUZZ );
 }	
 
 

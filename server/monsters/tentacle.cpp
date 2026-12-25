@@ -20,6 +20,7 @@
 */
 
 #include	"tentacle.h"
+#include "entity_sounds.h"
 
 LINK_ENTITY_TO_CLASS( monster_tentacle, CTentacle );
 
@@ -49,27 +50,24 @@ BEGIN_DATADESC( CTentacle )
 	DEFINE_FUNCTION( HitTouch ),
 END_DATADESC()
 
-const char *CTentacle::pHitSilo[] = 
-{
-	"tentacle/te_strike1.wav",
-	"tentacle/te_strike2.wav",
-};
-
-const char *CTentacle::pHitDirt[] = 
-{
-	"player/pl_dirt1.wav",
-	"player/pl_dirt2.wav",
-	"player/pl_dirt3.wav",
-	"player/pl_dirt4.wav",
-};
-
-const char *CTentacle::pHitWater[] = 
-{
-	"player/pl_slosh1.wav",
-	"player/pl_slosh2.wav",
-	"player/pl_slosh3.wav",
-	"player/pl_slosh4.wav",
-};
+static const sound_script_default_t SOUND_FLIES = { "Tentacle.Flies", CHAN_BODY,
+	{ "ambience/flies.wav" } };
+static const sound_script_default_t SOUND_SQUIRM = { "Tentacle.Squirm", CHAN_BODY,
+	{ "ambience/squirm2.wav" } };
+static const sound_script_default_t SOUND_ROAR = { "Tentacle.Roar", CHAN_STATIC,
+	{ "tentacle/te_roar1.wav", "tentacle/te_roar2.wav" } };
+static const sound_script_default_t SOUND_SEARCH = { "Tentacle.Search", CHAN_STATIC,
+	{ "tentacle/te_search1.wav", "tentacle/te_search2.wav" } };
+static const sound_script_default_t SOUND_SWING = { "Tentacle.Swing", CHAN_STATIC,
+	{ "tentacle/te_move1.wav", "tentacle/te_move2.wav" } };
+static const sound_script_default_t SOUND_SING = { "Tentacle.Sing", CHAN_VOICE,
+	{ "tentacle/te_sing1.wav", "tentacle/te_sing2.wav" } };
+static const sound_script_default_t SOUND_HIT_SILO = { "Tentacle.HitSilo", CHAN_STATIC,
+	{ "tentacle/te_strike1.wav", "tentacle/te_strike2.wav" } };
+static const sound_script_default_t SOUND_HIT_DIRT = { "Tentacle.HitDirt", CHAN_STATIC,
+	{ "player/pl_dirt1.wav", "player/pl_dirt2.wav", "player/pl_dirt3.wav", "player/pl_dirt4.wav" } };
+static const sound_script_default_t SOUND_HIT_WATER = { "Tentacle.HitWater", CHAN_STATIC,
+	{ "player/pl_slosh1.wav", "player/pl_slosh2.wav", "player/pl_slosh3.wav", "player/pl_slosh4.wav" } };
 
 //=========================================================
 // Classify - indicates this monster's place in the 
@@ -131,29 +129,23 @@ void CTentacle :: Precache( )
 {
 	PRECACHE_MODEL("models/tentacle2.mdl");
 
-	PRECACHE_SOUND("ambience/flies.wav");
-	PRECACHE_SOUND("ambience/squirm2.wav");
 
 	PRECACHE_SOUND("tentacle/te_alert1.wav");
 	PRECACHE_SOUND("tentacle/te_alert2.wav");
 	PRECACHE_SOUND("tentacle/te_flies1.wav");
-	PRECACHE_SOUND("tentacle/te_move1.wav");
-	PRECACHE_SOUND("tentacle/te_move2.wav");
-	PRECACHE_SOUND("tentacle/te_roar1.wav");
-	PRECACHE_SOUND("tentacle/te_roar2.wav");
-	PRECACHE_SOUND("tentacle/te_search1.wav");
-	PRECACHE_SOUND("tentacle/te_search2.wav");
-	PRECACHE_SOUND("tentacle/te_sing1.wav");
-	PRECACHE_SOUND("tentacle/te_sing2.wav");
 	PRECACHE_SOUND("tentacle/te_squirm2.wav");
-	PRECACHE_SOUND("tentacle/te_strike1.wav");
-	PRECACHE_SOUND("tentacle/te_strike2.wav");
 	PRECACHE_SOUND("tentacle/te_swing1.wav");
 	PRECACHE_SOUND("tentacle/te_swing2.wav");
 
-	PRECACHE_SOUND_ARRAY( pHitSilo );
-	PRECACHE_SOUND_ARRAY( pHitDirt );
-	PRECACHE_SOUND_ARRAY( pHitWater );
+	PrecacheSoundScript( SOUND_HIT_SILO );
+	PrecacheSoundScript( SOUND_HIT_DIRT );
+	PrecacheSoundScript( SOUND_HIT_WATER );
+	PrecacheSoundScript( SOUND_FLIES );
+	PrecacheSoundScript( SOUND_SQUIRM );
+	PrecacheSoundScript( SOUND_ROAR );
+	PrecacheSoundScript( SOUND_SEARCH );
+	PrecacheSoundScript( SOUND_SWING );
+	PrecacheSoundScript( SOUND_SING );
 }
 
 
@@ -451,15 +443,7 @@ void CTentacle :: Cycle( void )
 				if (m_flNextSong < gpGlobals->time)
 				{
 					// play "I hear new something" sound
-					char *sound;	
-
-					switch( RANDOM_LONG(0,1) )
-					{
-					case 0: sound = "tentacle/te_sing1.wav"; break;
-					case 1: sound = "tentacle/te_sing2.wav"; break;
-					}
-
-					EMIT_SOUND(ENT(pev), CHAN_VOICE, sound, 1.0, ATTN_NORM);
+					EmitSoundScript( "Tentacle.Sing" );
 
 					m_flNextSong = gpGlobals->time + RANDOM_FLOAT( 10, 20 );
 				}
@@ -650,8 +634,6 @@ void CTentacle :: DieThink( void )
 
 void CTentacle :: HandleAnimEvent( MonsterEvent_t *pEvent )
 {
-	char *sound;
-
 	switch( pEvent->event )
 	{
 	case 1:	// bang 
@@ -662,15 +644,15 @@ void CTentacle :: HandleAnimEvent( MonsterEvent_t *pEvent )
 			switch( m_iTapSound )
 			{
 			case TE_SILO:
-				UTIL_EmitAmbientSound( edict(), vecSrc, RANDOM_SOUND_ARRAY( pHitSilo ), 1.0, ATTN_NORM, 0, 100 );
+				EmitAmbientSoundScript( vecSrc, "Tentacle.HitSilo" );
 				break;
 			case TE_NONE:
 				break;
 			case TE_DIRT:
-				UTIL_EmitAmbientSound( edict(), vecSrc, RANDOM_SOUND_ARRAY( pHitDirt ), 1.0, ATTN_NORM, 0, 100 );
+				EmitAmbientSoundScript( vecSrc, "Tentacle.HitDirt" );
 				break;
 			case TE_WATER:
-				UTIL_EmitAmbientSound( edict(), vecSrc, RANDOM_SOUND_ARRAY( pHitWater ), 1.0, ATTN_NORM, 0, 100 );
+				EmitAmbientSoundScript( vecSrc, "Tentacle.HitWater" );
 				break;
 			}
           gpGlobals->force_retouch++;
@@ -697,20 +679,21 @@ void CTentacle :: HandleAnimEvent( MonsterEvent_t *pEvent )
 
 			vecSrc.z += MyHeight( );
 
-			float flVol = RANDOM_FLOAT( 0.3, 0.5 );
+			sound_modifier_t tap;
+			tap.volumeScale = RANDOM_FLOAT( 0.3, 0.5 );
 
 			switch( m_iTapSound )
 			{
 			case TE_SILO:
-				UTIL_EmitAmbientSound( edict(), vecSrc, RANDOM_SOUND_ARRAY( pHitSilo ), flVol, ATTN_NORM, 0, 100);
+				EmitAmbientSoundScript( vecSrc, "Tentacle.HitSilo", tap );
 				break;
 			case TE_NONE:
 				break;
 			case TE_DIRT:
-				UTIL_EmitAmbientSound( edict(), vecSrc, RANDOM_SOUND_ARRAY( pHitDirt ), flVol, ATTN_NORM, 0, 100);
+				EmitAmbientSoundScript( vecSrc, "Tentacle.HitDirt", tap );
 				break;
 			case TE_WATER:
-				UTIL_EmitAmbientSound( edict(), vecSrc, RANDOM_SOUND_ARRAY( pHitWater ), flVol, ATTN_NORM, 0, 100);
+				EmitAmbientSoundScript( vecSrc, "Tentacle.HitWater", tap );
 				break;
 			}
 		}
@@ -718,33 +701,15 @@ void CTentacle :: HandleAnimEvent( MonsterEvent_t *pEvent )
 
 
 	case 7: // roar
-		switch( RANDOM_LONG(0,1) )
-		{
-		case 0: sound = "tentacle/te_roar1.wav"; break;
-		case 1: sound = "tentacle/te_roar2.wav"; break;
-		}
-
-		UTIL_EmitAmbientSound( edict(), GetAbsOrigin() + Vector( 0, 0, MyHeight()), sound, 1.0, ATTN_NORM, 0, 100);
+		EmitAmbientSoundScript( GetAbsOrigin() + Vector( 0, 0, MyHeight()), "Tentacle.Roar" );
 		break;
 
 	case 8: // search
-		switch( RANDOM_LONG(0,1) )
-		{
-		case 0: sound = "tentacle/te_search1.wav"; break;
-		case 1: sound = "tentacle/te_search2.wav"; break;
-		}
-
-		UTIL_EmitAmbientSound( edict(), GetAbsOrigin() + Vector( 0, 0, MyHeight()), sound, 1.0, ATTN_NORM, 0, 100);
+		EmitAmbientSoundScript( GetAbsOrigin() + Vector( 0, 0, MyHeight()), "Tentacle.Search" );
 		break;
 
 	case 9: // swing
-		switch( RANDOM_LONG(0,1) )
-		{
-		case 0: sound = "tentacle/te_move1.wav"; break;
-		case 1: sound = "tentacle/te_move2.wav"; break;
-		}
-
-		UTIL_EmitAmbientSound( edict(), GetAbsOrigin() + Vector( 0, 0, MyHeight()), sound, 1.0, ATTN_NORM, 0, 100);
+		EmitAmbientSoundScript( GetAbsOrigin() + Vector( 0, 0, MyHeight()), "Tentacle.Swing" );
 		break;
 
 	default:
@@ -763,13 +728,13 @@ void CTentacle :: Start( void )
 
 	if ( !g_fFlySound )
 	{
-		EMIT_SOUND (ENT(pev), CHAN_BODY, "ambience/flies.wav", 1, ATTN_NORM );
+		EmitSoundScript( "Tentacle.Flies" );
 		g_fFlySound = TRUE;
 //		pev->nextthink = gpGlobals-> time + 0.1;
 	}
 	else if ( !g_fSquirmSound )
 	{
-		EMIT_SOUND (ENT(pev), CHAN_BODY, "ambience/squirm2.wav", 1, ATTN_NORM );
+		EmitSoundScript( "Tentacle.Squirm" );
 		g_fSquirmSound = TRUE;
 	}
 	

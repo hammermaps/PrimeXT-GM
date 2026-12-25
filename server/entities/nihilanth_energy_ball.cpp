@@ -14,8 +14,18 @@
 ****/
 
 #include "nihilanth_energy_ball.h"
+#include "entity_sounds.h"
 
 LINK_ENTITY_TO_CLASS( nihilanth_energy_ball, CNihilanthHVR );
+
+static const sound_script_default_t SOUND_ELECTRO = { "NihilanthHVR.Electro", CHAN_STATIC,
+	{ "weapons/electro4.wav" }, { 140, 160 }, 0.5f };
+static const sound_script_default_t SOUND_ZAP_TOUCH = { "NihilanthHVR.ZapTouch", CHAN_STATIC,
+	{ "weapons/electro4.wav" }, { 90, 95 } };
+static const sound_script_default_t SOUND_ZAP = { "NihilanthHVR.Zap", CHAN_WEAPON,
+	{ "debris/zap4.wav" } };
+static const sound_script_default_t SOUND_TELE_ATTACK = { "NihilanthHVR.TeleAttack", CHAN_WEAPON,
+	{ "x/x_teleattack1.wav" }, PITCH_NORM, 1.0f, 0.2f };
 
 BEGIN_DATADESC( CNihilanthHVR )
 	DEFINE_FIELD( m_flIdealVel, FIELD_FLOAT ),
@@ -58,9 +68,11 @@ void CNihilanthHVR :: Precache( void )
 	PRECACHE_MODEL("sprites/animglow01.spr");
 	PRECACHE_MODEL("sprites/xspark4.spr");
 	PRECACHE_MODEL("sprites/muzzleflash3.spr");
-	PRECACHE_SOUND("debris/zap4.wav");
-	PRECACHE_SOUND("weapons/electro4.wav");
-	PRECACHE_SOUND("x/x_teleattack1.wav");
+
+	PrecacheSoundScript( SOUND_ELECTRO );
+	PrecacheSoundScript( SOUND_ZAP_TOUCH );
+	PrecacheSoundScript( SOUND_ZAP );
+	PrecacheSoundScript( SOUND_TELE_ATTACK );
 }
 
 
@@ -191,7 +203,7 @@ void CNihilanthHVR :: ZapInit( CBaseEntity *pEnemy )
 	SetTouch( &CNihilanthHVR::ZapTouch );
 	SetNextThink( 0.1 );
 
-	EMIT_SOUND_DYN( edict(), CHAN_WEAPON, "debris/zap4.wav", 1, ATTN_NORM, 0, 100 );
+	EmitSoundScript( "NihilanthHVR.Zap" );
 }
 
 void CNihilanthHVR :: ZapThink( void  )
@@ -247,7 +259,7 @@ void CNihilanthHVR :: ZapThink( void  )
 			WRITE_BYTE( 10 );		// speed
 		MESSAGE_END();
 
-		UTIL_EmitAmbientSound( edict(), tr.vecEndPos, "weapons/electro4.wav", 0.5, ATTN_NORM, 0, RANDOM_LONG( 140, 160 ) );
+		EmitAmbientSoundScript( tr.vecEndPos, "NihilanthHVR.Electro" );
 
 		SetTouch( NULL );
 		UTIL_Remove( this );
@@ -278,7 +290,7 @@ void CNihilanthHVR :: ZapThink( void  )
 
 void CNihilanthHVR::ZapTouch( CBaseEntity *pOther )
 {
-	UTIL_EmitAmbientSound( edict(), GetAbsOrigin(), "weapons/electro4.wav", 1.0, ATTN_NORM, 0, RANDOM_LONG( 90, 95 ) );
+	EmitAmbientSoundScript( GetAbsOrigin(), "NihilanthHVR.ZapTouch" );
 
 	RadiusDamage( pev, pev, 50, CLASS_NONE, DMG_SHOCK );
 	SetAbsVelocity( g_vecZero );
@@ -312,7 +324,7 @@ void CNihilanthHVR::TeleportInit( CNihilanth *pOwner, CBaseEntity *pEnemy, CBase
 	SetTouch( &CNihilanthHVR::TeleportTouch );
 	SetNextThink( 0.1 );
 
-	EMIT_SOUND_DYN( edict(), CHAN_WEAPON, "x/x_teleattack1.wav", 1, 0.2, 0, 100 );
+	EmitSoundScript( "NihilanthHVR.TeleAttack" );
 }
 
 
@@ -339,14 +351,14 @@ void CNihilanthHVR :: TeleportThink( void  )
 	// check world boundaries
 	if (m_hEnemy == NULL || !m_hEnemy->IsAlive() || !IsInWorld( FALSE ))
 	{
-		STOP_SOUND(edict(), CHAN_WEAPON, "x/x_teleattack1.wav" );
+		StopSoundScript( "NihilanthHVR.TeleAttack" );
 		UTIL_Remove( this );
 		return;
 	}
 
 	if ((m_hEnemy->Center() - GetAbsOrigin()).Length() < 128)
 	{
-		STOP_SOUND(edict(), CHAN_WEAPON, "x/x_teleattack1.wav" );
+		StopSoundScript( "NihilanthHVR.TeleAttack" );
 		UTIL_Remove( this );
 
 		if (m_hTargetEnt != NULL)
@@ -421,7 +433,7 @@ void CNihilanthHVR::TeleportTouch( CBaseEntity *pOther )
 	}
 
 	SetTouch( NULL );
-	STOP_SOUND(edict(), CHAN_WEAPON, "x/x_teleattack1.wav" );
+	StopSoundScript( "NihilanthHVR.TeleAttack" );
 	UTIL_Remove( this );
 }
 
@@ -564,7 +576,7 @@ void CNihilanthHVR :: Crawl( void  )
 
 void CNihilanthHVR::RemoveTouch( CBaseEntity *pOther )
 {
-	STOP_SOUND(edict(), CHAN_WEAPON, "x/x_teleattack1.wav" );
+	StopSoundScript( "NihilanthHVR.TeleAttack" );
 	UTIL_Remove( this );
 }
 

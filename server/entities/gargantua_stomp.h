@@ -33,7 +33,6 @@
 #include	"func_break.h"
 
 #define GARG_STOMP_SPRITE_NAME	"sprites/gargeye1.spr"
-#define GARG_STOMP_BUZZ_SOUND		"weapons/mine_charge.wav"
 #define	STOMP_INTERVAL		0.025
 #define STOMP_SPRITE_COUNT		10
 #define STOMP_FRAMETIME			0.015	// gpGlobals->frametime

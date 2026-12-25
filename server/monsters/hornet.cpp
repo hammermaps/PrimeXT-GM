@@ -24,12 +24,20 @@
 #include	"soundent.h"
 #include	"hornet.h"
 #include	"gamerules.h"
+#include "entity_sounds.h"
 
 
 int iHornetTrail;
 int iHornetPuff;
 
 LINK_ENTITY_TO_CLASS( hornet, CHornet );
+
+static const sound_script_default_t SOUND_FIRE = { "Hornet.Fire", CHAN_WEAPON,
+	{ "agrunt/ag_fire1.wav", "agrunt/ag_fire2.wav", "agrunt/ag_fire3.wav" } };
+static const sound_script_default_t SOUND_BUZZ = { "Hornet.Buzz", CHAN_VOICE,
+	{ "hornet/ag_buzz1.wav", "hornet/ag_buzz2.wav", "hornet/ag_buzz3.wav" }, PITCH_NORM, HORNET_BUZZ_VOLUME };
+static const sound_script_default_t SOUND_DIE = { "Hornet.Die", CHAN_VOICE,
+	{ "hornet/ag_hornethit1.wav", "hornet/ag_hornethit2.wav", "hornet/ag_hornethit3.wav" } };
 
 //=========================================================
 // Save/Restore
@@ -99,16 +107,8 @@ void CHornet :: Spawn( void )
 	SetTouch( &CHornet::DieTouch );
 	SetThink( &CHornet::StartTrack );
 
-	edict_t *pSoundEnt = pev->owner;
-	if ( !pSoundEnt )
-		pSoundEnt = edict();
-
-	switch (RANDOM_LONG(0,2))
-	{
-	case 0:	EMIT_SOUND( pSoundEnt, CHAN_WEAPON, "agrunt/ag_fire1.wav", 1, ATTN_NORM);	break;
-	case 1:	EMIT_SOUND( pSoundEnt, CHAN_WEAPON, "agrunt/ag_fire2.wav", 1, ATTN_NORM);	break;
-	case 2:	EMIT_SOUND( pSoundEnt, CHAN_WEAPON, "agrunt/ag_fire3.wav", 1, ATTN_NORM);	break;
-	}
+	CBaseEntity *pShooter = Instance( pev->owner );
+	( pShooter ? pShooter : this )->EmitSoundScript( "Hornet.Fire" );
 
 	if ( !FNullEnt(pev->owner) && (pev->owner->v.flags & FL_CLIENT) )
 	{
@@ -129,20 +129,12 @@ void CHornet :: Precache()
 {
 	PRECACHE_MODEL("models/hornet.mdl");
 
-	PRECACHE_SOUND( "agrunt/ag_fire1.wav" );
-	PRECACHE_SOUND( "agrunt/ag_fire2.wav" );
-	PRECACHE_SOUND( "agrunt/ag_fire3.wav" );
-
-	PRECACHE_SOUND( "hornet/ag_buzz1.wav" );
-	PRECACHE_SOUND( "hornet/ag_buzz2.wav" );
-	PRECACHE_SOUND( "hornet/ag_buzz3.wav" );
-
-	PRECACHE_SOUND( "hornet/ag_hornethit1.wav" );
-	PRECACHE_SOUND( "hornet/ag_hornethit2.wav" );
-	PRECACHE_SOUND( "hornet/ag_hornethit3.wav" );
-
 	iHornetPuff = PRECACHE_MODEL( "sprites/muz1.spr" );
 	iHornetTrail = PRECACHE_MODEL("sprites/laserbeam.spr");
+
+	PrecacheSoundScript( SOUND_FIRE );
+	PrecacheSoundScript( SOUND_BUZZ );
+	PrecacheSoundScript( SOUND_DIE );
 }	
 
 //=========================================================
@@ -310,12 +302,7 @@ void CHornet :: TrackTarget ( void )
 	
 	if ( flDelta < 0.5 )
 	{// hafta turn wide again. play sound
-		switch (RANDOM_LONG(0,2))
-		{
-		case 0:	EMIT_SOUND( ENT(pev), CHAN_VOICE, "hornet/ag_buzz1.wav", HORNET_BUZZ_VOLUME, ATTN_NORM);	break;
-		case 1:	EMIT_SOUND( ENT(pev), CHAN_VOICE, "hornet/ag_buzz2.wav", HORNET_BUZZ_VOLUME, ATTN_NORM);	break;
-		case 2:	EMIT_SOUND( ENT(pev), CHAN_VOICE, "hornet/ag_buzz3.wav", HORNET_BUZZ_VOLUME, ATTN_NORM);	break;
-		}
+		EmitSoundScript( "Hornet.Buzz" );
 	}
 
 	if ( flDelta <= 0 && m_iHornetType == HORNET_TYPE_RED )
@@ -371,12 +358,7 @@ void CHornet :: TrackTarget ( void )
 				WRITE_BYTE( 128 );			// brightness
 			MESSAGE_END();
 
-			switch( RANDOM_LONG( 0, 2 ))
-			{
-			case 0: EMIT_SOUND( ENT(pev), CHAN_VOICE, "hornet/ag_buzz1.wav", HORNET_BUZZ_VOLUME, ATTN_NORM ); break;
-			case 1: EMIT_SOUND( ENT(pev), CHAN_VOICE, "hornet/ag_buzz2.wav", HORNET_BUZZ_VOLUME, ATTN_NORM ); break;
-			case 2: EMIT_SOUND( ENT(pev), CHAN_VOICE, "hornet/ag_buzz3.wav", HORNET_BUZZ_VOLUME, ATTN_NORM ); break;
-			}
+			EmitSoundScript( "Hornet.Buzz" );
 			SetAbsVelocity( GetAbsVelocity() * 2 );
 			pev->nextthink = gpGlobals->time + 1.0;
 			// don't attack again
@@ -427,13 +409,8 @@ void CHornet::DieTouch ( CBaseEntity *pOther )
 	if ( pOther && pOther->pev->takedamage )
 	{
 		// do the damage
-		switch( RANDOM_LONG( 0, 2 ))
-		{
 		// buzz when you plug someone
-		case 0: EMIT_SOUND( ENT(pev), CHAN_VOICE, "hornet/ag_hornethit1.wav", 1, ATTN_NORM ); break;
-		case 1: EMIT_SOUND( ENT(pev), CHAN_VOICE, "hornet/ag_hornethit2.wav", 1, ATTN_NORM ); break;
-		case 2: EMIT_SOUND( ENT(pev), CHAN_VOICE, "hornet/ag_hornethit3.wav", 1, ATTN_NORM ); break;
-		}
+		EmitSoundScript( "Hornet.Die" );
 			
 		pOther->TakeDamage( pev, VARS( pev->owner ), pev->dmg, DMG_BULLET );
 	}

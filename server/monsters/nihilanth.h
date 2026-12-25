@@ -69,13 +69,7 @@ public:
 	void PainSound( void );
 	void DeathSound( void );
 
-	static const char *pAttackSounds[];	// vocalization: play sometimes when he launches an attack
-	static const char *pBallSounds[];	// the sound of the lightening ball launch
 	static const char *pShootSounds[];	// grunting vocalization: play sometimes when he launches an attack
-	static const char *pRechargeSounds[];	// vocalization: play when he recharges
-	static const char *pLaughSounds[];	// vocalization: play sometimes when hit and still has lots of health
-	static const char *pPainSounds[];	// vocalization: play sometimes when hit and has much less health and no more chargers
-	static const char *pDeathSounds[];	// vocalization: play as he dies
 	
 	// x_teleattack1.wav	the looping sound of the teleport attack ball.
 

@@ -17,6 +17,7 @@
 #include "cbase.h"
 #include "animation.h"
 #include "env_sprite.h"
+#include "entity_sounds.h"
 
 
 #define XEN_PLANT_GLOW_SPRITE		"sprites/flare3.spr"
@@ -259,9 +260,6 @@ public:
 
 	DECLARE_DATADESC();
 
-	static const char	*pAttackHitSounds[];
-	static const char	*pAttackMissSounds[];
-
 private:
 	CXenTreeTrigger	*m_pTrigger;
 };
@@ -296,25 +294,13 @@ void CXenTree :: Spawn( void )
 	UTIL_SetSize( m_pTrigger->pev, Vector( -24, -24, 0 ), Vector( 24, 24, 128 ) );
 }
 
-const char *CXenTree::pAttackHitSounds[] = 
-{
-	"zombie/claw_strike1.wav",
-	"zombie/claw_strike2.wav",
-	"zombie/claw_strike3.wav",
-};
-
-const char *CXenTree::pAttackMissSounds[] = 
-{
-	"zombie/claw_miss1.wav",
-	"zombie/claw_miss2.wav",
-};
-
 void CXenTree :: Precache( void )
 {
 	PRECACHE_MODEL( "models/tree.mdl" );
 	PRECACHE_MODEL( XEN_PLANT_GLOW_SPRITE );
-	PRECACHE_SOUND_ARRAY( pAttackHitSounds );
-	PRECACHE_SOUND_ARRAY( pAttackMissSounds );
+
+	PrecacheSoundScript( "XenTree.AttackHit", SOUND_NPC_ATTACK_HIT );
+	PrecacheSoundScript( "XenTree.AttackMiss", SOUND_NPC_ATTACK_MISS );
 }
 
 void CXenTree :: Touch( CBaseEntity *pOther )
@@ -331,7 +317,7 @@ void CXenTree :: Attack( void )
 	{
 		SetActivity( ACT_MELEE_ATTACK1 );
 		pev->framerate = RANDOM_FLOAT( 1.0, 1.4 );
-		EMIT_SOUND_ARRAY_DYN( CHAN_WEAPON, pAttackMissSounds );
+		EmitSoundScript( "XenTree.AttackMiss" );
 	}
 }
 
@@ -364,7 +350,7 @@ void CXenTree :: HandleAnimEvent( MonsterEvent_t *pEvent )
 					
 			if ( sound )
 			{
-				EMIT_SOUND_ARRAY_DYN( CHAN_WEAPON, pAttackHitSounds );
+				EmitSoundScript( "XenTree.AttackHit" );
 			}
 		}
 		return;

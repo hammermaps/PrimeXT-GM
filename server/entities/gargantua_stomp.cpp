@@ -44,7 +44,7 @@ void CStomp::Spawn( void )
 	pev->model = MAKE_STRING(GARG_STOMP_SPRITE_NAME);
 	pev->rendermode = kRenderTransTexture;
 	pev->renderamt = 0;
-	EMIT_SOUND_DYN( edict(), CHAN_BODY, GARG_STOMP_BUZZ_SOUND, 1, ATTN_NORM, 0, PITCH_NORM * 0.55);
+	EmitSoundScript( "Garg.StompBuzz" );
 }
 
 void CStomp::Think( void )
@@ -101,7 +101,7 @@ void CStomp::Think( void )
 		{
 			// Life has run out
 			UTIL_Remove(this);
-			STOP_SOUND( edict(), CHAN_BODY, GARG_STOMP_BUZZ_SOUND );
+			StopSoundScript( "Garg.StompBuzz" );
 		}
 
 	}

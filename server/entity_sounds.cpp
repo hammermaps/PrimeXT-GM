@@ -15,9 +15,13 @@ static CSoundScripts g_soundScripts;
 static config::ErrorList g_soundScriptErrors;
 
 const sound_script_default_t SOUND_NPC_9MM = { "NPC.9MM", CHAN_WEAPON, { "hgrunt/gr_mgun1.wav", "hgrunt/gr_mgun2.wav" } };
+const sound_script_default_t SOUND_NPC_9MM_SINGLE = { "NPC.9MMSingle", CHAN_WEAPON, { "weapons/hks1.wav", "weapons/hks2.wav", "weapons/hks3.wav" } };
 const sound_script_default_t SOUND_NPC_SHOTGUN = { "NPC.Shotgun", CHAN_WEAPON, { "weapons/sbarrel1.wav" } };
 const sound_script_default_t SOUND_NPC_GRENADE_LAUNCH = { "NPC.GrenadeLaunch", CHAN_WEAPON, { "weapons/glauncher.wav" }, PITCH_NORM, 0.8f };
 const sound_script_default_t SOUND_NPC_RELOAD = { "NPC.Reload", CHAN_WEAPON, { "hgrunt/gr_reload1.wav" } };
+const sound_script_default_t SOUND_NPC_CRASH = { "NPC.Crash", CHAN_STATIC, { "weapons/mortarhit.wav" }, PITCH_NORM, 1.0f, 0.3f };
+const sound_script_default_t SOUND_NPC_SPIT_TOUCH = { "NPC.SpitTouch", CHAN_VOICE, { "bullchicken/bc_acid1.wav" }, { 90, 110 } };
+const sound_script_default_t SOUND_NPC_SPIT_HIT = { "NPC.SpitHit", CHAN_WEAPON, { "bullchicken/bc_spithit1.wav", "bullchicken/bc_spithit2.wav" }, { 90, 110 } };
 const sound_script_default_t SOUND_NPC_ATTACK_HIT = { "NPC.AttackHit", CHAN_WEAPON,
 	{ "zombie/claw_strike1.wav", "zombie/claw_strike2.wav", "zombie/claw_strike3.wav" }, { 95, 105 } };
 const sound_script_default_t SOUND_NPC_ATTACK_MISS = { "NPC.AttackMiss", CHAN_WEAPON,
@@ -103,32 +107,64 @@ void CBaseEntity::PrecacheSoundScript( const char *name, const sound_script_defa
 	PrecacheWaves( g_soundScripts.Define( name, base ));
 }
 
+struct chosen_sound_t
+{
+	const sound_script_t	*script;
+	int	index;
+	float	volume;
+	int	pitch;
+};
+
+static bool ChooseSound( const char *name, const sound_modifier_t &modifier, const char *className, chosen_sound_t &sound )
+{
+	sound.script = g_soundScripts.Find( name );
+	if( !sound.script )
+	{
+		ALERT( at_warning, "%s: sound script \"%s\" was not precached\n", className, name );
+		return false;
+	}
+
+	const sound_script_t &script = *sound.script;
+	if( script.waves.empty( ))
+		return false;	// silenced by the file
+
+	const int count = (int)script.waves.size();
+	sound.index = modifier.flags ? 0 : RANDOM_LONG( 0, count - 1 );
+	if( sound.index == modifier.avoidWave && count > 1 )
+		sound.index = ( sound.index + RANDOM_LONG( 1, count - 1 )) % count;
+
+	const float basePitch = (float)RANDOM_LONG( Q_rint( script.pitch.min ), Q_rint( script.pitch.max ));
+	sound.volume = bound( 0.0f, RANDOM_FLOAT( script.volume.min, script.volume.max ) * modifier.volumeScale, 1.0f );
+	sound.pitch = bound( 1, Q_rint( basePitch * modifier.pitchScale + modifier.pitchShift ), 255 );
+	return true;
+}
+
 int CBaseEntity::EmitSoundScript( const char *name, const sound_modifier_t &modifier )
 {
-	const sound_script_t *script = g_soundScripts.Find( name );
-	if( !script )
-	{
-		ALERT( at_warning, "%s: sound script \"%s\" was not precached\n", GetClassname(), name );
+	chosen_sound_t sound;
+	if( !ChooseSound( name, modifier, GetClassname(), sound ))
 		return -1;
-	}
-	if( script->waves.empty( ))
-		return -1;	// silenced by the file
 
-	const int count = (int)script->waves.size();
-	int index = RANDOM_LONG( 0, count - 1 );
-	if( index == modifier.avoidWave && count > 1 )
-		index = ( index + RANDOM_LONG( 1, count - 1 )) % count;
-
-	const std::string &wave = script->waves[index];
-	const float volume = bound( 0.0f, RANDOM_FLOAT( script->volume.min, script->volume.max ) * modifier.volumeScale, 1.0f );
-	const float basePitch = (float)RANDOM_LONG( Q_rint( script->pitch.min ), Q_rint( script->pitch.max ));
-	const int pitch = bound( 1, Q_rint( basePitch * modifier.pitchScale + modifier.pitchShift ), 255 );
-
+	const std::string &wave = sound.script->waves[sound.index];
 	if( IsSentenceGroup( wave ))
-		SENTENCEG_PlayRndSz( edict(), wave.c_str(), volume, script->attenuation, 0, pitch );
+		SENTENCEG_PlayRndSz( edict(), wave.c_str(), sound.volume, sound.script->attenuation, modifier.flags, sound.pitch );
 	else
-		EMIT_SOUND_DYN( edict(), script->channel, wave.c_str(), volume, script->attenuation, 0, pitch );
-	return index;
+		EMIT_SOUND_DYN( edict(), sound.script->channel, wave.c_str(), sound.volume, sound.script->attenuation, modifier.flags, sound.pitch );
+	return sound.index;
+}
+
+int CBaseEntity::EmitAmbientSoundScript( const Vector &origin, const char *name, const sound_modifier_t &modifier )
+{
+	chosen_sound_t sound;
+	if( !ChooseSound( name, modifier, GetClassname(), sound ))
+		return -1;
+
+	const std::string &wave = sound.script->waves[sound.index];
+	if( IsSentenceGroup( wave ))
+		SENTENCEG_PlayRndSz( edict(), wave.c_str(), sound.volume, sound.script->attenuation, modifier.flags, sound.pitch );
+	else
+		UTIL_EmitAmbientSound( edict(), origin, wave.c_str(), sound.volume, sound.script->attenuation, modifier.flags, sound.pitch );
+	return sound.index;
 }
 
 void CBaseEntity::StopSoundScript( const char *name )

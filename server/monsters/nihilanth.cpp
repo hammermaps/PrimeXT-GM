@@ -15,6 +15,7 @@
 
 #include "nihilanth.h"
 #include "nihilanth_energy_ball.h"
+#include "entity_sounds.h"
 
 LINK_ENTITY_TO_CLASS( monster_nihilanth, CNihilanth );
 
@@ -58,45 +59,24 @@ BEGIN_DATADESC( CNihilanth )
 	DEFINE_FUNCTION( CommandUse ),
 END_DATADESC()
 
-const char *CNihilanth::pAttackSounds[] =
-{
-	"X/x_attack1.wav",
-	"X/x_attack2.wav",
-	"X/x_attack3.wav",
-};
-
-const char *CNihilanth::pBallSounds[] =
-{
-	"X/x_ballattack1.wav",
-};
+static const sound_script_default_t SOUND_FRIEND_BEAM = { "Nihilanth.FriendBeam", CHAN_WEAPON,
+	{ "debris/beamstart7.wav" } };
+static const sound_script_default_t SOUND_ATTACK = { "Nihilanth.Attack", CHAN_VOICE,
+	{ "X/x_attack1.wav", "X/x_attack2.wav", "X/x_attack3.wav" }, PITCH_NORM, 1.0f, 0.2f };
+static const sound_script_default_t SOUND_BALL_ATTACK = { "Nihilanth.BallAttack", CHAN_WEAPON,
+	{ "X/x_ballattack1.wav" }, PITCH_NORM, 1.0f, 0.2f };
+static const sound_script_default_t SOUND_RECHARGE = { "Nihilanth.Recharge", CHAN_VOICE,
+	{ "X/x_recharge1.wav", "X/x_recharge2.wav", "X/x_recharge3.wav" }, PITCH_NORM, 1.0f, 0.2f };
+static const sound_script_default_t SOUND_PAIN_LAUGH = { "Nihilanth.PainLaugh", CHAN_VOICE,
+	{ "X/x_laugh1.wav", "X/x_laugh2.wav" }, PITCH_NORM, 1.0f, 0.2f };
+static const sound_script_default_t SOUND_PAIN = { "Nihilanth.Pain", CHAN_VOICE,
+	{ "X/x_pain1.wav", "X/x_pain2.wav" }, PITCH_NORM, 1.0f, 0.2f };
+static const sound_script_default_t SOUND_DIE = { "Nihilanth.Die", CHAN_VOICE,
+	{ "X/x_die1.wav" }, PITCH_NORM, 1.0f, 0.1f };
 
 const char *CNihilanth::pShootSounds[] =
 {
 	"X/x_shoot1.wav",
-};
-
-const char *CNihilanth::pRechargeSounds[] =
-{
-	"X/x_recharge1.wav",
-	"X/x_recharge2.wav",
-	"X/x_recharge3.wav",
-};
-
-const char *CNihilanth::pLaughSounds[] =
-{
-	"X/x_laugh1.wav",
-	"X/x_laugh2.wav",
-};
-
-const char *CNihilanth::pPainSounds[] =
-{
-	"X/x_pain1.wav",
-	"X/x_pain2.wav",
-};
-
-const char *CNihilanth::pDeathSounds[] =
-{
-	"X/x_die1.wav",
 };
 
 //=========================================================
@@ -170,14 +150,15 @@ void CNihilanth::Precache( void )
 	UTIL_PrecacheOther( "monster_alien_controller" );
 	UTIL_PrecacheOther( "monster_alien_slave" );
 
-	PRECACHE_SOUND_ARRAY( pAttackSounds );
-	PRECACHE_SOUND_ARRAY( pBallSounds );
 	PRECACHE_SOUND_ARRAY( pShootSounds );
-	PRECACHE_SOUND_ARRAY( pRechargeSounds );
-	PRECACHE_SOUND_ARRAY( pLaughSounds );
-	PRECACHE_SOUND_ARRAY( pPainSounds );
-	PRECACHE_SOUND_ARRAY( pDeathSounds );
-	PRECACHE_SOUND("debris/beamstart7.wav");
+
+	PrecacheSoundScript( SOUND_ATTACK );
+	PrecacheSoundScript( SOUND_BALL_ATTACK );
+	PrecacheSoundScript( SOUND_RECHARGE );
+	PrecacheSoundScript( SOUND_PAIN_LAUGH );
+	PrecacheSoundScript( SOUND_PAIN );
+	PrecacheSoundScript( SOUND_DIE );
+	PrecacheSoundScript( SOUND_FRIEND_BEAM );
 }
 
 void CNihilanth :: PainSound( void )
@@ -189,17 +170,17 @@ void CNihilanth :: PainSound( void )
 
 	if (pev->health > gSkillData.nihilanthHealth / 2)
 	{
-		EMIT_SOUND( edict(), CHAN_VOICE, RANDOM_SOUND_ARRAY( pLaughSounds ), 1.0, 0.2 ); 
+		EmitSoundScript( "Nihilanth.PainLaugh" );
 	}
 	else if (m_irritation >= 2)
 	{
-		EMIT_SOUND( edict(), CHAN_VOICE, RANDOM_SOUND_ARRAY( pPainSounds ), 1.0, 0.2 ); 
+		EmitSoundScript( "Nihilanth.Pain" );
 	}
 }	
 
 void CNihilanth :: DeathSound( void )
 {
-	EMIT_SOUND( edict(), CHAN_VOICE, RANDOM_SOUND_ARRAY( pDeathSounds ), 1.0, 0.1 ); 
+	EmitSoundScript( "Nihilanth.Die" );
 }
 
 
@@ -501,7 +482,7 @@ void CNihilanth :: MakeFriend( Vector vecStart )
 			}
 			if (m_hFriend[i] != NULL)
 			{
-				EMIT_SOUND( m_hFriend[i]->edict(), CHAN_WEAPON, "debris/beamstart7.wav", 1.0, ATTN_NORM );
+				m_hFriend[i]->EmitSoundScript( "Nihilanth.FriendBeam" );
 			}
 
 			return;
@@ -889,9 +870,9 @@ void CNihilanth :: HandleAnimEvent( MonsterEvent_t *pEvent )
 		if (m_hEnemy != NULL)
 		{
 			if (RANDOM_LONG(0,4) == 0)
-				EMIT_SOUND( edict(), CHAN_VOICE, RANDOM_SOUND_ARRAY( pAttackSounds ), 1.0, 0.2 ); 
+				EmitSoundScript( "Nihilanth.Attack" );
 
-			EMIT_SOUND( edict(), CHAN_WEAPON, RANDOM_SOUND_ARRAY( pBallSounds ), 1.0, 0.2 ); 
+			EmitSoundScript( "Nihilanth.BallAttack" );
 
 			Vector vecOrigin = GetAbsOrigin();
 
@@ -940,7 +921,7 @@ void CNihilanth :: HandleAnimEvent( MonsterEvent_t *pEvent )
 
 			if (pTrigger != NULL || pTouch != NULL)
 			{
-				EMIT_SOUND( edict(), CHAN_VOICE, RANDOM_SOUND_ARRAY( pAttackSounds ), 1.0, 0.2 ); 
+				EmitSoundScript( "Nihilanth.Attack" );
 
 				Vector vecSrc, vecAngles;
 				GetAttachment( 2, vecSrc, vecAngles ); 
@@ -952,7 +933,7 @@ void CNihilanth :: HandleAnimEvent( MonsterEvent_t *pEvent )
 			{
 				m_iTeleport++; // unexpected failure
 
-				EMIT_SOUND( edict(), CHAN_WEAPON, RANDOM_SOUND_ARRAY( pBallSounds ), 1.0, 0.2 ); 
+				EmitSoundScript( "Nihilanth.BallAttack" );
 
 				ALERT( at_aiconsole, "nihilanth can't target %s\n", szText );
 				Vector vecOrigin = GetAbsOrigin();
@@ -1003,7 +984,7 @@ void CNihilanth :: HandleAnimEvent( MonsterEvent_t *pEvent )
 		break;
 	case 5:	// start up sphere machine
 		{
-			EMIT_SOUND( edict(), CHAN_VOICE , RANDOM_SOUND_ARRAY( pRechargeSounds ), 1.0, 0.2 ); 
+			EmitSoundScript( "Nihilanth.Recharge" );
 		}
 		break;
 	case 6:

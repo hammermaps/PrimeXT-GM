@@ -14,8 +14,14 @@
 ****/
 
 #include "apache.h"
+#include "entity_sounds.h"
 
 LINK_ENTITY_TO_CLASS( monster_apache, CApache );
+
+static const sound_script_default_t SOUND_ROTOR = { "Apache.Rotor", CHAN_STATIC,
+	{ "apache/ap_rotor2.wav" }, PITCH_NORM, 1.0f, 0.3f };
+static const sound_script_default_t SOUND_FIRE_GUN = { "Apache.FireGun", CHAN_WEAPON,
+	{ "turret/tu_fire1.wav" }, PITCH_NORM, 1.0f, 0.3f };
 
 BEGIN_DATADESC( CApache )
 	DEFINE_FIELD( m_iRockets, FIELD_INTEGER ),
@@ -90,15 +96,12 @@ void CApache::Precache( void )
 		PRECACHE_MODEL("models/apache.mdl");
 
 	PRECACHE_SOUND("apache/ap_rotor1.wav");
-	PRECACHE_SOUND("apache/ap_rotor2.wav");
 	PRECACHE_SOUND("apache/ap_rotor3.wav");
 	PRECACHE_SOUND("apache/ap_whine1.wav");
 
-	PRECACHE_SOUND("weapons/mortarhit.wav");
 
 	m_iSpriteTexture = PRECACHE_MODEL( "sprites/white.spr" );
 
-	PRECACHE_SOUND("turret/tu_fire1.wav");
 
 	PRECACHE_MODEL("sprites/lgtning.spr");
 
@@ -106,6 +109,10 @@ void CApache::Precache( void )
 	m_iBodyGibs = PRECACHE_MODEL( "models/metalplategibs_green.mdl" );
 
 	UTIL_PrecacheOther( "hvr_rocket" );
+
+	PrecacheSoundScript( SOUND_ROTOR );
+	PrecacheSoundScript( SOUND_FIRE_GUN );
+	PrecacheSoundScript( SOUND_NPC_CRASH );
 }
 
 void CApache::NullThink( void )
@@ -129,7 +136,7 @@ void CApache :: Killed( entvars_t *pevAttacker, int iGib )
 	pev->movetype = MOVETYPE_TOSS;
 	pev->gravity = 0.3;
 
-	STOP_SOUND( ENT(pev), CHAN_STATIC, "apache/ap_rotor2.wav" );
+	StopSoundScript( "Apache.Rotor" );
 
 	UTIL_SetSize( pev, Vector( -32, -32, -64), Vector( 32, 32, 0) );
 	SetThink( &CApache::DyingThink );
@@ -288,7 +295,7 @@ void CApache :: DyingThink( void )
 			WRITE_BYTE( 0 );		// speed
 		MESSAGE_END();
 
-		EMIT_SOUND(ENT(pev), CHAN_STATIC, "weapons/mortarhit.wav", 1.0, 0.3);
+		EmitSoundScript( "NPC.Crash" );
 
 		RadiusDamage( vecOrigin, pev, pev, 300, CLASS_NONE, DMG_BLAST );
 
@@ -650,7 +657,9 @@ void CApache :: Flight( void )
 	// make rotor, engine sounds
 	if (m_iSoundState == 0)
 	{
-		EMIT_SOUND_DYN(ENT(pev), CHAN_STATIC, "apache/ap_rotor2.wav", 1.0, 0.3, 0, 110 );
+		sound_modifier_t rotor;
+		rotor.pitchScale = 1.1f;
+		EmitSoundScript( "Apache.Rotor", rotor );
 		// EMIT_SOUND_DYN(ENT(pev), CHAN_STATIC, "apache/ap_whine1.wav", 0.5, 0.2, 0, 110 );
 
 		m_iSoundState = SND_CHANGE_PITCH; // hack for going through level transitions
@@ -679,7 +688,10 @@ void CApache :: Flight( void )
 			if (flVol > 1.0) 
 				flVol = 1.0;
 
-			EMIT_SOUND_DYN(ENT(pev), CHAN_STATIC, "apache/ap_rotor2.wav", 1.0, 0.3, SND_CHANGE_PITCH | SND_CHANGE_VOL, pitch);
+			sound_modifier_t rotor;
+			rotor.pitchScale = pitch / 100.0f;
+			rotor.flags = SND_CHANGE_PITCH | SND_CHANGE_VOL;
+			EmitSoundScript( "Apache.Rotor", rotor );
 		}
 		// EMIT_SOUND_DYN(ENT(pev), CHAN_STATIC, "apache/ap_whine1.wav", flVol, 0.2, SND_CHANGE_PITCH | SND_CHANGE_VOL, pitch);
 	
@@ -772,7 +784,7 @@ BOOL CApache :: FireGun( )
 	{
 #if 1
 		FireBullets( 1, posGun, vecGun, VECTOR_CONE_4DEGREES, 8192, BULLET_MONSTER_12MM, 1 );
-		EMIT_SOUND(ENT(pev), CHAN_WEAPON, "turret/tu_fire1.wav", 1, 0.3);
+		EmitSoundScript( "Apache.FireGun" );
 #else
 		static float flNext;
 		TraceResult tr;

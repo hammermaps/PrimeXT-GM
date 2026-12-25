@@ -14,8 +14,12 @@
 ****/
 
 #include "apache_rocket.h"
+#include "entity_sounds.h"
 
 LINK_ENTITY_TO_CLASS( hvr_rocket, CApacheHVR );
+
+static const sound_script_default_t SOUND_RPG = { "Apache.RPG", CHAN_VOICE,
+	{ "weapons/rocket1.wav" }, PITCH_NORM, 1.0f, 0.5f };
 
 BEGIN_DATADESC( CApacheHVR )
 	DEFINE_FIELD( m_vecForward, FIELD_VECTOR ),
@@ -51,7 +55,8 @@ void CApacheHVR :: Precache( void )
 {
 	PRECACHE_MODEL("models/HVR.mdl");
 	m_iTrail = PRECACHE_MODEL("sprites/smoke.spr");
-	PRECACHE_SOUND ("weapons/rocket1.wav");
+
+	PrecacheSoundScript( SOUND_RPG );
 }
 
 void CApacheHVR :: IgniteThink( void  )
@@ -62,7 +67,7 @@ void CApacheHVR :: IgniteThink( void  )
 	pev->effects |= EF_LIGHT;
 
 	// make rocket sound
-	EMIT_SOUND( ENT(pev), CHAN_VOICE, "weapons/rocket1.wav", 1, 0.5 );
+	EmitSoundScript( "Apache.RPG" );
 
 	// rocket trail
 	MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );

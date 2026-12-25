@@ -14,8 +14,12 @@
 ****/
 #include "osprey.h"
 #include "env_beam.h"
+#include "entity_sounds.h"
 
 LINK_ENTITY_TO_CLASS( monster_osprey, COsprey );
+
+static const sound_script_default_t SOUND_ROTOR = { "Osprey.Rotor", CHAN_STATIC,
+	{ "apache/ap_rotor4.wav" }, PITCH_NORM, 1.0f, 0.15f };
 
 BEGIN_DATADESC( COsprey )
 	DEFINE_FIELD( m_pGoalEnt, FIELD_CLASSPTR ),
@@ -102,8 +106,6 @@ void COsprey::Precache( void )
 		PRECACHE_MODEL("models/osprey.mdl");
 	PRECACHE_MODEL("models/HVR.mdl");
 
-	PRECACHE_SOUND("apache/ap_rotor4.wav");
-	PRECACHE_SOUND("weapons/mortarhit.wav");
 
 	m_iSpriteTexture = PRECACHE_MODEL( "sprites/rope.spr" );
 
@@ -111,6 +113,9 @@ void COsprey::Precache( void )
 	m_iTailGibs = PRECACHE_MODEL( "models/osprey_tailgibs.mdl" );
 	m_iBodyGibs = PRECACHE_MODEL( "models/osprey_bodygibs.mdl" );
 	m_iEngineGibs = PRECACHE_MODEL( "models/osprey_enginegibs.mdl" );
+
+	PrecacheSoundScript( SOUND_ROTOR );
+	PrecacheSoundScript( SOUND_NPC_CRASH );
 }
 
 void COsprey::CommandUse( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
@@ -433,7 +438,9 @@ void COsprey::Flight( )
 
 	if (m_iSoundState == 0)
 	{
-		EMIT_SOUND_DYN(ENT(pev), CHAN_STATIC, "apache/ap_rotor4.wav", 1.0, 0.15, 0, 110 );
+		sound_modifier_t rotor;
+		rotor.pitchScale = 1.1f;
+		EmitSoundScript( "Osprey.Rotor", rotor );
 		// EMIT_SOUND_DYN(ENT(pev), CHAN_STATIC, "apache/ap_whine1.wav", 0.5, 0.2, 0, 110 );
 
 		m_iSoundState = SND_CHANGE_PITCH; // hack for going through level transitions
@@ -461,7 +468,10 @@ void COsprey::Flight( )
 			if (pitch != m_iPitch)
 			{
 				m_iPitch = pitch;
-				EMIT_SOUND_DYN(ENT(pev), CHAN_STATIC, "apache/ap_rotor4.wav", 1.0, 0.15, SND_CHANGE_PITCH | SND_CHANGE_VOL, pitch);
+				sound_modifier_t rotor;
+				rotor.pitchScale = pitch / 100.0f;
+				rotor.flags = SND_CHANGE_PITCH | SND_CHANGE_VOL;
+				EmitSoundScript( "Osprey.Rotor", rotor );
 				// ALERT( at_console, "%.0f\n", pitch );
 			}
 		}
@@ -482,7 +492,7 @@ void COsprey :: Killed( entvars_t *pevAttacker, int iGib )
 	pev->gravity = 0.3;
 	SetAbsVelocity( m_velocity );
 	SetLocalAvelocity( Vector( RANDOM_FLOAT( -20, 20 ), 0, RANDOM_FLOAT( -50, 50 ) ));
-	STOP_SOUND( ENT(pev), CHAN_STATIC, "apache/ap_rotor4.wav" );
+	StopSoundScript( "Osprey.Rotor" );
 
 	UTIL_SetSize( pev, Vector( -32, -32, -64), Vector( 32, 32, 0) );
 	SetThink( &COsprey::DyingThink );
@@ -657,7 +667,7 @@ void COsprey :: DyingThink( void )
 			WRITE_BYTE( 0 );		// speed
 		MESSAGE_END();
 
-		EMIT_SOUND(ENT(pev), CHAN_STATIC, "weapons/mortarhit.wav", 1.0, 0.3);
+		EmitSoundScript( "NPC.Crash" );
 
 		RadiusDamage( vecOrigin, pev, pev, 300, CLASS_NONE, DMG_BLAST );
 

@@ -18,6 +18,7 @@
 //=========================================================
 
 #include	"ichthyosaur.h"
+#include "entity_sounds.h"
 
 LINK_ENTITY_TO_CLASS( monster_ichthyosaur, CIchthyosaur );
 
@@ -35,75 +36,49 @@ BEGIN_DATADESC( CIchthyosaur )
 	DEFINE_FUNCTION( BiteTouch ),
 END_DATADESC()
 
-const char *CIchthyosaur::pIdleSounds[] = 
-{
-	"ichy/ichy_idle1.wav",
-	"ichy/ichy_idle2.wav",
-	"ichy/ichy_idle3.wav",
-	"ichy/ichy_idle4.wav",
-};
-
-const char *CIchthyosaur::pAlertSounds[] = 
-{
-	"ichy/ichy_alert2.wav",
-	"ichy/ichy_alert3.wav",
-};
-
-const char *CIchthyosaur::pAttackSounds[] = 
-{
-	"ichy/ichy_attack1.wav",
-	"ichy/ichy_attack2.wav",
-};
-
-const char *CIchthyosaur::pBiteSounds[] = 
-{
-	"ichy/ichy_bite1.wav",
-	"ichy/ichy_bite2.wav",
-};
-
-const char *CIchthyosaur::pPainSounds[] = 
-{
-	"ichy/ichy_pain2.wav",
-	"ichy/ichy_pain3.wav",
-	"ichy/ichy_pain5.wav",
-};
-
-const char *CIchthyosaur::pDieSounds[] = 
-{
-	"ichy/ichy_die2.wav",
-	"ichy/ichy_die4.wav",
-};
+static const sound_script_default_t SOUND_IDLE = { "Ichthyosaur.Idle", CHAN_VOICE,
+	{ "ichy/ichy_idle1.wav", "ichy/ichy_idle2.wav", "ichy/ichy_idle3.wav", "ichy/ichy_idle4.wav" }, { 95, 105 }, 1.0f, 0.6f };
+static const sound_script_default_t SOUND_ALERT = { "Ichthyosaur.Alert", CHAN_VOICE,
+	{ "ichy/ichy_alert2.wav", "ichy/ichy_alert3.wav" }, { 95, 105 }, 1.0f, 0.6f };
+static const sound_script_default_t SOUND_ATTACK = { "Ichthyosaur.Attack", CHAN_VOICE,
+	{ "ichy/ichy_attack1.wav", "ichy/ichy_attack2.wav" }, { 95, 105 }, 1.0f, 0.6f };
+static const sound_script_default_t SOUND_BITE = { "Ichthyosaur.Bite", CHAN_WEAPON,
+	{ "ichy/ichy_bite1.wav", "ichy/ichy_bite2.wav" }, { 95, 105 }, 1.0f, 0.6f };
+static const sound_script_default_t SOUND_PAIN = { "Ichthyosaur.Pain", CHAN_VOICE,
+	{ "ichy/ichy_pain2.wav", "ichy/ichy_pain3.wav", "ichy/ichy_pain5.wav" }, { 95, 105 }, 1.0f, 0.6f };
+static const sound_script_default_t SOUND_DIE = { "Ichthyosaur.Die", CHAN_VOICE,
+	{ "ichy/ichy_die2.wav", "ichy/ichy_die4.wav" }, { 95, 105 }, 1.0f, 0.6f };
 
 extern CGraph WorldGraph;
 
 void CIchthyosaur :: IdleSound( void )	
 { 
-	EMIT_ICKY_SOUND( CHAN_VOICE, pIdleSounds ); 
+	EmitSoundScript( "Ichthyosaur.Idle" );
 }
 
 void CIchthyosaur :: AlertSound( void ) 
 { 
-	EMIT_ICKY_SOUND( CHAN_VOICE, pAlertSounds ); 
+	EmitSoundScript( "Ichthyosaur.Alert" );
 }
 
 void CIchthyosaur :: AttackSound( void ) 
 { 
-	EMIT_ICKY_SOUND( CHAN_VOICE, pAttackSounds );
+	EmitSoundScript( "Ichthyosaur.Attack" );
 }
 
 void CIchthyosaur :: BiteSound( void ) 
 { 
-	EMIT_ICKY_SOUND( CHAN_WEAPON, pBiteSounds );
+	EmitSoundScript( "Ichthyosaur.Bite" );
 }
 
 void CIchthyosaur :: DeathSound( void ) 
 { 
-	EMIT_ICKY_SOUND( CHAN_VOICE, pDieSounds ); 
+	EmitSoundScript( "Ichthyosaur.Die" );
 }
 
 void CIchthyosaur :: PainSound( void )	
 { 
-	EMIT_ICKY_SOUND( CHAN_VOICE, pPainSounds ); 
+	EmitSoundScript( "Ichthyosaur.Pain" );
 }
 
 //=========================================================
@@ -405,12 +380,12 @@ void CIchthyosaur :: Precache()
 	else
 		PRECACHE_MODEL("models/icky.mdl");
 
-	PRECACHE_SOUND_ARRAY( pIdleSounds );
-	PRECACHE_SOUND_ARRAY( pAlertSounds );
-	PRECACHE_SOUND_ARRAY( pAttackSounds );
-	PRECACHE_SOUND_ARRAY( pBiteSounds );
-	PRECACHE_SOUND_ARRAY( pDieSounds );
-	PRECACHE_SOUND_ARRAY( pPainSounds );
+	PrecacheSoundScript( SOUND_IDLE );
+	PrecacheSoundScript( SOUND_ALERT );
+	PrecacheSoundScript( SOUND_ATTACK );
+	PrecacheSoundScript( SOUND_BITE );
+	PrecacheSoundScript( SOUND_PAIN );
+	PrecacheSoundScript( SOUND_DIE );
 }
 
 //=========================================================

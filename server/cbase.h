@@ -506,9 +506,10 @@ public:
 	virtual void UpdateOnRemove( void );
 
 	// named sounds, see entity_sounds.h
-	void PrecacheSoundScript( const sound_script_default_t &standard );
-	void PrecacheSoundScript( const char *name, const sound_script_default_t &base );	// same sound under an own name
+	static void PrecacheSoundScript( const sound_script_default_t &standard );
+	static void PrecacheSoundScript( const char *name, const sound_script_default_t &base );	// same sound under an own name
 	int EmitSoundScript( const char *name, const sound_modifier_t &modifier = sound_modifier_t( ));	// returns the index of the wave or -1
+	int EmitAmbientSoundScript( const Vector &origin, const char *name, const sound_modifier_t &modifier = sound_modifier_t( ));	// at a point, without a channel
 	void StopSoundScript( const char *name );
 
 	// common member functions

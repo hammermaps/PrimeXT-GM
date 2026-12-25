@@ -94,8 +94,6 @@ public:
 
 	DECLARE_DATADESC();
 
-	static const char *pAttackSounds[];
-	static const char *pAlertSounds[];
 
 private:
 	// UNDONE: Remove unused boid vars, do group behavior

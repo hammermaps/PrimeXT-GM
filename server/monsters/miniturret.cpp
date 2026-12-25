@@ -19,6 +19,7 @@
 */
 
 #include "miniturret.h"
+#include "entity_sounds.h"
 
 LINK_ENTITY_TO_CLASS( monster_miniturret, CMiniTurret );
 
@@ -51,20 +52,14 @@ void CMiniTurret::Precache()
 		PRECACHE_MODEL((char*)STRING(pev->model)); //LRC
 	else
 		PRECACHE_MODEL ("models/miniturret.mdl");	
-	PRECACHE_SOUND("weapons/hks1.wav");
-	PRECACHE_SOUND("weapons/hks2.wav");
-	PRECACHE_SOUND("weapons/hks3.wav");
+
+	PrecacheSoundScript( "MiniTurret.Shoot", SOUND_NPC_9MM_SINGLE );
 }
 
 void CMiniTurret::Shoot(Vector &vecSrc, Vector &vecDirToEnemy)
 {
 	FireBullets( 1, vecSrc, vecDirToEnemy, TURRET_SPREAD, TURRET_RANGE, BULLET_MONSTER_9MM, 1 );
 
-	switch(RANDOM_LONG(0,2))
-	{
-	case 0: EMIT_SOUND(ENT(pev), CHAN_WEAPON, "weapons/hks1.wav", 1, ATTN_NORM); break;
-	case 1: EMIT_SOUND(ENT(pev), CHAN_WEAPON, "weapons/hks2.wav", 1, ATTN_NORM); break;
-	case 2: EMIT_SOUND(ENT(pev), CHAN_WEAPON, "weapons/hks3.wav", 1, ATTN_NORM); break;
-	}
+	EmitSoundScript( "MiniTurret.Shoot" );
 	pev->effects |= EF_MUZZLEFLASH;
 }

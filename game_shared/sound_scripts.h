@@ -49,6 +49,7 @@ struct sound_modifier_t
 	float	pitchScale = 1.0f;
 	float	pitchShift = 0.0f;
 	int	avoidWave = -1;		// index that EmitSoundScript returned before, to not play the same wave twice
+	int	flags = 0;		// SND_CHANGE_PITCH and so on, to change a loop that is already playing. Takes the first wave
 };
 
 class CSoundScripts

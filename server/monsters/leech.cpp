@@ -35,6 +35,7 @@
 //
 
 #include	"leech.h"
+#include "entity_sounds.h"
 
 LINK_ENTITY_TO_CLASS( monster_leech, CLeech );
 
@@ -55,18 +56,10 @@ BEGIN_DATADESC( CLeech )
 	DEFINE_FUNCTION( DeadThink ),
 END_DATADESC()
 
-const char *CLeech::pAttackSounds[] =
-{
-	"leech/leech_bite1.wav",
-	"leech/leech_bite2.wav",
-	"leech/leech_bite3.wav",
-};
-
-const char *CLeech::pAlertSounds[] =
-{
-	"leech/leech_alert1.wav",
-	"leech/leech_alert2.wav",
-};
+static const sound_script_default_t SOUND_ATTACK = { "Leech.Attack", CHAN_VOICE,
+	{ "leech/leech_bite1.wav", "leech/leech_bite2.wav", "leech/leech_bite3.wav" } };
+static const sound_script_default_t SOUND_ALERT = { "Leech.Alert", CHAN_VOICE,
+	{ "leech/leech_alert1.wav", "leech/leech_alert2.wav" }, PITCH_NORM, 1.0f, ATTN_NORM * 0.5f };
 
 void CLeech::Spawn( void )
 {
@@ -171,7 +164,7 @@ void CLeech::AttackSound( void )
 {
 	if ( gpGlobals->time > m_attackSoundTime )
 	{
-		EMIT_SOUND_DYN ( ENT(pev), CHAN_VOICE, pAttackSounds[ RANDOM_LONG(0,ARRAYSIZE(pAttackSounds)-1) ], 1.0, ATTN_NORM, 0, PITCH_NORM );
+		EmitSoundScript( "Leech.Attack" );
 		m_attackSoundTime = gpGlobals->time + 0.5;
 	}
 }
@@ -179,24 +172,20 @@ void CLeech::AttackSound( void )
 
 void CLeech::AlertSound( void )
 {
-	EMIT_SOUND_DYN ( ENT(pev), CHAN_VOICE, pAlertSounds[ RANDOM_LONG(0,ARRAYSIZE(pAlertSounds)-1) ], 1.0, ATTN_NORM * 0.5, 0, PITCH_NORM );
+	EmitSoundScript( "Leech.Alert" );
 }
 
 
 void CLeech::Precache( void )
 {
-	int i;
-
 	//PRECACHE_MODEL("models/icky.mdl");
 	if (pev->model)
 		PRECACHE_MODEL((char*)STRING(pev->model)); //LRC
 	else
 		PRECACHE_MODEL("models/leech.mdl");
 
-	for ( i = 0; i < ARRAYSIZE( pAttackSounds ); i++ )
-		PRECACHE_SOUND((char *)pAttackSounds[i]);
-	for ( i = 0; i < ARRAYSIZE( pAlertSounds ); i++ )
-		PRECACHE_SOUND((char *)pAlertSounds[i]);
+	PrecacheSoundScript( SOUND_ATTACK );
+	PrecacheSoundScript( SOUND_ALERT );
 }
 
 

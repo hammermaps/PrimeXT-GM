@@ -17,8 +17,16 @@
 //=========================================================
 
 #include	"roach.h"
+#include "entity_sounds.h"
 
 LINK_ENTITY_TO_CLASS( monster_cockroach, CRoach );
+
+static const sound_script_default_t SOUND_DIE = { "Roach.Die", CHAN_VOICE,
+	{ "roach/rch_die.wav" }, { 80, 119 }, 0.8f };
+static const sound_script_default_t SOUND_SMASH = { "Roach.Smash", CHAN_BODY,
+	{ "roach/rch_smash.wav" }, { 80, 119 }, 0.7f };
+static const sound_script_default_t SOUND_WALK = { "Roach.Walk", CHAN_BODY,
+	{ "roach/rch_walk.wav" }, { 80, 119 } };
 
 BEGIN_DATADESC( CRoach )
 	DEFINE_FUNCTION( MonsterThink ),
@@ -120,9 +128,9 @@ void CRoach :: Precache()
 	else
 		PRECACHE_MODEL("models/roach.mdl");
 
-	PRECACHE_SOUND("roach/rch_die.wav");
-	PRECACHE_SOUND("roach/rch_walk.wav");
-	PRECACHE_SOUND("roach/rch_smash.wav");
+	PrecacheSoundScript( SOUND_DIE );
+	PrecacheSoundScript( SOUND_SMASH );
+	PrecacheSoundScript( SOUND_WALK );
 }	
 
 
@@ -140,11 +148,11 @@ void CRoach :: Killed( entvars_t *pevAttacker, int iGib )
 	//random sound
 	if ( RANDOM_LONG(0,4) == 1 )
 	{
-		EMIT_SOUND_DYN(ENT(pev), CHAN_VOICE, "roach/rch_die.wav", 0.8, ATTN_NORM, 0, 80 + RANDOM_LONG(0,39) );
+		EmitSoundScript( "Roach.Die" );
 	}
 	else
 	{
-		EMIT_SOUND_DYN(ENT(pev), CHAN_BODY, "roach/rch_smash.wav", 0.7, ATTN_NORM, 0, 80 + RANDOM_LONG(0,39) );
+		EmitSoundScript( "Roach.Smash" );
 	}
 	
 	CSoundEnt::InsertSound ( bits_SOUND_WORLD, GetAbsOrigin(), 128, 1 );
@@ -318,7 +326,7 @@ void CRoach :: PickNewDest ( int iCondition )
 	if ( RANDOM_LONG(0,9) == 1 )
 	{
 		// every once in a while, a roach will play a skitter sound when they decide to run
-		EMIT_SOUND_DYN(ENT(pev), CHAN_BODY, "roach/rch_walk.wav", 1, ATTN_NORM, 0, 80 + RANDOM_LONG(0,39) );
+		EmitSoundScript( "Roach.Walk" );
 	}
 }
 

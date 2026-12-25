@@ -16,8 +16,14 @@
 //=========================================================
 #include	"aflockspawn.h"
 #include	"aflock.h"
+#include "entity_sounds.h"
 
 LINK_ENTITY_TO_CLASS( monster_flyer_flock, CFlockingFlyerFlock );
+
+static const sound_script_default_t SOUND_IDLE = { "FlockingFlyer.Idle", CHAN_WEAPON,
+	{ "boid/boid_idle1.wav", "boid/boid_idle2.wav" } };
+static const sound_script_default_t SOUND_ALERT = { "FlockingFlyer.Alert", CHAN_WEAPON,
+	{ "boid/boid_alert1.wav", "boid/boid_alert2.wav" } };
 
 BEGIN_DATADESC( CFlockingFlyerFlock )
 	DEFINE_FIELD( m_cFlockSize, FIELD_INTEGER ),
@@ -67,11 +73,8 @@ void CFlockingFlyerFlock :: Precache( )
 
 void CFlockingFlyerFlock :: PrecacheFlockSounds( void )
 {
-	PRECACHE_SOUND("boid/boid_alert1.wav" );
-	PRECACHE_SOUND("boid/boid_alert2.wav" );
-
-	PRECACHE_SOUND("boid/boid_idle1.wav" );
-	PRECACHE_SOUND("boid/boid_idle2.wav" );
+	PrecacheSoundScript( SOUND_IDLE );
+	PrecacheSoundScript( SOUND_ALERT );
 }
 
 //=========================================================

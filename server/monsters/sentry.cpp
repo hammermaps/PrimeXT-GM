@@ -19,6 +19,7 @@
 */
 
 #include "sentry.h"
+#include "entity_sounds.h"
 
 LINK_ENTITY_TO_CLASS( monster_sentry, CSentry );
 
@@ -35,6 +36,8 @@ void CSentry::Precache()
 		PRECACHE_MODEL((char*)STRING(pev->model)); //LRC
 	else
 		PRECACHE_MODEL ("models/sentry.mdl");
+
+	PrecacheSoundScript( "Sentry.Shoot", SOUND_NPC_9MM_SINGLE );
 }
 
 void CSentry::Spawn()
@@ -69,12 +72,7 @@ void CSentry::Shoot(Vector &vecSrc, Vector &vecDirToEnemy)
 {
 	FireBullets( 1, vecSrc, vecDirToEnemy, TURRET_SPREAD, TURRET_RANGE, BULLET_MONSTER_MP5, 1 );
 	
-	switch(RANDOM_LONG(0,2))
-	{
-	case 0: EMIT_SOUND(ENT(pev), CHAN_WEAPON, "weapons/hks1.wav", 1, ATTN_NORM); break;
-	case 1: EMIT_SOUND(ENT(pev), CHAN_WEAPON, "weapons/hks2.wav", 1, ATTN_NORM); break;
-	case 2: EMIT_SOUND(ENT(pev), CHAN_WEAPON, "weapons/hks3.wav", 1, ATTN_NORM); break;
-	}
+	EmitSoundScript( "Sentry.Shoot" );
 	pev->effects |= EF_MUZZLEFLASH;
 }
 
@@ -129,16 +127,9 @@ void CSentry :: SentryDeath( void )
 	{
 		pev->deadflag = DEAD_DEAD;
 
-		float flRndSound = RANDOM_FLOAT ( 0 , 1 );
+		EmitSoundScript( "Turret.Die" );
 
-		if ( flRndSound <= 0.33 )
-			EMIT_SOUND(ENT(pev), CHAN_BODY, "turret/tu_die.wav", 1.0, ATTN_NORM);
-		else if ( flRndSound <= 0.66 )
-			EMIT_SOUND(ENT(pev), CHAN_BODY, "turret/tu_die2.wav", 1.0, ATTN_NORM);
-		else 
-			EMIT_SOUND(ENT(pev), CHAN_BODY, "turret/tu_die3.wav", 1.0, ATTN_NORM);
-
-		EMIT_SOUND_DYN(ENT(pev), CHAN_STATIC, "turret/tu_active2.wav", 0, 0, SND_STOP, 100);
+		StopSoundScript( "Turret.Spinup" );
 
 		SetBoneController( 0, 0 );
 		SetBoneController( 1, 0 );

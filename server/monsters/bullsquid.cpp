@@ -466,11 +466,8 @@ void CBullsquid :: Precache()
 	
 	
 
-	PRECACHE_SOUND("bullchicken/bc_acid1.wav");
 
 
-	PRECACHE_SOUND("bullchicken/bc_spithit1.wav");
-	PRECACHE_SOUND("bullchicken/bc_spithit2.wav");
 
 	PrecacheSoundScript( SOUND_IDLE );
 	PrecacheSoundScript( SOUND_PAIN );
@@ -479,6 +476,8 @@ void CBullsquid :: Precache()
 	PrecacheSoundScript( SOUND_ATTACK );
 	PrecacheSoundScript( SOUND_GROWL );
 	PrecacheSoundScript( SOUND_BITE );
+	PrecacheSoundScript( "Bullsquid.SpitTouch", SOUND_NPC_SPIT_TOUCH );
+	PrecacheSoundScript( "Bullsquid.SpitHit", SOUND_NPC_SPIT_HIT );
 }	
 
 //=========================================================

@@ -114,12 +114,6 @@ public:
 
 	float m_flNextAlert;
 
-	static const char *pIdleSounds[];
-	static const char *pAlertSounds[];
-	static const char *pAttackSounds[];
-	static const char *pBiteSounds[];
-	static const char *pDieSounds[];
-	static const char *pPainSounds[];
 
 	void IdleSound( void );
 	void AlertSound( void );
@@ -128,6 +122,3 @@ public:
 	void DeathSound( void );
 	void PainSound( void );
 };
-
-#define EMIT_ICKY_SOUND( chan, array ) \
-	EMIT_SOUND_DYN ( ENT(pev), chan , array [ RANDOM_LONG(0,ARRAYSIZE( array )-1) ], 1.0, 0.6, 0, RANDOM_LONG(95,105) ); 

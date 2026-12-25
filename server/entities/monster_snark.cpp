@@ -15,10 +15,22 @@
 
 #include "monster_snark.h"
 #include "weapons/snark.h"
+#include "entity_sounds.h"
 
 #define SQUEEK_DETONATE_DELAY		15.0
 
 LINK_ENTITY_TO_CLASS(monster_snark, CSqueakGrenade);
+
+static const sound_script_default_t SOUND_DIE = { "Snark.Die", CHAN_ITEM,
+	{ "squeek/sqk_blast1.wav" }, PITCH_NORM, 1.0f, 0.5f };
+static const sound_script_default_t SOUND_GIBBED = { "Snark.Gibbed", CHAN_VOICE,
+	{ "common/bodysplat.wav" }, 200, 0.75f };
+static const sound_script_default_t SOUND_SQUEAK = { "Snark.Squeak", CHAN_VOICE,
+	{ "squeek/sqk_die1.wav" }, { 100, 163 } };
+static const sound_script_default_t SOUND_DEPLOY = { "Snark.Deploy", CHAN_WEAPON,
+	{ "squeek/sqk_deploy1.wav" } };
+static const sound_script_default_t SOUND_BOUNCE = { "Snark.Bounce", CHAN_VOICE,
+	{ "squeek/sqk_hunt1.wav", "squeek/sqk_hunt2.wav", "squeek/sqk_hunt3.wav" } };
 
 BEGIN_DATADESC(CSqueakGrenade)
 	DEFINE_FIELD(m_flDie, FIELD_TIME),
@@ -96,13 +108,12 @@ void CSqueakGrenade::Spawn(void)
 void CSqueakGrenade::Precache(void)
 {
 	PRECACHE_MODEL("models/w_squeak.mdl");
-	PRECACHE_SOUND("squeek/sqk_blast1.wav");
-	PRECACHE_SOUND("common/bodysplat.wav");
-	PRECACHE_SOUND("squeek/sqk_die1.wav");
-	PRECACHE_SOUND("squeek/sqk_hunt1.wav");
-	PRECACHE_SOUND("squeek/sqk_hunt2.wav");
-	PRECACHE_SOUND("squeek/sqk_hunt3.wav");
-	PRECACHE_SOUND("squeek/sqk_deploy1.wav");
+
+	PrecacheSoundScript( SOUND_DIE );
+	PrecacheSoundScript( SOUND_GIBBED );
+	PrecacheSoundScript( SOUND_SQUEAK );
+	PrecacheSoundScript( SOUND_DEPLOY );
+	PrecacheSoundScript( SOUND_BOUNCE );
 }
 
 void CSqueakGrenade::Killed(entvars_t *pevAttacker, int iGib)
@@ -118,7 +129,7 @@ void CSqueakGrenade::Killed(entvars_t *pevAttacker, int iGib)
 	pev->takedamage = DAMAGE_NO;
 
 	// play squeek blast
-	EMIT_SOUND_DYN(ENT(pev), CHAN_ITEM, "squeek/sqk_blast1.wav", 1, 0.5, 0, PITCH_NORM);
+	EmitSoundScript( "Snark.Die" );
 
 	CSoundEnt::InsertSound(bits_SOUND_COMBAT, GetAbsOrigin(), SMALL_EXPLOSION_VOLUME, 3.0);
 
@@ -138,7 +149,7 @@ void CSqueakGrenade::Killed(entvars_t *pevAttacker, int iGib)
 
 void CSqueakGrenade::GibMonster(void)
 {
-	EMIT_SOUND_DYN(ENT(pev), CHAN_VOICE, "common/bodysplat.wav", 0.75, ATTN_NORM, 0, 200);
+	EmitSoundScript( "Snark.Gibbed" );
 }
 
 void CSqueakGrenade::HuntThink(void)
@@ -206,7 +217,7 @@ void CSqueakGrenade::HuntThink(void)
 	// squeek if it's about time blow up
 	if ((m_flDie - gpGlobals->time <= 0.5) && (m_flDie - gpGlobals->time >= 0.3))
 	{
-		EMIT_SOUND_DYN(ENT(pev), CHAN_VOICE, "squeek/sqk_die1.wav", 1, ATTN_NORM, 0, 100 + RANDOM_LONG(0, 0x3F));
+		EmitSoundScript( "Snark.Squeak" );
 		CSoundEnt::InsertSound(bits_SOUND_COMBAT, GetAbsOrigin(), 256, 0.25);
 	}
 
@@ -318,7 +329,9 @@ void CSqueakGrenade::SuperBounceTouch(CBaseEntity *pOther)
 				// m_flDie += 2.0; // add more life
 
 				// make bite sound
-				EMIT_SOUND_DYN(ENT(pev), CHAN_WEAPON, "squeek/sqk_deploy1.wav", 1.0, ATTN_NORM, 0, (int)flpitch);
+				sound_modifier_t voice;
+				voice.pitchScale = (int)flpitch / 100.0f;
+				EmitSoundScript( "Snark.Deploy", voice );
 				m_flNextAttack = gpGlobals->time + 0.5;
 			}
 		}
@@ -344,14 +357,9 @@ void CSqueakGrenade::SuperBounceTouch(CBaseEntity *pOther)
 	if (!(pev->flags & FL_ONGROUND))
 	{
 		// play bounce sound
-		float flRndSound = RANDOM_FLOAT(0, 1);
-
-		if (flRndSound <= 0.33)
-			EMIT_SOUND_DYN(ENT(pev), CHAN_VOICE, "squeek/sqk_hunt1.wav", 1, ATTN_NORM, 0, (int)flpitch);
-		else if (flRndSound <= 0.66)
-			EMIT_SOUND_DYN(ENT(pev), CHAN_VOICE, "squeek/sqk_hunt2.wav", 1, ATTN_NORM, 0, (int)flpitch);
-		else
-			EMIT_SOUND_DYN(ENT(pev), CHAN_VOICE, "squeek/sqk_hunt3.wav", 1, ATTN_NORM, 0, (int)flpitch);
+		sound_modifier_t voice;
+		voice.pitchScale = (int)flpitch / 100.0f;
+		EmitSoundScript( "Snark.Bounce", voice );
 		CSoundEnt::InsertSound(bits_SOUND_COMBAT, GetAbsOrigin(), 256, 0.25);
 	}
 	else

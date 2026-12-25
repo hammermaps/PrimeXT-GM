@@ -25,6 +25,26 @@
 //
 
 #include "baseturret.h"
+#include "entity_sounds.h"
+
+static const sound_script_default_t SOUND_ALERT = { "Turret.Alert", CHAN_BODY,
+	{ "turret/tu_alert.wav" }, PITCH_NORM, TURRET_MACHINE_VOLUME };
+static const sound_script_default_t SOUND_DIE = { "Turret.Die", CHAN_BODY,
+	{ "turret/tu_die.wav", "turret/tu_die2.wav", "turret/tu_die3.wav" } };
+static const sound_script_default_t SOUND_DEPLOY = { "Turret.Deploy", CHAN_BODY,
+	{ "turret/tu_deploy.wav" }, PITCH_NORM, TURRET_MACHINE_VOLUME };
+static const sound_script_default_t SOUND_UNDEPLOY = { "Turret.Undeploy", CHAN_BODY,
+	{ "turret/tu_deploy.wav" }, 120, TURRET_MACHINE_VOLUME };
+static const sound_script_default_t SOUND_PING = { "Turret.Ping", CHAN_ITEM,
+	{ "turret/tu_ping.wav" } };
+static const sound_script_default_t SOUND_SPINUP = { "Turret.Spinup", CHAN_STATIC,
+	{ "turret/tu_active2.wav" }, PITCH_NORM, TURRET_MACHINE_VOLUME };
+static const sound_script_default_t SOUND_SHOOT = { "Turret.Shoot", CHAN_WEAPON,
+	{ "turret/tu_fire1.wav" }, PITCH_NORM, 1.0f, 0.6f };
+static const sound_script_default_t SOUND_SPIN_UP_CALL = { "Turret.SpinUpCall", CHAN_BODY,
+	{ "turret/tu_spinup.wav" }, PITCH_NORM, TURRET_MACHINE_VOLUME };
+static const sound_script_default_t SOUND_SPIN_DOWN_CALL = { "Turret.SpinDownCall", CHAN_ITEM,
+	{ "turret/tu_spindown.wav" }, PITCH_NORM, TURRET_MACHINE_VOLUME };
 
 BEGIN_DATADESC( CBaseTurret )
 	DEFINE_FIELD( m_flMaxSpin, FIELD_FLOAT ),
@@ -130,18 +150,17 @@ void CBaseTurret::Spawn()
 
 void CBaseTurret::Precache( )
 {
-	PRECACHE_SOUND ("turret/tu_fire1.wav");
-	PRECACHE_SOUND ("turret/tu_ping.wav");
-	PRECACHE_SOUND ("turret/tu_active2.wav");
-	PRECACHE_SOUND ("turret/tu_die.wav");
-	PRECACHE_SOUND ("turret/tu_die2.wav");
-	PRECACHE_SOUND ("turret/tu_die3.wav");
-	// PRECACHE_SOUND ("turret/tu_retract.wav"); // just use deploy sound to save memory
-	PRECACHE_SOUND ("turret/tu_deploy.wav");
-	PRECACHE_SOUND ("turret/tu_spinup.wav");
-	PRECACHE_SOUND ("turret/tu_spindown.wav");
 	PRECACHE_SOUND ("turret/tu_search.wav");
-	PRECACHE_SOUND ("turret/tu_alert.wav");
+
+	PrecacheSoundScript( SOUND_ALERT );
+	PrecacheSoundScript( SOUND_DIE );
+	PrecacheSoundScript( SOUND_DEPLOY );
+	PrecacheSoundScript( SOUND_UNDEPLOY );
+	PrecacheSoundScript( SOUND_PING );
+	PrecacheSoundScript( SOUND_SPINUP );
+	PrecacheSoundScript( SOUND_SHOOT );
+	PrecacheSoundScript( SOUND_SPIN_UP_CALL );
+	PrecacheSoundScript( SOUND_SPIN_DOWN_CALL );
 }
 
 void CBaseTurret::Initialize(void)
@@ -228,7 +247,7 @@ void CBaseTurret::Ping( void )
 	else if (m_flPingTime <= gpGlobals->time)
 	{
 		m_flPingTime = gpGlobals->time + 1;
-		EMIT_SOUND(ENT(pev), CHAN_ITEM, "turret/tu_ping.wav", 1, ATTN_NORM);
+		EmitSoundScript( "Turret.Ping" );
 		EyeOn( );
 	}
 	else if (m_eyeBrightness > 0)
@@ -428,7 +447,7 @@ void CBaseTurret::Deploy(void)
 	{
 		m_iOn = 1;
 		SetTurretAnim(TURRET_ANIM_DEPLOY);
-		EMIT_SOUND(ENT(pev), CHAN_BODY, "turret/tu_deploy.wav", TURRET_MACHINE_VOLUME, ATTN_NORM);
+		EmitSoundScript( "Turret.Deploy" );
 		SUB_UseTargets( this, USE_ON, 0 );
 	}
 
@@ -478,7 +497,7 @@ void CBaseTurret::Retire(void)
 		else if (pev->sequence != TURRET_ANIM_RETIRE)
 		{
 			SetTurretAnim(TURRET_ANIM_RETIRE);
-			EMIT_SOUND_DYN(ENT(pev), CHAN_BODY, "turret/tu_deploy.wav", TURRET_MACHINE_VOLUME, ATTN_NORM, 0, 120);
+			EmitSoundScript( "Turret.Undeploy" );
 			SUB_UseTargets( this, USE_OFF, 0 );
 		}
 		else if (m_fSequenceFinished) 
@@ -631,7 +650,7 @@ void CBaseTurret::AutoSearchThink(void)
 	if (m_hEnemy != NULL)
 	{
 		SetThink( &CBaseTurret::Deploy);
-		EMIT_SOUND(ENT(pev), CHAN_BODY, "turret/tu_alert.wav", TURRET_MACHINE_VOLUME, ATTN_NORM);
+		EmitSoundScript( "Turret.Alert" );
 	}
 }
 
@@ -646,16 +665,9 @@ void CBaseTurret ::	TurretDeath( void )
 	{
 		pev->deadflag = DEAD_DEAD;
 
-		float flRndSound = RANDOM_FLOAT ( 0 , 1 );
+		EmitSoundScript( "Turret.Die" );
 
-		if ( flRndSound <= 0.33 )
-			EMIT_SOUND(ENT(pev), CHAN_BODY, "turret/tu_die.wav", 1.0, ATTN_NORM);
-		else if ( flRndSound <= 0.66 )
-			EMIT_SOUND(ENT(pev), CHAN_BODY, "turret/tu_die2.wav", 1.0, ATTN_NORM);
-		else 
-			EMIT_SOUND(ENT(pev), CHAN_BODY, "turret/tu_die3.wav", 1.0, ATTN_NORM);
-
-		EMIT_SOUND_DYN(ENT(pev), CHAN_STATIC, "turret/tu_active2.wav", 0, 0, SND_STOP, 100);
+		StopSoundScript( "Turret.Spinup" );
 
 		if (m_iOrientation == 0)
 			m_vecGoalAngles.x = -15;
