@@ -798,8 +798,7 @@ Schedule_t	slError[] =
 
 Task_t tlScriptedWalk[] = 
 {
-	{ TASK_WALK_TO_TARGET,		(float)TARGET_MOVE_SCRIPTED },
-	{ TASK_WAIT_FOR_MOVEMENT,	(float)0		},
+	{ TASK_MOVE_TO_SCRIPT,		(float)0		},
 	{ TASK_PLANT_ON_SCRIPT,		(float)0		},
 	{ TASK_FACE_SCRIPT,			(float)0		},
 	{ TASK_FACE_IDEAL,			(float)0		},
@@ -822,8 +821,7 @@ Schedule_t slWalkToScript[] =
 
 Task_t tlScriptedRun[] = 
 {
-	{ TASK_RUN_TO_TARGET,		(float)TARGET_MOVE_SCRIPTED },
-	{ TASK_WAIT_FOR_MOVEMENT,	(float)0		},
+	{ TASK_MOVE_TO_SCRIPT,		(float)1		},
 	{ TASK_PLANT_ON_SCRIPT,		(float)0		},
 	{ TASK_FACE_SCRIPT,			(float)0		},
 	{ TASK_FACE_IDEAL,			(float)0		},
@@ -896,6 +894,27 @@ Schedule_t slTeleportToScript[] =
 		SCRIPT_BREAK_CONDITIONS,
 		0,
 		"TeleportToScript"
+	},
+};
+
+// for a monster that failed too often to walk to the script
+Task_t tlScriptedForcedTeleport[] =
+{
+	{ TASK_STOP_MOVING,		(float)0		},
+	{ TASK_FORCED_PLANT_ON_SCRIPT,	(float)0		},
+	{ TASK_ENABLE_SCRIPT,		(float)0		},
+	{ TASK_WAIT_FOR_SCRIPT,		(float)0		},
+	{ TASK_PLAY_SCRIPT,			(float)0		},
+};
+
+Schedule_t slForcedTeleportToScript[] =
+{
+	{
+		tlScriptedForcedTeleport,
+		ARRAYSIZE( tlScriptedForcedTeleport ),
+		SCRIPT_BREAK_CONDITIONS,
+		0,
+		"ForcedTeleportToScript"
 	},
 };
 
@@ -996,6 +1015,137 @@ Schedule_t	slTakeCoverFromEnemy[] =
 	},
 };
 
+//=========================================================
+// Schedules that a map suggests, see suggested_schedule.cpp.
+// Their names begin with "Spot:".
+//=========================================================
+Task_t tlMoveAwayFromSpot[] =
+{
+	{ TASK_STOP_MOVING,	(float)0	},
+	{ TASK_FIND_SPOT_AWAY,	(float)0	},
+	{ TASK_MOVE_SPOT_PATH,	(float)ACT_WALK	},
+	{ TASK_WAIT_FOR_MOVEMENT,	(float)0	},
+	{ TASK_SET_ACTIVITY,	(float)ACT_IDLE	},
+};
+
+Schedule_t slMoveAwayFromSpot[] =
+{
+	{
+		tlMoveAwayFromSpot,
+		ARRAYSIZE( tlMoveAwayFromSpot ),
+		bits_COND_NEW_ENEMY		|
+		bits_COND_SEE_FEAR		|
+		bits_COND_LIGHT_DAMAGE		|
+		bits_COND_HEAVY_DAMAGE		|
+		bits_COND_HEAR_SOUND,
+		bits_SOUND_DANGER,
+		"Spot: MoveAway"
+	},
+};
+
+Task_t tlRetreatFromSpot[] =
+{
+	{ TASK_STOP_MOVING,	(float)0	},
+	{ TASK_RETREAT_FROM_SPOT,	(float)0	},
+	{ TASK_MOVE_SPOT_PATH,	(float)ACT_RUN	},
+	{ TASK_WAIT_FOR_MOVEMENT,	(float)0	},
+	{ TASK_REMEMBER,	(float)bits_MEMORY_INCOVER	},
+	{ TASK_TURN_LEFT,	(float)179	},
+};
+
+Schedule_t slRetreatFromSpot[] =
+{
+	{
+		tlRetreatFromSpot,
+		ARRAYSIZE( tlRetreatFromSpot ),
+		bits_COND_NEW_ENEMY		|
+		bits_COND_SEE_FEAR		|
+		bits_COND_LIGHT_DAMAGE		|
+		bits_COND_HEAVY_DAMAGE		|
+		bits_COND_HEAR_SOUND,
+		bits_SOUND_DANGER,
+		"Spot: Retreat"
+	},
+};
+
+Task_t tlInvestigateSpot[] =
+{
+	{ TASK_STOP_MOVING,	(float)0	},
+	{ TASK_STORE_LASTPOSITION,	(float)0	},
+	{ TASK_FIND_WAY_TO_SPOT,	(float)0	},
+	{ TASK_FACE_IDEAL,	(float)0	},
+	{ TASK_MOVE_SPOT_PATH,	(float)ACT_WALK	},
+	{ TASK_WAIT_FOR_MOVEMENT,	(float)0	},
+	{ TASK_PLAY_SEQUENCE,	(float)ACT_IDLE	},
+	{ TASK_WAIT,	(float)10	},
+	{ TASK_GET_PATH_TO_LASTPOSITION,	(float)0	},
+	{ TASK_MOVE_SPOT_PATH,	(float)ACT_WALK	},
+	{ TASK_WAIT_FOR_MOVEMENT,	(float)0	},
+	{ TASK_CLEAR_LASTPOSITION,	(float)0	},
+};
+
+Schedule_t slInvestigateSpot[] =
+{
+	{
+		tlInvestigateSpot,
+		ARRAYSIZE( tlInvestigateSpot ),
+		bits_COND_NEW_ENEMY		|
+		bits_COND_SEE_FEAR		|
+		bits_COND_LIGHT_DAMAGE		|
+		bits_COND_HEAVY_DAMAGE		|
+		bits_COND_HEAR_SOUND,
+		bits_SOUND_DANGER,
+		"Spot: Investigate"
+	},
+};
+
+Task_t tlFaceSpot[] =
+{
+	{ TASK_STOP_MOVING,	(float)0	},
+	{ TASK_SET_ACTIVITY,	(float)ACT_IDLE	},
+	{ TASK_FACE_SPOT,	(float)0	},
+};
+
+Schedule_t slFaceSpot[] =
+{
+	{
+		tlFaceSpot,
+		ARRAYSIZE( tlFaceSpot ),
+		bits_COND_NEW_ENEMY		|
+		bits_COND_SEE_FEAR		|
+		bits_COND_LIGHT_DAMAGE		|
+		bits_COND_HEAVY_DAMAGE		|
+		bits_COND_HEAR_SOUND,
+		bits_SOUND_DANGER,
+		"Spot: Face"
+	},
+};
+
+Task_t tlMoveToSpot[] =
+{
+	{ TASK_STOP_MOVING,	(float)0	},
+	{ TASK_FIND_WAY_TO_SPOT,	(float)0	},
+	{ TASK_FACE_IDEAL,	(float)0	},
+	{ TASK_MOVE_SPOT_PATH,	(float)ACT_WALK	},
+	{ TASK_WAIT_FOR_MOVEMENT,	(float)0	},
+	{ TASK_SET_ACTIVITY,	(float)ACT_IDLE	},
+};
+
+Schedule_t slMoveToSpot[] =
+{
+	{
+		tlMoveToSpot,
+		ARRAYSIZE( tlMoveToSpot ),
+		bits_COND_NEW_ENEMY		|
+		bits_COND_SEE_FEAR		|
+		bits_COND_LIGHT_DAMAGE		|
+		bits_COND_HEAVY_DAMAGE		|
+		bits_COND_HEAR_SOUND,
+		bits_SOUND_DANGER,
+		"Spot: MoveTo"
+	},
+};
+
 Schedule_t *CBaseMonster::m_scheduleList[] = 
 {
 	slIdleStand,
@@ -1032,6 +1182,12 @@ Schedule_t *CBaseMonster::m_scheduleList[] =
 	slWaitScript,
 	slFaceScript,
 	slTeleportToScript,
+	slForcedTeleportToScript,
+	slMoveAwayFromSpot,
+	slRetreatFromSpot,
+	slInvestigateSpot,
+	slFaceSpot,
+	slMoveToSpot,
 	slCower,
 	slTakeCoverFromOrigin,
 	slTakeCoverFromBestSound,
@@ -1093,14 +1249,15 @@ Schedule_t* CBaseMonster :: GetScheduleOfType ( int Type )
 
 			switch ( m_pCine->m_fMoveTo )
 			{
-				case 0: 
-				case 4: 
+				case SCRIPT_MOVE_NO:
+				case SCRIPT_MOVE_INSTANT:
 					return slWaitScript;
-				case 1: 
-					return slWalkToScript;
-				case 2: 
-					return slRunToScript;
-				case 5:
+				case SCRIPT_MOVE_WALK:
+				case SCRIPT_MOVE_RUN:
+					if ( m_pCine->MoveFailAttemptsExceeded() )
+						return slForcedTeleportToScript;
+					return m_pCine->m_fMoveTo == SCRIPT_MOVE_WALK ? slWalkToScript : slRunToScript;
+				case SCRIPT_MOVE_FACE:
 					return slFaceScript;
 				case SCRIPT_MOVE_TELEPORT:
 					return slTeleportToScript;
@@ -1239,6 +1396,11 @@ Schedule_t* CBaseMonster :: GetScheduleOfType ( int Type )
 		{
 			return &slVictoryDance[ 0 ];
 		}
+	case SCHED_MOVE_AWAY_FROM_SPOT:	return slMoveAwayFromSpot;
+	case SCHED_RETREAT_FROM_SPOT:	return slRetreatFromSpot;
+	case SCHED_INVESTIGATE_SPOT:	return slInvestigateSpot;
+	case SCHED_FACE_SPOT:	return slFaceSpot;
+	case SCHED_MOVE_TO_SPOT:	return slMoveToSpot;
 	case SCHED_FAIL:
 		{
 			return slFail;

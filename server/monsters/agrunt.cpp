@@ -18,6 +18,7 @@
 
 #include	"agrunt.h"
 #include "entity_sounds.h"
+#include "scripted_sequence.h"
 
 LINK_ENTITY_TO_CLASS( monster_alien_grunt, CAGrunt );
 
@@ -279,9 +280,10 @@ void CAGrunt :: HandleAnimEvent( MonsterEvent_t *pEvent )
 			Vector vecDirToEnemy;
 			Vector angDir;
 
-			if (HasConditions( bits_COND_SEE_ENEMY))
+			CBaseEntity *pScriptTarget = ScriptAttackTarget();
+			if (pScriptTarget || HasConditions( bits_COND_SEE_ENEMY))
 			{
-				vecDirToEnemy = ( ( m_vecEnemyLKP ) - GetAbsOrigin() );
+				vecDirToEnemy = ( pScriptTarget ? pScriptTarget->Center() : m_vecEnemyLKP ) - GetAbsOrigin();
 				angDir = UTIL_VecToAngles( vecDirToEnemy );
 				vecDirToEnemy = vecDirToEnemy.Normalize();
 				angDir.x = -angDir.x;
@@ -329,7 +331,7 @@ void CAGrunt :: HandleAnimEvent( MonsterEvent_t *pEvent )
 
 			if ( pHornetMonster )
 			{
-				pHornetMonster->m_hEnemy = m_hEnemy;
+				pHornetMonster->m_hEnemy = pScriptTarget ? EHANDLE( pScriptTarget ) : m_hEnemy;
 			}
 		}
 		break;

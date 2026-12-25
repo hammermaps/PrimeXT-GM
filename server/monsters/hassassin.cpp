@@ -19,6 +19,9 @@
 
 #include	"hassassin.h"
 #include "entity_sounds.h"
+#include "scripted_sequence.h"
+
+#define SCRIPT_JUMP_HEIGHT	72	// jump of a script without a target
 
 LINK_ENTITY_TO_CLASS( monster_human_assassin, CHAssassin );
 
@@ -107,7 +110,7 @@ void CHAssassin :: SetYawSpeed ( void )
 //=========================================================
 void CHAssassin :: Shoot ( void )
 {
-	if (m_hEnemy == NULL)
+	if (m_hEnemy == NULL && !InScriptedAction())
 	{
 		return;
 	}
@@ -160,7 +163,10 @@ void CHAssassin :: HandleAnimEvent( MonsterEvent_t *pEvent )
 	case ASSASSIN_AE_TOSS1:
 		{
 			UTIL_MakeVectors( GetAbsAngles() );
-			CGrenade::ShootTimed( pev, GetAbsOrigin() + gpGlobals->v_forward * 34 + Vector (0, 0, 32), m_vecTossVelocity, 2.0 );
+			const Vector vecHand = GetAbsOrigin() + gpGlobals->v_forward * 34 + Vector (0, 0, 32);
+			if ( InScriptedAction() )
+				m_vecTossVelocity = ScriptToss( vecHand, gSkillData.hgruntGrenadeSpeed, false );
+			CGrenade::ShootTimed( pev, vecHand, m_vecTossVelocity, 2.0 );
 
 			m_flNextGrenadeCheck = gpGlobals->time + 6;// wait six seconds before even looking again to see if a grenade can be thrown.
 			m_fThrowGrenade = FALSE;
@@ -173,6 +179,17 @@ void CHAssassin :: HandleAnimEvent( MonsterEvent_t *pEvent )
 			UTIL_MakeAimVectors( GetAbsAngles() );
 			pev->movetype = MOVETYPE_TOSS;
 			pev->flags &= ~FL_ONGROUND;
+			if ( m_pCine )
+			{
+				CBaseEntity *pGoal = ScriptAttackTarget();
+				m_vecJumpVelocity = pGoal ? VecCheckToss( pev, GetAbsOrigin(), pGoal->GetAbsOrigin() + Vector( 0, 0, 50 )) : g_vecZero;
+				if ( m_vecJumpVelocity == g_vecZero )
+				{
+					// just jump, it doesn't matter where to
+					const float speed = sqrt( 2.0f * g_psv_gravity->value * SCRIPT_JUMP_HEIGHT );
+					m_vecJumpVelocity = gpGlobals->v_forward * 100 + Vector( 0, 0, speed );
+				}
+			}
 			SetAbsVelocity( m_vecJumpVelocity );
 			m_flNextJump = gpGlobals->time + 3.0;
 		}

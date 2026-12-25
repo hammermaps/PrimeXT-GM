@@ -446,6 +446,7 @@ static void Cmd_EntCheck_f( void )
 		if( *model == '*' && ( ent->pev->absmax - ent->pev->absmin ).Length() < 3.0f )
 			report( ent, "brush model without volume: ", model );
 		if( *model != '*' && ent->pev->solid != SOLID_NOT && ent->pev->solid != SOLID_TRIGGER
+			&& !strstr( ent->GetClassname(), "turret" )	// flush with the floor or the ceiling
 			&& ent->pev->movetype != MOVETYPE_FOLLOW && UTIL_PointContents( ent->Center( )) == CONTENTS_SOLID )
 			report( ent, "is inside of a wall", "" );
 	}

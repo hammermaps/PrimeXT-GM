@@ -19,6 +19,7 @@
 #include	"bullsquid.h"
 #include	"bullsquid_split.h"
 #include "entity_sounds.h"
+#include "scripted_sequence.h"
 
 LINK_ENTITY_TO_CLASS( monster_bullchicken, CBullsquid );
 LINK_ENTITY_TO_CLASS( monster_bullsquid, CBullsquid ); //LRC - let's get the right name...
@@ -296,7 +297,7 @@ void CBullsquid :: HandleAnimEvent( MonsterEvent_t *pEvent )
 	{
 		case BSQUID_AE_SPIT:
 		{
-			if ( m_hEnemy == NULL )
+			if ( m_hEnemy == NULL && !InScriptedAction() )
 				break;
 
 			Vector	vecSpitOffset;
@@ -308,7 +309,13 @@ void CBullsquid :: HandleAnimEvent( MonsterEvent_t *pEvent )
 			// we should be able to read the position of bones at runtime for this info.
 			vecSpitOffset = ( gpGlobals->v_right * 8 + gpGlobals->v_forward * 37 + gpGlobals->v_up * 23 );		
 			vecSpitOffset = ( GetAbsOrigin() + vecSpitOffset );
-			vecSpitDir = ( ( m_hEnemy->EyePosition() ) - vecSpitOffset ).Normalize();
+			CBaseEntity *pScriptTarget = ScriptAttackTarget();
+			if ( pScriptTarget )
+				vecSpitDir = ( pScriptTarget->Center() - vecSpitOffset ).Normalize();
+			else if ( InScriptedAction() )
+				vecSpitDir = gpGlobals->v_forward;
+			else
+				vecSpitDir = ( ( m_hEnemy->EyePosition() ) - vecSpitOffset ).Normalize();
 
 			vecSpitDir.x += RANDOM_FLOAT( -0.05, 0.05 );
 			vecSpitDir.y += RANDOM_FLOAT( -0.05, 0.05 );

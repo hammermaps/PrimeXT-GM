@@ -30,6 +30,7 @@
 #include "hgrunt.h"
 #include "env_beam.h"
 #include "entity_sounds.h"
+#include "scripted_sequence.h"
 
 int g_fGruntQuestion;				// true if an idle grunt asked a question. Cleared when someone answers.
 
@@ -619,7 +620,7 @@ Vector CHGrunt :: GetGunPosition( )
 //=========================================================
 void CHGrunt :: Shoot ( void )
 {
-	if (m_hEnemy == NULL)
+	if (m_hEnemy == NULL && !InScriptedAction())
 	{
 		return;
 	}
@@ -646,7 +647,7 @@ void CHGrunt :: Shoot ( void )
 //=========================================================
 void CHGrunt :: Shotgun ( void )
 {
-	if (m_hEnemy == NULL)
+	if (m_hEnemy == NULL && !InScriptedAction())
 	{
 		return;
 	}
@@ -723,6 +724,8 @@ void CHGrunt :: HandleAnimEvent( MonsterEvent_t *pEvent )
 		{
 			UTIL_MakeVectors( GetAbsAngles() );
 			// CGrenade::ShootTimed( pev, GetAbsOrigin() + gpGlobals->v_forward * 34 + Vector (0, 0, 32), m_vecTossVelocity, 3.5 );
+			if ( InScriptedAction() )
+				m_vecTossVelocity = ScriptToss( GetGunPosition(), gSkillData.hgruntGrenadeSpeed, false );
 			CGrenade::ShootTimed( pev, GetGunPosition(), m_vecTossVelocity, 3.5 );
 
 			m_fThrowGrenade = FALSE;
@@ -734,6 +737,8 @@ void CHGrunt :: HandleAnimEvent( MonsterEvent_t *pEvent )
 		case HGRUNT_AE_GREN_LAUNCH:
 		{
 			EmitSoundScript( "HGrunt.GrenadeLaunch" );
+			if ( InScriptedAction() )
+				m_vecTossVelocity = ScriptToss( GetGunPosition(), gSkillData.hgruntGrenadeSpeed, true );
 			CGrenade::ShootContact( pev, GetGunPosition(), m_vecTossVelocity );
 			m_fThrowGrenade = FALSE;
 			if (g_iSkillLevel == SKILL_HARD)

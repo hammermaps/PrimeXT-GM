@@ -21,6 +21,7 @@
 #include	"streak_spiral.h"
 #include	"env_smoker.h"
 #include "entity_sounds.h"
+#include "scripted_sequence.h"
 
 class CSmoker;
 
@@ -201,6 +202,12 @@ void CGargantua::EyeUpdate( void )
 			m_pEyeGlow->pev->effects &= ~EF_NODRAW;
 		UTIL_SetOrigin( m_pEyeGlow, GetAbsOrigin() );
 	}
+}
+
+// a scripted_action lets the monster use its flames
+bool CGargantua::ScriptedFlames( void )
+{
+	return InScriptedAction() && m_pCine->m_fAction == SCRIPT_ACT_MELEE_ATTACK2;
 }
 
 void CGargantua::StompAttack( void )
@@ -821,6 +828,18 @@ void CGargantua::StartTask( Task_t *pTask )
 		m_flameY = 0;
 		break;
 
+	case TASK_PLAY_SCRIPT:
+		CBaseMonster::StartTask( pTask );
+		if ( ScriptedFlames() )
+		{
+			FlameCreate();
+			m_flWaitFinished = gpGlobals->time + 4.5;
+			m_flameTime = gpGlobals->time + 6;
+			m_flameX = 0;
+			m_flameY = 0;
+		}
+		break;
+
 	case TASK_SOUND_ATTACK:
 		if ( RANDOM_LONG(0,100) < 30 )
 			EmitSoundScript( "Garg.Attack" );
@@ -923,11 +942,21 @@ void CGargantua::RunTask( Task_t *pTask )
 			CBaseMonster::RunTask(pTask);
 		break;
 
+	case TASK_PLAY_SCRIPT:
+		if ( !ScriptedFlames() )
+		{
+			CBaseMonster::RunTask( pTask );
+			break;
+		}
+		// fall through, the flames end the script
 	case TASK_FLAME_SWEEP:
 		if ( gpGlobals->time > m_flWaitFinished )
 		{
 			FlameDestroy();
-			TaskComplete();
+			if ( pTask->iTask == TASK_PLAY_SCRIPT )
+				m_pCine->SequenceDone( this );
+			else
+				TaskComplete();
 			FlameControls( 0, 0 );
 			SetBoneController( 0, 0 );
 			SetBoneController( 1, 0 );
@@ -939,7 +968,7 @@ void CGargantua::RunTask( Task_t *pTask )
 			Vector angles = g_vecZero;
 
 			FlameUpdate();
-			CBaseEntity *pEnemy = m_hEnemy;
+			CBaseEntity *pEnemy = ScriptedFlames() ? ScriptAttackTarget() : (CBaseEntity *)m_hEnemy;
 			if ( pEnemy )
 			{
 				Vector org = GetAbsOrigin();

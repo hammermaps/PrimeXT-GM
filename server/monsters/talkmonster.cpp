@@ -449,6 +449,12 @@ void CTalkMonster :: StartTask( Task_t *pTask )
 		TaskComplete();
 		break;
 
+	case TASK_PLAY_SCRIPT:
+		if ( !m_pCine || !FBitSet( m_pCine->pev->spawnflags, SF_SCRIPT_DONT_RESET_HEAD ))
+			m_hTalkTarget = NULL;
+		CBaseMonster::StartTask( pTask );
+		break;
+
 	case TASK_WALK_PATH_FOR_UNITS:
 		m_movementActivity = ACT_WALK;
 		break;
@@ -478,11 +484,6 @@ void CTalkMonster :: StartTask( Task_t *pTask )
 				TaskFail();
 			}
 		}
-		break;
-
-	case TASK_PLAY_SCRIPT:
-		m_hTalkTarget = NULL;
-		CBaseMonster::StartTask( pTask );
 		break;
 
 	default:
@@ -740,7 +741,7 @@ void CTalkMonster::LimitFollowers( CBaseEntity *pPlayer, int maxFollowers )
 			CBaseMonster *pMonster = pFriend->MyMonsterPointer();
 			if ( pMonster )
 			{
-				if ( pMonster->m_hTargetEnt == pPlayer )
+				if ( pMonster->m_hTargetEnt == pPlayer && !pMonster->m_pCine )
 				{
 					count++;
 					if ( count > maxFollowers )
@@ -1428,11 +1429,11 @@ int CTalkMonster::IRelationship( CBaseEntity *pTarget )
 }
 
 
-void CTalkMonster::StopFollowing( BOOL clearSchedule )
+void CTalkMonster::StopFollowing( BOOL clearSchedule, bool speak )
 {
 	if ( IsFollowing() )
 	{
-		if ( !(m_afMemory & bits_MEMORY_PROVOKED) )
+		if ( speak && !(m_afMemory & bits_MEMORY_PROVOKED) )
 		{
 			PlaySentence( m_szGrp[TLK_UNUSE], RANDOM_FLOAT(2.8, 3.2), VOL_NORM, ATTN_IDLE );
 			m_hTalkTarget = m_hTargetEnt;
@@ -1449,7 +1450,7 @@ void CTalkMonster::StopFollowing( BOOL clearSchedule )
 }
 
 
-void CTalkMonster::StartFollowing( CBaseEntity *pLeader )
+void CTalkMonster::StartFollowing( CBaseEntity *pLeader, bool speak )
 {
 	if ( m_pCine )
 		m_pCine->CancelScript();
@@ -1458,7 +1459,8 @@ void CTalkMonster::StartFollowing( CBaseEntity *pLeader )
 		m_IdealMonsterState = MONSTERSTATE_ALERT;
 
 	m_hTargetEnt = pLeader;
-	PlaySentence( m_szGrp[TLK_USE], RANDOM_FLOAT(2.8, 3.2), VOL_NORM, ATTN_IDLE );
+	if ( speak )
+		PlaySentence( m_szGrp[TLK_USE], RANDOM_FLOAT(2.8, 3.2), VOL_NORM, ATTN_IDLE );
 	m_hTalkTarget = m_hTargetEnt;
 	ClearConditions( bits_COND_CLIENT_PUSH );
 	ClearSchedule();
@@ -1512,6 +1514,34 @@ void CTalkMonster :: FollowerUse( CBaseEntity *pActivator, CBaseEntity *pCaller,
 	}
 }
 
+// The map wants the monster to follow or to stay, without a sentence.
+CTalkMonster::FOLLOW_RESULT CTalkMonster :: ScriptedFollow( CBaseEntity *pPlayer, USE_TYPE useType )
+{
+	if ( !IsAlive() || !pPlayer )
+		return FOLLOW_REFUSED;
+	if (( m_MonsterState == MONSTERSTATE_SCRIPT || m_IdealMonsterState == MONSTERSTATE_SCRIPT ) && ( !m_pCine || !m_pCine->CanInterruptByOthers( )))
+		return FOLLOW_BUSY;
+	if ( IsLockedByMaster( pPlayer ) || FBitSet( pev->spawnflags, SF_MONSTER_PREDISASTER ))
+		return FOLLOW_REFUSED;
+
+	const bool following = IsFollowing() != FALSE;
+	const bool start = useType == USE_ON || ( useType != USE_OFF && !following );
+	if ( start == following )
+		return FOLLOW_NO_CHANGE;
+	if ( !start )
+	{
+		StopFollowing( TRUE, false );
+		return FOLLOW_STOPPED;
+	}
+	if ( HasMemory( bits_MEMORY_PROVOKED ))
+		return FOLLOW_REFUSED;
+
+	LimitFollowers( pPlayer, 1 );
+	StartFollowing( pPlayer, false );
+	SetBits( m_bitsSaid, bit_saidHelloPlayer );
+	return FOLLOW_STARTED;
+}
+
 void CTalkMonster::KeyValue( KeyValueData *pkvd )
 {
 	if (FStrEq(pkvd->szKeyName, "UseSentence"))
@@ -1540,6 +1570,11 @@ void CTalkMonster::KeyValue( KeyValueData *pkvd )
 
 
 void CTalkMonster::Precache( void )
+{
+	ApplyCustomSentences();
+}
+
+void CTalkMonster::ApplyCustomSentences( void )
 {
 	if ( m_iszUse )
 		m_szGrp[TLK_USE] = STRING( m_iszUse );

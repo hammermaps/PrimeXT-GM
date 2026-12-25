@@ -115,6 +115,38 @@ public:
 // Scripted sequence Info
 	SCRIPTSTATE	m_scriptState;		// internal cinematic state
 	CCineMonster	*m_pCine;
+	EHANDLE		m_hMoveGoalEnt;	// the script or the entity it wants to have the monster at
+
+	void		SetScriptedMoveGoal( CBaseEntity *pEntity ) { m_hMoveGoalEnt = m_pGoalEnt = pEntity; }
+	bool		InScriptedAction( void );	// a script tells the monster to attack
+	CBaseEntity	*ScriptAttackTarget( void );	// NULL if the attack has no aim, then it goes straight ahead
+	Vector		ScriptToss( const Vector &vecSrc, float speed, bool contact );	// velocity of a grenade for a script
+	bool		MoveToScript( Activity movementAct, float radius );
+
+// schedules suggested by the map, relative to a spot
+	struct spot_params_t
+	{
+		float	minDist = 0.0f;	// 0 is the default of the schedule
+		float	maxDist = 0.0f;
+		int	activity = 0;	// ACT_WALK or ACT_RUN
+		bool	positionOnly = false;	// don't follow the entity
+	};
+
+	int		m_suggestedSchedule;	// waits to be started
+	EHANDLE		m_hSpot;
+	Vector		m_vecSpot;
+	float		m_spotMinDist;
+	float		m_spotMaxDist;
+	int		m_spotActivity;
+
+	bool		IsFreeToManipulate( void );
+	bool		SuggestSchedule( int schedule, CBaseEntity *pSpot, const spot_params_t &params );
+	void		ClearSuggestedSchedule( void );
+	void		StartSuggestedSchedule( void );
+	bool		StartSpotTask( const Task_t *pTask );
+	Vector		SpotPosition( void );
+	bool		FindDirectSpotAway( const Vector &vecThreat, float minDist, float maxDist );
+	bool		FindNodeAway( const Vector &vecThreat, float minDist, float maxDist );
 
 	DECLARE_DATADESC();
 
@@ -205,7 +237,7 @@ public:
 		virtual Schedule_t *GetSchedule( void );
 		virtual void ScheduleChange( void ) {}
 		// virtual int CanPlaySequence( void ) { return ((m_pCine == NULL) && (m_MonsterState == MONSTERSTATE_NONE || m_MonsterState == MONSTERSTATE_IDLE || m_IdealMonsterState == MONSTERSTATE_IDLE)); }
-		virtual int CanPlaySequence( BOOL fDisregardState, int interruptLevel );
+		virtual int CanPlaySequence( int interruptFlags );	// SS_INTERRUPT_*
 		virtual int CanPlaySentence( BOOL fDisregardState ) { return IsAlive(); }
 		virtual void PlaySentence( const char *pszSentence, float duration, float volume, float attenuation );
 		virtual void PlayScriptedSentence( const char *pszSentence, float duration, float volume, float attenuation, BOOL bConcurrent, CBaseEntity *pListener );

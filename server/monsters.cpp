@@ -109,6 +109,13 @@ BEGIN_DATADESC( CBaseMonster )
 	DEFINE_FIELD( m_HackedGunPos, FIELD_VECTOR ),
 	DEFINE_FIELD( m_scriptState, FIELD_INTEGER ),
 	DEFINE_FIELD( m_pCine, FIELD_CLASSPTR ),
+	DEFINE_FIELD( m_hMoveGoalEnt, FIELD_EHANDLE ),
+	DEFINE_FIELD( m_suggestedSchedule, FIELD_INTEGER ),
+	DEFINE_FIELD( m_hSpot, FIELD_EHANDLE ),
+	DEFINE_FIELD( m_vecSpot, FIELD_POSITION_VECTOR ),
+	DEFINE_FIELD( m_spotMinDist, FIELD_FLOAT ),
+	DEFINE_FIELD( m_spotMaxDist, FIELD_FLOAT ),
+	DEFINE_FIELD( m_spotActivity, FIELD_INTEGER ),
 END_DATADESC()
 
 int CBaseMonster::Restore( CRestore &restore )
@@ -931,6 +938,9 @@ void CBaseMonster :: RouteSimplify( CBaseEntity *pTargetEnt )
 //=========================================================
 BOOL CBaseMonster :: FBecomeProne ( void )
 {
+	if ( m_pCine && !m_pCine->CanInterruptByOthers() )
+		return FALSE;
+
 	if ( FBitSet ( pev->flags, FL_ONGROUND ) )
 	{
 		pev->flags -= FL_ONGROUND;
@@ -1899,6 +1909,8 @@ void CBaseMonster :: Move ( float flInterval )
 				}
 				else
 				{
+					if ( m_pCine )
+						m_pCine->OnMoveFail();
 					TaskFail();
 					ALERT( at_aiconsole, "%s Failed to move (%d)!\n", STRING(pev->classname), HasMemory( bits_MEMORY_MOVE_FAILED ) );
 					//ALERT( at_aiconsole, "%f, %f, %f\n", GetAbsOrigin().z, (GetAbsOrigin() + (vecDir * flCheckDist)).z, m_Route[m_iRouteIndex].vecLocation.z );
@@ -2324,6 +2336,46 @@ BOOL CBaseMonster :: FindCover ( Vector vecThreat, Vector vecViewOffset, float f
 	return FALSE;
 }
 
+
+// Looks for a node that is nearer to the monster than to the threat, seen or not.
+bool CBaseMonster :: FindNodeAway( const Vector &vecThreat, float minDist, float maxDist )
+{
+	if ( !WorldGraph.m_fGraphPresent || !WorldGraph.m_fGraphPointersSet )
+		return false;
+
+	const int myNode = WorldGraph.FindNearestNode( GetAbsOrigin(), this );
+	const int threatNode = WorldGraph.FindNearestNode( vecThreat, this );
+	const int hull = WorldGraph.HullIndex( this );
+	if ( myNode == NO_NODE )
+		return false;
+
+	const bool onSpot = ( vecThreat - GetAbsOrigin() ).Length() < 1.0f;
+	if ( threatNode == myNode && !onSpot )
+		return false;	// the nodes don't tell which way leads away
+
+	minDist = Q_min( minDist, maxDist * 0.5f );
+	for ( int i = 0; i < WorldGraph.m_cNodes; i++ )
+	{
+		const int number = ( i + WorldGraph.m_iLastCoverSearch ) % WorldGraph.m_cNodes;
+		const Vector origin = WorldGraph.Node( number ).m_vecOrigin;
+		const float distance = ( GetAbsOrigin() - origin ).Length();
+		if ( distance < minDist || distance >= maxDist )
+			continue;
+
+		if ( threatNode != NO_NODE && !onSpot )
+		{
+			const float threatPath = WorldGraph.PathLength( threatNode, number, hull, m_afCapability );
+			if ( threatPath >= 0.0f && WorldGraph.PathLength( myNode, number, hull, m_afCapability ) > threatPath )
+				continue;
+		}
+		if ( MoveToLocation( ACT_WALK, 0, origin ))
+		{
+			WorldGraph.m_iLastCoverSearch = number + 1;	// the next monster takes another node
+			return true;
+		}
+	}
+	return false;
+}
 
 //=========================================================
 // BuildNearestRoute - tries to build a route as close to the target
@@ -3147,15 +3199,16 @@ BOOL CBaseMonster :: FCheckAITrigger ( void )
 // will be sucked into the script no matter what state it is
 // in. ONLY Scripted AI ents should allow this.
 //=========================================================	
-int CBaseMonster :: CanPlaySequence( BOOL fDisregardMonsterState, int interruptLevel )
+int CBaseMonster :: CanPlaySequence( int interruptFlags )
 {
-	if ( m_pCine || !IsAlive() || m_MonsterState == MONSTERSTATE_PRONE )
-	{
-		// monster is already running a scripted sequence or dead!
+	if ( !IsAlive() || m_MonsterState == MONSTERSTATE_PRONE )
 		return FALSE;
-	}
+
+	// monster is already running a scripted sequence
+	if ( m_pCine )
+		return FBitSet( interruptFlags, SS_INTERRUPT_SCRIPTS );
 	
-	if ( fDisregardMonsterState )
+	if ( FBitSet( interruptFlags, SS_INTERRUPT_ANYSTATE ))
 	{
 		// ok to go, no matter what the monster state. (scripted AI)
 		return TRUE;
@@ -3167,7 +3220,7 @@ int CBaseMonster :: CanPlaySequence( BOOL fDisregardMonsterState, int interruptL
 		return TRUE;
 	}
 	
-	if ( m_MonsterState == MONSTERSTATE_ALERT && interruptLevel >= SS_INTERRUPT_BY_NAME )
+	if (( m_MonsterState == MONSTERSTATE_ALERT || m_MonsterState == MONSTERSTATE_HUNT ) && FBitSet( interruptFlags, SS_INTERRUPT_ALERT ))
 		return TRUE;
 
 	// unknown situation
@@ -3241,12 +3294,19 @@ Vector CBaseMonster :: ShootAtEnemy( const Vector &shootOrigin )
 {
 	CBaseEntity *pEnemy = m_hEnemy;
 
+	if ( m_pCine && m_hTargetEnt != NULL && m_pCine->m_fTurnType == SCRIPT_TURN_FACE )
+		return ( m_hTargetEnt->Center() - shootOrigin ).Normalize();
+
 	if ( pEnemy )
 	{
 		return ( (pEnemy->BodyTarget( shootOrigin ) - pEnemy->GetAbsOrigin()) + m_vecEnemyLKP - shootOrigin ).Normalize();
 	}
 	else
-		return gpGlobals->v_forward;
+	{
+		Vector forward;
+		UTIL_MakeVectorsPrivate( GetAbsAngles(), forward, NULL, NULL );
+		return forward;
+	}
 }
 
 

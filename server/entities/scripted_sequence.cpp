@@ -15,8 +15,11 @@
 
 #include "scripted_sequence.h"
 #include "animation.h"
+#include "talkmonster.h"
+#include "locus.h"
 
 LINK_ENTITY_TO_CLASS( scripted_sequence, CCineMonster );
+LINK_ENTITY_TO_CLASS( scripted_action, CCineMonster );	// from Spirit of Half-Life
 
 BEGIN_DATADESC( CCineMonster )
 	DEFINE_KEYFIELD( m_iszIdle, FIELD_STRING, "m_iszIdle" ),
@@ -34,6 +37,30 @@ BEGIN_DATADESC( CCineMonster )
 	DEFINE_FIELD( m_saved_effects, FIELD_INTEGER ),
 	DEFINE_KEYFIELD( m_iFinishSchedule, FIELD_INTEGER, "m_iFinishSchedule" ),
 	DEFINE_FIELD( m_interruptable, FIELD_BOOLEAN ),
+	DEFINE_KEYFIELD( m_iszAttack, FIELD_STRING, "m_iszAttack" ),
+	DEFINE_KEYFIELD( m_iszMoveTarget, FIELD_STRING, "m_iszMoveTarget" ),
+	DEFINE_KEYFIELD( m_iszFireOnAnimStart, FIELD_STRING, "m_iszFireOnAnimStart" ),
+	DEFINE_KEYFIELD( m_iszFireOnPossessed, FIELD_STRING, "m_iszFireOnPossessed" ),
+	DEFINE_KEYFIELD( m_targetActivator, FIELD_INTEGER, "m_targetActivator" ),
+	DEFINE_KEYFIELD( m_fTurnType, FIELD_INTEGER, "m_fTurnType" ),
+	DEFINE_KEYFIELD( m_fAction, FIELD_INTEGER, "m_fAction" ),
+	DEFINE_KEYFIELD( m_flMoveToRadius, FIELD_FLOAT, "moveto_radius" ),
+	DEFINE_KEYFIELD( m_requiredFollowerState, FIELD_INTEGER, "m_requiredFollowerState" ),
+	DEFINE_KEYFIELD( m_requiredState, FIELD_INTEGER, "required_state" ),
+	DEFINE_KEYFIELD( m_applySearchRadius, FIELD_INTEGER, "m_applySearchRadius" ),
+	DEFINE_KEYFIELD( m_maxMoveFailAttempts, FIELD_INTEGER, "m_maxMoveFailAttempts" ),
+	DEFINE_KEYFIELD( m_iRepeats, FIELD_INTEGER, "m_iRepeats" ),
+	DEFINE_KEYFIELD( m_fRepeatFrame, FIELD_FLOAT, "m_fRepeatFrame" ),
+	DEFINE_KEYFIELD( m_iPriority, FIELD_INTEGER, "m_iPriority" ),
+	DEFINE_KEYFIELD( m_interruptionPolicy, FIELD_INTEGER, "m_interruptionPolicy" ),
+	DEFINE_KEYFIELD( m_searchPolicy, FIELD_INTEGER, "m_searchPolicy" ),
+	DEFINE_KEYFIELD( m_takeDamagePolicy, FIELD_INTEGER, "m_takeDamagePolicy" ),
+	DEFINE_KEYFIELD( m_initialSearchDelay, FIELD_FLOAT, "initial_search_delay" ),
+	DEFINE_KEYFIELD( m_searchDelay, FIELD_FLOAT, "search_delay" ),
+	DEFINE_KEYFIELD( m_playFramerate, FIELD_FLOAT, "m_playFramerate" ),
+	DEFINE_FIELD( m_moveFailCount, FIELD_INTEGER ),
+	DEFINE_FIELD( m_iRepeatsLeft, FIELD_INTEGER ),
+	DEFINE_FIELD( m_firedOnAnimStart, FIELD_BOOLEAN ),
 	DEFINE_FUNCTION( CineThink )
 END_DATADESC()
 
@@ -94,6 +121,111 @@ void CCineMonster :: KeyValue( KeyValueData *pkvd )
 		m_iszFireOnBegin = ALLOC_STRING( pkvd->szValue );
 		pkvd->fHandled = TRUE;
 	}
+	else if (FStrEq(pkvd->szKeyName, "m_iszAttack"))
+	{
+		m_iszAttack = ALLOC_STRING( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
+	else if (FStrEq(pkvd->szKeyName, "m_iszMoveTarget"))
+	{
+		m_iszMoveTarget = ALLOC_STRING( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
+	else if (FStrEq(pkvd->szKeyName, "m_iszFireOnAnimStart"))
+	{
+		m_iszFireOnAnimStart = ALLOC_STRING( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
+	else if (FStrEq(pkvd->szKeyName, "m_iszFireOnPossessed"))
+	{
+		m_iszFireOnPossessed = ALLOC_STRING( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
+	else if (FStrEq(pkvd->szKeyName, "m_targetActivator"))
+	{
+		m_targetActivator = atoi( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
+	else if (FStrEq(pkvd->szKeyName, "m_fTurnType"))
+	{
+		m_fTurnType = atoi( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
+	else if (FStrEq(pkvd->szKeyName, "m_fAction"))
+	{
+		m_fAction = atoi( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
+	else if (FStrEq(pkvd->szKeyName, "moveto_radius"))
+	{
+		m_flMoveToRadius = atof( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
+	else if (FStrEq(pkvd->szKeyName, "m_requiredFollowerState"))
+	{
+		m_requiredFollowerState = atoi( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
+	else if (FStrEq(pkvd->szKeyName, "required_state"))
+	{
+		m_requiredState = atoi( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
+	else if (FStrEq(pkvd->szKeyName, "m_applySearchRadius"))
+	{
+		m_applySearchRadius = atoi( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
+	else if (FStrEq(pkvd->szKeyName, "m_maxMoveFailAttempts"))
+	{
+		m_maxMoveFailAttempts = atoi( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
+	else if (FStrEq(pkvd->szKeyName, "m_iRepeats"))
+	{
+		m_iRepeats = atoi( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
+	else if (FStrEq(pkvd->szKeyName, "m_fRepeatFrame"))
+	{
+		m_fRepeatFrame = atof( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
+	else if (FStrEq(pkvd->szKeyName, "m_iPriority"))
+	{
+		m_iPriority = atoi( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
+	else if (FStrEq(pkvd->szKeyName, "m_interruptionPolicy"))
+	{
+		m_interruptionPolicy = atoi( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
+	else if (FStrEq(pkvd->szKeyName, "m_searchPolicy"))
+	{
+		m_searchPolicy = atoi( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
+	else if (FStrEq(pkvd->szKeyName, "m_takeDamagePolicy"))
+	{
+		m_takeDamagePolicy = atoi( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
+	else if (FStrEq(pkvd->szKeyName, "initial_search_delay"))
+	{
+		m_initialSearchDelay = atof( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
+	else if (FStrEq(pkvd->szKeyName, "search_delay"))
+	{
+		m_searchDelay = atof( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
+	else if (FStrEq(pkvd->szKeyName, "m_playFramerate"))
+	{
+		m_playFramerate = atof( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
 	else
 	{
 		BaseClass::KeyValue( pkvd );
@@ -108,19 +240,18 @@ void CCineMonster :: Spawn( void )
 
 	m_iState = STATE_OFF;
 
+	m_iRepeatsLeft = m_iRepeats;
+
 	// if no targetname, start now
-	if ( FStringNull(pev->targetname) || !FStringNull( m_iszIdle ) )
+	if ( IsAutoSearch() || !FStringNull( m_iszIdle ) )
 	{
 		SetThink( &CCineMonster::CineThink );
-		pev->nextthink = gpGlobals->time + 1.0;
+		pev->nextthink = gpGlobals->time + ( m_initialSearchDelay > 0.0f ? m_initialSearchDelay : 1.0f );
 		// Wait to be used?
-		if ( pev->targetname )
+		if ( !IsAutoSearch() || ( !FStringNull( m_iszIdle ) && FBitSet( pev->spawnflags, SF_SCRIPT_ALLOW_UNNAMED_IDLE )))
 			m_startTime = gpGlobals->time + 1E6;
 	}
-	if ( pev->spawnflags & SF_SCRIPT_NOINTERRUPT )
-		m_interruptable = FALSE;
-	else
-		m_interruptable = TRUE;
+	m_interruptable = !NeverInterrupted();
 }
 
 void CCineMonster :: OnRemove( void )
@@ -172,6 +303,13 @@ void CCineMonster :: Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYP
 	else
 	{
 		// if not, try finding them
+		m_hActivator = pActivator;
+		m_reported = false;
+		if ( FBitSet( pev->spawnflags, SF_SCRIPT_TRY_ONCE ))
+		{
+			TryFindAndPossessEntity();
+			return;
+		}
 		SetThink( &CCineMonster::CineThink );
 		pev->nextthink = gpGlobals->time;
 	}
@@ -208,53 +346,121 @@ void CCineMonster :: Pain( void )
 // ********** Cinematic Think **********
 //
 
+// NULL if the script can use the monster, otherwise the reason
+const char *CCineMonster :: WhyNotUsable( CBaseMonster *pMonster, int interruptFlags, bool checkRadius )
+{
+	enum { STATE_ANY = 0, STATE_IDLE, STATE_COMBAT, STATE_ALERT, STATE_IDLE_OR_ALERT };
+
+	if ( FCanOverrideState() )
+		interruptFlags |= SS_INTERRUPT_ANYSTATE;
+	if ( !pMonster )
+		return "it is no monster";
+	if ( !pMonster->CanPlaySequence( interruptFlags ))
+		return "it is busy or dead";
+
+	const MONSTERSTATE state = pMonster->m_MonsterState;
+	const bool idle = state == MONSTERSTATE_IDLE;
+	const bool alert = state == MONSTERSTATE_ALERT || state == MONSTERSTATE_HUNT;
+	if (( m_requiredState == STATE_IDLE && !idle ) || ( m_requiredState == STATE_COMBAT && state != MONSTERSTATE_COMBAT )
+		|| ( m_requiredState == STATE_ALERT && !alert ) || ( m_requiredState == STATE_IDLE_OR_ALERT && !idle && !alert ))
+		return "its state doesn't match";
+
+	if ( m_requiredFollowerState != SCRIPT_FOLLOWER_ANY )
+	{
+		CTalkMonster *pTalker = pMonster->MyTalkMonsterPointer();
+		if ( pTalker && ( pTalker->IsFollowing() != FALSE ) != ( m_requiredFollowerState == SCRIPT_FOLLOWER_FOLLOWING ))
+			return "it follows the player or doesn't, unlike required";
+	}
+	if ( checkRadius && ( GetAbsOrigin() - pMonster->GetAbsOrigin() ).Length() > m_flRadius )
+		return "it is too far away";
+	return NULL;
+}
+
+bool CCineMonster :: IsUsable( CBaseMonster *pMonster, int interruptFlags, bool checkRadius )
+{
+	const char *reason = WhyNotUsable( pMonster, interruptFlags, checkRadius );
+	if ( !reason )
+		return true;
+	if ( !m_reported && !IsAutoSearch() )
+	{
+		ALERT( at_aiconsole, "%s \"%s\" can't use \"%s\": %s\n", GetClassname(), GetTargetname(), STRING( m_iszEntity ), reason );
+		m_reported = true;
+	}
+	return false;
+}
+
 // find a viable entity
 int CCineMonster :: FindEntity( void )
 {
-	edict_t *pentTarget;
-
-	pentTarget = FIND_ENTITY_BY_TARGETNAME(NULL, STRING(m_iszEntity));
+	CBaseEntity *pEntity = NULL;
 	m_hTargetEnt = NULL;
-	CBaseMonster	*pTarget = NULL;
 
-	while (!FNullEnt(pentTarget))
+	if ( FStrEq( STRING( m_iszEntity ), "!activator" ))
 	{
-		if ( FBitSet( VARS(pentTarget)->flags, FL_MONSTER ))
+		CBaseEntity *pActivator = m_hActivator;
+		if ( pActivator && FBitSet( pActivator->pev->flags, FL_MONSTER ) && IsUsable( pActivator->MyMonsterPointer(), m_iPriority | SS_INTERRUPT_ALERT, m_applySearchRadius != 0 ))
+			m_hTargetEnt = pActivator;
+		return m_hTargetEnt != NULL;
+	}
+
+	if ( m_searchPolicy != SCRIPT_SEARCH_CLASSNAME )
+	{
+		while (( pEntity = UTIL_FindEntityByTargetname( pEntity, STRING( m_iszEntity ))) != NULL )
 		{
-			pTarget = GetMonsterPointer( pentTarget );
-			if ( pTarget && pTarget->CanPlaySequence( FCanOverrideState(), SS_INTERRUPT_BY_NAME ) )
+			if ( FBitSet( pEntity->pev->flags, FL_MONSTER ) && IsUsable( pEntity->MyMonsterPointer(), m_iPriority | SS_INTERRUPT_ALERT, m_applySearchRadius != 0 ))
 			{
-				m_hTargetEnt = pTarget;
+				m_hTargetEnt = pEntity;
 				return TRUE;
 			}
-			ALERT( at_aiconsole, "Found %s, but can't play!\n", STRING(m_iszEntity) );
 		}
-		pentTarget = FIND_ENTITY_BY_TARGETNAME(pentTarget, STRING(m_iszEntity));
-		pTarget = NULL;
 	}
-	
-	if ( !pTarget )
+
+	if ( m_searchPolicy != SCRIPT_SEARCH_TARGETNAME )
 	{
-		CBaseEntity *pEntity = NULL;
-		while ((pEntity = UTIL_FindEntityInSphere( pEntity, GetAbsOrigin(), m_flRadius )) != NULL)
+		pEntity = NULL;
+		while (( pEntity = UTIL_FindEntityInSphere( pEntity, GetAbsOrigin(), m_flRadius )) != NULL )
 		{
-			if (FClassnameIs( pEntity->pev, STRING(m_iszEntity)))
+			if ( FClassnameIs( pEntity->pev, STRING( m_iszEntity )) && FBitSet( pEntity->pev->flags, FL_MONSTER )
+				&& IsUsable( pEntity->MyMonsterPointer(), m_iPriority, false ))
 			{
-				if ( FBitSet( pEntity->pev->flags, FL_MONSTER ))
-				{
-					pTarget = pEntity->MyMonsterPointer( );
-					if ( pTarget && pTarget->CanPlaySequence( FCanOverrideState(), SS_INTERRUPT_IDLE ) )
-					{
-						m_hTargetEnt = pTarget;
-						return TRUE;
-					}
-				}
+				m_hTargetEnt = pEntity;
+				return TRUE;
 			}
 		}
 	}
-	pTarget = NULL;
-	m_hTargetEnt = NULL;
 	return FALSE;
+}
+
+// LRC: an attack of a scripted_action is precise if the monster turns to the target and didn't just walk to it
+bool CCineMonster :: AimsAtTarget( void ) const
+{
+	if ( m_fTurnType != SCRIPT_TURN_FACE )
+		return false;
+	return m_fMoveTo == SCRIPT_MOVE_FACE || ( m_fMoveTo != SCRIPT_MOVE_NO && !FStrEq( STRING( m_iszAttack ), STRING( m_iszMoveTarget )));
+}
+
+CBaseEntity *CCineMonster :: GetActivator( CBaseEntity *pMonster, CBaseEntity *pDefault )
+{
+	switch ( m_targetActivator )
+	{
+	case SCRIPT_ACTIVATOR_SCRIPT: return this;
+	case SCRIPT_ACTIVATOR_MONSTER: return pMonster;
+	case SCRIPT_ACTIVATOR_FORWARD: return m_hActivator;
+	default: return pDefault;
+	}
+}
+
+void CCineMonster :: FireOnAnimStart( CBaseMonster *pMonster )
+{
+	if ( !m_firedOnAnimStart )
+		UTIL_FireTargets( m_iszFireOnAnimStart, GetActivator( pMonster, this ), this, USE_TOGGLE, 0 );
+	m_firedOnAnimStart = TRUE;
+}
+
+void CCineMonster :: OnMoveFail( void )
+{
+	if ( m_moveFailCount < m_maxMoveFailAttempts )
+		m_moveFailCount++;
 }
 
 // make the entity enter a scripted sequence
@@ -268,18 +474,39 @@ void CCineMonster :: PossessEntity( void )
 	if ( pTarget )
 	{
 
-	// FindEntity() just checked this!
-#if 0
-		if ( !pTarget->CanPlaySequence(  FCanOverrideState() ) )
-		{
-			ALERT( at_aiconsole, "Can't possess entity %s\n", STRING(pTarget->pev->classname) );
-			return;
-		}
-#endif
+		// FindEntity() checked that this script may take the monster from another one
+		if ( pTarget->m_pCine )
+			pTarget->m_pCine->CancelScript();
 
-		pTarget->m_pGoalEnt = this;
+		pTarget->SetScriptedMoveGoal( this );
 		pTarget->m_pCine = this;
 		pTarget->m_hTargetEnt = this;
+
+		if ( !FStringNull( m_iszAttack ))
+		{
+			// a name or the nearest one of a class
+			CBaseEntity *pAim = UTIL_FindEntityByTargetname( NULL, STRING( m_iszAttack ), m_hActivator );
+			CBaseEntity *pFound = NULL;
+			while ( !pAim && ( pFound = UTIL_FindEntityInSphere( pFound, GetAbsOrigin(), m_flRadius )) != NULL )
+			{
+				if ( pFound != pTarget && FClassnameIs( pFound->pev, STRING( m_iszAttack )))
+					pAim = pFound;
+			}
+			if ( pAim )
+				pTarget->m_hTargetEnt = pAim;
+			else
+				ALERT( at_warning, "%s \"%s\": can't find \"%s\" to turn to\n", GetClassname(), GetTargetname(), STRING( m_iszAttack ));
+		}
+		if ( !FStringNull( m_iszMoveTarget ))
+		{
+			CBaseEntity *pGoal = UTIL_FindEntityByTargetname( NULL, STRING( m_iszMoveTarget ), m_hActivator );
+			if ( pGoal )
+				pTarget->SetScriptedMoveGoal( pGoal );
+			else
+				ALERT( at_warning, "%s \"%s\": can't find \"%s\" to move to\n", GetClassname(), GetTargetname(), STRING( m_iszMoveTarget ));
+		}
+		m_moveFailCount = 0;
+		m_firedOnAnimStart = FALSE;
 
 		m_saved_movetype = pTarget->pev->movetype;
 		m_saved_solid = pTarget->pev->solid;
@@ -291,24 +518,24 @@ void CCineMonster :: PossessEntity( void )
 
 		switch (m_fMoveTo)
 		{
-		case 0: 
-		case 5:	// turn to face
+		case SCRIPT_MOVE_NO:
+		case SCRIPT_MOVE_FACE:
 			pTarget->m_scriptState = SCRIPT_WAIT; 
 			break;
 
-		case 1: 
+		case SCRIPT_MOVE_WALK:
 			pTarget->m_scriptState = SCRIPT_WALK_TO_MARK; 
 			m_iState = STATE_TURN_ON;
 			DelayStart( 1 ); 
 			break;
 
-		case 2: 
+		case SCRIPT_MOVE_RUN:
 			pTarget->m_scriptState = SCRIPT_RUN_TO_MARK; 
 			m_iState = STATE_TURN_ON;
 			DelayStart( 1 ); 
 			break;
 
-		case 4: 
+		case SCRIPT_MOVE_INSTANT:
 			UTIL_SetOrigin( pTarget, GetAbsOrigin() );
 			pTarget->pev->ideal_yaw = GetAbsAngles().y;
 			pTarget->SetLocalAvelocity( g_vecZero );
@@ -320,7 +547,8 @@ void CCineMonster :: PossessEntity( void )
 			pTarget->m_scriptState = SCRIPT_WAIT;
 			m_startTime = gpGlobals->time + 1E6;
 			// UNDONE: Add a flag to do this so people can fixup physics after teleporting monsters
-			// pTarget->pev->flags &= ~FL_ONGROUND;
+			if ( IsScriptedAI() )
+				pTarget->pev->flags &= ~FL_ONGROUND;
 			break;
 
 		case SCRIPT_MOVE_TELEPORT:
@@ -336,7 +564,8 @@ void CCineMonster :: PossessEntity( void )
 //		ALERT( at_aiconsole, "\"%s\" found and used (INT: %s)\n", STRING( pTarget->pev->targetname ), FBitSet(pev->spawnflags, SF_SCRIPT_NOINTERRUPT)?"No":"Yes" );
 
 		pTarget->m_IdealMonsterState = MONSTERSTATE_SCRIPT;
-		if (m_iszIdle)
+		// a monster that has to walk or to teleport first shows the idle animation at its goal
+		if ( m_iszIdle && ( m_fMoveTo == SCRIPT_MOVE_NO || m_fMoveTo == SCRIPT_MOVE_INSTANT ))
 		{
 			StartSequence( pTarget, m_iszIdle, FALSE );
 			if (FStrEq( STRING(m_iszIdle), STRING(m_iszPlay)))
@@ -344,12 +573,13 @@ void CCineMonster :: PossessEntity( void )
 				pTarget->pev->framerate = 0;
 			}
 		}
+		UTIL_FireTargets( m_iszFireOnPossessed, GetActivator( pTarget, this ), this, USE_TOGGLE, 0 );
 	}
 }
 
 void CCineMonster::AllowInterrupt( BOOL fAllow )
 {
-	if ( pev->spawnflags & SF_SCRIPT_NOINTERRUPT )
+	if ( NeverInterrupted() )
 		return;
 	m_interruptable = fAllow;
 }
@@ -374,10 +604,15 @@ int	CCineMonster::IgnoreConditions( void )
 	return SCRIPT_BREAK_CONDITIONS;
 }
 
-void ScriptEntityCancel( edict_t *pentCine )
+static bool IsScript( edict_t *pent )
+{
+	return FClassnameIs( pent, "scripted_sequence" ) || FClassnameIs( pent, "scripted_action" );
+}
+
+void ScriptEntityCancel( edict_t *pentCine, bool interrupted )
 {
 	// make sure they are a scripted_sequence
-	if (FClassnameIs( pentCine, "scripted_sequence"))
+	if ( IsScript( pentCine ))
 	{
 		CCineMonster *pCineTarget = GetClassPtr((CCineMonster *)VARS(pentCine));
 		// make sure they have a monster in mind for the script
@@ -397,19 +632,26 @@ void ScriptEntityCancel( edict_t *pentCine )
 				pTarget->m_scriptState = CCineMonster::SCRIPT_CLEANUP;
 				// do it now
 				pTarget->CineCleanup( );
+				// LRC: another script that starts immediately has to be noticed
+				pTarget->ClearSchedule( );
 			}
+		}
+		if ( interrupted && FBitSet( pCineTarget->pev->spawnflags, SF_SCRIPT_REMOVE_ON_INTERRUPTION ))
+		{
+			pCineTarget->SetThink( &CBaseEntity::SUB_Remove );
+			pCineTarget->pev->nextthink = gpGlobals->time;
 		}
 	}
 }
 
 // find all the cinematic entities with my targetname and stop them from playing
-void CCineMonster :: CancelScript( void )
+void CCineMonster :: CancelScript( bool interrupted )
 {
 	ALERT( at_aiconsole, "Cancelling script: %s\n", STRING(m_iszPlay) );
 	
 	if ( !pev->targetname )
 	{
-		ScriptEntityCancel( edict() );
+		ScriptEntityCancel( edict(), interrupted );
 		return;
 	}
 
@@ -417,7 +659,7 @@ void CCineMonster :: CancelScript( void )
 
 	while (!FNullEnt(pentCineTarget))
 	{
-		ScriptEntityCancel( pentCineTarget );
+		ScriptEntityCancel( pentCineTarget, interrupted );
 		pentCineTarget = FIND_ENTITY_BY_TARGETNAME(pentCineTarget, STRING(pev->targetname));
 	}
 }
@@ -431,7 +673,7 @@ void CCineMonster :: DelayStart( int state )
 		if ( !state )
 		{
 			m_iState = STATE_ON;
-			UTIL_FireTargets( m_iszFireOnBegin, this, this, USE_TOGGLE, 0 );
+			UTIL_FireTargets( m_iszFireOnBegin, GetActivator( m_hTargetEnt, this ), this, USE_TOGGLE, 0 );
 		}
 		return;
 	}
@@ -440,7 +682,7 @@ void CCineMonster :: DelayStart( int state )
 
 	while (!FNullEnt(pentCine))
 	{
-		if (FClassnameIs( pentCine, "scripted_sequence" ))
+		if ( IsScript( pentCine ))
 		{
 			CCineMonster *pTarget = GetClassPtr((CCineMonster *)VARS(pentCine));
 			if (state)
@@ -453,7 +695,7 @@ void CCineMonster :: DelayStart( int state )
 				if (pTarget->m_iDelay <= 0)
 				{
 					pTarget->m_iState = STATE_ON;
-					UTIL_FireTargets( m_iszFireOnBegin, this, this, USE_TOGGLE, 0);
+					UTIL_FireTargets( m_iszFireOnBegin, GetActivator( m_hTargetEnt, this ), this, USE_TOGGLE, 0);
 					pTarget->m_startTime = gpGlobals->time + 0.05;
 				}
 			}
@@ -508,17 +750,26 @@ void CCineMonster :: Activate( void )
 
 void CCineMonster :: CineThink( void )
 {
-	if (FindEntity())
+	if ( IsLockedByMaster( m_hActivator ) || !TryFindAndPossessEntity() )
+		pev->nextthink = gpGlobals->time + ( m_searchDelay > 0.0f ? m_searchDelay : 1.0f );
+}
+
+bool CCineMonster :: TryFindAndPossessEntity( void )
+{
+	if ( FindEntity() )
 	{
 		PossessEntity( );
 		ALERT( at_aiconsole, "script \"%s\" using monster \"%s\"\n", STRING( pev->targetname ), STRING( m_iszEntity ) );
+		return true;
 	}
-	else
+
+	CancelScript( );
+	if ( !m_reported && !IsAutoSearch() )
 	{
-		CancelScript( );
 		ALERT( at_aiconsole, "script \"%s\" can't find monster \"%s\"\n", STRING( pev->targetname ), STRING( m_iszEntity ) );
-		pev->nextthink = gpGlobals->time + 1.0;
+		m_reported = true;
 	}
+	return false;
 }
 
 // lookup a sequence name and setup the target monster to play it
@@ -529,6 +780,9 @@ BOOL CCineMonster :: StartSequence( CBaseMonster *pTarget, int iszSeq, BOOL comp
 		SequenceDone( pTarget );
 		return FALSE;
 	}
+
+	if ( m_iszPlay && iszSeq == m_iszPlay )
+		FireOnAnimStart( pTarget );
 
 	pTarget->pev->sequence = pTarget->LookupSequence( STRING( iszSeq ) );
 	if (pTarget->pev->sequence == -1)
@@ -550,6 +804,8 @@ BOOL CCineMonster :: StartSequence( CBaseMonster *pTarget, int iszSeq, BOOL comp
 
 	pTarget->pev->frame = 0;
 	pTarget->ResetSequenceInfo( );
+	if ( m_playFramerate != 0.0f && iszSeq == m_iszPlay )
+		pTarget->pev->framerate = m_playFramerate;
 	return TRUE;
 }
 
@@ -564,6 +820,7 @@ void CCineMonster :: SequenceDone ( CBaseMonster *pMonster )
 {
 	//ALERT( at_aiconsole, "Sequence %s finished\n", STRING( m_pCine->m_iszPlay ) );
 	m_iState = STATE_OFF; // we've finished.
+	m_iRepeatsLeft = m_iRepeats;
 
 	if ( !( pev->spawnflags & SF_SCRIPT_REPEATABLE ) )
 	{
@@ -579,7 +836,7 @@ void CCineMonster :: SequenceDone ( CBaseMonster *pMonster )
 	
 	// This may cause a sequence to attempt to grab this guy NOW, so we have to clear him out
 	// of the existing sequence
-	SUB_UseTargets( NULL, USE_TOGGLE, 0 );
+	SUB_UseTargets( GetActivator( pMonster, NULL ), USE_TOGGLE, 0 );
 }
 
 //=========================================================
@@ -594,5 +851,8 @@ void CCineMonster :: FixScriptMonsterSchedule( CBaseMonster *pMonster )
 {
 	if ( pMonster->m_IdealMonsterState != MONSTERSTATE_DEAD )
 		pMonster->m_IdealMonsterState = MONSTERSTATE_IDLE;
-	pMonster->ClearSchedule();
+	if ( m_iFinishSchedule == SCRIPT_FINISHSCHED_AMBUSH && pMonster->IsAlive() )
+		pMonster->ChangeSchedule( pMonster->GetScheduleOfType( SCHED_AMBUSH ));
+	else
+		pMonster->ClearSchedule();
 }

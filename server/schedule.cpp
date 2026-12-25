@@ -216,6 +216,8 @@ void CBaseMonster :: MaintainSchedule ( void )
 	int			i;
 
 	// UNDONE: Tune/fix this 10... This is just here so infinite loops are impossible
+	StartSuggestedSchedule();
+
 	for ( i = 0; i < 10; i++ )
 	{
 		if ( m_pSchedule != NULL && TaskIsComplete() )
@@ -370,6 +372,7 @@ void CBaseMonster :: RunTask ( Task_t *pTask )
 	case TASK_FACE_TARGET:
 	case TASK_FACE_IDEAL:
 	case TASK_FACE_ROUTE:
+	case TASK_FACE_SPOT:
 		{
 			ChangeYaw( pev->yaw_speed );
 
@@ -381,7 +384,8 @@ void CBaseMonster :: RunTask ( Task_t *pTask )
 		}
 	case TASK_WAIT_PVS:
 		{
-			if ( !FNullEnt(FIND_CLIENT_IN_PVS(edict())) )
+			// a script can try again without a player nearby
+			if ( !FNullEnt(FIND_CLIENT_IN_PVS(edict())) || ( m_pCine && FBitSet( m_pCine->pev->spawnflags, SF_SCRIPT_RETRY_OUT_OF_PVS )))
 			{
 				TaskComplete();
 			}
@@ -532,20 +536,65 @@ void CBaseMonster :: RunTask ( Task_t *pTask )
 			else if ( m_pCine->m_iDelay <= 0 && gpGlobals->time >= m_pCine->m_startTime )
 			{
 				TaskComplete();
-				m_pCine->StartSequence( (CBaseMonster *)this, m_pCine->m_iszPlay, TRUE );
+				if ( m_pCine->IsAction() )
+				{
+					static const Activity actions[SCRIPT_ACT_COUNT] = { ACT_RANGE_ATTACK1, ACT_RANGE_ATTACK2, ACT_MELEE_ATTACK1, ACT_MELEE_ATTACK2,
+						ACT_SPECIAL_ATTACK1, ACT_SPECIAL_ATTACK2, ACT_RELOAD, ACT_HOP };
+					const int action = m_pCine->m_fAction;
+					if ( action >= 0 && action < SCRIPT_ACT_COUNT )
+					{
+						m_IdealActivity = actions[action];
+						m_Activity = ACT_RESET;	// an attack can follow the same one
+						m_pCine->FireOnAnimStart( this );
+					}
+					pev->framerate = 1.0;
+					break;
+				}
+				if ( !m_pCine->StartSequence( (CBaseMonster *)this, m_pCine->m_iszPlay, TRUE ))
+					pev->framerate = 1.0;
 				if ( m_fSequenceFinished )
 					ClearSchedule();
-				pev->framerate = 1.0;
 				//ALERT( at_aiconsole, "Script %s has begun for %s\n", STRING( m_pCine->m_iszPlay ), STRING(pev->classname) );
 			}
+			else if ( m_fSequenceFinished && !FStringNull( m_pCine->m_iszIdle ) && FBitSet( m_pCine->pev->spawnflags, SF_SCRIPT_FORCE_IDLE_LOOPING ))
+				m_pCine->StartSequence( this, m_pCine->m_iszIdle, FALSE );
 			break;
 		}
 	case TASK_PLAY_SCRIPT:
 		{
 			if (m_fSequenceFinished)
 			{
-				if ( m_pCine )
+				if ( !m_pCine )
+					TaskComplete();
+				else if ( m_pCine->m_iRepeatsLeft > 0 )
+				{
+					m_pCine->m_iRepeatsLeft--;
+					pev->frame = m_pCine->m_fRepeatFrame;
+					const float framerate = pev->framerate;
+					ResetSequenceInfo();
+					pev->framerate = framerate;
+				}
+				else
 					m_pCine->SequenceDone( this );
+			}
+			break;
+		}
+	case TASK_MOVE_TO_SCRIPT:
+		{
+			const float radius = m_pCine ? m_pCine->m_flMoveToRadius : 0.0f;
+			CBaseEntity *pGoal = m_hMoveGoalEnt;
+
+			if ( !pGoal )
+				TaskFail();
+			else if ( radius >= 1.0f && ( pGoal->GetAbsOrigin() - GetAbsOrigin() ).Length2D() <= radius )
+			{
+				TaskComplete();
+				RouteClear();
+			}
+			else if ( MovementIsComplete() )
+			{
+				if ( radius >= 1.0f )
+					TaskFail();	// the goal went away, try again
 				else
 					TaskComplete();
 			}
@@ -581,6 +630,9 @@ void CBaseMonster :: SetTurnActivity ( void )
 //=========================================================
 void CBaseMonster :: StartTask ( Task_t *pTask )
 {
+	if ( StartSpotTask( pTask ))
+		return;
+
 	switch ( pTask->iTask )
 	{
 	case TASK_TURN_RIGHT:
@@ -1275,7 +1327,7 @@ case TASK_GET_PATH_TO_BESTSCENT:
 		}
 	case TASK_WAIT_FOR_SCRIPT:
 		{
-			if (m_pCine && m_pCine->m_iszIdle)
+			if (m_pCine && m_pCine->m_iszIdle && !m_pCine->IsAction())
 			{
 				m_pCine->StartSequence( (CBaseMonster *)this, m_pCine->m_iszIdle, FALSE );
 				if (FStrEq( STRING(m_pCine->m_iszIdle), STRING(m_pCine->m_iszPlay)))
@@ -1302,21 +1354,52 @@ case TASK_GET_PATH_TO_BESTSCENT:
 			TaskComplete();
 			break;
 		}
-	case TASK_PLANT_ON_SCRIPT:
+	case TASK_MOVE_TO_SCRIPT:
 		{
-			if ( m_hTargetEnt != NULL )
+			const Activity activity = ( pTask->flData != 0.0f ) ? ACT_RUN : ACT_WALK;
+			const float radius = m_pCine ? m_pCine->m_flMoveToRadius : 0.0f;
+			CBaseEntity *pGoal = m_hMoveGoalEnt;
+
+			if ( !pGoal )
+				TaskFail();
+			else if (( pGoal->GetAbsOrigin() - GetAbsOrigin() ).Length() < 1.0f || LookupActivity( activity ) == ACTIVITY_NOT_AVAILABLE )
+				TaskComplete();
+			else if ( radius >= 1.0f && ( pGoal->GetAbsOrigin() - GetAbsOrigin() ).Length2D() <= radius )
+				TaskComplete();
+			else if ( !MoveToScript( activity, radius ))
 			{
-				if( m_pCine != NULL && m_pCine->m_fMoveTo == SCRIPT_MOVE_TELEPORT )
-				{
-					Vector vecAngles = GetLocalAngles();
-					vecAngles.y = m_hTargetEnt->GetAbsAngles().y;
-					SetLocalAngles( vecAngles );
-					SetLocalVelocity( g_vecZero );
-					SetLocalAvelocity( g_vecZero );
-					pev->ideal_yaw = vecAngles.y;
-					pev->effects |= EF_NOINTERP;
-				}
-				SetLocalOrigin( m_hTargetEnt->GetAbsOrigin() ); // Plant on target
+				if ( m_pCine )
+					m_pCine->OnMoveFail();
+				TaskFail();
+				RouteClear();
+				ALERT( at_aiconsole, "%s failed to reach the script\n", GetClassname( ));
+			}
+			break;
+		}
+	case TASK_PLANT_ON_SCRIPT:
+	case TASK_FORCED_PLANT_ON_SCRIPT:
+		{
+			const bool walked = pTask->iTask == TASK_PLANT_ON_SCRIPT && m_pCine != NULL && m_pCine->m_fMoveTo != SCRIPT_MOVE_TELEPORT;
+			CBaseEntity *pGoal = m_hMoveGoalEnt;
+
+			// a monster that has to stop near of the goal stays where it is
+			if ( walked && m_pCine->m_flMoveToRadius >= 1.0f )
+				pGoal = NULL;
+			if ( pGoal )
+				SetAbsOrigin( pGoal->GetAbsOrigin() );
+			if ( m_pCine != NULL && !walked )
+			{
+				Vector vecAngles = GetLocalAngles();
+				if ( m_pCine->m_fTurnType == SCRIPT_TURN_MATCH_ANGLE )
+					vecAngles.y = m_pCine->GetAbsAngles().y;
+				else if ( m_pCine->m_fTurnType == SCRIPT_TURN_FACE && m_hTargetEnt != NULL )
+					vecAngles.y = UTIL_VecToYaw( m_hTargetEnt->GetAbsOrigin() - GetAbsOrigin() );
+				SetLocalAngles( vecAngles );
+				SetLocalVelocity( g_vecZero );
+				SetLocalAvelocity( g_vecZero );
+				pev->ideal_yaw = vecAngles.y;
+				pev->effects |= EF_NOINTERP;
+				m_pCine->m_moveFailCount = 0;
 			}
 
 			TaskComplete();
@@ -1324,9 +1407,12 @@ case TASK_GET_PATH_TO_BESTSCENT:
 		}
 	case TASK_FACE_SCRIPT:
 		{
-			if ( m_hTargetEnt != NULL )
+			if ( m_pCine != NULL )
 			{
-				pev->ideal_yaw = UTIL_AngleMod( m_hTargetEnt->GetLocalAngles().y );
+				if ( m_pCine->m_fTurnType == SCRIPT_TURN_MATCH_ANGLE )
+					pev->ideal_yaw = UTIL_AngleMod( m_pCine->GetLocalAngles().y );
+				else if ( m_pCine->m_fTurnType == SCRIPT_TURN_FACE && m_hTargetEnt != NULL && ( m_hTargetEnt->GetAbsOrigin() - GetAbsOrigin() ).Length2D() > 1.0f )
+					MakeIdealYaw( m_hTargetEnt->GetAbsOrigin() );
 			}
 
 			TaskComplete();

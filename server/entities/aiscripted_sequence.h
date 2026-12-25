@@ -23,8 +23,7 @@ class CCineAI : public CCineMonster
 {
 	DECLARE_CLASS( CCineAI, CCineMonster );
 public:
-	BOOL StartSequence( CBaseMonster *pTarget, int iszSeq, BOOL completeOnEmpty );
-	void PossessEntity( void );
+	bool IsScriptedAI( void ) const { return true; }
 	BOOL FCanOverrideState ( void );
 	virtual void FixScriptMonsterSchedule( CBaseMonster *pMonster );
 };

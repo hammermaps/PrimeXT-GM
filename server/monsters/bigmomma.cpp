@@ -20,6 +20,7 @@
 #include	"bigmomma_mortar.h"
 #include	"info_bigmomma.h"
 #include "entity_sounds.h"
+#include "scripted_sequence.h"
 
 extern void MortarSpray(const Vector &position, const Vector &direction, int spriteModel, int count);
 
@@ -378,6 +379,14 @@ void CBigMomma::LaunchMortar( void )
 	
 	Vector startPos = GetAbsOrigin();
 	startPos.z += 180;
+
+	// a script needs no turn to the target, she can fire in any direction
+	if ( InScriptedAction() && m_hTargetEnt != NULL && m_hTargetEnt != m_pCine )
+	{
+		const Vector vecLaunch = VecCheckSplatToss( pev, startPos, m_hTargetEnt->GetAbsOrigin(), RANDOM_FLOAT( 150, 500 ));
+		if ( vecLaunch != g_vecZero )
+			pev->movedir = vecLaunch;
+	}
 
 	EmitSoundScript( "BigMomma.LaunchMortar" );
 	CBMortar *pBomb = CBMortar::Shoot( edict(), startPos, pev->movedir );

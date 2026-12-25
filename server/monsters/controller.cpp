@@ -19,6 +19,7 @@
 
 #include	"controller.h"
 #include "entity_sounds.h"
+#include "scripted_sequence.h"
 
 LINK_ENTITY_TO_CLASS( monster_alien_controller, CController );
 
@@ -208,7 +209,7 @@ void CController :: HandleAnimEvent( MonsterEvent_t *pEvent )
 			CBaseMonster *pBall = (CBaseMonster*)Create( "controller_head_ball", vecStart, GetAbsAngles(), edict() );
 
 			pBall->SetAbsVelocity( Vector( 0, 0, 32 ));
-			pBall->m_hEnemy = m_hEnemy;
+			pBall->m_hEnemy = InScriptedAction() ? EHANDLE( ScriptAttackTarget( )) : m_hEnemy;
 
 			m_iBall[0] = 0;
 			m_iBall[1] = 0;
@@ -536,9 +537,13 @@ void CController :: RunTask ( Task_t *pTask )
 			Vector vecSrc = vecHand + GetAbsVelocity() * (m_flShootTime - gpGlobals->time);
 			Vector vecDir;
 			
-			if (m_hEnemy != NULL)
+			if (m_hEnemy != NULL || InScriptedAction())
 			{
-				if (HasConditions( bits_COND_SEE_ENEMY ))
+				if (InScriptedAction())
+				{
+					// straight to the target of the script or ahead
+				}
+				else if (HasConditions( bits_COND_SEE_ENEMY ))
 				{
 					m_vecEstVelocity = m_vecEstVelocity * 0.5 + m_hEnemy->GetAbsVelocity() * 0.5;
 				}
@@ -546,7 +551,16 @@ void CController :: RunTask ( Task_t *pTask )
 				{
 					m_vecEstVelocity = m_vecEstVelocity * 0.8;
 				}
-				vecDir = Intersect( vecSrc, m_hEnemy->BodyTarget( GetAbsOrigin() ), m_vecEstVelocity, gSkillData.controllerSpeedBall );
+				if (InScriptedAction())
+				{
+					CBaseEntity *pTarget = ScriptAttackTarget();
+					UTIL_MakeVectorsPrivate( GetAbsAngles(), vecDir, NULL, NULL );
+					if (pTarget)
+						vecDir = ( pTarget->Center() - vecSrc ).Normalize();
+					vecDir = vecDir * gSkillData.controllerSpeedBall;
+				}
+				else
+					vecDir = Intersect( vecSrc, m_hEnemy->BodyTarget( GetAbsOrigin() ), m_vecEstVelocity, gSkillData.controllerSpeedBall );
 				float delta = 0.03490; // +-2 degree
 				vecDir = vecDir + Vector( RANDOM_FLOAT( -delta, delta ), RANDOM_FLOAT( -delta, delta ), RANDOM_FLOAT( -delta, delta ) ) * gSkillData.controllerSpeedBall;
 

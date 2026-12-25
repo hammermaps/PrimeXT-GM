@@ -142,10 +142,17 @@ public:
 	BOOL			IsTalking( void );
 	void			Talk( float flDuration );	
 	// For following
+	CTalkMonster		*MyTalkMonsterPointer( void ) { return this; }
 	BOOL			CanFollow( void );
-	BOOL			IsFollowing( void ) { return m_hTargetEnt != NULL && m_hTargetEnt->IsPlayer(); }
-	void			StopFollowing( BOOL clearSchedule );
-	void			StartFollowing( CBaseEntity *pLeader );
+	// a script can also have the player as its target
+	BOOL			IsFollowing( void ) { return !m_pCine && m_hTargetEnt != NULL && m_hTargetEnt->IsPlayer(); }
+	void			StopFollowing( BOOL clearSchedule ) { StopFollowing( clearSchedule, true ); }
+	void			StopFollowing( BOOL clearSchedule, bool speak );
+	void			StartFollowing( CBaseEntity *pLeader, bool speak = true );
+	void			ApplyCustomSentences( void );
+
+	enum FOLLOW_RESULT { FOLLOW_REFUSED = 0, FOLLOW_BUSY, FOLLOW_NO_CHANGE, FOLLOW_STARTED, FOLLOW_STOPPED };
+	FOLLOW_RESULT	ScriptedFollow( CBaseEntity *pPlayer, USE_TYPE useType );
 	virtual void		DeclineFollowing( void ) {}
 	void			LimitFollowers( CBaseEntity *pPlayer, int maxFollowers );
 

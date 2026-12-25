@@ -35,6 +35,7 @@ list(APPEND SVDLL_SOURCES
 	"ropes/CRopeSegment.cpp"
 	"schedule.cpp"
 	"scripted.cpp"
+	"suggested_schedule.cpp"
 	"saverestore.cpp"
 	"skill.cpp"
 	"entity_debug.cpp"

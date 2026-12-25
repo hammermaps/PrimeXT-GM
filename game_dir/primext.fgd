@@ -942,17 +942,12 @@
 	]
 ]
 
-//
-// Entities
-//
-
-@PointClass base(Targetname, Targetx, Parent, Angles) size(-16 -16 0, 16 16 72) color(255 0 255)=aiscripted_sequence:"AI Scripted Sequence"
+@BaseClass base(Targetname, Targetx, Parent, Angles) size(-16 -16 0, 16 16 72) color(255 0 255) = ScriptedSequence
 [
-	m_iszEntity(string) : "Target Monster"
+	m_iszEntity(string) : "Target Monster" : "" : "Name or class, or !activator"
 	m_iszPlay(string) : "Action Animation" : ""
-	m_flRadius(integer) : "Search Radius" : 512
-	m_flRepeat(integer) : "Repeat Rate ms" : 0
-	m_fMoveTo(Choices) : "Move to Position" : 0 =
+	m_iszIdle(string) : "Idle Animation" : ""
+	m_fMoveTo(choices) : "Move to Position" : 0 =
 	[
 		0 : "No"
 		1 : "Walk"
@@ -961,17 +956,107 @@
 		5 : "No - Turn to Face"
 		7 : "Instantaneous, when the script begins"
 	]
-	m_iFinishSchedule(Choices) : "AI Schedule when done" : 0 =
+	m_iszMoveTarget(string) : "Move target" : "" : "Empty is this script"
+	moveto_radius(string) : "Stop within this distance of the move target" : "0"
+	m_iszAttack(string) : "Turn target" : "" : "Name or class, or !activator. Empty is this script"
+	m_fTurnType(choices) : "Turn mode" : 0 =
+	[
+		0 : "Match the angle of this script"
+		1 : "Turn to the turn target"
+		2 : "Don't turn"
+	]
+	m_flRadius(integer) : "Search Radius" : 512
+	m_applySearchRadius(choices) : "Radius applies to" : 0 =
+	[
+		0 : "Classes"
+		1 : "Names and classes"
+	]
+	m_searchPolicy(choices) : "Search the monster by" : 0 =
+	[
+		0 : "Name, then class"
+		1 : "Name"
+		2 : "Class"
+	]
+	required_state(choices) : "Required state" : 0 =
+	[
+		0 : "Any"
+		1 : "Idle"
+		2 : "Combat"
+		3 : "Alert"
+		4 : "Idle or alert"
+	]
+	m_requiredFollowerState(choices) : "Required follower state" : 0 =
+	[
+		0 : "Any"
+		1 : "Follows the player"
+		2 : "Doesn't follow the player"
+	]
+	m_iPriority(choices) : "Priority" : 0 =
+	[
+		0 : "Normal"
+		4 : "Takes the monster from other scripts"
+	]
+	m_interruptionPolicy(choices) : "Interrupted by" : 0 =
+	[
+		0 : "Damage"
+		1 : "Nothing"
+		2 : "Death"
+	]
+	m_takeDamagePolicy(choices) : "Damage during the script" : 0 =
+	[
+		0 : "Normal"
+		1 : "None"
+		2 : "Not lethal"
+	]
+	m_iszFireOnPossessed(target_destination) : "Fire when the monster is taken"
+	m_iszFireOnBegin(target_destination) : "Fire On Begin Sequence"
+	m_iszFireOnAnimStart(target_destination) : "Fire when the action animation starts"
+	m_targetActivator(choices) : "Activator of the targets" : 0 =
+	[
+		0 : "Default (script or nobody)"
+		1 : "This script"
+		2 : "The monster"
+		3 : "Activator of this script"
+	]
+	m_iRepeats(integer) : "Repeat the action animation" : 0
+	m_fRepeatFrame(string) : "Repeat from frame (0-255)" : "0"
+	m_playFramerate(string) : "Speed of the action animation" : "" : "1 is the normal speed"
+	m_maxMoveFailAttempts(integer) : "Teleport after failed moves" : 0 : "0 is never"
+	initial_search_delay(string) : "Delay before the first search" : "1.0"
+	search_delay(string) : "Delay between searches" : "1.0"
+	m_iFinishSchedule(choices) : "AI Schedule when done" : 0 =
 	[
 		0 : "Default AI"
 		1 : "Ambush"
 	]
-	spawnflags(Flags) = 
+	master(string) : "Master" : "" : "No search while it is locked"
+	spawnflags(Flags) =
 	[
-		4 : "Repeatable"		: 0
-		8 : "Leave Corpse"	: 0
+		4 : "Repeatable" : 0
+		8 : "Leave Corpse" : 0
+		32 : "No Interruptions" : 0
+		64 : "Override AI" : 0
+		128 : "No Script Movement" : 0
+		256 : "Fix anim. transitions" : 1
+		512 : "Apply new angles" : 0
+		1024 : "Search automatically" : 0
+		4096 : "Search only once" : 0
+		8192 : "Don't reset the head" : 0
+		16384 : "Loop the idle animation" : 0
+		32768 : "Remove on interruption" : 0
+		65536 : "Don't drop to floor" : 0
+		131072 : "Allow stuck" : 0
+		262144 : "Keep idle animation without a name" : 0
+		524288 : "Allow damage trigger condition" : 0
+		1048576 : "Retry without a player nearby" : 0
 	]
 ]
+
+//
+// Entities
+//
+
+@PointClass base(ScriptedSequence) = aiscripted_sequence : "AI Scripted Sequence" []
 
 @PointClass iconsprite("sprites/fgd/ambient_generic.spr") base(Targetname, Parent) = ambient_generic : "Universal Ambient"
 [
@@ -6289,31 +6374,67 @@
 	]
 ]
 
-@PointClass base(Targetname, Targetx, Parent, Angles) size(-2 -2 0, 2 2 8) color(255 0 255) iconsprite("sprites/fgd/scripted_sequence.spr") = scripted_sequence : "Scripted Sequence"
+@PointClass base(ScriptedSequence) iconsprite("sprites/fgd/scripted_sequence.spr") = scripted_sequence : "Scripted Sequence" []
+
+@PointClass base(ScriptedSequence) iconsprite("sprites/fgd/scripted_sequence.spr") = scripted_action : "Scripted Action (attack, reload, jump)"
 [
-	m_iszFireOnBegin(string): "Fire On Begin Sequence"
-	m_iszEntity(string) : "Target Monster"
-	m_iszPlay(string) : "Action Animation" : ""
-	m_iszIdle(string) : "Idle Animation" : ""
-	m_flRadius(integer) : "Search Radius" : 512
-	m_flRepeat(integer) : "Repeat Rate ms" : 0
-	m_fMoveTo(choices) : "Move to Position" : 0 =
+	m_fAction(choices) : "Action" : 0 : "The monster attacks the turn target if it turns to it" =
 	[
-		0 : "No"
+		0 : "Ranged attack"
+		1 : "Ranged attack 2 (grenades)"
+		2 : "Melee attack"
+		3 : "Melee attack 2 (flames of a gargantua)"
+		4 : "Special attack"
+		5 : "Special attack 2"
+		6 : "Reload"
+		7 : "Jump"
+		8 : "No action"
+	]
+]
+
+@PointClass base(Targetname, Angles) color(255 0 255) iconsprite("sprites/fgd/scripted_sequence.spr") = scripted_schedule : "Suggests a schedule to a monster"
+[
+	entity(string) : "Affected monster" : "" : "All monsters with this name"
+	schedule(choices) : "Schedule" : 1 =
+	[
+		0 : "Clear"
+		1 : "Move away from the spot"
+		2 : "Retreat from the spot (cover)"
+		3 : "Investigate the spot and return"
+		4 : "Turn to the spot"
+		5 : "Move to the spot"
+	]
+	spot_entity(string) : "Spot" : "" : "Empty is the place of the monster for the first two schedules, otherwise this entity"
+	mindist(string) : "Min distance" : "0" : "0 is the default of the schedule"
+	maxdist(string) : "Max distance" : "0" : "0 is the default of the schedule"
+	move_preference(choices) : "Movement" : 0 =
+	[
+		0 : "Depends on the schedule"
 		1 : "Walk"
 		2 : "Run"
-		4 : "Instantaneous"
-		5 : "No - Turn to Face"
-		7 : "Instantaneous, when the script begins"
 	]
-	spawnflags(Flags) = 
+	spot_preference(choices) : "Spot is" : 0 =
 	[
-		4 : "Repeatable" : 0
-		8 : "Leave Corpse" : 0
-		32 : "No Interruptions" : 0
-		64 : "Override AI" : 0
-		128 : "No Script Movement" : 0
-		256 : "Fix anim. transitions" : 1
+		0 : "The entity"
+		1 : "The position of the entity when triggered"
+		2 : "The entity"
+	]
+]
+
+@PointClass base(Targetname) color(255 0 255) iconsprite("sprites/fgd/scripted_sequence.spr") = scripted_following : "Lets an ally follow the player or stay"
+[
+	entity(string) : "Affected monster"
+	use_type(choices) : "Action" : 1 =
+	[
+		-1 : "Stop following"
+		0 : "Depends on the input (on, off, toggle)"
+		1 : "Start following"
+	]
+	on_start_following(target_destination) : "Fire when it begins to follow"
+	on_stop_following(target_destination) : "Fire when it stops"
+	spawnflags(Flags) =
+	[
+		1 : "Remove on fire" : 0
 	]
 ]
 
@@ -6678,6 +6799,54 @@
 		2097152 : "SLOWBURN"
 		4194304 : "SLOWFREEZE"
 	]
+]
+
+@PointClass base(Targetname) iconsprite("sprites/fgd/trigger_relay.spr") = trigger_configure_monster : "Changes flags and keys of a monster"
+[
+	target(target_destination) : "Affected monster"
+	prisoner_flag(choices) : "Prisoner" : 0 =
+	[
+		-1 : "Clear"
+		0 : "No change"
+		1 : "Set"
+	]
+	gag_flag(choices) : "Gag" : 0 =
+	[
+		-1 : "Clear"
+		0 : "No change"
+		1 : "Set"
+	]
+	monsterclip_flag(choices) : "Monster clip" : 0 =
+	[
+		-1 : "Clear"
+		0 : "No change"
+		1 : "Set"
+	]
+	predisaster_flag(choices) : "Pre-Disaster" : 0 =
+	[
+		-1 : "Clear"
+		0 : "No change"
+		1 : "Set"
+	]
+	dont_drop_gun_flag(choices) : "No weapon drop" : 0 =
+	[
+		-1 : "Clear"
+		0 : "No change"
+		1 : "Set"
+	]
+	classify(integer) : "Class" : 0 : "0 doesn't change it, -2 is the default of the monster, otherwise the number as in the monster"
+	bloodcolor(integer) : "Color of the blood" : 0 : "0 doesn't change it, -1 is no blood, 247 is red, 195 is yellow"
+	TriggerCondition(integer) : "Trigger condition" : 0 : "0 doesn't change it, -1 removes it, otherwise the number as in the monster"
+	TriggerTarget(string) : "Trigger target" : "" : "Empty doesn't change it, null removes it"
+	provoked_state(choices) : "Provoked (allies)" : 0 =
+	[
+		-1 : "Clear"
+		0 : "No change"
+		1 : "Set"
+	]
+	UseSentence(string) : "Use sentence" : "" : "Empty doesn't change it"
+	UnUseSentence(string) : "Un-use sentence"
+	RefusalSentence(string) : "Refusal sentence"
 ]
 
 @PointClass base(Targetname) iconsprite("sprites/fgd/trigger_impulse.spr") = trigger_impulse : "Trigger impulse"

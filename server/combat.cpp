@@ -31,6 +31,7 @@
 #include "func_break.h"
 #include "monster_satchel.h"
 #include "game.h"
+#include "scripted_sequence.h"
 
 extern DLL_GLOBAL Vector		g_vecAttackDir;
 extern DLL_GLOBAL int		g_iSkillLevel;
@@ -927,6 +928,9 @@ int CBaseMonster :: TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker,
 	if (!pev->takedamage)
 		return 0;
 
+	if ( m_pCine && m_pCine->m_takeDamagePolicy == SCRIPT_DAMAGE_NONE )
+		return 0;
+
 	if ( !IsAlive() )
 	{
 		return DeadTakeDamage( pevInflictor, pevAttacker, flDamage, bitsDamageType );
@@ -979,14 +983,27 @@ int CBaseMonster :: TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker,
 		SetAbsVelocity( GetAbsVelocity() + vecDir * -DamageForce( flDamage ));
 	}
 
+	if ( m_pCine && m_MonsterState == MONSTERSTATE_SCRIPT && m_pCine->m_takeDamagePolicy == SCRIPT_DAMAGE_NONLETHAL )
+		flTake = Q_max( Q_min( flTake, pev->health - 1.0f ), 0.0f );
+
 	// do the damage
 	pev->health -= flTake;
-
 	
 	// HACKHACK Don't kill monsters in a script.  Let them break their scripts first
 	if ( m_MonsterState == MONSTERSTATE_SCRIPT )
 	{
-		SetConditions( bits_COND_LIGHT_DAMAGE );
+		if ( m_pCine && FBitSet( m_pCine->pev->spawnflags, SF_SCRIPT_ALLOW_TAKEDAMAGE_TRIGGER ))
+		{
+			const int conditions = m_afConditions;
+			SetConditions( bits_COND_LIGHT_DAMAGE );
+			FCheckAITrigger();
+			m_afConditions = conditions;
+		}
+
+		if ( !m_pCine || m_pCine->m_interruptionPolicy != SCRIPT_INTERRUPTED_BY_DEATH )
+			SetConditions( bits_COND_LIGHT_DAMAGE );
+		else if ( pev->health <= 0 )
+			SetConditions( bits_COND_HEAVY_DAMAGE );
 		return 0;
 	}
 

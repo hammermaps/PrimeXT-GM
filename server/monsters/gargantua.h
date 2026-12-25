@@ -92,6 +92,7 @@ public:
 	void EyeUpdate( void );
 	void Leap( void );
 	void StompAttack( void );
+	bool ScriptedFlames( void );
 	void FlameCreate( void );
 	void FlameUpdate( void );
 	void FlameControls( float angleX, float angleY );
