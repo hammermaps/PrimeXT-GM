@@ -1,42 +1,42 @@
 "DUCT_FLR01"
 {
-	"material" "metal"
+	"material" "vent"
 }
 "DUCT_FLR01A"
 {
-	"material" "metal"
+	"material" "vent"
 }
 "DUCT_FLR02A"
 {
-	"material" "metal"
+	"material" "vent"
 }
 "DUCT_VNT"
 {
-	"material" "metal"
+	"material" "vent"
 }
 "DUCT_VNT2"
 {
-	"material" "metal"
+	"material" "vent"
 }
 "DUCT_WALL01"
 {
-	"material" "metal"
+	"material" "vent"
 }
 "DUCT_WALL02"
 {
-	"material" "metal"
+	"material" "vent"
 }
 "DUCT_WALL03"
 {
-	"material" "metal"
+	"material" "vent"
 }
 "DUCT_WALL04"
 {
-	"material" "metal"
+	"material" "vent"
 }
 "SILO2_COR"
 {
-	"material" "metal"
+	"material" "vent"
 }
 "OUT_GRVL1"
 {
@@ -192,143 +192,143 @@
 }
 "GENERIC109"
 {
-	"material" "default"
+	"material" "grate"
 }
 "GENERIC015C"
 {
-	"material" "default"
+	"material" "grate"
 }
 "GENERIC015D"
 {
-	"material" "default"
+	"material" "grate"
 }
 "GENERIC015E"
 {
-	"material" "default"
+	"material" "grate"
 }
 "GENERIC015F"
 {
-	"material" "default"
+	"material" "grate"
 }
 "GENERIC015G"
 {
-	"material" "default"
+	"material" "grate"
 }
 "GENERIC015H"
 {
-	"material" "default"
+	"material" "grate"
 }
 "GENERIC015I"
 {
-	"material" "default"
+	"material" "grate"
 }
 "GENERIC015"
 {
-	"material" "default"
+	"material" "grate"
 }
 "GENERIC015A"
 {
-	"material" "default"
+	"material" "grate"
 }
 "GENERIC015B"
 {
-	"material" "default"
+	"material" "grate"
 }
 "BABTECH_FLR02"
 {
-	"material" "default"
+	"material" "grate"
 }
 "CRETE2_FLR03"
 {
-	"material" "default"
+	"material" "grate"
 }
 "CRETE2_FLR03A"
 {
-	"material" "default"
+	"material" "grate"
 }
 "CRETE2_FLR03B"
 {
-	"material" "default"
+	"material" "grate"
 }
 "CRETE2_FLR03C"
 {
-	"material" "default"
+	"material" "grate"
 }
 "ELEV1_FLR"
 {
-	"material" "default"
+	"material" "grate"
 }
 "ELEV2_FLR"
 {
-	"material" "default"
+	"material" "grate"
 }
 "ELEV_FLR"
 {
-	"material" "default"
+	"material" "grate"
 }
 "GRATE1"
 {
-	"material" "default"
+	"material" "grate"
 }
 "GRATE2"
 {
-	"material" "default"
+	"material" "grate"
 }
 "GRATE2A"
 {
-	"material" "default"
+	"material" "grate"
 }
 "GRATE3A"
 {
-	"material" "default"
+	"material" "grate"
 }
 "GRID1"
 {
-	"material" "default"
+	"material" "grate"
 }
 "GRID2"
 {
-	"material" "default"
+	"material" "grate"
 }
 "TNNL_FLR12"
 {
-	"material" "default"
+	"material" "grate"
 }
 "TNNL_FLR12A"
 {
-	"material" "default"
+	"material" "grate"
 }
 "TNNL_FLR1A"
 {
-	"material" "default"
+	"material" "grate"
 }
 "LAB1_STAIR2A"
 {
-	"material" "default"
+	"material" "grate"
 }
 "FROSTFLOOR"
 {
-	"material" "default"
+	"material" "grate"
 }
 "GRATE4A"
 {
-	"material" "default"
+	"material" "grate"
 }
 "GRATE3B"
 {
-	"material" "default"
+	"material" "grate"
 }
 "GRATESTEP1"
 {
-	"material" "default"
+	"material" "grate"
 }
 "GRATESTEP2"
 {
-	"material" "default"
+	"material" "grate"
 }
 "GRATESTEP3"
 {
-	"material" "default"
+	"material" "grate"
 }
 "TNNL_FLR6"
 {

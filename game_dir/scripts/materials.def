@@ -1,7 +1,12 @@
 // materials specification
+//
+// "type": letter of the material in sound/materials.txt
+// "base": copy of a material above
+// sounds that do not exist are skipped, "step_sound" lists right and left foot in turns
 
 "default"
 {
+	"type"	"C"
 	"impact_decal"	"shot"
 	"impact_parts"	"test_impact" "test_smoke"
 	"impact_sound"	"debris/concrete1.wav" "debris/concrete2.wav" "debris/concrete3.wav" "debris/concrete4.wav"
@@ -10,6 +15,7 @@
 
 "metal"
 {
+	"type"	"M"
 	"impact_decal"	"shot_metal"
 	"impact_parts"	"metal_flash" "metal_spark" 
 	"impact_sound"	"debris/metal1.wav" "debris/metal2.wav" "debris/metal3.wav" "debris/metal4.wav" "debris/metal5.wav" "debris/metal6.wav"
@@ -18,6 +24,7 @@
 
 "wood"
 {
+	"type"	"W"
 	"impact_decal"	"shot_wood"
 	"impact_parts"	"wood_gibs" "test_impact"
 	"impact_sound"	"debris/wood1.wav" "debris/wood2.wav" "debris/wood3.wav" "debris/wood4.wav"
@@ -26,6 +33,7 @@
 
 "glass"
 {
+	"type"	"Y"
 	"impact_decal"	"shot_glass"
 	"impact_parts"	"glass_gibs"
 	"impact_sound"	"debris/glass1.wav" "debris/glass2.wav" "debris/glass3.wav" "debris/glass4.wav"
@@ -34,6 +42,7 @@
 
 "kafel"
 {
+	"type"	"T"
 	"impact_decal"	"shot_tile"
 	"impact_parts"	"tile_gibs"
 	"impact_sound"	"debris/concrete1.wav" "debris/concrete2.wav" "debris/concrete3.wav"
@@ -50,6 +59,7 @@
 
 "dirt"
 {
+	"type"	"D"
 	"impact_decal"	"shot"
 	"impact_parts"	"dirt_gibs" "test_impact" "test_smoke"
 	"impact_sound"	"debris/flesh1.wav" "debris/flesh2.wav" "debris/flesh3.wav"
@@ -58,6 +68,7 @@
 
 "shlak"
 {
+	"type"	"S"
 	"impact_decal"	"shot"
 	"impact_parts"	"dirt_gibs" "test_impact" "test_smoke"
 	"impact_sound"	"debris/flesh1.wav" "debris/flesh2.wav" "debris/flesh3.wav" "debris/flesh5.wav"
@@ -66,8 +77,58 @@
 
 "electronic"
 {
+	"type"	"P"
+	"impact_sparks"	"1"
 	"impact_decal"	"shot_metal"
 	"impact_parts"	"metal_flash" "metal_spark"
 	"impact_sound"	"debris/metal3.wav" "debris/metal4.wav" "debris/metal5.wav" "debris/metal6.wav"
 	"step_sound"	"player/pl_metal1.wav" "player/pl_metal2.wav" "player/pl_metal3.wav" "player/pl_metal4.wav"
+}
+
+"vent"
+{
+	"base"	"metal"
+	"type"	"V"
+	"step_sound"	"player/pl_duct1.wav" "player/pl_duct2.wav" "player/pl_duct3.wav" "player/pl_duct4.wav"
+	"step_volume"	"0.4" "0.7"
+}
+
+"grate"
+{
+	"base"	"metal"
+	"type"	"G"
+	"step_sound"	"player/pl_grate1.wav" "player/pl_grate2.wav" "player/pl_grate3.wav" "player/pl_grate4.wav"
+}
+
+// the game has no sounds for snow, without them it sounds like dirt
+"snow"
+{
+	"base"	"dirt"
+	"type"	"NO"
+	"impact_sound"	"player/pl_snow1.wav" "player/pl_snow2.wav" "player/pl_snow3.wav"
+	"step_sound"	"player/pl_snow1.wav" "player/pl_snow2.wav" "player/pl_snow3.wav" "player/pl_snow4.wav"
+}
+
+// used by the game itself
+"flesh"
+{
+	"type"	"F"
+	"impact_decal"	"shot"
+	"impact_sound"	"weapons/bullet_hit1.wav" "weapons/bullet_hit2.wav"
+}
+
+"wade"
+{
+	"impact_decal"	"shot"
+	"step_sound"	"player/pl_wade1.wav" "player/pl_wade3.wav" "player/pl_wade2.wav" "player/pl_wade4.wav"
+	"step_volume"	"0.65" "0.65"
+	"step_time"	"600" "600"
+}
+
+"ladder"
+{
+	"impact_decal"	"shot"
+	"step_sound"	"player/pl_ladder1.wav" "player/pl_ladder2.wav" "player/pl_ladder3.wav" "player/pl_ladder4.wav"
+	"step_volume"	"0.35" "0.35"
+	"step_time"	"350" "350"
 }
