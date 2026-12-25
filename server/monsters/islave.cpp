@@ -17,7 +17,10 @@
 //=========================================================
 
 #include	"islave.h"
+#include "skill_values.h"
 #include "entity_sounds.h"
+
+extern Schedule_t	slSlaveHeal[];
 
 LINK_ENTITY_TO_CLASS( monster_alien_slave, CISlave );
 LINK_ENTITY_TO_CLASS( monster_vortigaunt, CISlave );
@@ -29,6 +32,10 @@ BEGIN_DATADESC( CISlave )
 	DEFINE_FIELD( m_flNextAttack, FIELD_TIME ),
 	DEFINE_FIELD( m_voicePitch, FIELD_INTEGER ),
 	DEFINE_FIELD( m_hDead, FIELD_EHANDLE ),
+	DEFINE_FIELD( m_flEnergy, FIELD_FLOAT ),
+	DEFINE_FIELD( m_flNextHealCheck, FIELD_TIME ),
+	DEFINE_FIELD( m_fWasRevived, FIELD_BOOLEAN ),
+	DEFINE_FIELD( m_flFullHealth, FIELD_FLOAT ),
 END_DATADESC()
 
 static const sound_script_default_t SOUND_IDLE = { "Vortigaunt.Idle", CHAN_VOICE,
@@ -261,9 +268,8 @@ void CISlave :: HandleAnimEvent( MonsterEvent_t *pEvent )
 
 		case ISLAVE_AE_ZAP_POWERUP:
 		{
-			// speed up attack when on hard
-			if (g_iSkillLevel == SKILL_HARD)
-				pev->framerate = 1.5;
+			// speed up attack depending on the difficulty
+			pev->framerate = Q_max( SkillValue( "islave_zap_rate" ), 0.1f );
 
 			UTIL_MakeAimVectors( GetAbsAngles() );
 
@@ -307,28 +313,28 @@ void CISlave :: HandleAnimEvent( MonsterEvent_t *pEvent )
 		{
 			ClearBeams( );
 
-			if (m_hDead != NULL)
+			if( m_hDead != NULL )
 			{
-				Vector vecDest = m_hDead->GetAbsOrigin() + Vector( 0, 0, 38 );
-				TraceResult trace;
-				UTIL_TraceHull( vecDest, vecDest, dont_ignore_monsters, human_hull, m_hDead->edict(), &trace );
+				CBaseEntity *pFriend = m_hDead;
+				m_hDead = NULL;
 
-				if ( !trace.fStartSolid )
+				if( CanBeRevived( pFriend ))
 				{
-					CBaseEntity *pNew = Create( "monster_alien_slave", m_hDead->GetAbsOrigin(), m_hDead->GetAbsAngles() );
-					CBaseMonster *pNewMonster = pNew->MyMonsterPointer( );
-					pNew->pev->spawnflags |= 1;
-					WackBeam( -1, pNew );
-					WackBeam( 1, pNew );
-					UTIL_Remove( m_hDead );
-					EmitSoundScript( "Vortigaunt.ZapShoot" );
-
-					/*
-					CBaseEntity *pEffect = Create( "test_effect", pNew->Center(), GetAbsAngles() );
-					pEffect->Use( this, this, USE_ON, 1 );
-					*/
-					break;
+					Revive( (CISlave *)pFriend );
+					SpendEnergy( pev->max_health );
 				}
+				else if( IsWounded( pFriend ) && m_flEnergy > 0.0f )
+				{
+					const float amount = Q_min( gSkillData.slaveDmgZap, m_flEnergy );
+					pFriend->TakeHealth( amount, DMG_GENERIC );
+					SpendEnergy( amount );
+				}
+				else break;
+
+				WackBeam( -1, pFriend );
+				WackBeam( 1, pFriend );
+				EmitSoundScript( "Vortigaunt.ZapShoot" );
+				break;
 			}
 			ClearMultiDamage();
 
@@ -453,6 +459,89 @@ void CISlave :: Spawn()
 	m_voicePitch		= RANDOM_LONG( 85, 110 );
 
 	MonsterInit();
+	m_flFullHealth = pev->health;
+
+	// a leader starts with energy
+	if( !m_flEnergy && FBitSet( pev->spawnflags, SF_SQUADMONSTER_LEADER ))
+		m_flEnergy = MaxEnergy();
+}
+
+void CISlave :: KeyValue( KeyValueData *pkvd )
+{
+	if( FStrEq( pkvd->szKeyName, "energy" ))
+	{
+		m_flEnergy = Q_atof( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
+	else BaseClass::KeyValue( pkvd );
+}
+
+void CISlave :: SpendEnergy( float energy )
+{
+	// may go below zero, a leader spends less
+	m_flEnergy -= FBitSet( pev->spawnflags, SF_SQUADMONSTER_LEADER ) ? energy * 0.5f : energy;
+}
+
+bool CISlave :: IsWounded( CBaseEntity *pEntity ) const
+{
+	return pEntity && pEntity != this && pEntity->IsAlive() && pEntity->pev->health <= Q_min( pEntity->pev->max_health * 0.5f, 20.0f );
+}
+
+bool CISlave :: CanBeRevived( CBaseEntity *pEntity ) const
+{
+	if( !pEntity || pEntity->pev->deadflag != DEAD_DEAD || FBitSet( pEntity->pev->flags, FL_KILLME )
+		|| !FClassnameIs( pEntity->pev, STRING( pev->classname )) || ((CISlave *)pEntity )->m_fWasRevived )
+		return false;
+
+	// room to stand up
+	const Vector origin = pEntity->GetAbsOrigin() + Vector( 0.0f, 0.0f, 38.0f );
+	TraceResult tr;
+	UTIL_TraceHull( origin, origin - Vector( 0.0f, 0.0f, 2.0f ), dont_ignore_monsters, human_hull, pEntity->edict(), &tr );
+	return !tr.fAllSolid && !tr.fStartSolid;
+}
+
+void CISlave :: Revive( CISlave *pDead )
+{
+	pDead->pev->health = pDead->m_flFullHealth;
+	pDead->pev->rendermode = kRenderNormal;
+	pDead->pev->renderamt = 255;
+	pDead->pev->owner = NULL;	// its maker has counted the death already
+	pDead->Spawn();
+	pDead->m_fWasRevived = true;
+	pDead->m_flEnergy = 0.0f;
+	if( m_hEnemy != NULL )
+		pDead->PushEnemy( m_hEnemy, m_vecEnemyLKP );
+}
+
+// Looks for a fallen or hurt friend and goes there
+Schedule_t *CISlave :: GetHealSchedule( void )
+{
+	if( m_flEnergy <= 0.0f || gpGlobals->time < m_flNextHealCheck || HasConditions( bits_COND_CAN_MELEE_ATTACK1 ))
+		return NULL;
+	m_flNextHealCheck = gpGlobals->time + 2.0f;
+
+	const bool canRevive = SkillValue( "islave_revival" ) > 0.0f;
+	CBaseEntity *pEntity = NULL, *pBest = NULL;
+	float best = 784.0f;
+
+	while(( pEntity = UTIL_FindEntityByClassname( pEntity, STRING( pev->classname ))) != NULL )
+	{
+		const float dist = ( pEntity->GetAbsOrigin() - GetAbsOrigin()).Length();
+		if( pEntity == this || dist >= best || !FVisible( pEntity->Center( )))
+			continue;
+		if(( canRevive && CanBeRevived( pEntity )) || IsWounded( pEntity ))
+		{
+			pBest = pEntity;
+			best = dist;
+		}
+	}
+
+	if( !pBest )
+		return NULL;
+
+	m_hDead = pBest;
+	m_hTargetEnt = pBest;
+	return slSlaveHeal;
 }
 
 //=========================================================
@@ -540,9 +629,32 @@ Schedule_t	slSlaveAttack1[] =
 };
 
 
+// to a friend who is down or hurt, then the zap as the attack
+Task_t	tlSlaveHeal[] =
+{
+	{ TASK_STOP_MOVING,				0 },
+	{ TASK_MOVE_TO_TARGET_RANGE,	(float)128 },
+	{ TASK_FACE_TARGET,				0 },
+	{ TASK_PLAY_SEQUENCE,			(float)ACT_RANGE_ATTACK1 },
+};
+
+Schedule_t	slSlaveHeal[] =
+{
+	{
+		tlSlaveHeal,
+		ARRAYSIZE( tlSlaveHeal ),
+		bits_COND_CAN_MELEE_ATTACK1 |
+		bits_COND_HEAVY_DAMAGE |
+		bits_COND_HEAR_SOUND,
+		bits_SOUND_DANGER,
+		"Slave Heal or Revive"
+	},
+};
+
 DEFINE_CUSTOM_SCHEDULES( CISlave )
 {
 	slSlaveAttack1,
+	slSlaveHeal,
 };
 
 IMPLEMENT_CUSTOM_SCHEDULES( CISlave, CSquadMonster );
@@ -573,6 +685,14 @@ Schedule_t *CISlave :: GetSchedule( void )
 			return GetScheduleOfType( SCHED_TAKE_COVER_FROM_BEST_SOUND );
 		if ( pSound->m_iType & bits_SOUND_COMBAT )
 			m_afMemory |= bits_MEMORY_PROVOKED;
+	}
+
+	// a friend comes first while nobody is at its throat
+	m_hDead = NULL;
+	if( m_MonsterState == MONSTERSTATE_COMBAT || m_MonsterState == MONSTERSTATE_ALERT || m_MonsterState == MONSTERSTATE_IDLE )
+	{
+		if( Schedule_t *pHeal = GetHealSchedule( ))
+			return pHeal;
 	}
 
 	switch (m_MonsterState)
@@ -754,6 +874,15 @@ void CISlave :: ZapBeam( int side )
 	if (pEntity != NULL && pEntity->pev->takedamage)
 	{
 		pEntity->TraceAttack( pev, gSkillData.slaveDmgZap, vecAim.Normalize(), &tr, DMG_SHOCK );
+
+		if( FBitSet( pEntity->pev->flags, FL_CLIENT | FL_MONSTER ) && pEntity->IsAlive( ))
+		{
+			// it heals itself first, the rest is kept for others
+			const float healed = Q_max( 0.0f, Q_min( gSkillData.slaveDmgZap, pev->max_health - pev->health ));
+			if( healed > 0.0f )
+				TakeHealth( healed, DMG_GENERIC );
+			m_flEnergy = Q_min( m_flEnergy + gSkillData.slaveDmgZap - healed, MaxEnergy( ));
+		}
 	}
 	UTIL_EmitAmbientSound( ENT(pev), tr.vecEndPos, "weapons/electro4.wav", 0.5, ATTN_NORM, 0, RANDOM_LONG( 140, 160 ) );
 }

@@ -64,6 +64,9 @@ static const skill_default_t g_skillDefaults[] =
 	{ "suitcharger_rate", { 1, 1, 1 } },		// the same for armor
 	{ "otis_health", { 0, 0, 0 } },		// 0: as Barney
 	{ "cleansuit_scientist_health", { 0, 0, 0 } },	// 0: as the scientist
+	{ "barnacle_health", { 25, 25, 25 } },
+	{ "islave_zap_rate", { 1, 1, 1.5f } },		// speed of the zap animation
+	{ "islave_revival", { 0, 0, 1 } },		// whether Vortigaunts revive their dead
 	{ "zombie_barney_health", { 50, 50, 100 } },
 	{ "zombie_barney_dmg_one_slash", { 10, 20, 20 } },
 	{ "zombie_barney_dmg_both_slash", { 25, 40, 40 } },

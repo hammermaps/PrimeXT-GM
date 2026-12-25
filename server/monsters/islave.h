@@ -76,6 +76,15 @@ public:
 	void WackBeam( int side, CBaseEntity *pEntity );
 	void ZapBeam( int side );
 	void BeamGlow( void );
+	void KeyValue( KeyValueData *pkvd );
+
+	// energy from zapping pays for healing and reviving others of its kind, as in featureful
+	float MaxEnergy( void ) const { return pev->max_health; }
+	void SpendEnergy( float energy );
+	bool CanBeRevived( CBaseEntity *pEntity ) const;
+	bool IsWounded( CBaseEntity *pEntity ) const;
+	Schedule_t *GetHealSchedule( void );
+	void Revive( CISlave *pDead );
 
 	int	m_iBravery;
 	CBeam	*m_pBeam[ISLAVE_MAX_BEAMS];
@@ -84,6 +93,10 @@ public:
 	int	m_voicePitch;
 	sound_modifier_t GetVoice( void ) const { return { 1.0f, m_voicePitch / 100.0f }; }
 
-	EHANDLE	m_hDead;
+	EHANDLE	m_hDead;	// the friend to heal or revive
+	float	m_flEnergy;
+	float	m_flNextHealCheck;
+	bool	m_fWasRevived;	// only once
+	float	m_flFullHealth;	// dying overwrites max_health
 
 };

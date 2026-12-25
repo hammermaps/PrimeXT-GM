@@ -9,6 +9,7 @@ Vortigaunt (a point entity).
 | Key | Type | Meaning | Default |
 | --- | --- | --- | --- |
 | `netname` | string | Squad Name |  |
+| `energy` | integer | Energy for healing and reviving others (a squad leader has it anyway) | 0 |
 
 ## Spawnflags
 

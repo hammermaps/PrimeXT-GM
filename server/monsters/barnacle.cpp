@@ -17,6 +17,7 @@
 //=========================================================
 
 #include	"barnacle.h"
+#include "skill_values.h"
 #include "entity_sounds.h"
 
 LINK_ENTITY_TO_CLASS( monster_barnacle, CBarnacle );
@@ -90,7 +91,7 @@ void CBarnacle :: Spawn()
 	m_bloodColor		= BLOOD_COLOR_RED;
 	pev->effects		= EF_INVLIGHT;	// take light from the ceiling 
 	if (!pev->health)
-		pev->health	= 25;
+		pev->health	= SkillValue( "barnacle_health" );
 	m_flFieldOfView		= 0.5;		// indicates the width of this monster's forward view cone ( as a dotproduct result )
 	m_MonsterState		= MONSTERSTATE_NONE;
 	m_flKillVictimTime	= 0;

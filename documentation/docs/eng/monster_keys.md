@@ -30,6 +30,8 @@ All monsters have these keys in addition to the usual ones. [monstermaker](entit
 
 ## Behaviour of single monsters
 
+**Vortigaunts** collect energy from what they zap: it heals them first and is then kept, up to their full health. With energy they walk to a badly hurt Vortigaunt and heal it. With the skill value `islave_revival` (on in hard) they also revive a dead one, once for each. The key `energy` gives a start value, a squad leader has a full store. `islave_zap_rate` is the speed of the zap. The coil attack, summoning and charging the suit of featureful are not there.
+
 | Key | Monsters | Meaning |
 | --- | --- | --- |
 | `tolerance` | Barney, Otis, scientists, allied soldiers | How much fire from the player they take: 1 angry at once, 2 the usual, 3 and 4 more, 5 and 6 never |

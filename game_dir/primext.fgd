@@ -6285,6 +6285,7 @@
 @PointClass base(Monster, Sequence) size(-16 -16 0, 16 16 72) studio("models/islave.mdl") = monster_alien_slave : "Vortigaunt" 
 [
 	netname(string) : "Squad Name"
+	energy(integer) : "Energy for healing and reviving others (a squad leader has it anyway)" : 0
 	spawnflags(Flags) =
 	[
 		32 : "SquadLeader" : 0
