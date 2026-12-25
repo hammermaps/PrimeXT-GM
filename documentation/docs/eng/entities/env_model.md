@@ -36,3 +36,7 @@ An entity for placing studio models on a map. Use it for animated or moving mode
 1. When using the parent system, place the model accurately in the map editor so the game engine can interpret the attachment correctly. For example, when attaching a studio model of a door to func_door_rotating, place it directly inside the entity to avoid errors as the entity moves.
 2. env_model collision can interact poorly with the parent system. If collision is enabled and the model follows another object, the model's physical hull remains in place.
 3. **`Topcolor & Bottomcolor`** works only with models that contain remap textures, where part of the palette can be replaced with user-defined values. This is mainly used to color players on different teams, but can also be used in single-player. The textures are identified by their names and palette distribution. This option also increases level load time because the engine must create texture copies.
+
+:::info Note
+A model that partly sticks in a wall or a floor gets its light from the nearest free place around it. On BSP30 maps models with their origin inside of a wall are not visible.
+:::
