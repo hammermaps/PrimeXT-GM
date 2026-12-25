@@ -4,6 +4,10 @@ When activated, this entity scatters chunks of flesh.
 
 :::info Note
 Gibs close to a player are PhysX bodies: they tumble, slide off edges, float and can be kicked, but they block nobody. `sv_physics_gibs` is the largest number at once (default 48, 0 uses the classic movement). Further gibs move the classic way.
+
+Up to 16 pieces of a broken object near a player count as such gibs, the other pieces stay an effect of the client.
+
+Lying ammunition, weapons and weapon boxes are PhysX bodies too: explosions and players push them. They are picked up as usual. `sv_physics_items 0` turns this off; multiplayer games keep the classic items.
 :::
 
 ## Properties

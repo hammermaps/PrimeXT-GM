@@ -23,6 +23,8 @@
 #include "user_messages.h"
 #include "fx_flags.h"
 #include "entity_sounds.h"
+#include "game.h"
+#include "monsters.h"
 
 extern DLL_GLOBAL Vector		g_vecAttackDir;
 
@@ -709,9 +711,71 @@ void CBreakable :: UpdateDamagedTexture( void )
 		pev->frame = ( pev->health <= pev->max_health * 0.5f ) ? 1 : 0;
 }
 
+// returns how many pieces could be made as PhysX bodies, see CGib::BecomeBody for the limits
+static int ThrowBodyShards( const Vector &center, const Vector &size, const Vector &velocity, int modelIndex, int count, int flags, float scale )
+{
+	const int MAX_BODY_SHARDS = 16;	// for one object
+
+	model_t *model = (model_t *)MODEL_HANDLE( modelIndex );
+	if( !model || model->type != mod_studio || !WorldPhysic->Initialized( ))
+		return 0;
+
+	studiohdr_t *phdr = (studiohdr_t *)CBaseAnimating::GetModelPtr( modelIndex );
+	int bodies = 1;
+	if( phdr && phdr->numbodyparts > 0 )
+		bodies = Q_max( 1, ((mstudiobodyparts_t *)((byte *)phdr + phdr->bodypartindex))->nummodels );
+
+	const bool transparent = ( flags & BREAK_TYPEMASK ) == BREAK_GLASS || FBitSet( flags, BREAK_TRANS );
+	const string_t name = ALLOC_STRING( model->name );
+	int made = 0;
+
+	for( ; made < Q_min( count, MAX_BODY_SHARDS ); made++ )
+	{
+		CGib *pGib = GetClassPtr( (CGib *)NULL );
+		pGib->Spawn( STRING( name ));
+		pGib->pev->body = RANDOM_LONG( 0, bodies - 1 );
+		pGib->m_bloodColor = DONT_BLEED;
+		pGib->m_cBloodDecals = 0;
+		pGib->m_lifeTime = RANDOM_FLOAT( 6.0f, 10.0f );
+		pGib->m_startFadeTime = gpGlobals->time + pGib->m_lifeTime + 5.0f;
+		pGib->SetTouch( NULL );
+		pGib->pev->scale = scale > 0.0f ? scale : 1.0f;
+		if( transparent )
+		{
+			pGib->pev->rendermode = kRenderTransTexture;
+			pGib->pev->renderamt = 128;
+		}
+
+		Vector origin = center;
+		origin.x += RANDOM_FLOAT( -0.4f, 0.4f ) * size.x;
+		origin.y += RANDOM_FLOAT( -0.4f, 0.4f ) * size.y;
+		origin.z += RANDOM_FLOAT( -0.4f, 0.4f ) * size.z;
+		UTIL_SetOrigin( pGib, origin );
+		pGib->SetAbsVelocity( velocity + Vector( RANDOM_FLOAT( -100, 100 ), RANDOM_FLOAT( -100, 100 ), RANDOM_FLOAT( 0, 100 )));
+		pGib->SetLocalAvelocity( Vector( RANDOM_FLOAT( -256, 256 ), RANDOM_FLOAT( -256, 256 ), RANDOM_FLOAT( -256, 256 )));
+		pGib->BecomeBody();
+
+		if( !pGib->IsRigidBody( ))
+		{
+			UTIL_Remove( pGib );
+			break;
+		}
+	}
+
+	return made;
+}
+
 void CBreakable :: ThrowGibs( const Vector &center, const Vector &size, const Vector &velocity, int model, int count, int flags, float scale )
 {
 	if( count < 0 )
+		return;
+
+	// the pieces next to a player are bodies, the others stay an effect of the client
+	if( count == 0 )
+		count = Q_max( 1, (int)(( size.x * size.y + size.y * size.z + size.z * size.x ) / ( 3.0f * 12.0f * 12.0f )));
+	count = Q_min( count, 100 );
+	count -= ThrowBodyShards( center, size, velocity, model, count, flags, scale );
+	if( count <= 0 )
 		return;
 
 	MESSAGE_BEGIN( MSG_PVS, gmsgBreakModel, center );
@@ -768,6 +832,7 @@ void CBreakable::Die( void )
 	}
 
 	vecSpot = GetAbsOrigin() + (pev->mins + pev->maxs) * 0.5f;
+	WorldPhysic->RemoveBody( edict() );	// the pieces must not start inside of it
 	ThrowGibs( vecSpot, pev->size, vecVelocity, m_idShard, m_iGibs, gibFlags, m_flGibScale );
 
 	float size = pev->size.x;

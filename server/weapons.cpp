@@ -570,11 +570,14 @@ void CBasePlayerItem::FallThink ( void )
 
 		Vector angles = GetLocalAngles();
 
-		// lie flat
-		angles.x = 0;
-		angles.z = 0;
+		// lie flat, a body lies as it has fallen
+		if( !IsRigidBody( ))
+		{
+			angles.x = 0;
+			angles.z = 0;
 
-		SetLocalAngles( angles );
+			SetLocalAngles( angles );
+		}
 
 		Materialize(); 
 	}
@@ -749,6 +752,13 @@ void CBasePlayerItem::AttachToPlayer ( CBasePlayer *pPlayer )
 	pev->model = iStringNull;
 	pev->owner = pPlayer->edict();
 	pev->nextthink = gpGlobals->time + .1;
+
+	if( m_iActorType == ACTOR_DYNAMIC )
+	{
+		WorldPhysic->RemoveBody( edict() );
+		m_iActorType = ACTOR_INVALID;
+	}
+	m_fTriedBody = false;	// may be dropped again
 
 	SetParent( 0 );
 	SetTouch( NULL );

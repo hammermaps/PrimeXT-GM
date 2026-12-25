@@ -15,6 +15,7 @@
 
 #include "func_light.h"
 #include "entity_sounds.h"
+#include "func_break.h"
 
 LINK_ENTITY_TO_CLASS(func_light, CFuncLight);
 
@@ -189,23 +190,8 @@ void CFuncLight::Die(void)
 
 	Vector vecSpot = GetAbsOrigin() + (pev->mins + pev->maxs) * 0.5f;
 
-	MESSAGE_BEGIN(MSG_PVS, SVC_TEMPENTITY, vecSpot);
-	WRITE_BYTE(TE_BREAKMODEL);
-	WRITE_COORD(vecSpot.x);
-	WRITE_COORD(vecSpot.y);
-	WRITE_COORD(vecSpot.z);
-	WRITE_COORD(pev->size.x);
-	WRITE_COORD(pev->size.y);
-	WRITE_COORD(pev->size.z);
-	WRITE_COORD(0);
-	WRITE_COORD(0);
-	WRITE_COORD(0);
-	WRITE_BYTE(10);
-	WRITE_SHORT(m_idShard);
-	WRITE_BYTE(0);
-	WRITE_BYTE(25);
-	WRITE_BYTE(BREAK_GLASS);
-	MESSAGE_END();
+	WorldPhysic->RemoveBody( edict() );	// the pieces must not start inside of it
+	CBreakable::ThrowGibs( vecSpot, pev->size, g_vecZero, m_idShard, 25, BREAK_GLASS, 1.0f );
 }
 
 void CFuncLight::Flicker(void)

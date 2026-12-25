@@ -268,6 +268,7 @@ public:
 	// PhysX description
 	void		*m_pUserData;	// pointer to rigid body. may be NULL
 	unsigned char	m_iActorType;	// static, kinetic or dynamic
+	bool		m_fTriedBody;	// not saved: a failed body is not tried again
 	uint32_t		m_iActorFlags;	// NxActor->flags
 	uint32_t		m_iBodyFlags;	// NxBodyDesc->flags
 	uint32_t		m_iFilterData[4];	// NxActor->group
@@ -417,6 +418,9 @@ public:
 	virtual int Classify ( void ) { return CLASS_NONE; };
 	virtual void DeathNotice ( entvars_t *pevChild ) { } // monster maker children use this to tell the monster maker that they have died.
 	virtual BOOL IsRigidBody( void ) { return (m_iActorType == ACTOR_DYNAMIC); } 
+	// lying things which tumble and can be pushed, see BecomePhysicsItem()
+	virtual bool WantsPhysicsBody( void ) { return false; }
+	void BecomePhysicsItem( void );
 	virtual float GetDensity( void ) const { return 0.0f; }
 
 	void SetMoveDir( const Vector& v ) { pev->movedir = v; }

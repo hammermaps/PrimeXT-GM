@@ -65,6 +65,7 @@ class CBasePlayerItem : public CBaseAnimating
 public:
 	virtual void SetObjectCollisionBox( void );
 	virtual int ObjectCaps( void );
+	virtual bool WantsPhysicsBody( void ) { return true; }
 
 	DECLARE_DATADESC();
 
@@ -180,6 +181,7 @@ class CBasePlayerAmmo : public CBaseEntity
 	DECLARE_CLASS( CBasePlayerAmmo, CBaseEntity );
 public:
 	virtual void Spawn( void );
+	virtual bool WantsPhysicsBody( void ) { return true; }
 	void DefaultTouch( CBaseEntity *pOther ); // default weapon touch
 	virtual BOOL AddAmmo( CBaseEntity *pOther ) { return TRUE; };
 
@@ -245,6 +247,7 @@ class CWeaponBox : public CBaseEntity
 
 	void Precache( void );
 	void Spawn( void );
+	bool WantsPhysicsBody( void ) { return true; }
 	void Touch( CBaseEntity *pOther );
 	void KeyValue( KeyValueData *pkvd );
 	BOOL IsEmpty( void );

@@ -15,6 +15,7 @@ GNU General Public License for more details.
 
 #include "env_physbox.h"
 #include "entity_sounds.h"
+#include "func_break.h"
 
 extern DLL_GLOBAL Vector		g_vecAttackDir;
 
@@ -357,39 +358,8 @@ void CPhysEntity :: Killed( entvars_t *pevAttacker, int iGib )
 	}    
 
 	vecSpot = GetAbsOrigin() + (pev->mins + pev->maxs) * 0.5f;
-	MESSAGE_BEGIN( MSG_PVS, SVC_TEMPENTITY, vecSpot );
-		WRITE_BYTE( TE_BREAKMODEL);
-
-		// position
-		WRITE_COORD( vecSpot.x );
-		WRITE_COORD( vecSpot.y );
-		WRITE_COORD( vecSpot.z );
-
-		// size
-		WRITE_COORD( pev->size.x);
-		WRITE_COORD( pev->size.y);
-		WRITE_COORD( pev->size.z);
-
-		// velocity
-		WRITE_COORD( 0 ); 
-		WRITE_COORD( 0 );
-		WRITE_COORD( 0 );
-
-		// randomization
-		WRITE_BYTE( 10 ); 
-
-		// Model
-		WRITE_SHORT( m_idShard );	//model id#
-
-		// # of shards
-		WRITE_BYTE( 0 );	// let client decide
-
-		// duration
-		WRITE_BYTE( 25 );// 2.5 seconds
-
-		// flags
-		WRITE_BYTE( cFlag );
-	MESSAGE_END();
+	WorldPhysic->RemoveBody( edict() );	// the pieces must not start inside of it
+	CBreakable::ThrowGibs( vecSpot, pev->size, g_vecZero, m_idShard, 0, cFlag, 1.0f );
 
 	// Don't fire something that could fire myself
 	pev->targetname = 0;

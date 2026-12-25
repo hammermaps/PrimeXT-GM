@@ -1992,6 +1992,29 @@ SV_PhysicsRigid
 rigid bodies check ground and conveyors
 =============
 */
+// ammo, weapons and weapon boxes become PhysX bodies once they are about to fall
+void CBaseEntity :: BecomePhysicsItem( void )
+{
+	if( m_fTriedBody || m_hParent != NULL || g_physics_items.value <= 0.0f || g_pGameRules->IsMultiplayer( ))
+		return;	// multiplayer hides and respawns them in place
+	m_fTriedBody = true;
+
+	if( !WorldPhysic->Initialized( ) || UTIL_GetModelType( pev->modelindex ) != mod_studio
+		|| UTIL_PointContents( GetAbsOrigin( )) == CONTENTS_SOLID )
+		return;
+
+	const Vector degrees = GetLocalAvelocity();
+	SetLocalAvelocity( degrees * ( M_PI / 180.0f ));	// PhysX uses radians
+	if( !WorldPhysic->CreateBodyFromEntity( this ))
+	{
+		SetLocalAvelocity( degrees );
+		return;
+	}
+
+	pev->movetype = MOVETYPE_PHYSIC;
+	WorldPhysic->MakeDebris( this );
+}
+
 void SV_Physics_Rigid( CBaseEntity *pEntity )
 {
 	if( !SV_RunThink( pEntity ))
@@ -2000,6 +2023,15 @@ void SV_Physics_Rigid( CBaseEntity *pEntity )
 	UTIL_WaterMove( pEntity );
 	SV_CheckWater( pEntity );
 	WorldPhysic->UpdateEntityTransform( pEntity );
+
+	// an item at rest counts as lying on the ground, weapon boxes can only be taken then
+	if( pEntity->WantsPhysicsBody() && WorldPhysic->IsBodySleeping( pEntity ))
+	{
+		if( pEntity->GetGroundEntity() == NULL )
+			pEntity->SetGroundEntity( ENT( 0 ));
+		pEntity->pev->flags |= FL_ONGROUND;
+		return;
+	}
 
 	// detect the ground
 	CBaseEntity *pGround = pEntity->GetGroundEntity();
@@ -2028,7 +2060,8 @@ void SV_Physics_Rigid( CBaseEntity *pEntity )
 
 	TraceResult trace;
 	Vector vecPos = pEntity->GetAbsOrigin();
-	Vector vecEnd = vecPos + pEntity->pev->mins.z - 1.0f;
+	Vector vecEnd = vecPos;
+	vecEnd.z += pEntity->pev->mins.z - 1.0f;
 
 	UTIL_TraceLine( vecPos, vecEnd, ignore_monsters, pEntity->edict() ,&trace );
 
@@ -2853,8 +2886,16 @@ int RunPhysicsFrame( CBaseEntity *pEntity )
 	case MOVETYPE_COMPOUND:
 		SV_Physics_Compound( pEntity );
 		return 1;
-	case MOVETYPE_FLY:
 	case MOVETYPE_TOSS:
+		if( pEntity->WantsPhysicsBody( ))
+		{
+			pEntity->BecomePhysicsItem();
+			if( pEntity->pev->movetype == MOVETYPE_PHYSIC )
+				return 1;
+		}
+		SV_Physics_Toss( pEntity );
+		return 1;
+	case MOVETYPE_FLY:
 	case MOVETYPE_BOUNCE:
 	case MOVETYPE_FLYMISSILE:
 	case MOVETYPE_BOUNCEMISSILE:
