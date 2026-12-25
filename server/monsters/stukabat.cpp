@@ -115,6 +115,7 @@ enum
 enum
 {
 	SCHED_STUKA_REST_PERCH = LAST_COMMON_SCHEDULE + 1,
+	SCHED_STUKA_FREEROAM_NO_WAIT,
 };
 
 enum
@@ -198,6 +199,7 @@ END_DATADESC()
 
 static Task_t tlStukaRestPerch[] =
 {
+	{ TASK_SET_FAIL_SCHEDULE,	(float)SCHED_STUKA_FREEROAM_NO_WAIT },
 	{ TASK_STOP_MOVING,		0			},
 	{ TASK_STUKA_FIND_PERCH,	0			},
 	{ TASK_RUN_PATH,		0			},
@@ -237,6 +239,37 @@ static Schedule_t slStukaTakeOff[] =
 	{ tlStukaTakeOff, ARRAYSIZE( tlStukaTakeOff ), 0, 0, "StukaTakeOff" },
 };
 
+// from node to node, also the way off the ground and after a perch that was not found
+static Task_t tlStukaFreeroam[] =
+{
+	{ TASK_STOP_MOVING,			0		},
+	{ TASK_WAIT_RANDOM,			0.5f		},
+	{ TASK_GET_PATH_TO_FREEROAM_NODE,	0		},
+	{ TASK_WALK_PATH,			0		},
+	{ TASK_WAIT_FOR_MOVEMENT,		0		},
+	{ TASK_WAIT_PVS,			0		},
+};
+
+static Schedule_t slStukaFreeroam[] =
+{
+	{ tlStukaFreeroam, ARRAYSIZE( tlStukaFreeroam ),
+	bits_COND_NEW_ENEMY | bits_COND_LIGHT_DAMAGE | bits_COND_HEAVY_DAMAGE | bits_COND_HEAR_SOUND,
+	bits_SOUND_DANGER, "StukaFreeroam" },
+};
+
+static Task_t tlStukaTakeOffAndFly[] =
+{
+	{ TASK_STOP_MOVING,	0					},
+	{ TASK_PLAY_SEQUENCE,	(float)ACT_LEAP				},
+	{ TASK_PLAY_SEQUENCE,	(float)ACT_HOVER			},
+	{ TASK_SET_SCHEDULE,	(float)SCHED_STUKA_FREEROAM_NO_WAIT	},
+};
+
+static Schedule_t slStukaTakeOffAndFly[] =
+{
+	{ tlStukaTakeOffAndFly, ARRAYSIZE( tlStukaTakeOffAndFly ), 0, 0, "StukaTakeOffAndFly" },
+};
+
 // lands beside the corpse of its enemy and eats
 static Task_t tlStukaVictoryDance[] =
 {
@@ -264,6 +297,8 @@ DEFINE_CUSTOM_SCHEDULES( CStukabat )
 {
 	slStukaRestPerch,
 	slStukaTakeOff,
+	slStukaTakeOffAndFly,
+	slStukaFreeroam,
 	slStukaVictoryDance,
 	slStukaDie,
 }; IMPLEMENT_CUSTOM_SCHEDULES( CStukabat, CBaseMonster );
@@ -646,6 +681,8 @@ void CStukabat::StartTask( Task_t *pTask )
 			pev->movetype = MOVETYPE_FLY;
 			ClearBits( pev->flags, FL_ONGROUND );
 			SetBits( pev->flags, FL_FLY );
+			pev->groundentity = NULL;
+			SetActiveMode( STUKABAT_MODE_FLYING );	// no longer hangs
 			break;
 		case ACT_LAND:
 			pev->movetype = MOVETYPE_STEP;
@@ -733,6 +770,8 @@ Schedule_t *CStukabat::GetScheduleOfType( int Type )
 		return slStukaDie;
 	case SCHED_STUKA_REST_PERCH:
 		return slStukaRestPerch;
+	case SCHED_STUKA_FREEROAM_NO_WAIT:
+		return slStukaFreeroam;
 	}
 	return CBaseMonster::GetScheduleOfType( Type );
 }
@@ -765,8 +804,8 @@ Schedule_t *CStukabat::GetSchedule( void )
 			return GetScheduleOfType( SCHED_SMALL_FLINCH );
 		}
 
-		if( pev->movetype == MOVETYPE_STEP )
-			return slStukaTakeOff;
+		if( pev->movetype == MOVETYPE_STEP || pev->groundentity != NULL )
+			return slStukaTakeOffAndFly;
 
 		if( m_iMode == STUKABAT_MODE_GOING_TO_PERCH )
 			return GetScheduleOfType( SCHED_STUKA_REST_PERCH );

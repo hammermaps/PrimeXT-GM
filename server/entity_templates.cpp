@@ -45,6 +45,7 @@ namespace
 		std::optional<float>	fieldOfView;
 		std::optional<template_health_t>	health;
 		std::optional<box_t>	size;
+		std::optional<int>	chaseFailed;	// CHASE_FAILED_*
 		NameMap		visuals, soundScripts, sounds;
 		std::vector<std::string>	precachedSounds, precachedScripts;
 	};
@@ -111,6 +112,10 @@ namespace
 				"own_visual": { "type": ["string", "object"] },
 				"gib_visual": { "type": ["string", "object"] },
 				"classify": { "type": "string" },
+				"npc_behavior": {
+					"type": "object",
+					"properties": { "chase_enemy_failed": { "enum": ["fail", "retreat", "wander", "retreat_or_wander"] } }
+				},
 				"health": { "type": ["number", "string", "array", "object"] },
 				"size": {
 					"type": ["string", "object"],
@@ -132,7 +137,7 @@ namespace
 	const char *SUPPORTED[] =
 	{
 		"inherits", "own_visual", "gib_visual", "classify", "health", "size", "blood", "field_of_view", "visuals", "soundscripts",
-		"sound_replacement", "precached_sounds", "precached_soundscripts", "speech_prefix",
+		"sound_replacement", "precached_sounds", "precached_soundscripts", "speech_prefix", "npc_behavior",
 	};
 
 	std::map<std::string, entity_template_t, config::NoCase> g_templates;
@@ -264,6 +269,21 @@ namespace
 			if( value.HasMember( "health" ))
 				ReadHealth( name, value["health"], result );
 
+			if( value.HasMember( "npc_behavior" ))
+			{
+				static const named_value_t POLICIES[] =
+				{
+					{ "fail", CHASE_FAILED_FAIL }, { "retreat", CHASE_FAILED_RETREAT },
+					{ "wander", CHASE_FAILED_WANDER }, { "retreat_or_wander", CHASE_FAILED_RETREAT_OR_WANDER },
+				};
+				for( const auto &member : value["npc_behavior"].GetObject( ))
+				{
+					if( FStrEq( member.name.GetString(), "chase_enemy_failed" ))
+						result.chaseFailed = FindValue( POLICIES, member.value.GetString( ));
+					else
+						m_unsupported.insert( std::string( "npc_behavior/" ) + member.name.GetString( ));
+				}
+			}
 			if( value.HasMember( "classify" ))
 			{
 				const char *text = value["classify"].GetString();
@@ -489,6 +509,12 @@ const char *EntityTemplates_GibModel( const CBaseEntity *entity )
 	const entity_template_t *source = TemplateOf( entity );
 	const visual_t *visual = source ? g_visuals.Find( source->gibVisual ) : nullptr;
 	return visual && !visual->model.empty() ? visual->model.c_str() : nullptr;
+}
+
+int EntityTemplates_ChaseFailed( const CBaseEntity *entity )
+{
+	const entity_template_t *source = TemplateOf( entity );
+	return source && source->chaseFailed ? *source->chaseFailed : -1;
 }
 
 void EntityTemplates_ApplyToGib( const CBaseEntity *victim, CBaseEntity *gib )

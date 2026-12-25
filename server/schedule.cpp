@@ -26,6 +26,7 @@
 #include "defaultai.h"
 #include "soundent.h"
 #include "game_features.h"
+#include "entity_templates.h"
 
 extern CGraph WorldGraph;
 
@@ -255,7 +256,7 @@ void CBaseMonster :: MaintainSchedule ( void )
 			if ( HasConditions( bits_COND_TASK_FAILED ) && m_MonsterState == m_IdealMonsterState )
 			{
 				if ( m_failSchedule != SCHED_NONE )
-					pNewSchedule = GetScheduleOfType( m_failSchedule );
+					pNewSchedule = GetFailSchedule( m_failSchedule );
 				else
 					pNewSchedule = GetScheduleOfType( SCHED_FAIL );
 				// schedule was invalid because the current task failed to start or complete
@@ -1512,6 +1513,27 @@ Task_t	*CBaseMonster :: GetTask ( void )
 // monster's member function to get a pointer to a schedule
 // of the proper type.
 //=========================================================
+// A failed chase is up to the class, a template can change it for all of them.
+Schedule_t *CBaseMonster :: GetFailSchedule( int type )
+{
+	if( type == SCHED_CHASE_ENEMY_FAILED )
+	{
+		switch( EntityTemplates_ChaseFailed( this ))
+		{
+		case CHASE_FAILED_FAIL:
+			return GetScheduleOfType( SCHED_FAIL );
+		case CHASE_FAILED_RETREAT:
+			return GetScheduleOfType( SCHED_TAKE_COVER_FROM_ENEMY );
+		case CHASE_FAILED_WANDER:
+			return GetScheduleOfType( SCHED_FREEROAM_COMBAT );
+		case CHASE_FAILED_RETREAT_OR_WANDER:
+			return GetScheduleOfType( HasConditions( bits_COND_ENEMY_OCCLUDED ) ?
+				SCHED_FREEROAM_COMBAT : SCHED_TAKE_COVER_FROM_ENEMY );
+		}
+	}
+	return GetScheduleOfType( type );
+}
+
 // NULL if the monster does not wander: not asked for, on a way, or with a player
 Schedule_t *CBaseMonster :: GetFreeroamSchedule( void )
 {

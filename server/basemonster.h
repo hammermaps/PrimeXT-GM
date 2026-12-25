@@ -121,6 +121,7 @@ public:
 	int		m_iGibPolicy;	// GIB_POLICY_*
 	int		m_iFreeRoam;	// FREEROAM_*, wandering between the nodes of the map
 	Schedule_t	*GetFreeroamSchedule( void );
+	Schedule_t	*GetFailSchedule( int type );	// of TASK_SET_FAIL_SCHEDULE
 	BOOL		m_fReverseRelationship;	// allies become enemies and the other way round
 
 	enum { GIB_POLICY_DEFAULT = 0, GIB_POLICY_PREFER_GIB, GIB_POLICY_PREFER_NOGIB };

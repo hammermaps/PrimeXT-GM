@@ -82,6 +82,7 @@ typedef enum
 
 		SCHED_FREEROAM,
 		SCHED_FREEROAM_ALERT,
+		SCHED_FREEROAM_COMBAT,
 
 		LAST_COMMON_SCHEDULE			// Leave this at the bottom
 } SCHEDULE_TYPE;

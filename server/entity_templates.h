@@ -25,6 +25,10 @@ const char *EntityTemplates_Sound( const CBaseEntity *entity, const char *sample
 const char *EntityTemplates_GibModel( const CBaseEntity *entity );	// NULL: the usual one
 void EntityTemplates_ApplyToGib( const CBaseEntity *victim, CBaseEntity *gib );
 
+// "npc_behavior": { "chase_enemy_failed": ... }, what a monster does that cannot reach its enemy
+enum { CHASE_FAILED_FAIL, CHASE_FAILED_RETREAT, CHASE_FAILED_WANDER, CHASE_FAILED_RETREAT_OR_WANDER };
+int EntityTemplates_ChaseFailed( const CBaseEntity *entity );	// -1: as the class does
+
 void EntityTemplates_Precache( CBaseEntity *entity );	// before Precache of the entity
 void EntityTemplates_Inherit( CBaseEntity *child, const CBaseEntity *owner );
 

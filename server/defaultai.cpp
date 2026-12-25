@@ -1167,6 +1167,30 @@ Schedule_t slFreeroamAlert[] =
 	},
 };
 
+// after a chase that has failed: goes elsewhere and looks for the enemy from there
+Task_t tlFreeroamCombat[] =
+{
+	{ TASK_STOP_MOVING,			(float)0	},
+	{ TASK_WAIT_RANDOM,			(float)0.5	},
+	{ TASK_GET_PATH_TO_FREEROAM_NODE,	(float)0	},
+	{ TASK_WALK_PATH,			(float)0	},
+	{ TASK_WAIT_FOR_MOVEMENT,		(float)0	},
+	{ TASK_SET_ACTIVITY,			(float)ACT_IDLE	},
+	{ TASK_WAIT_FACE_ENEMY,			(float)0.3	},
+	{ TASK_WAIT_RANDOM,			(float)0.2	},
+};
+
+Schedule_t slFreeroamCombat[] =
+{
+	{
+		tlFreeroamCombat,
+		ARRAYSIZE( tlFreeroamCombat ),
+		bits_COND_NEW_ENEMY | bits_COND_ENEMY_DEAD | bits_COND_CAN_ATTACK | bits_COND_LIGHT_DAMAGE | bits_COND_HEAVY_DAMAGE | bits_COND_HEAR_SOUND,
+		bits_SOUND_DANGER,
+		"Free Roaming (combat)"
+	},
+};
+
 Schedule_t slMoveToSpot[] =
 {
 	{
@@ -1226,6 +1250,7 @@ Schedule_t *CBaseMonster::m_scheduleList[] =
 	slMoveToSpot,
 	slFreeroam,
 	slFreeroamAlert,
+	slFreeroamCombat,
 	slCower,
 	slTakeCoverFromOrigin,
 	slTakeCoverFromBestSound,
@@ -1441,6 +1466,7 @@ Schedule_t* CBaseMonster :: GetScheduleOfType ( int Type )
 	case SCHED_MOVE_TO_SPOT:	return slMoveToSpot;
 	case SCHED_FREEROAM:		return slFreeroam;
 	case SCHED_FREEROAM_ALERT:	return slFreeroamAlert;
+	case SCHED_FREEROAM_COMBAT:	return slFreeroamCombat;
 	case SCHED_FAIL:
 		{
 			return slFail;

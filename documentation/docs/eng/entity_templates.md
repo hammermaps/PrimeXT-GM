@@ -50,3 +50,20 @@ The other properties of Half-Life Featureful (`children`, `skill`, `take_damage`
 ## Errors
 
 A wrong value is ignored, the rest of the file is used. The host of the game sees a notice, the console shows the reason. `dump_templates` lists all templates.
+
+## Behaviour after a failed chase
+
+```json
+"wandering_zombie": { "npc_behavior": { "chase_enemy_failed": "wander" } }
+```
+
+What a monster does that finds no way to its enemy:
+
+| Value | Behaviour |
+| --- | --- |
+| `fail` | waits a moment |
+| `retreat` | takes cover from the enemy |
+| `wander` | walks to another node and tries again from there |
+| `retreat_or_wander` | wanders if the enemy is hidden, otherwise takes cover |
+
+Without it each class does what it does by default, none of them wanders.
