@@ -48,3 +48,7 @@ These monsters come from halflife-featureful. Their models and sounds are not pa
 ## Flybee
 
 `monster_flybee` circles its enemy in the air and steers around walls. It shoots four balls of energy, throws lightning that bursts half a second later where it hits, rams and kicks. Flybees are not hurt by these bursts.
+
+## Tor
+
+`monster_alien_tor` is a warrior with a staff. It stabs and swings, slams the ground when the player is close and shoots bursts of beams that lift the victim. It calls up to three alien grunts at a time. Its armor takes most of the damage of bullets and blows.
