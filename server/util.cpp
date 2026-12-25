@@ -991,6 +991,30 @@ void UTIL_MakeInvVectors( const Vector &vec, globalvars_t *pgv )
 }
 
 
+// Sends the name of a sentence or sound to all players who can hear it. The client shows
+// a subtitle, if sound/captions.txt has an entry for this name.
+void UTIL_ShowCaption( CBaseEntity *entity, const char *name, float attenuation )
+{
+	if( !entity || !name || !*name || !gmsgCaption )
+		return;
+
+	const float range = attenuation > 0.0f ? 1000.0f / attenuation : 0.0f;	// distance at which the engine makes a sound silent
+	const Vector origin = entity->IsBSPModel() ? entity->Center() : entity->GetAbsOrigin();
+
+	for( int i = 1; i <= gpGlobals->maxClients; i++ )
+	{
+		CBaseEntity *player = UTIL_PlayerByIndex( i );
+		if( !player || FBitSet( player->pev->flags, FL_FAKECLIENT ))
+			continue;
+		if( player != entity && entity->entindex() != 0 && range > 0.0f && ( player->EyePosition() - origin ).Length() > range )
+			continue;
+
+		MESSAGE_BEGIN( MSG_ONE, gmsgCaption, NULL, player->pev );
+			WRITE_STRING( name );
+		MESSAGE_END();
+	}
+}
+
 void UTIL_EmitAmbientSound( edict_t *entity, const Vector &vecOrigin, const char *samp, float vol, float attenuation, int fFlags, int pitch )
 {
 	float rgfl[3];
@@ -1000,7 +1024,11 @@ void UTIL_EmitAmbientSound( edict_t *entity, const Vector &vecOrigin, const char
 	{
 		char name[32];
 		if (SENTENCEG_Lookup(samp, name) >= 0)
+		{
+			if (!(fFlags & (SND_STOP | SND_CHANGE_VOL | SND_CHANGE_PITCH)))
+				UTIL_ShowCaption(CBaseEntity::Instance(entity), samp + 1, attenuation);
 			EMIT_AMBIENT_SOUND(entity, rgfl, name, vol, attenuation, fFlags, pitch);
+		}
 	}
 	else
 		EMIT_AMBIENT_SOUND(entity, rgfl, samp, vol, attenuation, fFlags, pitch);

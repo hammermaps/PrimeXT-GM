@@ -52,5 +52,6 @@ extern int gmsgStatusIcon;
 extern int gmsgSetupBones;
 extern int gmsgPostFxSettings;
 extern int gmsgEntDebug;
+extern int gmsgCaption;
 
 void LinkUserMessages();

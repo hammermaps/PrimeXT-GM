@@ -17,6 +17,7 @@
 //=========================================================
 
 #include "extdll.h"
+#include <utility>
 #include "util.h"
 #include "cbase.h"
 #include "weapons.h"
@@ -124,6 +125,8 @@ public:
 	void RampThink( void );
 	void StartDynamicSound( void );
 	void InitModulationParms( void );
+	void PlaySound( float volume, float attenuation, int flags, int pitch );
+	virtual void ChooseSound( void ) {}	// before a sound starts, may change pev->message
 
 	DECLARE_DATADESC();
 
@@ -135,6 +138,8 @@ public:
 	BOOL	m_fActive;	// only TRUE when the entity is playing a looping sound
 	BOOL	m_fLooping;	// TRUE when the sound played will loop
 	BOOL	m_fSpawning;
+	EHANDLE	m_hPlayFrom;	// entity that plays the sound instead of this one
+	int	m_iChannel;	// channel of this entity
 };
 
 LINK_ENTITY_TO_CLASS( ambient_generic, CAmbientGeneric );
@@ -143,6 +148,8 @@ BEGIN_DATADESC( CAmbientGeneric )
 	DEFINE_FIELD( m_flAttenuation, FIELD_FLOAT ),
 	DEFINE_FIELD( m_fActive, FIELD_BOOLEAN ),
 	DEFINE_FIELD( m_fLooping, FIELD_BOOLEAN ),
+	DEFINE_FIELD( m_hPlayFrom, FIELD_EHANDLE ),
+	DEFINE_KEYFIELD( m_iChannel, FIELD_INTEGER, "channel" ),
 
 	// HACKHACK - This is not really in the spirit of the save/restore design, but save this
 	// out as a binary data block.  If the dynpitchvol_t is changed, old saved games will NOT
@@ -190,12 +197,13 @@ void CAmbientGeneric :: Spawn( void )
 		m_flAttenuation = ATTN_STATIC;
 	}
 	
+	ChooseSound();
 	char* szSoundFile = (char*) STRING(pev->message);
 
 	if ( FStringNull( pev->message ) || strlen( szSoundFile ) < 1 )
 	{
 		Vector vecOrigin = GetAbsOrigin();
-		ALERT( at_error, "EMPTY AMBIENT AT: %f, %f, %f\n", vecOrigin.x, vecOrigin.y, vecOrigin.z );
+		ALERT( at_error, "EMPTY %s AT: %f, %f, %f\n", GetClassname(), vecOrigin.x, vecOrigin.y, vecOrigin.z );
 		SetThink( &CBaseEntity::SUB_Remove );
 		SetNextThink( 0.1 );
 		return;
@@ -254,7 +262,7 @@ void CAmbientGeneric :: Precache( void )
 
 	if( m_fActive )
 	{
-		if( m_hParent != NULL )
+		if( m_hParent != NULL || !FStringNull( pev->target ))
 		{
 			SetThink( &CAmbientGeneric::StartDynamicSound ); 
 		}
@@ -266,12 +274,24 @@ void CAmbientGeneric :: Precache( void )
 	}
 }
 
+void CAmbientGeneric :: PlaySound( float volume, float attenuation, int flags, int pitch )
+{
+	const char *sound = STRING( pev->message );
+
+	if( m_hPlayFrom != NULL )
+		EMIT_SOUND_DYN( m_hPlayFrom->edict(), m_iChannel ? m_iChannel : CHAN_STATIC, sound, volume, attenuation, flags, pitch );
+	else if( m_hParent != NULL )
+		EMIT_SOUND_DYN( edict(), CHAN_ITEM, sound, volume, attenuation, flags, pitch );
+	else
+		UTIL_EmitAmbientSound( edict(), GetAbsOrigin(), sound, volume, attenuation, flags, pitch );
+}
+
 void CAmbientGeneric :: StartDynamicSound( void )
 {
-	char* szSoundFile = (char*) STRING(pev->message);
-
+	if( !FStringNull( pev->target ) && m_hPlayFrom == NULL )
+		m_hPlayFrom = UTIL_FindEntityByTargetname( NULL, GetTarget( ));
 	if( m_fSpawning )
-		EMIT_SOUND_DYN( edict(), CHAN_ITEM, szSoundFile,	(m_dpv.vol * 0.01), m_flAttenuation, SND_SPAWNING, m_dpv.pitch);
+		PlaySound( m_dpv.vol * 0.01, m_flAttenuation, SND_SPAWNING, m_dpv.pitch );
 
 	SetThink( &CAmbientGeneric::RampThink );
 	SetNextThink( 0.1 );
@@ -284,7 +304,6 @@ void CAmbientGeneric :: StartDynamicSound( void )
 
 void CAmbientGeneric :: RampThink( void )
 {
-	char* szSoundFile = (char*) STRING(pev->message);
 	int pitch = m_dpv.pitch; 
 	int vol = m_dpv.vol;
 	int flags = 0;
@@ -319,15 +338,7 @@ void CAmbientGeneric :: RampThink( void )
 			pitch = m_dpv.pitchstart;
 			m_dpv.spindown = 0;				// done with ramp down
 
-			if( m_hParent != NULL )
-			{
-				EMIT_SOUND_DYN( edict(), CHAN_ITEM, szSoundFile,	0, 0, SND_STOP, 0 );
-			}
-			else
-			{
-				// shut sound off
-				UTIL_EmitAmbientSound( edict(), GetAbsOrigin(), szSoundFile, 0, 0, SND_STOP, 0 );
-                              }
+			PlaySound( 0, 0, SND_STOP, 0 );
 			// return without setting nextthink
 			return;
 		}
@@ -366,15 +377,7 @@ void CAmbientGeneric :: RampThink( void )
 			vol = m_dpv.volstart;
 			m_dpv.fadeout = 0;				// done with ramp down
 
-			if( m_hParent != NULL )
-			{
-				EMIT_SOUND_DYN( edict(), CHAN_ITEM, szSoundFile,	0, 0, SND_STOP, 0 );
-			}
-			else
-			{
-				// shut sound off
-				UTIL_EmitAmbientSound( edict(), GetAbsOrigin(), szSoundFile, 0, 0, SND_STOP, 0 );
-                              }
+			PlaySound( 0, 0, SND_STOP, 0 );
 
 			// return without setting nextthink
 			return;
@@ -474,14 +477,7 @@ void CAmbientGeneric :: RampThink( void )
 		if (pitch == PITCH_NORM)
 			pitch = PITCH_NORM + 1; // don't send 'no pitch' !
 
-		if( m_hParent != NULL )
-		{
-			EMIT_SOUND_DYN( edict(), CHAN_ITEM, szSoundFile,	(vol * 0.01), m_flAttenuation, flags, pitch );
-		}
-		else
-		{
-			UTIL_EmitAmbientSound( edict(), GetAbsOrigin(), szSoundFile, (vol * 0.01), m_flAttenuation, flags, pitch );
-		}
+		PlaySound( (vol * 0.01), m_flAttenuation, flags, pitch );
 	}
 
 	// update ramps at 5hz
@@ -578,7 +574,6 @@ void CAmbientGeneric :: InitModulationParms(void)
 //
 void CAmbientGeneric :: ToggleUse ( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
 {
-	char* szSoundFile = (char*) STRING(pev->message);
 	float fraction;
 
 	if ( useType != USE_TOGGLE )
@@ -600,14 +595,7 @@ void CAmbientGeneric :: ToggleUse ( CBaseEntity *pActivator, CBaseEntity *pCalle
 
 		m_dpv.pitch = fraction * 255;
 
-		if( m_hParent != NULL )
-		{
-			EMIT_SOUND_DYN( edict(), CHAN_ITEM, szSoundFile, 0, 0, SND_CHANGE_PITCH, m_dpv.pitch );
-		}
-		else
-		{
-			UTIL_EmitAmbientSound( edict(), GetAbsOrigin(), szSoundFile, 0, 0, SND_CHANGE_PITCH, m_dpv.pitch );
-		}
+		PlaySound( 0, 0, SND_CHANGE_PITCH, m_dpv.pitch );
 		return;
 	}
 
@@ -661,15 +649,7 @@ void CAmbientGeneric :: ToggleUse ( CBaseEntity *pActivator, CBaseEntity *pCalle
 			}
 			else
 			{
-				if( m_hParent != NULL )
-				{
-					EMIT_SOUND_DYN( edict(), CHAN_ITEM, szSoundFile,	0, 0, SND_STOP, 0 );
-				}
-				else
-				{
-					// shut sound off
-					UTIL_EmitAmbientSound( edict(), GetAbsOrigin(), szSoundFile, 0, 0, SND_STOP, 0 );
-                              	}
+				PlaySound( 0, 0, SND_STOP, 0 );
 			}
 		}
 	}
@@ -689,29 +669,21 @@ void CAmbientGeneric :: ToggleUse ( CBaseEntity *pActivator, CBaseEntity *pCalle
 		else
 		{
 			// shut sound off now - may be interrupting a long non-looping sound
-			if( m_hParent != NULL )
-			{
-				EMIT_SOUND_DYN( edict(), CHAN_ITEM, szSoundFile,	0, 0, SND_STOP, 0 );
-			}
-			else
-			{
-				// shut sound off
-				UTIL_EmitAmbientSound( edict(), GetAbsOrigin(), szSoundFile, 0, 0, SND_STOP, 0 );
-                              }
+			PlaySound( 0, 0, SND_STOP, 0 );
 		}	
 
 		// init all ramp params for startup
 		InitModulationParms();
 
-		if( m_hParent != NULL )
-		{
-			EMIT_SOUND_DYN( edict(), CHAN_ITEM, szSoundFile, (m_dpv.vol * 0.01), m_flAttenuation, 0, m_dpv.pitch );
-		}
-		else
-		{
-			// shut sound off
-			UTIL_EmitAmbientSound( edict(), GetAbsOrigin(), szSoundFile, (m_dpv.vol * 0.01), m_flAttenuation, 0, m_dpv.pitch );
-		}
+		if( !FStringNull( pev->target ))
+			m_hPlayFrom = UTIL_FindEntityByTargetname( NULL, GetTarget(), pActivator );
+		ChooseSound();
+
+		// sentences show their caption on their own
+		if( !m_fLooping && *GetMessage() != '!' )
+			UTIL_ShowCaption( m_hPlayFrom != NULL ? (CBaseEntity *)m_hPlayFrom : this, GetMessage(), m_flAttenuation );
+
+		PlaySound( (m_dpv.vol * 0.01), m_flAttenuation, 0, m_dpv.pitch );
 		SetNextThink( 0.1 );
 	} 
 }
@@ -724,8 +696,14 @@ void CAmbientGeneric :: KeyValue( KeyValueData *pkvd )
 	// NOTE: changing any of the modifiers in this code
 	// NOTE: also requires changing InitModulationParms code.
 
+	if (FStrEq(pkvd->szKeyName, "channel"))
+	{
+		m_iChannel = atoi(pkvd->szValue);
+		pkvd->fHandled = TRUE;
+	}
+
 	// preset
-	if (FStrEq(pkvd->szKeyName, "preset"))
+	else if (FStrEq(pkvd->szKeyName, "preset"))
 	{
 		m_dpv.preset = atoi(pkvd->szValue);
 		pkvd->fHandled = TRUE;
@@ -874,6 +852,48 @@ void CAmbientGeneric :: KeyValue( KeyValueData *pkvd )
 		CBaseEntity::KeyValue( pkvd );
 }
 
+
+//
+// ambient_random - ambient_generic with up to five sounds, takes another one each time it starts
+//
+class CAmbientRandom : public CAmbientGeneric
+{
+	DECLARE_CLASS( CAmbientRandom, CAmbientGeneric );
+public:
+	void Precache( void ) override;
+	void ChooseSound( void ) override;
+};
+
+LINK_ENTITY_TO_CLASS( ambient_random, CAmbientRandom );
+
+void CAmbientRandom :: Precache( void )
+{
+	for( string_t sound : { pev->noise, pev->noise1, pev->noise2, pev->noise3 } )
+	{
+		if( !FStringNull( sound ) && *STRING( sound ) != '!' )
+			PRECACHE_SOUND( (char *)STRING( sound ));
+	}
+	BaseClass::Precache();
+}
+
+void CAmbientRandom :: ChooseSound( void )
+{
+	string_t *sounds[] = { &pev->noise, &pev->noise1, &pev->noise2, &pev->noise3 };
+	string_t *others[ARRAYSIZE( sounds )];
+	int count = 0;
+
+	for( string_t *sound : sounds )
+	{
+		if( !FStringNull( *sound ))
+			others[count++] = sound;
+	}
+	if( !count )
+		return;
+
+	// the last sound goes to the others, so that it does not play twice in a row
+	string_t *next = others[RANDOM_LONG( 0, count - 1 )];
+	std::swap( pev->message, *next );
+}
 
 // =================== ROOM SOUND FX ==========================================
 
@@ -1593,7 +1613,11 @@ void EMIT_SOUND_DYN(edict_t *entity, int channel, const char *sample, float volu
 	{
 		char name[32];
 		if (SENTENCEG_Lookup(sample, name) >= 0)
-				EMIT_SOUND_DYN2(entity, channel, name, volume, attenuation, flags, pitch);
+		{
+			if (!(flags & (SND_STOP | SND_CHANGE_VOL | SND_CHANGE_PITCH)))
+				UTIL_ShowCaption(CBaseEntity::Instance(entity), sample + 1, attenuation);
+			EMIT_SOUND_DYN2(entity, channel, name, volume, attenuation, flags, pitch);
+		}
 		else
 			ALERT( at_aiconsole, "Unable to find %s in sentences.txt\n", sample );
 	}
