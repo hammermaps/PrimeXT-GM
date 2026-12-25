@@ -152,7 +152,7 @@ The sound library registers five file formats for sound effects, speech and stre
 | `.opus` | Ogg Opus, 1 or 2 channels, always 48 kHz; decoded to 16-bit PCM and resampled by the engine as needed. |
 | `.flac` | FLAC, 1 or 2 channels, any bit depth; decoded to 16-bit PCM. `LOOPSTART` comments set the start of the loop as in `.ogg` and `.opus`. |
 
-A sound can be replaced with a file of another format: if `sound/barney/hello.wav` does not exist, the engine takes `hello.mp3`, `hello.ogg`, `hello.opus` or `hello.flac` instead. Maps, sound scripts and sentences keep the old name. The mouths of characters move with all formats.
+A sound can be replaced with a file of another format: if `sound/barney/hello.wav` does not exist, the engine takes `hello.mp3`, `hello.ogg`, `hello.opus` or `hello.flac` instead. Maps, sound scripts and sentences keep the old name. The mouths of characters move with all formats: they follow the vowels of the recording. The console variable `s_mouth_open` sets how far they open, from 0 to 1 (0.4 by default).
 
 The engine resamples decoded audio to its internal 44.1 kHz playback rate when necessary. Sound files are precached with the 2048-sound limit and mixed using the channel counts listed in [Engine Limits](./engine_limits.md#core-and-network-limits).
 
