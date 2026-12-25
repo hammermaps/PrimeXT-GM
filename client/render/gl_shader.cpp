@@ -273,6 +273,7 @@ static uniformTable_t glsl_uniformTable[] =
 { "u_ViewOrigin",		UT_VIEWORIGIN,		0 },	// not in a global because it's transformed into modelspace
 { "u_ViewRight",		UT_VIEWRIGHT,		0 },
 { "u_RenderColor",		UT_RENDERCOLOR,		0 },
+{ "u_LiquidColor",		UT_LIQUIDCOLOR,		0 },
 { "u_RenderAlpha",		UT_RENDERALPHA,		0 },
 { "u_Smoothness",		UT_SMOOTHNESS,		0 },
 { "u_ShadowMatrix",		UT_SHADOWMATRIX,		0 },

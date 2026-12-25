@@ -366,7 +366,8 @@ int R_ComputeFxBlend( cl_entity_t *e )
 		break;	
 	}
 
-	if( e->model->type != mod_brush || R_WaterEntity( e->model ))
+	// water keeps the colour 0 0 0: it takes the one of its texture then
+	if( e->model->type != mod_brush )
 	{
 		// NOTE: never pass sprites with rendercolor '0 0 0' it's a stupid Valve Hammer Editor bug
 		if( !e->curstate.rendercolor.r && !e->curstate.rendercolor.g && !e->curstate.rendercolor.b )

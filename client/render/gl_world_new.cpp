@@ -179,6 +179,13 @@ static void Mod_LoadWorldMaterials( void )
 
 		// albedo/diffuse map loading
 		TextureHandle wadTexture = tx;
+		if( tx->name[0] == '!' || !Q_strnicmp( tx->name, "water", 5 ) || !Q_strnicmp( tx->name, "!scroll", 7 ))
+		{
+			// before a replacement texture releases the one of the WAD
+			byte *liquid = mat->impl->liquidColor;
+			GET_FOG_PARAMS( tx->gl_texturenum, &liquid[0], &liquid[1], &liquid[2], &liquid[3] );
+			World_OverrideLiquidColor( tx->name, liquid );
+		}
 		if( IMAGE_EXISTS( diffuse ))
 		{
 			mat->impl->gl_diffuse_id = LOAD_TEXTURE( diffuse, NULL, 0, 0 );

@@ -33,6 +33,7 @@ GNU General Public License for more details.
 #include "gl_debug_overlay_2d.h"
 #include "r_weather.h"
 #include "gl_foliage.h"
+#include "gl_pxwm.h"
 
 #define DEFAULT_SMOOTHNESS			0.0f
 #define FILTER_SIZE					2
@@ -1196,12 +1197,57 @@ static void R_ResetFog( void )
 	g_fogChange = FogChange();
 }
 
+// colour and density of the texture of the liquid around the view
+static const byte *R_ViewLiquidColor( const cl_entity_t *waterEntity )
+{
+	const model_t *model = waterEntity ? waterEntity->model : nullptr;
+	if( Pxwm_IsWorldLoaded( ))
+		return Pxwm_LiquidColor( model && model->name[0] == '*' ? atoi( model->name + 1 ) : 0 );
+
+	if( model )
+	{
+		for( int i = 0; i < model->nummodelsurfaces; i++ )
+		{
+			const msurface_t *surf = &model->surfaces[model->firstmodelsurface + i];
+			const material_t *mat = surf->texinfo->texture->material;
+			if( mat && FBitSet( surf->flags, SURF_DRAWTURB ))
+				return mat->impl->liquidColor;
+		}
+	}
+	else if( worldmodel )
+	{
+		const mleaf_t *leaf = Mod_PointInLeaf( RI->view.origin, worldmodel->nodes );
+		for( int i = 0; i < leaf->nummarksurfaces; i++ )
+		{
+			const msurface_t *surf = leaf->firstmarksurface[i];
+			const material_t *mat = surf->texinfo->texture->material;
+			if( mat && FBitSet( surf->flags, SURF_DRAWTURB ))
+				return mat->impl->liquidColor;
+		}
+	}
+	return nullptr;
+}
+
+// like GoldSrc: the fog under water has the colour of the texture
+static bool ApplyLiquidFog( const byte *liquid )
+{
+	if( !liquid || !liquid[3] )
+		return false;
+	tr.fogColor[0] = liquid[0] / 255.0f;
+	tr.fogColor[1] = liquid[1] / 255.0f;
+	tr.fogColor[2] = liquid[2] / 255.0f;
+	tr.fogDensity = liquid[3] * WATER_FOG_DENSITY_FACTOR;
+	tr.fogStart = tr.fogHeight = 0.0f;
+	tr.fogSky = 1.0f;
+	tr.fogEnabled = true;
+	return true;
+}
+
 void R_UpdateFogParameters()
 {
 	cl_entity_t *waterEntity = nullptr;
 	if (tr.waterlevel >= 3)
 	{
-		// FIXME: how to allow fog on a world water?
 		int waterent = WATER_ENTITY(RI->view.origin);
 		if (waterent > 0 && waterent < tr.viewparams.max_entities)
 			waterEntity = GET_ENTITY(waterent);
@@ -1221,8 +1267,13 @@ void R_UpdateFogParameters()
 			tr.fogSky = 1.0f;
 			tr.fogEnabled = true;
 		}
+		else if( ApplyLiquidFog( R_ViewLiquidColor( waterEntity )))
+			return;
 	}
-	else
+	else if( tr.waterlevel >= 3 && ApplyLiquidFog( R_ViewLiquidColor( nullptr )))
+		return;
+
+	if( !waterEntity )
 	{
 		const float skyScale = FBitSet( RI->params, RP_SKYPORTALVIEW ) ? tr.sky_camera->curstate.scale : 1.0f;
 		const FogState fog = CurrentFog();

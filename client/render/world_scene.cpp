@@ -582,6 +582,26 @@ void World_BindSurfaceUniforms( word hProgram, const world_surface_t &surface, b
 			}
 			u->SetValue( r, g, b, a );
 			break;
+		case UT_LIQUIDCOLOR:
+			{
+				const byte *liquid = mat->impl->liquidColor;
+				float opacity = Q_min( liquid[3] * ( 1.2f / 255.0f ), 0.85f );
+				r = liquid[0] / 255.0f, g = liquid[1] / 255.0f, b = liquid[2] / 255.0f;
+				// the colour of the entity is stronger than the one of the texture
+				if( e && ( e->curstate.rendercolor.r || e->curstate.rendercolor.g || e->curstate.rendercolor.b )
+					&& !FBitSet( mat->flags, BRUSH_CONVEYOR ))
+				{
+					r = e->curstate.rendercolor.r / 255.0f;
+					g = e->curstate.rendercolor.g / 255.0f;
+					b = e->curstate.rendercolor.b / 255.0f;
+					if( !liquid[3] )
+						opacity = 0.5f;
+				}
+				else if( !liquid[0] && !liquid[1] && !liquid[2] )
+					opacity = 0.0f;	// the texture has no colour
+				u->SetValue( r, g, b, opacity );
+			}
+			break;
 		case UT_SMOOTHNESS:
 			if( FBitSet( mat->flags, BRUSH_MULTI_LAYERS ) && surface.terrain )
 			{
@@ -1197,6 +1217,49 @@ copy .mat description params into a renderer material (same field set the
 BSP30 loader applies while building world materials)
 =================
 */
+/*
+=================
+World_OverrideLiquidColor
+
+scripts/liquid_colors.txt: <texture> <red> <green> <blue> <density> [map]
+a line for the loaded map is stronger than one for all maps
+=================
+*/
+void World_OverrideLiquidColor( const char *texture, byte *color )
+{
+	char *file = (char *)gEngfuncs.COM_LoadFile( "scripts/liquid_colors.txt", 5, nullptr );
+	if( !file )
+		return;
+
+	char map[64] = {};
+	if( worldmodel )
+		COM_FileBase( worldmodel->name, map );
+
+	bool found_for_map = false;
+	for( const char *line = file; *line; )
+	{
+		const size_t length = strcspn( line, "\n" );
+		char text[256] = {};
+		Q_strncpy( text, line, Q_min( length + 1, sizeof( text )));
+		line += length + ( line[length] ? 1 : 0 );
+
+		if( char *comment = strstr( text, "//" ))
+			*comment = '\0';
+
+		char name[64] = {}, only_map[64] = {};
+		int values[4];
+		if( sscanf( text, "%63s %d %d %d %d %63s", name, &values[0], &values[1], &values[2], &values[3], only_map ) < 5 )
+			continue;
+		if( Q_stricmp( name, texture ) || ( only_map[0] ? Q_stricmp( only_map, map ) != 0 : found_for_map ))
+			continue;
+
+		found_for_map = only_map[0] != 0;
+		for( int i = 0; i < 4; i++ )
+			color[i] = byte( bound( 0, values[i], 255 ));
+	}
+	gEngfuncs.COM_FreeFile( file );
+}
+
 void World_ApplyMaterialDesc( material_t *mat, const matdesc_t *desc )
 {
 	if( !mat || !mat->impl || !desc )

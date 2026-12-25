@@ -574,7 +574,7 @@ namespace
 	}
 
 	static bool ExtractWadTexture( const std::vector<PxwmWad> &wads, const std::string &wanted,
-		int &width, int &height, std::vector<unsigned char> &rgba, bool &has_alpha )
+		int &width, int &height, std::vector<unsigned char> &rgba, bool &has_alpha, byte *liquid_color = nullptr )
 	{
 		// The exact name has to win: GEOM UVs are in texels of the texture the
 		// compiler saw, a different one changes the tiling. GoldSrc liquids
@@ -635,6 +635,12 @@ namespace
 					const int numcolors = int( ReadLE16( pixels + all_mips ));
 					if( numcolors < 256 )
 						return false;
+					if( liquid_color )
+					{
+						// GoldSrc liquids keep their colour in the fourth and their density in the fifth palette entry
+						memcpy( liquid_color, palette + 9, 3 );
+						liquid_color[3] = palette[12];
+					}
 					rgba.resize( mip_size * 4 );
 					const bool transparent = lump_name[0] == '{';
 					for( size_t px = 0; px < mip_size; ++px )
@@ -975,6 +981,14 @@ namespace
 		Q_snprintf( glowmap, sizeof( glowmap ), "textures/%s_luma", name.c_str());
 
 		mat->impl->gl_diffuse_id = LoadMaterialTexture( wads, name, texture_cache, serial );
+		if( name[0] == '!' || !Q_strnicmp( name.c_str(), "water", 5 ))
+		{
+			int width = 0, height = 0;
+			bool has_alpha = false;
+			std::vector<unsigned char> rgba;
+			ExtractWadTexture( wads, name, width, height, rgba, has_alpha, mat->impl->liquidColor );
+			World_OverrideLiquidColor( name.c_str(), mat->impl->liquidColor );
+		}
 		mat->impl->gl_normalmap_id = LoadAuxTexture( bumpmap, bumpmap_alt, tr.normalmapTexture, TF_NORMALMAP );
 		mat->impl->gl_specular_id = LoadAuxTexture( glossmap, glossmap_pbr, tr.blackTexture, 0, glossmap_alt );
 		mat->impl->gl_heightmap_id = LoadAuxTexture( heightmap, heightmap_alt, tr.blackTexture, 0 );
@@ -2247,6 +2261,16 @@ static void Pxwm_SetupPuddles( world_scene_surface_t &surface )
 void Pxwm_InvalidateBindCache( void )
 {
 	g_pxwm_bind_cache.valid = false;
+}
+
+const byte *Pxwm_LiquidColor( int submodel )
+{
+	for( const world_scene_surface_t &surface : g_pxwm.scene.surfaces )
+	{
+		if( Q_max( surface.submodel, 0 ) == submodel && surface.base_material && FBitSet( surface.base_material->flags, BRUSH_LIQUID ))
+			return surface.base_material->impl->liquidColor;
+	}
+	return nullptr;
 }
 
 /*

@@ -36,4 +36,5 @@ typedef struct mbrushmat_s
 	TextureHandle	gl_specular_id;		// specular
 	TextureHandle	gl_glowmap_id;		// self-illuminate parts
 	TextureHandle	gl_heightmap_id;	// parallax bumpmap
+	byte		liquidColor[4];		// of liquids: colour and density from the WAD palette of the texture
 } mbrushmaterial_t;

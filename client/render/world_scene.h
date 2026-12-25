@@ -109,6 +109,8 @@ cl_entity_t *World_SurfaceEntity( const world_surface_t &surface );
 cl_entity_t *R_WorldEntity( void );
 void World_MapPxwmMaterial( material_t *mat, const char *name, const uint32_t pxwm_flags, const uint32_t pxwm_surface_flags, bool *flags_reported );
 void World_ApplyMaterialDesc( material_t *mat, const matdesc_t *desc );
+// replaces the colour of a liquid texture with the one of scripts/liquid_colors.txt
+void World_OverrideLiquidColor( const char *texture, byte *color );
 void World_ComputeVertexBasis( world_vertex_t &vertex );
 void World_SelectCubemaps( const Vector &center, const Vector *plane_normal, mcubemap_t **out0, mcubemap_t **out1, float &lerp_factor );
 void World_TransformBounds( const Vector &mins, const Vector &maxs, const float *matrix, Vector &outmins, Vector &outmaxs );

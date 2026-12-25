@@ -17,6 +17,8 @@ void Pxwm_FreeWorld( void );
 bool Pxwm_IsWorldLoaded( void );
 void Pxwm_AddWorldDrawLists( void );
 void Pxwm_InvalidateBindCache( void );
+// colour and density of the liquid of a brush model, 0 is the world
+const byte *Pxwm_LiquidColor( int submodel );
 int Pxwm_CompareSolidEntries( const CSolidEntry *a, const CSolidEntry *b );
 void Pxwm_DrawSolidEntry( CSolidEntry *entry );	// collects the surface, has to be finished with
 void Pxwm_FlushSolidEntries( void );		// this before anything else is drawn

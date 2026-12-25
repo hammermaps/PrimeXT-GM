@@ -46,6 +46,7 @@ uniform sampler2D		u_DepthMap;
 uniform vec3		u_ViewOrigin;
 uniform float		u_ReflectScale;
 uniform vec4		u_RenderColor;
+uniform vec4		u_LiquidColor;	// rgb - colour of the liquid, a - how much of it covers the ground
 uniform vec4		u_FogParams;
 uniform float		u_RealTime;
 uniform float		u_zFar;
@@ -279,7 +280,14 @@ void main( void )
 
 #if defined( LIQUID_SURFACE )
 	vec3 waterColor = u_RenderColor.rgb;
+	vec3 liquidBody = ConvertSRGBToLinear( u_LiquidColor.rgb );
+	float liquidPeak = max( max( liquidBody.r, liquidBody.g ), max( liquidBody.b, 0.001 ));
+	waterColor *= mix( vec3( 1.0 ), liquidBody / liquidPeak, saturate( u_LiquidColor.a * 1.5 ));
 	vec3 refracted = mix( screenmap, screenmap * waterColor, waterBorderFactor ); // smooth transition between water and ground
+#if !defined( LIQUID_UNDERWATER )
+	// the liquid itself, as bright as its surroundings
+	refracted = mix( refracted, liquidBody * ( GetLuminance( screenmap ) * 2.5 + 0.03 ), u_LiquidColor.a * waterBorderFactor );
+#endif // LIQUID_UNDERWATER
 #if defined( REFLECTION_CUBEMAP )
 	// blend refracted and reflected part together 
 	float fresnel = GetFresnel( V, N, WATER_F0_VALUE, FRESNEL_FACTOR );
