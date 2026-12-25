@@ -166,10 +166,8 @@ LightingData ComputeLightingBRDF(vec3 N, vec3 V, vec3 L, vec3 albedo, vec3 light
 	float NdotL = clamp(dot(N, L), 0.0, 1.0);
 	if (NdotL <= 0.0)
 		return lighting;
-#if !defined( LIGHTMAP_DEBUG ) && !defined( LIGHTVEC_DEBUG )
-	if (dot(N, V) <= 0.0)
-		return lighting;
-#endif
+	// Smoothed normals point away from the viewer at silhouettes. Only the
+	// specular part vanishes there (G is 0), the surface keeps its diffuse light.
 	vec3 H = SafeNormalize(L + V, N);
 	
 	// Cook-Torrance BRDF
