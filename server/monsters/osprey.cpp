@@ -53,6 +53,13 @@ BEGIN_DATADESC( COsprey )
 END_DATADESC()
 
 
+const COsprey::fleet_t &COsprey::Fleet( void )
+{
+	static const fleet_t fleet = { "models/osprey.mdl", "monster_human_grunt",
+		"models/osprey_tailgibs.mdl", "models/osprey_bodygibs.mdl", "models/osprey_enginegibs.mdl" };
+	return fleet;
+}
+
 void COsprey :: Spawn( void )
 {
 	Precache( );
@@ -63,7 +70,7 @@ void COsprey :: Spawn( void )
 	if (pev->model)
 		SET_MODEL(ENT(pev), STRING(pev->model)); //LRC
 	else
-		SET_MODEL(ENT(pev), "models/osprey.mdl");
+		SET_MODEL(ENT(pev), Fleet().model );
 	UTIL_SetSize(pev, Vector( -400, -400, -100), Vector(400, 400, 32));
 	UTIL_SetOrigin( this, GetLocalOrigin( ));
 
@@ -98,21 +105,21 @@ void COsprey :: Spawn( void )
 
 void COsprey::Precache( void )
 {
-	UTIL_PrecacheOther( "monster_human_grunt" );
+	UTIL_PrecacheOther( Fleet().trooper );
 
 	if (pev->model)
 		PRECACHE_MODEL((char*)STRING(pev->model)); //LRC
 	else
-		PRECACHE_MODEL("models/osprey.mdl");
+		PRECACHE_MODEL( (char *)Fleet().model );
 	PRECACHE_MODEL("models/HVR.mdl");
 
 
 	m_iSpriteTexture = PRECACHE_MODEL( "sprites/rope.spr" );
 
 	m_iExplode	= PRECACHE_MODEL( "sprites/fexplo.spr" );
-	m_iTailGibs = PRECACHE_MODEL( "models/osprey_tailgibs.mdl" );
-	m_iBodyGibs = PRECACHE_MODEL( "models/osprey_bodygibs.mdl" );
-	m_iEngineGibs = PRECACHE_MODEL( "models/osprey_enginegibs.mdl" );
+	m_iTailGibs = PRECACHE_MODEL( (char *)Fleet().tailGibs );
+	m_iBodyGibs = PRECACHE_MODEL( (char *)Fleet().bodyGibs );
+	m_iEngineGibs = PRECACHE_MODEL( (char *)Fleet().engineGibs );
 
 	PrecacheSoundScript( SOUND_ROTOR );
 	PrecacheSoundScript( SOUND_NPC_CRASH );
@@ -128,7 +135,7 @@ void COsprey :: FindAllThink( void )
 	CBaseEntity *pEntity = NULL;
 
 	m_iUnits = 0;
-	while (m_iUnits < MAX_CARRY && (pEntity = UTIL_FindEntityByClassname( pEntity, "monster_human_grunt" )) != NULL)
+	while (m_iUnits < MAX_CARRY && (pEntity = UTIL_FindEntityByClassname( pEntity, Fleet().trooper )) != NULL)
 	{
 		if (pEntity->IsAlive())
 		{
@@ -216,8 +223,9 @@ CBaseMonster *COsprey :: MakeGrunt( Vector vecSrc )
 			{
 				m_hGrunt[i]->SUB_StartFadeOut( );
 			}
-			pEntity = Create( "monster_human_grunt", vecSrc, GetAbsAngles() );
+			pEntity = Create( (char *)Fleet().trooper, vecSrc, GetAbsAngles() );
 			pGrunt = pEntity->MyMonsterPointer( );
+			PrepareTrooper( pGrunt );
 			pGrunt->pev->movetype = MOVETYPE_FLY;
 			pGrunt->SetAbsVelocity( Vector( 0, 0, RANDOM_FLOAT( -196, -128 ) ));
 			pGrunt->SetActivity( ACT_GLIDE );

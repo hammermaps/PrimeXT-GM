@@ -40,6 +40,18 @@ class COsprey : public CBaseMonster
 	DECLARE_CLASS( COsprey, CBaseMonster );
 public:
 	DECLARE_DATADESC();
+
+protected:
+	// what differs for other transports
+	struct fleet_t
+	{
+		const char	*model, *trooper;
+		const char	*tailGibs, *bodyGibs, *engineGibs;
+	};
+	virtual const fleet_t &Fleet( void );
+	virtual void PrepareTrooper( CBaseMonster *pTrooper ) {}
+
+public:
 	
 	int ObjectCaps( void ) { return BaseClass :: ObjectCaps() & ~FCAP_ACROSS_TRANSITION; }
 	

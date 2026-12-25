@@ -74,8 +74,9 @@ public:
 	BOOL CheckRangeAttack1( float flDot, float flDist );		// Stomp attack
 	void SetObjectCollisionBox( void )
 	{
-		pev->absmin = GetAbsOrigin() + Vector( -80, -80, 0 );
-		pev->absmax = GetAbsOrigin() + Vector( 80, 80, 214 );
+		const float half = Traits().halfBox;
+		pev->absmin = GetAbsOrigin() + Vector( -half, -half, 0 );
+		pev->absmax = GetAbsOrigin() + Vector( half, half, Traits().boxHeight );
 	}
 
 	Schedule_t *GetScheduleOfType( int Type );
@@ -104,18 +105,38 @@ public:
 	DECLARE_DATADESC();
 	CUSTOM_SCHEDULES;
 
+protected:
+	// what differs for the young
+	struct traits_t
+	{
+		const char	*model;
+		const char	*sounds;		// prefix of the sound scripts
+		float		halfBox, boxHeight;	// for hits
+		float		flameLength;
+		int		flameWidth, flameCoreWidth;
+		float		eyeScale;
+	};
+	virtual const traits_t &Traits( void );
+	virtual float HealthOfKind( void );
+	virtual float SlashDamage( void );
+	virtual float FireDamage( void );
+	virtual float StompDamage( void );
+	virtual void StyleStomp( CBaseEntity *pStomp ) {}
+	void RemoveEyes( void ) { UTIL_Remove( m_pEyeGlow ); m_pEyeGlow = NULL; }
+	const char *Sound( const char *name ) { return va( "%s.%s", Traits().sounds, name ); }
+	CBaseEntity* GargantuaCheckTraceHullAttack(float flDist, int iDamage, int iDmgType);
+
+	float		m_seeTime;		// Time to attack (when I see the enemy, I set this)
+
 private:
 	static const char *pRicSounds[];
 	static const char *pIdleSounds[];
 	static const char *pAlertSounds[];
 
-	CBaseEntity* GargantuaCheckTraceHullAttack(float flDist, int iDamage, int iDmgType);
-
 	CSprite		*m_pEyeGlow;		// Glow around the eyes
 	CBeam		*m_pFlame[4];		// Flame beams
 
 	int		m_eyeBrightness;		// Brightness target
-	float		m_seeTime;		// Time to attack (when I see the enemy, I set this)
 	float		m_flameTime;		// Time of next flame attack
 	float		m_painSoundTime;		// Time of next pain sound
 	float		m_streakTime;		// streak timer (don't send too many)
@@ -125,24 +146,3 @@ private:
 };
 
 void SpawnExplosion( Vector center, float randomRange, float time, int magnitude );
-
-// HACKHACK Cut and pasted from explode.cpp
-void SpawnExplosion( Vector center, float randomRange, float time, int magnitude )
-{
-	KeyValueData	kvd;
-	char			buf[128];
-
-	center.x += RANDOM_FLOAT( -randomRange, randomRange );
-	center.y += RANDOM_FLOAT( -randomRange, randomRange );
-
-	CBaseEntity *pExplosion = CBaseEntity::Create( "env_explosion", center, g_vecZero, NULL );
-	sprintf( buf, "%3d", magnitude );
-	kvd.szKeyName = "iMagnitude";
-	kvd.szValue = buf;
-	pExplosion->KeyValue( &kvd );
-	pExplosion->pev->spawnflags |= SF_ENVEXPLOSION_NODAMAGE;
-
-	pExplosion->Spawn();
-	pExplosion->SetThink( &CBaseEntity::SUB_CallUseToggle );
-	pExplosion->pev->nextthink = gpGlobals->time + time;
-}

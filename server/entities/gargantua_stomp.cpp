@@ -20,7 +20,7 @@
 #include "env_sprite.h"
 
 LINK_ENTITY_TO_CLASS( garg_stomp, CStomp );
-CStomp *CStomp::StompCreate( const Vector &origin, const Vector &end, float speed )
+CStomp *CStomp::StompCreate( const Vector &origin, const Vector &end, float speed, float damage, CBaseEntity *pOwner )
 {
 	CStomp *pStomp = GetClassPtr( (CStomp *)NULL );
 	
@@ -29,6 +29,8 @@ CStomp *CStomp::StompCreate( const Vector &origin, const Vector &end, float spee
 	pStomp->pev->scale = dir.Length();
 	pStomp->pev->movedir = dir.Normalize();
 	pStomp->pev->speed = speed;
+	pStomp->pev->dmg = damage;
+	pStomp->pev->owner = pOwner ? pOwner->edict() : NULL;
 	pStomp->Spawn();
 	
 	return pStomp;
@@ -68,7 +70,7 @@ void CStomp::Think( void )
 			pevOwner = VARS(pev->owner);
 
 		if ( pEntity )
-			pEntity->TakeDamage( pev, pevOwner, gSkillData.gargantuaDmgStomp, DMG_SONIC );
+			pEntity->TakeDamage( pev, pevOwner, pev->dmg, DMG_SONIC );
 	}
 	
 	// Accelerate the effect
@@ -82,7 +84,7 @@ void CStomp::Think( void )
 
 		for ( int i = 0; i < 2; i++ )
 		{
-			CSprite *pSprite = CSprite::SpriteCreate( GARG_STOMP_SPRITE_NAME, GetAbsOrigin(), TRUE );
+			CSprite *pSprite = CSprite::SpriteCreate( STRING( pev->model ), GetAbsOrigin(), TRUE );
 			if ( pSprite )
 			{
 				UTIL_TraceLine( GetAbsOrigin(), GetAbsOrigin() - Vector( 0, 0, 500 ), ignore_monsters, edict(), &tr );
@@ -91,7 +93,11 @@ void CStomp::Think( void )
 				// pSprite->AnimateAndDie( RANDOM_FLOAT( 8.0, 12.0 ) );
 				pSprite->pev->nextthink = gpGlobals->time + 0.3;
 				pSprite->SetThink( &CBaseEntity::SUB_Remove );
-				pSprite->SetTransparency( kRenderTransAdd, 255, 255, 255, 255, kRenderFxFadeFast );
+				// the owner may give it another colour and size
+				const Vector color = pev->rendercolor == g_vecZero ? Vector( 255, 255, 255 ) : pev->rendercolor;
+				pSprite->SetTransparency( kRenderTransAdd, color.x, color.y, color.z, 255, kRenderFxFadeFast );
+				if( pev->frags > 0.0f )
+					pSprite->pev->scale = pev->frags;
 			}
 		}
 		pev->dmgtime += STOMP_INTERVAL;

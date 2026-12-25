@@ -28,3 +28,11 @@ These monsters come from halflife-featureful. Their models and sounds are not pa
 ## Heavy Weapons Grunt
 
 `monster_hwgrunt` carries a minigun. He spins it up and keeps firing, 100 rounds at most, and goes on for a moment when the enemy hides. There is no weapon for the player to pick up. `monster_hwgrunt_repel` comes down on a rope.
+
+## Baby Gargantua
+
+`monster_babygarg` is the young of the gargantua. It claws, kicks, breathes short flames and sends a small stomp wave. It has no armour: every weapon hurts it, and it dies like other animals instead of exploding.
+
+## Black Ops Osprey
+
+`monster_blkop_osprey` is the transport of the Black Ops. It works like `monster_osprey`, looks different and lets male assassins down on ropes. It brings back as many as there are on the map when it starts.

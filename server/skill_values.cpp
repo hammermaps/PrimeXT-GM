@@ -124,6 +124,10 @@ static const skill_default_t g_skillDefaults[] =
 	{ "civilian_health", { 0, 0, 0 } },	// 0: as the scientist
 	{ "rgrunt_explode", { 100, 100, 100 } },
 	{ "hwgrunt_health", { 100, 110, 120 } },
+	{ "babygargantua_health", { 400, 500, 600 } },
+	{ "babygargantua_dmg_slash", { 10, 25, 25 } },
+	{ "babygargantua_dmg_fire", { 2, 3, 3 } },
+	{ "babygargantua_dmg_stomp", { 40, 50, 50 } },
 	{ "eyescanner_sentence_delay", { 0, 0, 0 } },	// seconds between the sound and the sentence
 };
 

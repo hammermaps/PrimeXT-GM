@@ -99,6 +99,7 @@ Sounds in the column "Based on" pass on their changes: `NPC.AttackHit` changes t
 | monster_civilian | `Civilian.` `Pain`, `Die` | |
 | monster_robogrunt | `RGrunt.` `Die`, `Pain`, `Spark` | |
 | | `RGrunt.` `Reload`, `9MM`, `GrenadeLaunch`, `Shotgun` | `NPC.*` |
+| monster_babygarg | `BabyGarg.` `Idle`, `Alert`, `Attack`, `AttackHit`, `AttackMiss`, `Pain`, `Die`, `Footstep`, `Breath`, `StompSound`, `BeamAttackOn`, `BeamAttackRun`, `BeamAttackOff` | |
 | monster_hwgrunt | `HWGrunt.` `Pain`, `Die`, `Shoot`, `Spinup`, `Spindown` | |
 | monster_alien_voltigore | `Voltigore.` `Idle`, `Alert`, `Pain`, `Die`, `BeamAttack` | |
 | | `Voltigore.AttackHit`, `Voltigore.AttackMiss` | `NPC.*` |

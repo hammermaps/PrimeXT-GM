@@ -43,7 +43,7 @@ class CStomp : public CBaseEntity
 public:
 	void Spawn( void );
 	void Think( void );
-	static CStomp *StompCreate( const Vector &origin, const Vector &end, float speed );
+	static CStomp *StompCreate( const Vector &origin, const Vector &end, float speed, float damage, CBaseEntity *pOwner );
 
 private:
 // UNDONE: re-use this sprite list instead of creating new ones all the time

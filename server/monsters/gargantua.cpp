@@ -27,7 +27,39 @@ class CSmoker;
 
 int gStompSprite = 0, gGargGibModel = 0;
 
+// HACKHACK Cut and pasted from explode.cpp
+void SpawnExplosion( Vector center, float randomRange, float time, int magnitude )
+{
+	KeyValueData	kvd;
+	char			buf[128];
+
+	center.x += RANDOM_FLOAT( -randomRange, randomRange );
+	center.y += RANDOM_FLOAT( -randomRange, randomRange );
+
+	CBaseEntity *pExplosion = CBaseEntity::Create( "env_explosion", center, g_vecZero, NULL );
+	sprintf( buf, "%3d", magnitude );
+	kvd.szKeyName = "iMagnitude";
+	kvd.szValue = buf;
+	pExplosion->KeyValue( &kvd );
+	pExplosion->pev->spawnflags |= SF_ENVEXPLOSION_NODAMAGE;
+
+	pExplosion->Spawn();
+	pExplosion->SetThink( &CBaseEntity::SUB_CallUseToggle );
+	pExplosion->pev->nextthink = gpGlobals->time + time;
+}
+
 LINK_ENTITY_TO_CLASS( monster_gargantua, CGargantua );
+
+const CGargantua::traits_t &CGargantua::Traits( void )
+{
+	static const traits_t traits = { "models/garg.mdl", "Garg", 80.0f, 214.0f, GARG_FLAME_LENGTH, 240, 140, 1.0f };
+	return traits;
+}
+
+float CGargantua::HealthOfKind( void ) { return gSkillData.gargantuaHealth; }
+float CGargantua::SlashDamage( void ) { return gSkillData.gargantuaDmgSlash; }
+float CGargantua::FireDamage( void ) { return gSkillData.gargantuaDmgFire; }
+float CGargantua::StompDamage( void ) { return gSkillData.gargantuaDmgStomp; }
 
 BEGIN_DATADESC( CGargantua )
 	DEFINE_FIELD( m_pEyeGlow, FIELD_CLASSPTR ),
@@ -220,9 +252,11 @@ void CGargantua::StompAttack( void )
 	Vector vecEnd = (vecAim * 1024) + vecStart;
 
 	UTIL_TraceLine( vecStart, vecEnd, ignore_monsters, edict(), &trace );
-	CStomp::StompCreate( vecStart, trace.vecEndPos, 0 );
+	CStomp *pStomp = CStomp::StompCreate( vecStart, trace.vecEndPos, 0, StompDamage(), this );
+	if( pStomp )
+		StyleStomp( pStomp );
 	UTIL_ScreenShake( GetAbsOrigin(), 12.0, 100.0, 2.0, 1000 );
-	EmitSoundScript( "Garg.StompSound" );
+	EmitSoundScript( Sound( "StompSound" ));
 
 	UTIL_TraceLine( GetAbsOrigin(), GetAbsOrigin() - Vector( 0, 0, 20 ), ignore_monsters, edict(), &trace );
 
@@ -241,16 +275,16 @@ void CGargantua :: FlameCreate( void )
 	for ( i = 0; i < 4; i++ )
 	{
 		if ( i < 2 )
-			m_pFlame[i] = CBeam::BeamCreate( GARG_BEAM_SPRITE_NAME, 240 );
+			m_pFlame[i] = CBeam::BeamCreate( GARG_BEAM_SPRITE_NAME, Traits().flameWidth );
 		else
-			m_pFlame[i] = CBeam::BeamCreate( GARG_BEAM_SPRITE2, 140 );
+			m_pFlame[i] = CBeam::BeamCreate( GARG_BEAM_SPRITE2, Traits().flameCoreWidth );
 		if ( m_pFlame[i] )
 		{
 			int attach = i%2;
 			// attachment is 0 based in GetAttachment
 			GetAttachment( attach+1, posGun, angleGun );
 
-			Vector vecEnd = (gpGlobals->v_forward * GARG_FLAME_LENGTH) + posGun;
+			Vector vecEnd = (gpGlobals->v_forward * Traits().flameLength) + posGun;
 			UTIL_TraceLine( posGun, vecEnd, dont_ignore_monsters, edict(), &trace );
 
 			m_pFlame[i]->PointEntInit( trace.vecEndPos, entindex() );
@@ -266,8 +300,8 @@ void CGargantua :: FlameCreate( void )
 			CSoundEnt::InsertSound( bits_SOUND_COMBAT, posGun, 384, 0.3 );
 		}
 	}
-	EmitSoundScript( "Garg.BeamAttackOn" );
-	EmitSoundScript( "Garg.BeamAttackRun" );
+	EmitSoundScript( Sound( "BeamAttackOn" ));
+	EmitSoundScript( Sound( "BeamAttackRun" ));
 }
 
 
@@ -309,7 +343,7 @@ void CGargantua :: FlameUpdate( void )
 			UTIL_MakeVectors( vecAim );
 
 			GetAttachment( i+1, vecStart, angleGun );
-			Vector vecEnd = vecStart + (gpGlobals->v_forward * GARG_FLAME_LENGTH); //  - offset[i] * gpGlobals->v_right;
+			Vector vecEnd = vecStart + (gpGlobals->v_forward * Traits().flameLength); //  - offset[i] * gpGlobals->v_right;
 
 			UTIL_TraceLine( vecStart, vecEnd, dont_ignore_monsters, edict(), &trace );
 
@@ -323,7 +357,7 @@ void CGargantua :: FlameUpdate( void )
 				UTIL_DecalTrace( &trace, "{smscorch1" );
 			}
 			// RadiusDamage( trace.vecEndPos, pev, pev, gSkillData.gargantuaDmgFire, CLASS_ALIEN_MONSTER, DMG_BURN );
-			FlameDamage( vecStart, trace.vecEndPos, pev, pev, gSkillData.gargantuaDmgFire, CLASS_ALIEN_MONSTER, DMG_BURN );
+			FlameDamage( vecStart, trace.vecEndPos, pev, pev, FireDamage(), CLASS_ALIEN_MONSTER, DMG_BURN );
 
 			MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
 				WRITE_BYTE( TE_ELIGHT );
@@ -419,7 +453,7 @@ void CGargantua :: FlameDestroy( void )
 {
 	int i;
 
-	EmitSoundScript( "Garg.BeamAttackOff" );
+	EmitSoundScript( Sound( "BeamAttackOff" ));
 	for ( i = 0; i < 4; i++ )
 	{
 		if ( m_pFlame[i] )
@@ -495,13 +529,13 @@ void CGargantua :: Spawn()
 	if (pev->model)
 		SET_MODEL(ENT(pev), STRING(pev->model)); //LRC
 	else
-		SET_MODEL(ENT(pev), "models/garg.mdl");
+		SET_MODEL(ENT(pev), Traits().model );
 	UTIL_SetSize( pev, Vector( -32, -32, 0 ), Vector( 32, 32, 64 ) );
 
 	pev->solid			= SOLID_SLIDEBOX;
 	pev->movetype		= MOVETYPE_STEP;
 	m_bloodColor		= BLOOD_COLOR_GREEN;
-	if (!pev->health) pev->health	= gSkillData.gargantuaHealth;
+	if (!pev->health) pev->health	= HealthOfKind();
 	//pev->view_ofs		= Vector ( 0, 0, 96 );// taken from mdl file
 	m_flFieldOfView		= -0.2;// width of forward view cone ( as a dotproduct result )
 	m_MonsterState		= MONSTERSTATE_NONE;
@@ -511,6 +545,7 @@ void CGargantua :: Spawn()
 	m_pEyeGlow = CSprite::SpriteCreate( GARG_EYE_SPRITE_NAME, GetAbsOrigin(), FALSE );
 	m_pEyeGlow->SetTransparency( kRenderGlow, 255, 255, 255, 0, kRenderFxNoDissipation );
 	m_pEyeGlow->SetAttachment( edict(), 1 );
+	m_pEyeGlow->pev->scale = Traits().eyeScale;
 	EyeOff();
 	m_seeTime = gpGlobals->time + 5;
 	m_flameTime = gpGlobals->time + 2;
@@ -527,7 +562,7 @@ void CGargantua :: Precache()
 	if (pev->model)
 		PRECACHE_MODEL((char*)STRING(pev->model)); //LRC
 	else
-		PRECACHE_MODEL("models/garg.mdl");
+		PRECACHE_MODEL( (char *)Traits().model );
 	PRECACHE_MODEL( GARG_EYE_SPRITE_NAME );
 	PRECACHE_MODEL( GARG_BEAM_SPRITE_NAME );
 	PRECACHE_MODEL( GARG_BEAM_SPRITE2 );
@@ -572,7 +607,7 @@ void CGargantua::TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vec
 	{
 		if ( m_painSoundTime < gpGlobals->time )
 		{
-			EmitSoundScript( "Garg.Pain" );
+			EmitSoundScript( Sound( "Pain" ));
 			m_painSoundTime = gpGlobals->time + RANDOM_FLOAT( 2.5, 4 );
 		}
 	}
@@ -673,7 +708,7 @@ BOOL CGargantua::CheckMeleeAttack2( float flDot, float flDist )
 	{
 		if (flDot >= 0.8 && flDist > GARG_ATTACKDIST)
 		{
-			if ( flDist <= GARG_FLAME_LENGTH )
+			if ( flDist <= Traits().flameLength )
 				return TRUE;
 		}
 	}
@@ -716,7 +751,7 @@ void CGargantua::HandleAnimEvent(MonsterEvent_t *pEvent)
 	case GARG_AE_SLASH_LEFT:
 		{
 			// HACKHACK!!!
-			CBaseEntity *pHurt = GargantuaCheckTraceHullAttack( GARG_ATTACKDIST + 10.0, gSkillData.gargantuaDmgSlash, DMG_SLASH );
+			CBaseEntity *pHurt = GargantuaCheckTraceHullAttack( GARG_ATTACKDIST + 10.0, SlashDamage(), DMG_SLASH );
 			if (pHurt)
 			{
 				if ( pHurt->pev->flags & (FL_MONSTER|FL_CLIENT) )
@@ -727,10 +762,10 @@ void CGargantua::HandleAnimEvent(MonsterEvent_t *pEvent)
 					//UTIL_MakeVectors(GetAbsAngles());	// called by CheckTraceHullAttack
 					pHurt->SetAbsVelocity( pHurt->GetAbsVelocity() - gpGlobals->v_right * 100 );
 				}
-				EmitSoundScript( "Garg.AttackHit" );
+				EmitSoundScript( Sound( "AttackHit" ));
 			}
 			else // Play a random attack miss sound
-				EmitSoundScript( "Garg.AttackMiss" );
+				EmitSoundScript( Sound( "AttackMiss" ));
 
 			Vector forward;
 			UTIL_MakeVectorsPrivate( GetAbsAngles(), forward, NULL, NULL );
@@ -740,7 +775,7 @@ void CGargantua::HandleAnimEvent(MonsterEvent_t *pEvent)
 	case GARG_AE_RIGHT_FOOT:
 	case GARG_AE_LEFT_FOOT:
 		UTIL_ScreenShake( GetAbsOrigin(), 4.0, 3.0, 1.0, 750 );
-		EmitSoundScript( "Garg.Footstep" );
+		EmitSoundScript( Sound( "Footstep" ));
 		break;
 
 	case GARG_AE_STOMP:
@@ -749,7 +784,7 @@ void CGargantua::HandleAnimEvent(MonsterEvent_t *pEvent)
 		break;
 
 	case GARG_AE_BREATHE:
-		EmitSoundScript( "Garg.Breath" );
+		EmitSoundScript( Sound( "Breath" ));
 		break;
 
 	default:
@@ -842,7 +877,7 @@ void CGargantua::StartTask( Task_t *pTask )
 
 	case TASK_SOUND_ATTACK:
 		if ( RANDOM_LONG(0,100) < 30 )
-			EmitSoundScript( "Garg.Attack" );
+			EmitSoundScript( Sound( "Attack" ));
 		TaskComplete();
 		break;
 	
