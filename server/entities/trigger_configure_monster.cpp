@@ -39,6 +39,7 @@ private:
 	int	m_prisonerTo = 0;
 	int	m_ignoredBy = 0;
 	int	m_gibPolicy = 0;
+	int		m_freeRoam;
 	int	m_soundMask = 0;	// -2 resets
 	string_t	m_iszTriggerTarget = iStringNull;	// "null" removes it
 	string_t	m_iszUse = iStringNull;
@@ -64,6 +65,7 @@ BEGIN_DATADESC( CTriggerConfigureMonster )
 	DEFINE_KEYFIELD( m_prisonerTo, FIELD_INTEGER, "prisonerto" ),
 	DEFINE_KEYFIELD( m_ignoredBy, FIELD_INTEGER, "ignoredby" ),
 	DEFINE_KEYFIELD( m_gibPolicy, FIELD_INTEGER, "gib_policy" ),
+	DEFINE_KEYFIELD( m_freeRoam, FIELD_INTEGER, "freeroam" ),
 	DEFINE_KEYFIELD( m_soundMask, FIELD_INTEGER, "soundmask" ),
 	DEFINE_KEYFIELD( m_iszTriggerTarget, FIELD_STRING, "TriggerTarget" ),
 	DEFINE_KEYFIELD( m_iszUse, FIELD_STRING, "UseSentence" ),
@@ -79,7 +81,7 @@ void CTriggerConfigureMonster::KeyValue( KeyValueData *pkvd )
 		&& !ReadKey( pkvd, "bloodcolor", m_bloodColor ) && !ReadKey( pkvd, "TriggerCondition", m_triggerCondition )
 		&& !ReadKey( pkvd, "act_out_of_pvs", m_actOutOfPVS ) && !ReadKey( pkvd, "ignore_push_flag", m_ignorePush )
 		&& !ReadKey( pkvd, "TriggerAltCondition", m_altCondition ) && !ReadKey( pkvd, "prisonerto", m_prisonerTo )
-		&& !ReadKey( pkvd, "ignoredby", m_ignoredBy ) && !ReadKey( pkvd, "gib_policy", m_gibPolicy ) && !ReadKey( pkvd, "soundmask", m_soundMask )
+		&& !ReadKey( pkvd, "ignoredby", m_ignoredBy ) && !ReadKey( pkvd, "gib_policy", m_gibPolicy ) && !ReadKey( pkvd, "freeroam", m_freeRoam ) && !ReadKey( pkvd, "soundmask", m_soundMask )
 		&& !ReadKey( pkvd, "provoked_state", m_provoked ) && !ReadStringKey( pkvd, "TriggerTarget", m_iszTriggerTarget )
 		&& !ReadStringKey( pkvd, "UseSentence", m_iszUse ) && !ReadStringKey( pkvd, "UnUseSentence", m_iszUnUse )
 		&& !ReadStringKey( pkvd, "RefusalSentence", m_iszDecline ))
@@ -133,6 +135,7 @@ void CTriggerConfigureMonster::Configure( CBaseMonster *pMonster )
 	ChangeValue( pMonster->m_iPrisonerTo, m_prisonerTo );
 	ChangeValue( pMonster->m_iIgnoredBy, m_ignoredBy );
 	ChangeValue( pMonster->m_iGibPolicy, m_gibPolicy );
+	ChangeValue( pMonster->m_iFreeRoam, m_freeRoam );	// -1 is the default of the map
 	if ( m_soundMask != 0 )
 		pMonster->m_iSoundMask = m_soundMask == -2 ? 0 : m_soundMask;
 

@@ -9,6 +9,7 @@ World entity (a brush entity).
 | Key | Type | Meaning | Default |
 | --- | --- | --- | --- |
 | `message` | string | Map Description / Title |  |
+| `freeroam` | choices | Monsters wander between the nodes: 0 = No, 1 = Yes | 0 |
 | `_format` | choices | Map format:  = Default (BSP30), bsp30 = BSP30, pxwm = PXWM (large worlds, many switchable lights) |  |
 | `skyname` | string | Environment map (cl_skyname) |  |
 | `sounds` | integer | CD track to play | 1 |

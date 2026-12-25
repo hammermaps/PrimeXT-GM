@@ -1131,6 +1131,42 @@ Task_t tlMoveToSpot[] =
 	{ TASK_SET_ACTIVITY,	(float)ACT_IDLE	},
 };
 
+// Wandering from node to node, "freeroam"
+Task_t tlFreeroam[] =
+{
+	{ TASK_STOP_MOVING,			(float)0	},
+	{ TASK_WAIT_RANDOM,			(float)0.5	},
+	{ TASK_GET_PATH_TO_FREEROAM_NODE,	(float)0	},
+	{ TASK_WALK_PATH,			(float)0	},
+	{ TASK_WAIT_FOR_MOVEMENT,		(float)0	},
+	{ TASK_SET_ACTIVITY,			(float)ACT_IDLE	},
+	{ TASK_WAIT,				(float)0.5	},
+	{ TASK_WAIT_RANDOM,			(float)0.5	},
+	{ TASK_WAIT_PVS,			(float)0	},
+};
+
+Schedule_t slFreeroam[] =
+{
+	{
+		tlFreeroam,
+		ARRAYSIZE( tlFreeroam ),
+		bits_COND_NEW_ENEMY | bits_COND_LIGHT_DAMAGE | bits_COND_HEAVY_DAMAGE | bits_COND_HEAR_SOUND,
+		bits_SOUND_DANGER | bits_SOUND_PLAYER,
+		"Free Roaming"
+	},
+};
+
+Schedule_t slFreeroamAlert[] =
+{
+	{
+		tlFreeroam,
+		ARRAYSIZE( tlFreeroam ),
+		bits_COND_NEW_ENEMY | bits_COND_LIGHT_DAMAGE | bits_COND_HEAVY_DAMAGE | bits_COND_HEAR_SOUND,
+		bits_SOUND_DANGER | bits_SOUND_COMBAT | bits_SOUND_PLAYER,
+		"Free Roaming (alert)"
+	},
+};
+
 Schedule_t slMoveToSpot[] =
 {
 	{
@@ -1188,6 +1224,8 @@ Schedule_t *CBaseMonster::m_scheduleList[] =
 	slInvestigateSpot,
 	slFaceSpot,
 	slMoveToSpot,
+	slFreeroam,
+	slFreeroamAlert,
 	slCower,
 	slTakeCoverFromOrigin,
 	slTakeCoverFromBestSound,
@@ -1401,6 +1439,8 @@ Schedule_t* CBaseMonster :: GetScheduleOfType ( int Type )
 	case SCHED_INVESTIGATE_SPOT:	return slInvestigateSpot;
 	case SCHED_FACE_SPOT:	return slFaceSpot;
 	case SCHED_MOVE_TO_SPOT:	return slMoveToSpot;
+	case SCHED_FREEROAM:		return slFreeroam;
+	case SCHED_FREEROAM_ALERT:	return slFreeroamAlert;
 	case SCHED_FAIL:
 		{
 			return slFail;

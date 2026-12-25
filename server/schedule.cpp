@@ -1434,6 +1434,36 @@ case TASK_GET_PATH_TO_BESTSCENT:
 			break;
 		}
 
+	case TASK_GET_PATH_TO_FREEROAM_NODE:
+		{
+			if( !WorldGraph.m_fGraphPresent || !WorldGraph.m_fGraphPointersSet )
+			{
+				TaskFail();
+				break;
+			}
+
+			// the nodes one after another, so that the monsters spread over the map
+			for( int i = 0; i < WorldGraph.m_cNodes; i++ )
+			{
+				const int number = ( i + WorldGraph.m_iLastActiveIdleSearch ) % WorldGraph.m_cNodes;
+				const Vector spot = WorldGraph.m_pNodes[number].m_vecOrigin;
+				if(( spot - pev->origin ).Length() < 16.0f )
+					continue;
+
+				TraceResult tr;
+				UTIL_TraceLine( pev->origin + pev->view_ofs, spot + pev->view_ofs, dont_ignore_monsters, edict(), &tr );
+				if( tr.flFraction == 1.0f && MoveToLocation( ACT_WALK, 2, spot ))
+				{
+					WorldGraph.m_iLastActiveIdleSearch = number + 1;
+					TaskComplete();
+					break;
+				}
+			}
+
+			if( !TaskIsComplete( ))
+				TaskFail();
+			break;
+		}
 	case TASK_SUGGEST_STATE:
 		{
 			m_IdealMonsterState = (MONSTERSTATE)(int)pTask->flData;
@@ -1482,6 +1512,23 @@ Task_t	*CBaseMonster :: GetTask ( void )
 // monster's member function to get a pointer to a schedule
 // of the proper type.
 //=========================================================
+// NULL if the monster does not wander: not asked for, on a way, or with a player
+Schedule_t *CBaseMonster :: GetFreeroamSchedule( void )
+{
+	if( m_iFreeRoam == FREEROAM_NEVER || m_pGoalEnt != NULL )
+		return NULL;
+	if( !m_pCine && m_hTargetEnt != NULL && m_hTargetEnt->IsPlayer( ))
+		return NULL;	// follows
+
+	if( m_iFreeRoam != FREEROAM_ALWAYS )
+	{
+		CBaseEntity *world = CBaseEntity::Instance( INDEXENT( 0 ));
+		if( !world || !FBitSet( world->pev->spawnflags, SF_WORLD_FREEROAM ))
+			return NULL;
+	}
+	return GetScheduleOfType( SCHED_FREEROAM );
+}
+
 Schedule_t *CBaseMonster :: GetSchedule ( void )
 {
 	switch	( m_MonsterState )
@@ -1505,6 +1552,8 @@ Schedule_t *CBaseMonster :: GetSchedule ( void )
 			else if ( FRouteClear() )
 			{
 				// no valid route!
+				if( Schedule_t *freeroam = GetFreeroamSchedule( ))
+					return freeroam;
 				return GetScheduleOfType( SCHED_IDLE_STAND );
 			}
 			else
@@ -1539,6 +1588,8 @@ Schedule_t *CBaseMonster :: GetSchedule ( void )
 			}
 			else
 			{
+				if( Schedule_t *freeroam = GetFreeroamSchedule( ))
+					return GetScheduleOfType( SCHED_FREEROAM_ALERT );
 				return GetScheduleOfType( SCHED_ALERT_STAND );
 			}
 			break;

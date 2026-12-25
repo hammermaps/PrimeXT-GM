@@ -23,6 +23,7 @@
 #include "extdll.h"
 #include "util.h"
 #include "cbase.h"
+#include "monsters.h"
 #include "weapon_template_entities.h"
 #include "entity_templates.h"
 #include "visuals.h"
@@ -930,6 +931,12 @@ void CWorld :: KeyValue( KeyValueData *pkvd )
 		pkvd->fHandled = TRUE;
 		if ( flag )
 			pev->spawnflags |= SF_WORLD_DARK;
+	}
+	else if ( FStrEq(pkvd->szKeyName, "freeroam") )
+	{
+		if ( atoi(pkvd->szValue) )
+			pev->spawnflags |= SF_WORLD_FREEROAM;
+		pkvd->fHandled = TRUE;
 	}
 	else if ( FStrEq(pkvd->szKeyName, "newunit") )
 	{

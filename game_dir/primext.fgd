@@ -7,6 +7,11 @@
 @SolidClass = worldspawn : "World entity"
 [
 	message(string) : "Map Description / Title"
+	freeroam(choices) : "Monsters wander between the nodes" : 0 =
+	[
+		0 : "No"
+		1 : "Yes"
+	]
 	_format(choices) : "Map format" : "" =
 	[
 		"" : "Default (BSP30)"
@@ -358,6 +363,12 @@
 
 @BaseClass base(Target, Targetname, Reflection, RenderFields, Angles) color(0 200 200) = Monster
 [
+	freeroam(choices) : "Wandering between nodes" : 0 =
+	[
+		0 : "As the map says"
+		1 : "Never"
+		2 : "Always"
+	]
 	health(integer) : "Initial Health (0 = normal)"
 	model(studio) : "Custom Model"
 	skin(integer) : "Skin"
@@ -9143,6 +9154,13 @@
 @PointClass base(Targetname) iconsprite("sprites/fgd/trigger_relay.spr") = trigger_configure_monster : "Changes flags and keys of a monster"
 [
 	target(target_destination) : "Affected monster"
+	freeroam(choices) : "Wandering between nodes" : 0 =
+	[
+		-1 : "Reset to the map"
+		0 : "No change"
+		1 : "Never"
+		2 : "Always"
+	]
 	prisoner_flag(choices) : "Prisoner" : 0 =
 	[
 		-1 : "Clear"

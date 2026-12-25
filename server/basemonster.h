@@ -119,6 +119,8 @@ public:
 	int		m_iPrisonerTo;	// class that neither attacks nor is attacked
 	int		m_iIgnoredBy;	// class that doesn't attack
 	int		m_iGibPolicy;	// GIB_POLICY_*
+	int		m_iFreeRoam;	// FREEROAM_*, wandering between the nodes of the map
+	Schedule_t	*GetFreeroamSchedule( void );
 	BOOL		m_fReverseRelationship;	// allies become enemies and the other way round
 
 	enum { GIB_POLICY_DEFAULT = 0, GIB_POLICY_PREFER_GIB, GIB_POLICY_PREFER_NOGIB };

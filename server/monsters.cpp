@@ -125,6 +125,7 @@ BEGIN_DATADESC( CBaseMonster )
 	DEFINE_KEYFIELD( m_iPrisonerTo, FIELD_INTEGER, "prisonerto" ),
 	DEFINE_KEYFIELD( m_iIgnoredBy, FIELD_INTEGER, "ignoredby" ),
 	DEFINE_KEYFIELD( m_iGibPolicy, FIELD_INTEGER, "gib_policy" ),
+	DEFINE_KEYFIELD( m_iFreeRoam, FIELD_INTEGER, "freeroam" ),
 	DEFINE_KEYFIELD( m_fReverseRelationship, FIELD_BOOLEAN, "is_player_ally" ),
 	DEFINE_FIELD( m_HackedGunPos, FIELD_VECTOR ),
 	DEFINE_FIELD( m_scriptState, FIELD_INTEGER ),
@@ -3147,7 +3148,7 @@ void CBaseMonster :: KeyValue( KeyValueData *pkvd )
 		|| ReadStringKey( pkvd, "gibmodel", m_iszGibModel ) || ReadStringKey( pkvd, "m_iszGibModel", m_iszGibModel )
 		|| ReadKey( pkvd, "field_of_view", m_flCustomFieldOfView ) || ReadKey( pkvd, "soundmask", m_iSoundMask )
 		|| ReadKey( pkvd, "prisonerto", m_iPrisonerTo ) || ReadKey( pkvd, "ignoredby", m_iIgnoredBy )
-		|| ReadKey( pkvd, "gib_policy", m_iGibPolicy ) || ReadKey( pkvd, "is_player_ally", m_fReverseRelationship )
+		|| ReadKey( pkvd, "gib_policy", m_iGibPolicy ) || ReadKey( pkvd, "freeroam", m_iFreeRoam ) || ReadKey( pkvd, "is_player_ally", m_fReverseRelationship )
 		|| ReadKey( pkvd, "classify", m_iClass ))
 	{
 		if( m_flCustomFieldOfView < -1.0f || m_flCustomFieldOfView >= 1.0f )

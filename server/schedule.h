@@ -80,6 +80,9 @@ typedef enum
 		SCHED_FACE_SPOT,
 		SCHED_MOVE_TO_SPOT,
 
+		SCHED_FREEROAM,
+		SCHED_FREEROAM_ALERT,
+
 		LAST_COMMON_SCHEDULE			// Leave this at the bottom
 } SCHEDULE_TYPE;
 
@@ -186,6 +189,8 @@ typedef enum
 		TASK_FIND_WAY_TO_SPOT,
 		TASK_MOVE_SPOT_PATH,	// data is the activity if the map gives none
 		TASK_FACE_SPOT,
+
+		TASK_GET_PATH_TO_FREEROAM_NODE,
 
 		LAST_COMMON_TASK, // LEAVE THIS AT THE BOTTOM!! (sjb)
 } SHARED_TASKS;

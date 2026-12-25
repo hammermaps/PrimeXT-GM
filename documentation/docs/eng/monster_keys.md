@@ -28,6 +28,18 @@ All monsters have these keys in addition to the usual ones. [monstermaker](entit
 | 524288 | The player can't push the monster away. |
 | 1048576 | The monster also acts without a player nearby. This costs time, use it only where it is needed. |
 
+## Wandering
+
+With `freeroam` a monster without a task walks from node to node of the map (`info_node`):
+
+| Where | Values |
+| --- | --- |
+| `worldspawn` | 1: all monsters wander |
+| monster, `monstermaker` | 0 as the map says, 1 never, 2 always |
+| `trigger_configure_monster` | -1 back to the map, 0 no change, 1 never, 2 always |
+
+Enemies, damage and dangerous sounds end a walk at once. A monster with a path (`target`) and one that follows the player do not wander. After a walk it rests until the player can see that part of the map.
+
 ## Behaviour of single monsters
 
 **Vortigaunts** collect energy from what they zap: it heals them first and is then kept, up to their full health. With energy they walk to a badly hurt Vortigaunt and heal it. With the skill value `islave_revival` (on in hard) they also revive a dead one, once for each. The key `energy` gives a start value, a squad leader has a full store. `islave_zap_rate` is the speed of the zap. The coil attack, summoning and charging the suit of featureful are not there.

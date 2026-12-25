@@ -331,6 +331,7 @@ Includes [Recharger](#recharger), [Angles](#angles), [Reflection](#reflection).
 
 | Key | Type | Meaning | Default |
 | --- | --- | --- | --- |
+| `freeroam` | choices | Wandering between nodes: 0 = As the map says, 1 = Never, 2 = Always | 0 |
 | `health` | integer | Initial Health (0 = normal) |  |
 | `model` | studio | Custom Model |  |
 | `skin` | integer | Skin |  |
