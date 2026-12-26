@@ -35,7 +35,7 @@ void CTurret::Spawn()
 		SET_MODEL(ENT(pev), STRING(pev->model)); //LRC
 	else
 		SET_MODEL(ENT(pev), "models/turret.mdl");
-	if (!pev->health) pev->health	= gSkillData.turretHealth;
+	if (!pev->health) pev->health	= GetSkillValue( "turret_health" );
 	m_HackedGunPos		= Vector( 0, 0, 12.75 );
 	m_flMaxSpin =		TURRET_MAXSPIN;
 	pev->view_ofs.z = 12.75;

@@ -31,7 +31,7 @@ public:
 
 		BaseClass::Spawn();
 
-		const float own = SkillValue( "civilian_health" );
+		const float own = GetSkillValue( "civilian_health" );
 		if( !health && own > 0.0f )
 			pev->health = pev->max_health = own;
 	}

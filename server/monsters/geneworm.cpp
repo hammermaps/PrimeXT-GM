@@ -23,6 +23,7 @@
 #include "skill_values.h"
 #include "visuals.h"
 #include "weapons.h"
+#include "entity_templates.h"
 
 enum { SKIN_OPEN, SKIN_LEFT_HURT, SKIN_RIGHT_HURT, SKIN_CLOSED };
 enum { ATTACHMENT_MOUTH, ATTACHMENT_ORIFICE, ATTACHMENT_RIGHT_EYE, ATTACHMENT_LEFT_EYE };
@@ -162,6 +163,7 @@ void CGeneWorm::Precache( void )
 	PrecacheVisual( VISUAL_EYE_LIGHT );
 	UTIL_PrecacheOther( "env_genewormcloud" );
 	UTIL_PrecacheOther( "env_genewormspawn" );
+	EntityTemplates_PrecacheChildren( this, "monster_shocktrooper" );
 }
 
 void CGeneWorm::Spawn( void )
@@ -176,7 +178,7 @@ void CGeneWorm::Spawn( void )
 	SetBits( pev->flags, FL_MONSTER );
 	pev->takedamage = DAMAGE_AIM;
 	if( !pev->health )
-		pev->health = SkillValue( "geneworm_health" );
+		pev->health = GetSkillValue( "geneworm_health" );
 	pev->max_health = pev->health;
 	m_bloodColor = BLOOD_COLOR_YELLOW;
 	m_flFieldOfView = m_flCustomFieldOfView ? m_flCustomFieldOfView : 0.5f;

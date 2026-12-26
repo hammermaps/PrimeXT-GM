@@ -45,7 +45,56 @@ Values that the map sets for an entity (model, health, render mode, class) alway
 | `precached_sounds`, `precached_soundscripts` | Lists of sounds that the map triggers for this entity and that nothing else loads. |
 | `speech_prefix` | Beginning of the names of the sentences of a talking monster, like the key "Speak as". |
 
-The other properties of Half-Life Featureful (`children`, `skill`, `take_damage` and so on) are accepted, but they have no effect yet. The console names them when a map is loaded.
+## Children
+
+`children` changes what an entity creates: the soldiers of an osprey, the headcrabs of the big momma, the shock roach a shock trooper drops and the shock troopers of the gene worm. It is one object or a list of them. With a list, one entry is chosen for each child; `chance` (default 1) sets how often.
+
+```json
+"osprey_mixed": {
+	"children": [
+		{ "classname": "monster_human_grunt" },
+		{ "classname": "monster_robogrunt" },
+		{ "parameters": { "weapons": 10 }, "chance": 0.5 }
+	]
+}
+```
+
+Without `classname` the entity creates what it always creates. `parameters` are keys as a map would set them.
+
+## Skill values
+
+`skill` gives the entity its own values instead of those of `skill.cfg`. The names are those of the console variables without `sk_` and without the number of the skill level, for example `islave_health` or `zombie_dmg_one_slash`. A value is a number, a range (`[10, 20]`), three of these for easy, medium and hard, `"*1.5"` (factor of the normal value) or the name of another skill value. It also applies to what the entity shoots, as far as that reads skill values of monsters; damage of the player's weapons is not changed.
+
+## Damage
+
+`take_damage` is a list of rules. The first rule whose conditions apply changes the damage; without such a rule the damage stays.
+
+```json
+"only_bolts": {
+	"take_damage": [
+		{
+			"conditions": { "inflictor": { "classname": "crossbow_bolt", "negate": true } },
+			"modifier": { "skip_damage": true }
+		}
+	]
+}
+```
+
+| Condition | Applies if |
+| --- | --- |
+| `dmg_type` | the damage has one of these types (`"bullet"`, `"blast"`, a list …); with `"dmg_type_match": "all"` all of them |
+| `dmg` | the amount is `"<10"`, `"<=10"`, `">10"` or `">=10"` |
+| `inflictor`, `attacker`, `self` | the class is `classname` (a name or a list, `"same"`: the class of the entity itself); `negate` turns it around |
+
+| Modifier | Effect |
+| --- | --- |
+| `dmg` | `"=5"` sets, `"*0.5"` multiplies, `"+5"` and `"-5"` add and subtract; `health` as number means the health of the victim |
+| `dmg_min_threshold` | a rule doesn't reduce the damage below this |
+| `skip_damage` | no damage at all |
+
+The rules apply to monsters and players. Blood and other effects of a hit still appear. `attack_affinity`, `no_blood` and `gib` of Half-Life Featureful are not available yet; a rule that uses them is reported and left out.
+
+The remaining properties of Half-Life Featureful are accepted, but they have no effect yet. The console names them when a map is loaded.
 
 ## Errors
 

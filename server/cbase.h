@@ -550,6 +550,7 @@ public:
 	static void PrecacheVisual( const visual_default_t &standard );
 	const visual_t *GetVisual( const visual_default_t &standard );
 	// templates/entities.json, see entity_templates.h
+	float GetSkillValue( const char *name ) const;	// "skill" of the template, else that of the game
 	virtual bool TemplateIsForChildren( void ) const { return false; }	// the key "ent_template" is meant for what it creates
 	int EmitSoundScript( const char *name, const sound_modifier_t &modifier = sound_modifier_t( ));	// returns the index of the wave or -1
 	int EmitAmbientSoundScript( const Vector &origin, const char *name, const sound_modifier_t &modifier = sound_modifier_t( ));	// at a point, without a channel

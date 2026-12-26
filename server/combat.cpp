@@ -973,6 +973,9 @@ int CBaseMonster :: TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker,
 	if (!pev->takedamage)
 		return 0;
 
+	if( !EntityTemplates_TakeDamage( this, pevInflictor, pevAttacker, flDamage, bitsDamageType ))
+		return 0;
+
 	if ( m_pCine && m_pCine->m_takeDamagePolicy == SCRIPT_DAMAGE_NONE )
 		return 0;
 

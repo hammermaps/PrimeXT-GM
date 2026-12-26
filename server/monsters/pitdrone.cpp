@@ -320,7 +320,7 @@ void CPitdrone::Spawn( void )
 	m_bloodColor = BLOOD_COLOR_YELLOW;
 	pev->effects = 0;
 	if( !pev->health )
-		pev->health = SkillValue( "pitdrone_health" );
+		pev->health = GetSkillValue( "pitdrone_health" );
 	m_flFieldOfView = 0.2f;
 	m_MonsterState = MONSTERSTATE_NONE;
 	m_flNextSpitTime = gpGlobals->time;
@@ -422,7 +422,7 @@ void CPitdrone::HandleAnimEvent( MonsterEvent_t *pEvent )
 		break;
 
 	case PITDRONE_AE_BOTH_SLASH:
-		if( CBaseEntity *pHurt = CheckTraceHullAttack( MELEE_DISTANCE, SkillValue( "pitdrone_dmg_bite" ), DMG_SLASH ))
+		if( CBaseEntity *pHurt = CheckTraceHullAttack( MELEE_DISTANCE, GetSkillValue( "pitdrone_dmg_bite" ), DMG_SLASH ))
 		{
 			if( FBitSet( pHurt->pev->flags, FL_MONSTER | FL_CLIENT ))
 				pHurt->SetAbsVelocity( pHurt->GetAbsVelocity() + gpGlobals->v_forward * 100.0f + gpGlobals->v_up * 100.0f );
@@ -431,7 +431,7 @@ void CPitdrone::HandleAnimEvent( MonsterEvent_t *pEvent )
 
 	case PITDRONE_AE_SINGLE_SLASH:
 		{
-			CBaseEntity *pHurt = CheckTraceHullAttack( MELEE_DISTANCE, SkillValue( "pitdrone_dmg_whip" ), DMG_SLASH );
+			CBaseEntity *pHurt = CheckTraceHullAttack( MELEE_DISTANCE, GetSkillValue( "pitdrone_dmg_whip" ), DMG_SLASH );
 			const float side = m_fLeftClaw ? 1.0f : -1.0f;
 			if( !pHurt )
 				EmitSoundScript( "PitDrone.AttackMiss" );

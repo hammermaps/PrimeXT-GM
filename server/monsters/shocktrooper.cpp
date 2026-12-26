@@ -23,6 +23,7 @@
 #include "skill_values.h"
 #include "spore.h"
 #include "visuals.h"
+#include "entity_templates.h"
 
 constexpr int GROUP_GUN = 1;
 constexpr int GUN_HIDDEN = 1;
@@ -52,9 +53,9 @@ public:
 
 protected:
 	const char *DefaultModel( void ) override { return "models/strooper.mdl"; }
-	float DefaultHealth( void ) override { return SkillValue( "shocktrooper_health" ) * SkillValue( "shocktrooper_health_factor" ); }
-	float GrenadeSpeed( void ) override { return SkillValue( "shocktrooper_gspeed" ); }
-	float KickDamage( void ) override { return SkillValue( "shocktrooper_kick" ); }
+	float DefaultHealth( void ) override { return GetSkillValue( "shocktrooper_health" ) * GetSkillValue( "shocktrooper_health_factor" ); }
+	float GrenadeSpeed( void ) override { return GetSkillValue( "shocktrooper_gspeed" ); }
+	float KickDamage( void ) override { return GetSkillValue( "shocktrooper_kick" ); }
 	void SetHull( void ) override { UTIL_SetSize( pev, Vector( -24.0f, -24.0f, 0.0f ), Vector( 24.0f, 24.0f, 72.0f )); }
 	void Equip( void ) override;
 	void PrecacheSounds( void ) override;
@@ -99,6 +100,7 @@ void CShockTrooper::Precache( void )
 	UTIL_PrecacheOther( "shock_beam" );
 	UTIL_PrecacheOther( "spore" );
 	UTIL_PrecacheOther( "monster_shockroach" );
+	EntityTemplates_PrecacheChildren( this, "monster_shockroach" );
 }
 
 void CShockTrooper::PrecacheSounds( void )
@@ -113,13 +115,13 @@ void CShockTrooper::Spawn( void )
 {
 	BaseClass::Spawn();
 	m_bloodColor = BLOOD_COLOR_YELLOW;
-	m_flRechargeTime = gpGlobals->time + SkillValue( "shocktrooper_rchgspeed" );
+	m_flRechargeTime = gpGlobals->time + GetSkillValue( "shocktrooper_rchgspeed" );
 	m_flBlinkTime = gpGlobals->time + RANDOM_FLOAT( 3.0f, 7.0f );
 }
 
 void CShockTrooper::Equip( void )
 {
-	m_cClipSize = m_cAmmoLoaded = Q_max( 1, (int)SkillValue( "shocktrooper_maxcharge" ));
+	m_cClipSize = m_cAmmoLoaded = Q_max( 1, (int)GetSkillValue( "shocktrooper_maxcharge" ));
 }
 
 void CShockTrooper::MonsterThink( void )
@@ -128,7 +130,7 @@ void CShockTrooper::MonsterThink( void )
 	{
 		m_cAmmoLoaded++;
 		ClearConditions( bits_COND_NO_AMMO_LOADED );
-		m_flRechargeTime = gpGlobals->time + SkillValue( "shocktrooper_rchgspeed" );
+		m_flRechargeTime = gpGlobals->time + GetSkillValue( "shocktrooper_rchgspeed" );
 	}
 
 	if( m_flBlinkTime <= gpGlobals->time )
@@ -264,7 +266,7 @@ void CShockTrooper::DropGuns( bool gibbed )
 	SetBodygroup( GROUP_GUN, GUN_HIDDEN );
 
 	const Vector origin = gibbed ? gunPos + Vector( 0.0f, 0.0f, 32.0f ) : GetAbsOrigin() + Vector( 0.0f, 0.0f, 48.0f );
-	CBaseEntity *entity = Create( "monster_shockroach", origin, Vector( 0.0f, gunAngles.y, 0.0f ), edict( ));
+	CBaseEntity *entity = EntityTemplates_SpawnChild( this, "monster_shockroach", origin, Vector( 0.0f, gunAngles.y, 0.0f ), edict( ));
 	CBaseMonster *roach = entity ? entity->MyMonsterPointer() : NULL;
 	if( !roach )
 		return;

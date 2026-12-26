@@ -226,7 +226,7 @@ void CAlienTor::Spawn( void )
 	pev->movetype = MOVETYPE_STEP;
 	m_bloodColor = BLOOD_COLOR_YELLOW;
 	if( !pev->health )
-		pev->health = SkillValue( "tor_health" );
+		pev->health = GetSkillValue( "tor_health" );
 	pev->view_ofs = g_vecZero;
 	m_flFieldOfView = VIEW_FIELD_WIDE;
 	m_MonsterState = MONSTERSTATE_NONE;
@@ -278,7 +278,7 @@ void CAlienTor::TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vecD
 
 void CAlienTor::StaffHit( float punchPitch, float punchRoll, float forward, float right, float up )
 {
-	CBaseEntity *pHurt = CheckTraceHullAttack( TOR_MELEE_DISTANCE, (int)SkillValue( "tor_punch" ), DMG_SLASH );
+	CBaseEntity *pHurt = CheckTraceHullAttack( TOR_MELEE_DISTANCE, (int)GetSkillValue( "tor_punch" ), DMG_SLASH );
 	if( !pHurt )
 	{
 		m_iFailedMelees++;
@@ -397,13 +397,13 @@ void CAlienTor::ShootBurst( void )
 		CBaseEntity *pHit = CBaseEntity::Instance( tr.pHit );
 		if( pHit && pHit->pev->takedamage )
 		{
-			pHit->TakeDamage( pev, pev, SkillValue( "tor_energybeam" ), DMG_ENERGYBEAM );
+			pHit->TakeDamage( pev, pev, GetSkillValue( "tor_energybeam" ), DMG_ENERGYBEAM );
 
 			if( pHit->MyMonsterPointer() && ( pHit->pev->movetype == MOVETYPE_STEP || pHit->IsPlayer( )))
 			{
 				Vector velocity = pHit->GetAbsVelocity();
 				velocity.z += FBitSet( pHit->pev->flags, FL_ONGROUND )
-					? SkillValue( "tor_lift_speed_ground" ) : SkillValue( "tor_lift_speed" );
+					? GetSkillValue( "tor_lift_speed_ground" ) : GetSkillValue( "tor_lift_speed" );
 				pHit->SetAbsVelocity( velocity );
 			}
 		}
@@ -499,7 +499,7 @@ void CAlienTor::SlamAttack( void )
 			+ push * ( 700.0f * Q_max( 0.0f, 1.0f - launch )));
 		if( pEntity->IsPlayer( ))
 			pEntity->pev->punchangle.x = 10;
-		pEntity->TakeDamage( pev, pev, SkillValue( "tor_sonicblast" ) * launch, DMG_SONIC );
+		pEntity->TakeDamage( pev, pev, GetSkillValue( "tor_sonicblast" ) * launch, DMG_SONIC );
 	}
 
 	EmitSoundScript( "Tor.Slam" );

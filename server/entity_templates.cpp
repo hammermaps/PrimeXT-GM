@@ -12,6 +12,7 @@
 #include "filesystem_utils.h"
 #include "entity_sounds.h"
 #include "entity_templates.h"
+#include "entity_template_rules.h"
 #include "skill_values.h"
 #include "visuals.h"
 #include <algorithm>
@@ -48,6 +49,9 @@ namespace
 		std::optional<int>	chaseFailed;	// CHASE_FAILED_*
 		NameMap		visuals, soundScripts, sounds;
 		std::vector<std::string>	precachedSounds, precachedScripts;
+		std::vector<damage_rule_t>	takeDamage;
+		template_skills_t	skills;
+		std::vector<template_child_t>	children;
 	};
 
 	struct named_value_t
@@ -129,7 +133,10 @@ namespace
 				"sound_replacement": { "type": "object", "additionalProperties": { "type": "string", "minLength": 1, "maxLength": 63 } },
 				"precached_sounds": { "$ref": "#/definitions/names" },
 				"precached_soundscripts": { "$ref": "#/definitions/names" },
-				"speech_prefix": { "type": "string", "minLength": 1, "maxLength": 15 }
+				"speech_prefix": { "type": "string", "minLength": 1, "maxLength": 15 },
+				"take_damage": { "type": "array", "items": { "type": "object" } },
+				"skill": { "type": "object" },
+				"children": { "type": ["object", "array"] }
 			}
 		}
 	})";
@@ -137,7 +144,8 @@ namespace
 	const char *SUPPORTED[] =
 	{
 		"inherits", "own_visual", "gib_visual", "classify", "health", "size", "blood", "field_of_view", "visuals", "soundscripts",
-		"sound_replacement", "precached_sounds", "precached_soundscripts", "speech_prefix", "npc_behavior",
+		"sound_replacement", "precached_sounds", "precached_soundscripts", "speech_prefix", "npc_behavior", "take_damage", "skill",
+		"children",
 	};
 
 	std::map<std::string, entity_template_t, config::NoCase> g_templates;
@@ -338,6 +346,68 @@ namespace
 			}
 			ReadNames( value, "precached_sounds", result.precachedSounds );
 			ReadNames( value, "precached_soundscripts", result.precachedScripts );
+			ReadRules( name, value, result );
+		}
+
+		// the parts with own schemas, see entity_template_rules.h
+		bool Check( const std::string &name, const char *key, const rapidjson::Value &value, const char *schema )
+		{
+			rapidjson::Document document;
+			const std::string text = config::WrapJson( "value", value ), prefix = std::string( "{ \"type\": \"object\", \"properties\": { \"value\": " ) +
+				schema + " }, \"definitions\": { \"filter\": { \"type\": \"object\" } } }";
+			const size_t known = g_templateErrors.Messages().size();
+			const bool valid = config::ParseJson( document, text, prefix.c_str(), m_fileName, g_templateErrors );
+			if( !valid && g_templateErrors.Messages().size() > known )
+				Report( name, std::string( "\"" ) + key + "\" is wrong, see the message before" );
+			return valid;
+		}
+
+		void ReadRules( const std::string &name, const rapidjson::Value &value, entity_template_t &result )
+		{
+			if( value.HasMember( "take_damage" ))
+			{
+				result.takeDamage.clear();
+				for( const auto &item : value["take_damage"].GetArray( ))
+				{
+					damage_rule_t rule;
+					if( !Check( name, "take_damage", item, DAMAGE_RULE_SCHEMA ))
+						continue;
+					const std::string message = ReadDamageRule( item, rule );
+					if( message.empty( ))
+						result.takeDamage.push_back( std::move( rule ));
+					else Report( name, "\"take_damage\": " + message );
+				}
+			}
+			if( value.HasMember( "skill" ))
+			{
+				for( const auto &member : value["skill"].GetObject( ))
+				{
+					const char *key = member.name.GetString();
+					template_skill_t skill;
+					const std::string message = ReadTemplateSkill( member.value, skill );
+					if( message.empty( ))
+						result.skills[Q_strnicmp( key, "sk_", 3 ) ? key : key + 3] = skill;
+					else Report( name, "\"skill\": \"" + std::string( key ) + "\" " + message );
+				}
+			}
+			if( value.HasMember( "children" ))
+			{
+				result.children.clear();
+				const rapidjson::Value &children = value["children"];
+				auto add = [&]( const rapidjson::Value &item )
+				{
+					if( !Check( name, "children", item, CHILD_SCHEMA ))
+						return;
+					result.children.emplace_back();
+					ReadTemplateChild( item, result.children.back( ));
+				};
+				if( children.IsArray( ))
+				{
+					for( const auto &item : children.GetArray( ))
+						add( item );
+				}
+				else add( children );
+			}
 		}
 
 		static void ReadNames( const rapidjson::Value &value, const char *key, std::vector<std::string> &names )
@@ -651,4 +721,141 @@ void CTemplateSpawn::Finish( CBaseEntity *entity )
 		if( source->blood ) monster->m_bloodColor = *source->blood;
 		if( source->fieldOfView ) monster->m_flFieldOfView = *source->fieldOfView;
 	}
+}
+
+float EntityTemplates_Skill( const CBaseEntity *entity, const char *name )
+{
+	const char *key = Q_strnicmp( name, "sk_", 3 ) ? name : name + 3;
+	const template_skill_t *skill = nullptr;
+	if( entity && !g_templates.empty( ))
+	{
+		const entity_template_t *creator = Find( entity->m_iszOwnerTemplate );
+		for( const entity_template_t *source : { TemplateOf( entity ), creator } )
+		{
+			if( !source )
+				continue;
+			const auto it = source->skills.find( key );
+			if( it != source->skills.end( ))
+			{
+				skill = &it->second;
+				break;
+			}
+		}
+	}
+	if( !skill )
+		return SkillValue( key );
+	if( !skill->other.empty( ))
+		return SkillValue( skill->other.c_str( ));
+	if( skill->factor > 0.0f )
+		return SkillValue( key ) * skill->factor;
+	const auto &range = *skill->ranges[bound( 1, gSkillData.iSkillLevel, 3 ) - 1];
+	return range.first < range.second ? RANDOM_FLOAT( range.first, range.second ) : range.first;
+}
+
+bool EntityTemplates_TakeDamage( CBaseEntity *self, entvars_t *pevInflictor, entvars_t *pevAttacker, float &damage, int bitsDamageType )
+{
+	const entity_template_t *source = TemplateOf( self );
+	return !source || ApplyDamageRules( source->takeDamage, self, pevInflictor, pevAttacker, damage, bitsDamageType );
+}
+
+// the keys of a child, set like those of a map before Spawn
+static void ApplyChild( CBaseEntity *child, const template_child_t *variant )
+{
+	if( !variant )
+		return;
+	for( const auto &[name, text] : variant->keys )
+	{
+		// the readers take pointers that are not const
+		char key[256], value[1024];
+		Q_strncpy( key, name.c_str(), sizeof( key ));
+		Q_strncpy( value, text.c_str(), sizeof( value ));
+
+		KeyValueData data;
+		data.szClassName = const_cast<char *>( child->GetClassname( ));
+		data.szKeyName = key;
+		data.szValue = value;
+		data.fHandled = FALSE;
+		DispatchKeyValue( child->edict(), &data );
+		if( !data.fHandled )
+			ALERT( at_aiconsole, "%s has no key \"%s\"\n", child->GetClassname(), key );
+	}
+}
+
+static CBaseEntity *CreateChild( CBaseEntity *owner, const char *defaultClass, const template_child_t *variant )
+{
+	const char *classname = variant && !variant->classname.empty() ? variant->classname.c_str() : defaultClass;
+	CBaseEntity *child = CreateEntityByName( classname );
+	if( !child )
+	{
+		ALERT( at_error, "%s \"%s\": there is no entity \"%s\"\n", owner->GetClassname(), owner->GetTargetname(), classname );
+		return nullptr;
+	}
+	EntityTemplates_Inherit( child, owner );
+	ApplyChild( child, variant );
+	return child;
+}
+
+CBaseEntity *EntityTemplates_CreateChild( CBaseEntity *owner, const char *defaultClass )
+{
+	const entity_template_t *source = TemplateOf( owner );
+	const template_child_t *variant = nullptr;
+	if( source && !source->children.empty( ))
+	{
+		float sum = 0.0f;
+		for( const template_child_t &child : source->children )
+			sum += child.chance;
+		float left = RANDOM_FLOAT( 0.0f, sum );
+		for( const template_child_t &child : source->children )
+		{
+			variant = &child;
+			if(( left -= child.chance ) <= 0.0f && child.chance > 0.0f )
+				break;
+		}
+	}
+	return CreateChild( owner, defaultClass, variant );
+}
+
+CBaseEntity *EntityTemplates_SpawnChild( CBaseEntity *owner, const char *defaultClass, const Vector &origin, const Vector &angles, edict_t *pentOwner )
+{
+	CBaseEntity *child = EntityTemplates_CreateChild( owner, defaultClass );
+	if( !child )
+		return nullptr;
+	child->SetAbsOrigin( origin );
+	child->SetAbsAngles( angles );
+	child->pev->owner = pentOwner;
+	if( DispatchSpawn( child->edict( )) < 0 )
+	{
+		UTIL_Remove( child );
+		return nullptr;
+	}
+	return child;
+}
+
+void EntityTemplates_PrecacheChildren( CBaseEntity *owner, const char *defaultClass )
+{
+	const entity_template_t *source = TemplateOf( owner );
+	auto precache = [&]( const template_child_t *variant )
+	{
+		CBaseEntity *child = CreateChild( owner, defaultClass, variant );
+		if( !child )
+			return;
+		if( !FStringNull( child->pev->model ))
+			PRECACHE_MODEL( STRING( child->pev->model ));
+		{
+			CTemplateScope scope( child );
+			EntityTemplates_Precache( child );
+			child->Precache();
+		}
+		REMOVE_ENTITY( child->edict( ));
+	};
+
+	if( !source || source->children.empty( ))
+		precache( nullptr );
+	else for( const template_child_t &variant : source->children )
+		precache( &variant );
+}
+
+float CBaseEntity::GetSkillValue( const char *name ) const
+{
+	return EntityTemplates_Skill( this, name );
 }

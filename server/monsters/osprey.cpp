@@ -15,6 +15,7 @@
 #include "osprey.h"
 #include "env_beam.h"
 #include "entity_sounds.h"
+#include "entity_templates.h"
 
 LINK_ENTITY_TO_CLASS( monster_osprey, COsprey );
 
@@ -106,6 +107,7 @@ void COsprey :: Spawn( void )
 void COsprey::Precache( void )
 {
 	UTIL_PrecacheOther( Fleet().trooper );
+	EntityTemplates_PrecacheChildren( this, Fleet().trooper );
 
 	if (pev->model)
 		PRECACHE_MODEL((char*)STRING(pev->model)); //LRC
@@ -223,8 +225,10 @@ CBaseMonster *COsprey :: MakeGrunt( Vector vecSrc )
 			{
 				m_hGrunt[i]->SUB_StartFadeOut( );
 			}
-			pEntity = Create( (char *)Fleet().trooper, vecSrc, GetAbsAngles() );
-			pGrunt = pEntity->MyMonsterPointer( );
+			pEntity = EntityTemplates_SpawnChild( this, Fleet().trooper, vecSrc, GetAbsAngles() );
+			pGrunt = pEntity ? pEntity->MyMonsterPointer( ) : NULL;
+			if( !pGrunt )
+				return NULL;
 			PrepareTrooper( pGrunt );
 			pGrunt->pev->movetype = MOVETYPE_FLY;
 			pGrunt->SetAbsVelocity( Vector( 0, 0, RANDOM_FLOAT( -196, -128 ) ));

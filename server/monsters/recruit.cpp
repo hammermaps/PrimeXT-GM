@@ -108,7 +108,7 @@ void CRecruit::Spawn( void )
 	pev->movetype = MOVETYPE_STEP;
 	m_bloodColor = BLOOD_COLOR_RED;
 	if( !pev->health )
-		pev->health = gSkillData.barneyHealth;
+		pev->health = GetSkillValue( "barney_health" );
 	pev->view_ofs = Vector( 0, 0, 50 );
 	m_flFieldOfView = VIEW_FIELD_WIDE;	// to notice the player and greet them
 	m_MonsterState = MONSTERSTATE_NONE;

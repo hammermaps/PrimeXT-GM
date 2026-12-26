@@ -168,7 +168,7 @@ void CHAssassin :: HandleAnimEvent( MonsterEvent_t *pEvent )
 			UTIL_MakeVectors( GetAbsAngles() );
 			const Vector vecHand = GetAbsOrigin() + gpGlobals->v_forward * 34 + Vector (0, 0, 32);
 			if ( InScriptedAction() )
-				m_vecTossVelocity = ScriptToss( vecHand, gSkillData.hgruntGrenadeSpeed, false );
+				m_vecTossVelocity = ScriptToss( vecHand, GetSkillValue( "hgrunt_gspeed" ), false );
 			CGrenade::ShootTimed( pev, vecHand, m_vecTossVelocity, 2.0 );
 
 			m_flNextGrenadeCheck = gpGlobals->time + 6;// wait six seconds before even looking again to see if a grenade can be thrown.
@@ -220,7 +220,7 @@ void CHAssassin :: Spawn()
 	pev->movetype		= MOVETYPE_STEP;
 	m_bloodColor		= BLOOD_COLOR_RED;
 	pev->effects		= 0;
-	if (!pev->health) pev->health	= gSkillData.hassassinHealth;
+	if (!pev->health) pev->health	= GetSkillValue( "hassassin_health" );
 	m_flFieldOfView		= VIEW_FIELD_WIDE; // indicates the width of this monster's forward view cone ( as a dotproduct result )
 	m_MonsterState		= MONSTERSTATE_NONE;
 	m_afCapability		= bits_CAP_MELEE_ATTACK1 | bits_CAP_DOORS_GROUP;

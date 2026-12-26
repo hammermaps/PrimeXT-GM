@@ -202,7 +202,7 @@ void CPitWorm::Spawn( void )
 	SetBits( pev->flags, FL_MONSTER | FL_FLY );
 	pev->takedamage = DAMAGE_AIM;
 	if( !pev->health )
-		pev->health = SkillValue( "pitworm_health" );
+		pev->health = GetSkillValue( "pitworm_health" );
 	pev->max_health = pev->health;
 	m_bloodColor = BLOOD_COLOR_YELLOW;
 	m_flFieldOfView = m_flCustomFieldOfView ? m_flCustomFieldOfView : 0.5f;
@@ -482,7 +482,7 @@ void CPitWorm::HitTouch( CBaseEntity *pOther )
 	if( !tr.pHit || tr.pHit->v.modelindex != pev->modelindex )
 		return;
 
-	pOther->TakeDamage( pev, pev, SkillValue( "pitworm_dmg_swipe" ), DMG_CRUSH | DMG_SLASH );
+	pOther->TakeDamage( pev, pev, GetSkillValue( "pitworm_dmg_swipe" ), DMG_CRUSH | DMG_SLASH );
 	pOther->pev->punchangle.z = 15.0f;
 	pOther->SetAbsVelocity( pOther->GetAbsVelocity() + Vector( 0.0f, 0.0f, 200.0f ));
 	EmitSoundScript( SOUND_ATTACK_HIT );
@@ -649,7 +649,7 @@ void CPitWorm::BeamHit( TraceResult &tr )
 	if( victim && victim->pev->takedamage )
 	{
 		ClearMultiDamage();
-		victim->TraceAttack( pev, SkillValue( "pitworm_dmg_beam" ), ( tr.vecEndPos - EyePosition( )).Normalize(), &tr, DMG_ENERGYBEAM );
+		victim->TraceAttack( pev, GetSkillValue( "pitworm_dmg_beam" ), ( tr.vecEndPos - EyePosition( )).Normalize(), &tr, DMG_ENERGYBEAM );
 		ApplyMultiDamage( pev, pev );
 	}
 	else if( tr.flFraction != 1.0f && m_hBeam != NULL )

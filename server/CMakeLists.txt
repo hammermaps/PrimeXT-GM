@@ -43,6 +43,7 @@ list(APPEND SVDLL_SOURCES
 	"entity_debug.cpp"
 	"charger_type.cpp"
 	"entity_sounds.cpp"
+	"entity_template_rules.cpp"
 	"entity_templates.cpp"
 	"visuals.cpp"
 	"object_hints.cpp"

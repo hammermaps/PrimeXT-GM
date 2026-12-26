@@ -171,7 +171,7 @@ void CGonome::Spawn( void )
 	m_bloodColor = BLOOD_COLOR_YELLOW;
 	pev->effects = 0;
 	if( !pev->health )
-		pev->health = SkillValue( "gonome_health" );
+		pev->health = GetSkillValue( "gonome_health" );
 	m_flFieldOfView = 0.2f;
 	m_MonsterState = MONSTERSTATE_NONE;
 	m_afCapability = bits_CAP_DOORS_GROUP;
@@ -293,7 +293,7 @@ int CGonome::IgnoreConditions( void )
 
 void CGonome::Slash( float side )
 {
-	CBaseEntity *pHurt = CheckTraceHullAttack( MELEE_DISTANCE, SkillValue( "gonome_dmg_one_slash" ), DMG_SLASH );
+	CBaseEntity *pHurt = CheckTraceHullAttack( MELEE_DISTANCE, GetSkillValue( "gonome_dmg_one_slash" ), DMG_SLASH );
 	if( pHurt && FBitSet( pHurt->pev->flags, FL_MONSTER | FL_CLIENT ))
 	{
 		pHurt->pev->punchangle.x = 5.0f;
@@ -305,7 +305,7 @@ void CGonome::Slash( float side )
 
 void CGonome::Bite( bool last )
 {
-	CBaseEntity *pHurt = CheckTraceHullAttack( MELEE_DISTANCE, SkillValue( "gonome_dmg_one_bite" ), DMG_SLASH );
+	CBaseEntity *pHurt = CheckTraceHullAttack( MELEE_DISTANCE, GetSkillValue( "gonome_dmg_one_bite" ), DMG_SLASH );
 	if( last )
 		UnlockPlayer();
 	if( !pHurt )
@@ -317,7 +317,7 @@ void CGonome::Bite( bool last )
 		pHurt->pev->punchangle.x = last ? 15.0f : 9.0f;
 		pHurt->SetAbsVelocity( pHurt->GetAbsVelocity() - gpGlobals->v_forward * ( last ? 75.0f : 25.0f ));
 	}
-	if( !last && m_hLockedPlayer == NULL && pHurt->IsPlayer() && pHurt->IsAlive() && SkillValue( "gonome_lock_player" ))
+	if( !last && m_hLockedPlayer == NULL && pHurt->IsPlayer() && pHurt->IsAlive() && GetSkillValue( "gonome_lock_player" ))
 	{
 		static_cast<CBasePlayer *>( pHurt )->EnableControl( FALSE );
 		m_hLockedPlayer = pHurt;

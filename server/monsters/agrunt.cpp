@@ -351,7 +351,7 @@ void CAGrunt :: HandleAnimEvent( MonsterEvent_t *pEvent )
 
 	case AGRUNT_AE_LEFT_PUNCH:
 		{
-			CBaseEntity *pHurt = CheckTraceHullAttack( AGRUNT_MELEE_DIST, gSkillData.agruntDmgPunch, DMG_CLUB );
+			CBaseEntity *pHurt = CheckTraceHullAttack( AGRUNT_MELEE_DIST, GetSkillValue( "agrunt_dmg_punch" ), DMG_CLUB );
 			
 			if ( pHurt )
 			{
@@ -381,7 +381,7 @@ void CAGrunt :: HandleAnimEvent( MonsterEvent_t *pEvent )
 
 	case AGRUNT_AE_RIGHT_PUNCH:
 		{
-			CBaseEntity *pHurt = CheckTraceHullAttack( AGRUNT_MELEE_DIST, gSkillData.agruntDmgPunch, DMG_CLUB );
+			CBaseEntity *pHurt = CheckTraceHullAttack( AGRUNT_MELEE_DIST, GetSkillValue( "agrunt_dmg_punch" ), DMG_CLUB );
 
 			if ( pHurt )
 			{
@@ -433,7 +433,7 @@ void CAGrunt :: Spawn()
 	m_bloodColor		= BLOOD_COLOR_GREEN;
 	pev->effects		= 0;
 	if (!pev->health)
-		pev->health	= gSkillData.agruntHealth;
+		pev->health	= GetSkillValue( "agrunt_health" );
 	m_flFieldOfView		= 0.2;// indicates the width of this monster's forward view cone ( as a dotproduct result )
 	m_MonsterState		= MONSTERSTATE_NONE;
 	m_afCapability		= 0;

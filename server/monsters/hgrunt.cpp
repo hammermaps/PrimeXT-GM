@@ -87,9 +87,9 @@ void CHGrunt::Speak( int sentence )
 		SENTENCEG_PlayRndSz( edict(), group, HGRUNT_SENTENCE_VOLUME, GRUNT_ATTN, 0, m_voicePitch );
 }
 
-float CHGrunt::DefaultHealth( void ) { return gSkillData.hgruntHealth; }
-float CHGrunt::GrenadeSpeed( void ) { return gSkillData.hgruntGrenadeSpeed; }
-float CHGrunt::KickDamage( void ) { return gSkillData.hgruntDmgKick; }
+float CHGrunt::DefaultHealth( void ) { return GetSkillValue( "hgrunt_health" ); }
+float CHGrunt::GrenadeSpeed( void ) { return GetSkillValue( "hgrunt_gspeed" ); }
+float CHGrunt::KickDamage( void ) { return GetSkillValue( "hgrunt_kick" ); }
 void CHGrunt::SetHull( void ) { UTIL_SetSize( pev, VEC_HUMAN_HULL_MIN, VEC_HUMAN_HULL_MAX ); }
 int &CHGrunt::Question( void ) { return g_fGruntQuestion; }
 const char *CHGrunt::GunToDrop( void ) { return HasWeapon( HGRUNT_SHOTGUN ) ? "weapon_shotgun" : "weapon_9mmAR"; }
@@ -672,7 +672,7 @@ void CHGrunt :: Shoot ( void )
 
 void CHGrunt :: Shotgun ( void )
 {
-	FireShot( { (int)gSkillData.hgruntShotgunPellets, VECTOR_CONE_15DEGREES, 2048, BULLET_PLAYER_BUCKSHOT, 0, 0, m_iShotgunShell, TE_BOUNCE_SHOTSHELL } );	// +-7.5 degrees
+	FireShot( { (int)GetSkillValue( "hgrunt_pellets" ), VECTOR_CONE_15DEGREES, 2048, BULLET_PLAYER_BUCKSHOT, 0, 0, m_iShotgunShell, TE_BOUNCE_SHOTSHELL } );	// +-7.5 degrees
 }
 
 void CHGrunt :: FireShot( const shot_t &shot )

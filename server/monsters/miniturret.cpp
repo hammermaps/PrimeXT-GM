@@ -30,7 +30,7 @@ void CMiniTurret::Spawn()
 		SET_MODEL(ENT(pev), STRING(pev->model)); //LRC
 	else
 		SET_MODEL(ENT(pev), "models/miniturret.mdl");
-	if (!pev->health) pev->health	= gSkillData.miniturretHealth;
+	if (!pev->health) pev->health	= GetSkillValue( "miniturret_health" );
 	m_HackedGunPos		= Vector( 0, 0, 12.75 );
 	m_flMaxSpin = 0;
 	pev->view_ofs.z = 12.75;

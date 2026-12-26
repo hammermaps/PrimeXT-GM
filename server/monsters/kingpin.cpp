@@ -311,7 +311,7 @@ void CKingpinPlasmaBall::BounceTouch( CBaseEntity *pOther )
 void CKingpinPlasmaBall::Explode( void )
 {
 	CBaseEntity *pOwner = pev->owner ? CBaseEntity::Instance( pev->owner ) : NULL;
-	const float damage = SkillValue( "kingpin_plasma_blast" );
+	const float damage = GetSkillValue( "kingpin_plasma_blast" );
 
 	::RadiusDamage( GetAbsOrigin(), pev, pOwner ? pOwner->pev : pev, damage, KINGPIN_BALL_RADIUS,
 		pOwner ? pOwner->Classify() : CLASS_NONE, DMG_SHOCK );
@@ -566,7 +566,7 @@ void CKingpinPlasmaCluster::DisperseThink( void )
 
 	if( !over )
 	{
-		BeamDamage( SkillValue( "kingpin_lightning" ));
+		BeamDamage( GetSkillValue( "kingpin_lightning" ));
 		return;
 	}
 
@@ -611,7 +611,7 @@ void CKingpinPlasmaCluster::FallThink( void )
 		Zap( left );
 	}
 
-	BeamDamage( SkillValue( "kingpin_lightning" ) * 0.5f );
+	BeamDamage( GetSkillValue( "kingpin_lightning" ) * 0.5f );
 }
 
 void CKingpinPlasmaCluster::UpdateOnRemove( void )
@@ -688,7 +688,7 @@ public:
 	CUSTOM_SCHEDULES;
 
 private:
-	float MaxShield( void ) const { return SkillValue( "kingpin_shield" ); }
+	float MaxShield( void ) const { return GetSkillValue( "kingpin_shield" ); }
 	void UpdateShield( void );
 	void UpdateGlows( void );
 	void ClearGlows( void );
@@ -794,7 +794,7 @@ void CKingpin::Spawn( void )
 	pev->movetype = MOVETYPE_STEP;
 	m_bloodColor = BLOOD_COLOR_YELLOW;
 	if( !pev->health )
-		pev->health = SkillValue( "kingpin_health" );
+		pev->health = GetSkillValue( "kingpin_health" );
 	m_flFieldOfView = VIEW_FIELD_FULL;
 	m_MonsterState = MONSTERSTATE_NONE;
 	m_afCapability = bits_CAP_DOORS_GROUP;
@@ -839,7 +839,7 @@ void CKingpin::Precache( void )
 
 void CKingpin::Swipe( float punchRoll, float knockRight )
 {
-	CBaseEntity *pHurt = CheckTraceHullAttack( 70, (int)SkillValue( "kingpin_melee" ), DMG_SLASH );
+	CBaseEntity *pHurt = CheckTraceHullAttack( 70, (int)GetSkillValue( "kingpin_melee" ), DMG_SLASH );
 	if( !pHurt )
 	{
 		EmitSoundScript( "Kingpin.AttackMiss" );
@@ -912,7 +912,7 @@ void CKingpin::TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vecDi
 	// the head is not as weak as the one of a human
 	if( ptr->iHitgroup == HITGROUP_HEAD )
 	{
-		flDamage *= Q_min( (float)gSkillData.monHead, 1.25f );
+		flDamage *= Q_min( (float)GetSkillValue( "monster_head" ), 1.25f );
 		ptr->iHitgroup = HITGROUP_GENERIC;
 	}
 
@@ -1204,7 +1204,7 @@ void CKingpin::DeathBeams( const visual_default_t &look )
 void CKingpin::Burst( void )
 {
 	const Vector center = Center();
-	const float damage = SkillValue( "kingpin_plasma_blast" );
+	const float damage = GetSkillValue( "kingpin_plasma_blast" );
 	StopAnimation();
 
 	if( !FBitSet( pev->spawnflags, SF_KINGPIN_ESCAPE ))

@@ -135,7 +135,7 @@ void CArcher::Spawn( void )
 	pev->movetype = MOVETYPE_FLY;
 	SetBits( pev->flags, FL_SWIM );
 	if( !pev->health )
-		pev->health = SkillValue( "archer_health" );
+		pev->health = GetSkillValue( "archer_health" );
 	m_bloodColor = BLOOD_COLOR_YELLOW;
 	m_flFieldOfView = VIEW_FIELD_FULL;
 	m_flDistLook = 750.0f;
@@ -268,7 +268,7 @@ void CArcher::Zap( void )
 	if( pEntity && pEntity->pev->takedamage )
 	{
 		ClearMultiDamage();
-		pEntity->TraceAttack( pev, SkillValue( "archer_dmg_zap" ), vecAim, &tr, DMG_SHOCK );
+		pEntity->TraceAttack( pev, GetSkillValue( "archer_dmg_zap" ), vecAim, &tr, DMG_SHOCK );
 		ApplyMultiDamage( pev, pev );
 	}
 	EmitSoundScript( "Archer.Electro" );
@@ -300,7 +300,7 @@ void CArcher::HandleAnimEvent( MonsterEvent_t *pEvent )
 		{
 			if( FBitSet( pEnemy->pev->flags, FL_CLIENT ))
 				pEnemy->pev->punchangle = Vector( 5, 0, -12 );
-			pEnemy->TakeDamage( pev, pev, SkillValue( "archer_dmg_bite" ), DMG_SLASH );
+			pEnemy->TakeDamage( pev, pev, GetSkillValue( "archer_dmg_bite" ), DMG_SLASH );
 		}
 		break;
 	}

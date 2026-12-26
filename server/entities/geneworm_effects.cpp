@@ -252,7 +252,7 @@ void CGeneWormSpawn::DropTrooper( void )
 	CBaseMonster *worm = m_hWorm != NULL ? m_hWorm->MyMonsterPointer() : NULL;
 	if( !worm || worm->pev->deadflag != DEAD_NO )
 		return;
-	CBaseEntity *trooper = CreateEntityByName( "monster_shocktrooper" );
+	CBaseEntity *trooper = EntityTemplates_CreateChild( worm, "monster_shocktrooper" );
 	if( !trooper )
 		return;
 
@@ -262,7 +262,6 @@ void CGeneWormSpawn::DropTrooper( void )
 		UTIL_TraceLine( GetAbsOrigin() + Vector( 0.0f, 0.0f, 1000.0f ), GetAbsOrigin() - Vector( 0.0f, 0.0f, 1000.0f ), ignore_monsters, edict(), &tr );
 	trooper->SetAbsOrigin( ( tr.flFraction < 1.0f ? tr.vecEndPos : GetAbsOrigin( )) + Vector( 0.0f, 0.0f, 48.0f ));
 	trooper->SetAbsAngles( GetAbsAngles( ));
-	EntityTemplates_Inherit( trooper, worm );
 	if( CBaseMonster *monster = trooper->MyMonsterPointer( ))
 	{
 		monster->m_iClass = worm->m_iClass;

@@ -141,7 +141,7 @@ void CPantherEye::Spawn( void )
 	m_bloodColor = BLOOD_COLOR_YELLOW;
 	pev->effects = 0;
 	if( !pev->health )
-		pev->health = SkillValue( "panthereye_health" );
+		pev->health = GetSkillValue( "panthereye_health" );
 	m_flFieldOfView = 0.5f;
 	m_MonsterState = MONSTERSTATE_NONE;
 	m_afCapability = bits_CAP_SQUAD;
@@ -161,7 +161,7 @@ BOOL CPantherEye::CheckRangeAttack1( float flDot, float flDist )
 
 void CPantherEye::Strike( float roll, float toRight, float forward, float up )
 {
-	CBaseEntity *pHurt = CheckTraceHullAttack( PANTHEREYE_MELEE_DISTANCE, (int)SkillValue( "panthereye_dmg_claw" ), DMG_SLASH );
+	CBaseEntity *pHurt = CheckTraceHullAttack( PANTHEREYE_MELEE_DISTANCE, (int)GetSkillValue( "panthereye_dmg_claw" ), DMG_SLASH );
 	if( pHurt )
 	{
 		if( FBitSet( pHurt->pev->flags, FL_MONSTER | FL_CLIENT ))
@@ -230,7 +230,7 @@ void CPantherEye::LeapTouch( CBaseEntity *pOther )
 	if( !FBitSet( pev->flags, FL_ONGROUND ))
 	{
 		EmitSoundScript( "PantherEye.AttackHit" );
-		pOther->TakeDamage( pev, pev, SkillValue( "panthereye_dmg_claw" ), DMG_SLASH );
+		pOther->TakeDamage( pev, pev, GetSkillValue( "panthereye_dmg_claw" ), DMG_SLASH );
 		if( pOther->IsPlayer( ))
 		{
 			pOther->pev->punchangle.x = 5.0f;

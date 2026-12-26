@@ -531,7 +531,7 @@ void CVoltigore::DyingThink( void )
 	DeathLightning( -1.0f );
 	DeathLightning( 1.0f );
 
-	const float damage = SkillValue( "voltigore_dmg_explode" );
+	const float damage = GetSkillValue( "voltigore_dmg_explode" );
 	const float takedamage = pev->takedamage;
 	pev->takedamage = DAMAGE_NO;	// not itself
 	::RadiusDamage( GetAbsOrigin(), pev, pev, damage, bound( 160.0f, damage * 2.0f, 200.0f ), CLASS_NONE, DMG_SHOCK );

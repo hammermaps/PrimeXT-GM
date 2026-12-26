@@ -59,7 +59,7 @@ public:
 	virtual void LeapSound( void );
 	virtual void AttackSound( void );
 	virtual void BiteSound( void );
-	virtual float GetDamageAmount( void ) { return gSkillData.headcrabDmgBite; }
+	virtual float GetDamageAmount( void ) { return GetSkillValue( "headcrab_dmg_bite" ); }
 	virtual int GetVoicePitch( void ) { return 100; }
 	virtual float GetSoundVolue( void ) { return 1.0; }
 	sound_modifier_t GetVoice( void ) { return { GetSoundVolue(), GetVoicePitch() / 100.0f }; }

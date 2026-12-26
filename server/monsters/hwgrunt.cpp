@@ -75,7 +75,7 @@ public:
 
 protected:
 	const char *DefaultModel( void ) override { return "models/hwgrunt.mdl"; }
-	float DefaultHealth( void ) override { return SkillValue( "hwgrunt_health" ); }
+	float DefaultHealth( void ) override { return GetSkillValue( "hwgrunt_health" ); }
 	void AddDefaultWeapons( void ) override { AddWeapon( HGRUNT_9MMAR ); }	// no grenades
 	void Equip( void ) override { m_cClipSize = m_cAmmoLoaded = HWGRUNT_CLIP; }
 	void PrecacheSounds( void ) override;
@@ -240,7 +240,7 @@ void CHWGrunt::Fire( void )
 		return;
 
 	EmitSoundScript( "HWGrunt.Shoot" );
-	FireShot( { 1, VECTOR_CONE_6DEGREES, HWGRUNT_FIRE_DISTANCE, BULLET_PLAYER_556, 2, (int)SkillValue( "556_bullet" ), m_iLink, TE_BOUNCE_SHELL } );
+	FireShot( { 1, VECTOR_CONE_6DEGREES, HWGRUNT_FIRE_DISTANCE, BULLET_PLAYER_556, 2, (int)GetSkillValue( "556_bullet" ), m_iLink, TE_BOUNCE_SHELL } );
 }
 
 void CHWGrunt::PrescheduleThink( void )

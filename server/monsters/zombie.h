@@ -48,9 +48,9 @@ public:
 	int IgnoreConditions ( void );
 
 	virtual const char *DefaultModel( void ) { return "models/zombie.mdl"; }
-	virtual float DefaultHealth( void ) { return gSkillData.zombieHealth; }
-	virtual float OneSlashDamage( void ) { return gSkillData.zombieDmgOneSlash; }
-	virtual float BothSlashDamage( void ) { return gSkillData.zombieDmgBothSlash; }
+	virtual float DefaultHealth( void ) { return GetSkillValue( "zombie_health" ); }
+	virtual float OneSlashDamage( void ) { return GetSkillValue( "zombie_dmg_one_slash" ); }
+	virtual float BothSlashDamage( void ) { return GetSkillValue( "zombie_dmg_both_slash" ); }
 
 	float m_flNextFlinch;
 

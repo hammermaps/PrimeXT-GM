@@ -68,10 +68,10 @@ public:
 
 protected:
 	const traits_t &Traits( void ) override;
-	float HealthOfKind( void ) override { return SkillValue( "babygargantua_health" ); }
-	float SlashDamage( void ) override { return SkillValue( "babygargantua_dmg_slash" ); }
-	float FireDamage( void ) override { return SkillValue( "babygargantua_dmg_fire" ); }
-	float StompDamage( void ) override { return SkillValue( "babygargantua_dmg_stomp" ); }
+	float HealthOfKind( void ) override { return GetSkillValue( "babygargantua_health" ); }
+	float SlashDamage( void ) override { return GetSkillValue( "babygargantua_dmg_slash" ); }
+	float FireDamage( void ) override { return GetSkillValue( "babygargantua_dmg_fire" ); }
+	float StompDamage( void ) override { return GetSkillValue( "babygargantua_dmg_stomp" ); }
 	void StyleStomp( CBaseEntity *pStomp ) override;
 
 private:

@@ -95,7 +95,7 @@ void CStukaBomb::Touch( CBaseEntity *pOther )
 	}
 
 	entvars_t *pevOwner = !FNullEnt( pev->owner ) ? VARS( pev->owner ) : pev;
-	::RadiusDamage( GetAbsOrigin(), pev, pevOwner, SkillValue( "stuka_dmg_bomb" ), 64.0f, CLASS_NONE, DMG_POISON );
+	::RadiusDamage( GetAbsOrigin(), pev, pevOwner, GetSkillValue( "stuka_dmg_bomb" ), 64.0f, CLASS_NONE, DMG_POISON );
 
 	SetThink( &CBaseEntity::SUB_Remove );
 	SetNextThink( 0 );
@@ -315,7 +315,7 @@ void CStukabat::Spawn( void )
 	SetBits( pev->flags, FL_FLY );
 	m_bloodColor = BLOOD_COLOR_YELLOW;
 	if( !pev->health )
-		pev->health = SkillValue( "stuka_health" );
+		pev->health = GetSkillValue( "stuka_health" );
 	pev->view_ofs = Vector( 0, 0, 22 );
 	m_flFieldOfView = 0.5f;
 	m_MonsterState = MONSTERSTATE_NONE;
@@ -353,7 +353,7 @@ void CStukabat::Claw( void )
 {
 	m_fDidClaw = true;
 
-	CBaseEntity *pHurt = CheckTraceHullAttack( 80, (int)SkillValue( "stuka_dmg_slash" ), DMG_SLASH | DMG_POISON );
+	CBaseEntity *pHurt = CheckTraceHullAttack( 80, (int)GetSkillValue( "stuka_dmg_slash" ), DMG_SLASH | DMG_POISON );
 	if( !pHurt )
 	{
 		EmitSoundScript( "Stukabat.AttackMiss" );

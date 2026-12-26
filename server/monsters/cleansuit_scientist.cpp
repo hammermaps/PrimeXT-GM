@@ -34,7 +34,7 @@ public:
 			pev->model = MAKE_STRING( "models/cleansuit_scientist.mdl" );
 		BaseClass::Spawn();
 
-		const float own = SkillValue( "cleansuit_scientist_health" );
+		const float own = GetSkillValue( "cleansuit_scientist_health" );
 		if( !health && own > 0.0f )
 			pev->health = pev->max_health = own;
 	}

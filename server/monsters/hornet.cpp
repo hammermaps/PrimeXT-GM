@@ -117,7 +117,7 @@ void CHornet :: Spawn( void )
 	else
 	{
 		// no real owner, or owner isn't a client. 
-		pev->dmg = gSkillData.monDmgHornet;
+		pev->dmg = GetSkillValue( "hornet_dmg" );
 	}
 	
 	pev->nextthink = gpGlobals->time + 0.1;

@@ -65,7 +65,7 @@ void CAllySpecialist::TakePistol( int pistol, bool grenades )
 void CAllySpecialist::Shoot( void )
 {
 	if( m_iPistol == PISTOL_EAGLE )
-		FireShot( { 1, VECTOR_CONE_2DEGREES, PISTOL_DISTANCE, BULLET_PLAYER_357, 4, (int)SkillValue( "357_bullet" ), 0, 0 } );
+		FireShot( { 1, VECTOR_CONE_2DEGREES, PISTOL_DISTANCE, BULLET_PLAYER_357, 4, (int)GetSkillValue( "357_bullet" ), 0, 0 } );
 	else
 		FireShot( { 1, VECTOR_CONE_2DEGREES, PISTOL_DISTANCE, BULLET_MONSTER_9MM, 4, 0, m_iBrassShell, TE_BOUNCE_SHELL } );
 }
@@ -88,9 +88,9 @@ public:
 
 protected:
 	const char *DefaultModel( void ) override { return "models/hgrunt_torch.mdl"; }
-	float DefaultHealth( void ) override { return SkillValue( "torch_ally_health" ); }
-	float GrenadeSpeed( void ) override { return SkillValue( "torch_ally_gspeed" ); }
-	float KickDamage( void ) override { return SkillValue( "torch_ally_kick" ); }
+	float DefaultHealth( void ) override { return GetSkillValue( "torch_ally_health" ); }
+	float GrenadeSpeed( void ) override { return GetSkillValue( "torch_ally_gspeed" ); }
+	float KickDamage( void ) override { return GetSkillValue( "torch_ally_kick" ); }
 	void Equip( void ) override;
 	void PrecacheGuns( void ) override;
 	const char *SoundName( Sound sound ) override;
@@ -327,9 +327,9 @@ public:
 
 protected:
 	const char *DefaultModel( void ) override { return "models/hgrunt_medic.mdl"; }
-	float DefaultHealth( void ) override { return SkillValue( "medic_ally_health" ); }
-	float GrenadeSpeed( void ) override { return SkillValue( "medic_ally_gspeed" ); }
-	float KickDamage( void ) override { return SkillValue( "medic_ally_kick" ); }
+	float DefaultHealth( void ) override { return GetSkillValue( "medic_ally_health" ); }
+	float GrenadeSpeed( void ) override { return GetSkillValue( "medic_ally_gspeed" ); }
+	float KickDamage( void ) override { return GetSkillValue( "medic_ally_kick" ); }
 	void Equip( void ) override;
 	void PrecacheGuns( void ) override;
 	const char *SoundName( Sound sound ) override;
@@ -452,14 +452,14 @@ void CAllyMedic::Equip( void )
 	ShowGun();
 	SetBodygroup( GunGroup() - 1, m_iHead );
 	m_voicePitch = VoicePitch();
-	m_flMedicine = SkillValue( "medic_ally_heal" );
+	m_flMedicine = GetSkillValue( "medic_ally_heal" );
 }
 
 void CAllyMedic::DropGuns( bool gibbed )
 {
 	const bool armed = HasGun() && !FBitSet( pev->spawnflags, SF_MONSTER_NO_WPN_DROP );
 	BaseClass::DropGuns( gibbed );
-	if( armed && g_features.medic_drop_healthkit && m_flMedicine >= gSkillData.healthkitCapacity )
+	if( armed && g_features.medic_drop_healthkit && m_flMedicine >= GetSkillValue( "healthkit" ) )
 	{
 		m_flMedicine = 0.0f;
 		DropItem( (char *)"item_healthkit", BodyTarget( GetAbsOrigin( )), GetAbsAngles( ));

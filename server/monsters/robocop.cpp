@@ -161,12 +161,12 @@ public:
 
 	BOOL CheckMeleeAttack1( float flDot, float flDist ) override
 	{
-		return m_flNextFist <= gpGlobals->time && flDot >= 0.8f && flDist <= SkillValue( "robocop_sw_radius" );
+		return m_flNextFist <= gpGlobals->time && flDot >= 0.8f && flDist <= GetSkillValue( "robocop_sw_radius" );
 	}
 	BOOL CheckMeleeAttack2( float flDot, float flDist ) override { return FALSE; }
 	BOOL CheckRangeAttack1( float flDot, float flDist ) override
 	{
-		return m_flNextLaser <= gpGlobals->time && flDot >= 0.8f && flDist > SkillValue( "robocop_sw_radius" ) && flDist < 4096.0f;
+		return m_flNextLaser <= gpGlobals->time && flDot >= 0.8f && flDist > GetSkillValue( "robocop_sw_radius" ) && flDist < 4096.0f;
 	}
 	BOOL CheckRangeAttack2( float flDot, float flDist ) override { return FALSE; }
 
@@ -271,7 +271,7 @@ void CRoboCop::Spawn( void )
 	pev->movetype = MOVETYPE_STEP;
 	m_bloodColor = DONT_BLEED;
 	if( !pev->health )
-		pev->health = SkillValue( "robocop_health" );
+		pev->health = GetSkillValue( "robocop_health" );
 	m_flFieldOfView = VIEW_FIELD_WIDE;
 	m_MonsterState = MONSTERSTATE_NONE;
 	m_afCapability = bits_CAP_MELEE_ATTACK1 | bits_CAP_RANGE_ATTACK1;
@@ -426,7 +426,7 @@ void CRoboCop::PrescheduleThink( void )
 
 void CRoboCop::FistAttack( void )
 {
-	const float radius = SkillValue( "robocop_sw_radius" );
+	const float radius = GetSkillValue( "robocop_sw_radius" );
 	UTIL_MakeVectors( GetAbsAngles( ));
 	const Vector source = GetAbsOrigin() + gpGlobals->v_right * 12.0f + gpGlobals->v_forward * 95.0f;
 
@@ -458,7 +458,7 @@ void CRoboCop::FistAttack( void )
 			pEntity->pev->punchangle.x = 5;
 		}
 		if( share > 0 )
-			pEntity->TakeDamage( pev, pev, SkillValue( "robocop_dmg_fist" ) * share, DMG_SONIC );
+			pEntity->TakeDamage( pev, pev, GetSkillValue( "robocop_dmg_fist" ) * share, DMG_SONIC );
 	}
 
 	UTIL_ScreenShake( GetAbsOrigin(), 12.0f, 100.0f, 2.0f, 1000 );
@@ -551,7 +551,7 @@ void CRoboCop::StartTask( Task_t *pTask )
 		UpdateLaser();
 		break;
 	case TASK_ROBOCOP_MORTAR_SPAWN:
-		ExplosionCreate( m_vecAimPos, g_vecZero, edict(), (int)SkillValue( "robocop_dmg_mortar" ), TRUE );
+		ExplosionCreate( m_vecAimPos, g_vecZero, edict(), (int)GetSkillValue( "robocop_dmg_mortar" ), TRUE );
 		UTIL_ScreenShake( m_vecAimPos, 25.0f, 150.0f, 1.0f, 750 );
 		m_flWaitFinished = gpGlobals->time + pTask->flData;
 		break;

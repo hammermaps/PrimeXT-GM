@@ -170,7 +170,7 @@ BOOL CBullsquid :: CheckRangeAttack1 ( float flDot, float flDist )
 //=========================================================
 BOOL CBullsquid :: CheckMeleeAttack1 ( float flDot, float flDist )
 {
-	if ( m_hEnemy->pev->health <= gSkillData.bullsquidDmgWhip && flDist <= 85 && flDot >= 0.7 )
+	if ( m_hEnemy->pev->health <= GetSkillValue( "bullsquid_dmg_whip" ) && flDist <= 85 && flDot >= 0.7 )
 	{
 		return TRUE;
 	}
@@ -341,7 +341,7 @@ void CBullsquid :: HandleAnimEvent( MonsterEvent_t *pEvent )
 				WRITE_BYTE ( 25 );			// noise ( client will divide by 100 )
 			MESSAGE_END();
 
-			const bool toxic = SkillValue( "bullsquid_toxicity" ) > 0.0f && RANDOM_LONG( 0, 1 )
+			const bool toxic = GetSkillValue( "bullsquid_toxicity" ) > 0.0f && RANDOM_LONG( 0, 1 )
 				&& m_hEnemy != NULL && ( m_hEnemy->GetAbsOrigin() - GetAbsOrigin()).Length() < 400.0f;
 
 			if( toxic )
@@ -354,7 +354,7 @@ void CBullsquid :: HandleAnimEvent( MonsterEvent_t *pEvent )
 		case BSQUID_AE_BITE:
 		{
 			// SOUND HERE!
-			CBaseEntity *pHurt = CheckTraceHullAttack( 70, gSkillData.bullsquidDmgBite, DMG_SLASH );
+			CBaseEntity *pHurt = CheckTraceHullAttack( 70, GetSkillValue( "bullsquid_dmg_bite" ), DMG_SLASH );
 			
 			if ( pHurt )
 			{
@@ -368,7 +368,7 @@ void CBullsquid :: HandleAnimEvent( MonsterEvent_t *pEvent )
 
 		case BSQUID_AE_TAILWHIP:
 		{
-			CBaseEntity *pHurt = CheckTraceHullAttack( 70, gSkillData.bullsquidDmgWhip, DMG_CLUB | DMG_ALWAYSGIB );
+			CBaseEntity *pHurt = CheckTraceHullAttack( 70, GetSkillValue( "bullsquid_dmg_whip" ), DMG_CLUB | DMG_ALWAYSGIB );
 			if ( pHurt ) 
 			{
 				pHurt->pev->punchangle.z = -20;
@@ -449,7 +449,7 @@ void CBullsquid :: Spawn()
 	pev->movetype		= MOVETYPE_STEP;
 	m_bloodColor		= BLOOD_COLOR_GREEN;
 	pev->effects		= 0;
-	if (!pev->health) pev->health = gSkillData.bullsquidHealth;
+	if (!pev->health) pev->health = GetSkillValue( "bullsquid_health" );
 	m_flFieldOfView		= 0.2;// indicates the width of this monster's forward view cone ( as a dotproduct result )
 	m_MonsterState		= MONSTERSTATE_NONE;
 

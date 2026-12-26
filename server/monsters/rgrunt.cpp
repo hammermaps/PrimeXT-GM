@@ -206,7 +206,7 @@ void CRoboGrunt::SparkThink( void )
 void CRoboGrunt::ExplodeThink( void )
 {
 	const Vector origin = GetAbsOrigin();
-	const float damage = SkillValue( "rgrunt_explode" );
+	const float damage = GetSkillValue( "rgrunt_explode" );
 
 	MESSAGE_BEGIN( MSG_PAS, SVC_TEMPENTITY, origin );
 		WRITE_BYTE( TE_EXPLOSION );	// sprite, light and sound

@@ -110,8 +110,8 @@ void COtis::Spawn( void )
 
 	if( !health )
 	{
-		const float own = SkillValue( "otis_health" );
-		pev->health = own > 0.0f ? own : gSkillData.barneyHealth;
+		const float own = GetSkillValue( "otis_health" );
+		pev->health = own > 0.0f ? own : GetSkillValue( "barney_health" );
 		pev->max_health = pev->health;
 	}
 

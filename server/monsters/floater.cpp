@@ -180,7 +180,7 @@ void CFloater::Spawn( void )
 	m_bloodColor = BLOOD_COLOR_YELLOW;
 	pev->effects = 0;
 	if( !pev->health )
-		pev->health = SkillValue( "floater_health" );
+		pev->health = GetSkillValue( "floater_health" );
 	pev->view_ofs = Vector( 0.0f, 0.0f, -2.0f );
 	m_flFieldOfView = VIEW_FIELD_FULL;
 	m_MonsterState = MONSTERSTATE_NONE;
@@ -286,7 +286,7 @@ void CFloater::Explode( void )
 	SendVisualLight( origin, GetVisual( VISUAL_LIGHT ));
 	EmitSoundScript( "Floater.Explode" );
 
-	const float damage = SkillValue( "floater_explode" );
+	const float damage = GetSkillValue( "floater_explode" );
 	::RadiusDamage( origin, pev, pev, damage, damage * 2.5f, Classify(), DMG_BLAST | DMG_ACID );
 }
 
@@ -308,10 +308,10 @@ void CFloater::PrescheduleThink( void )
 
 	if( IsBloating( ))
 	{
-		const float duration = SkillValue( "floater_bloat_time" );
+		const float duration = GetSkillValue( "floater_bloat_time" );
 		const float fraction = bound( 0.0f, ( gpGlobals->time - m_flBloatTime ) / duration, 1.0f );
 		pev->scale = m_flScale * ( 1.0f + 0.5f * fraction );
-		m_flGroundSpeed = SkillValue( "floater_basespeed" ) + SkillValue( "floater_extraspeed" ) * fraction;
+		m_flGroundSpeed = GetSkillValue( "floater_basespeed" ) + GetSkillValue( "floater_extraspeed" ) * fraction;
 
 		if( gpGlobals->time >= m_flBloatTime + duration )
 		{
@@ -328,7 +328,7 @@ void CFloater::RunTask( Task_t *pTask )
 	{
 		MakeIdealYaw( m_vecEnemyLKP );
 		ChangeYaw( pev->yaw_speed );
-		if(( m_hEnemy->Center() - GetAbsOrigin( )).Length() < SkillValue( "floater_bloat_distance" ))
+		if(( m_hEnemy->Center() - GetAbsOrigin( )).Length() < GetSkillValue( "floater_bloat_distance" ))
 			StartBloating();
 	}
 	CBaseMonster::RunTask( pTask );
@@ -366,7 +366,7 @@ void CFloater::SetActivity( Activity NewActivity )
 {
 	CBaseMonster::SetActivity( NewActivity );
 	if( !IsBloating( ))
-		m_flGroundSpeed = SkillValue( "floater_basespeed" );
+		m_flGroundSpeed = GetSkillValue( "floater_basespeed" );
 }
 
 int CFloater::CheckLocalMove( const Vector &vecStart, const Vector &vecEnd, CBaseEntity *pTarget, float *pflDist )

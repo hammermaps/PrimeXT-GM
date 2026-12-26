@@ -262,7 +262,7 @@ void CController :: Spawn()
 	pev->movetype		= MOVETYPE_FLY;
 	pev->flags			|= FL_FLY;
 	m_bloodColor		= BLOOD_COLOR_GREEN;
-	if (!pev->health) pev->health	= gSkillData.controllerHealth;
+	if (!pev->health) pev->health	= GetSkillValue( "controller_health" );
 	pev->view_ofs		= Vector( 0, 0, -2 );// position of the eyes relative to monster's origin.
 	m_flFieldOfView		= VIEW_FIELD_FULL;// indicates the width of this monster's forward view cone ( as a dotproduct result )
 	m_MonsterState		= MONSTERSTATE_NONE;
@@ -557,12 +557,12 @@ void CController :: RunTask ( Task_t *pTask )
 					UTIL_MakeVectorsPrivate( GetAbsAngles(), vecDir, NULL, NULL );
 					if (pTarget)
 						vecDir = ( pTarget->Center() - vecSrc ).Normalize();
-					vecDir = vecDir * gSkillData.controllerSpeedBall;
+					vecDir = vecDir * GetSkillValue( "controller_speedball" );
 				}
 				else
-					vecDir = Intersect( vecSrc, m_hEnemy->BodyTarget( GetAbsOrigin() ), m_vecEstVelocity, gSkillData.controllerSpeedBall );
+					vecDir = Intersect( vecSrc, m_hEnemy->BodyTarget( GetAbsOrigin() ), m_vecEstVelocity, GetSkillValue( "controller_speedball" ) );
 				float delta = 0.03490; // +-2 degree
-				vecDir = vecDir + Vector( RANDOM_FLOAT( -delta, delta ), RANDOM_FLOAT( -delta, delta ), RANDOM_FLOAT( -delta, delta ) ) * gSkillData.controllerSpeedBall;
+				vecDir = vecDir + Vector( RANDOM_FLOAT( -delta, delta ), RANDOM_FLOAT( -delta, delta ), RANDOM_FLOAT( -delta, delta ) ) * GetSkillValue( "controller_speedball" );
 
 				vecSrc = vecSrc + vecDir * (gpGlobals->time - m_flShootTime);
 				CBaseMonster *pBall = (CBaseMonster*)Create( "controller_energy_ball", vecSrc, GetAbsAngles(), edict() );

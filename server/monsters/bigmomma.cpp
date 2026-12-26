@@ -21,6 +21,7 @@
 #include	"info_bigmomma.h"
 #include "entity_sounds.h"
 #include "scripted_sequence.h"
+#include "entity_templates.h"
 
 extern void MortarSpray(const Vector &position, const Vector &direction, int spriteModel, int count);
 
@@ -124,7 +125,7 @@ void CBigMomma :: HandleAnimEvent( MonsterEvent_t *pEvent )
 					
 			if ( pHurt )
 			{
-				pHurt->TakeDamage( pev, pev, gSkillData.bigmommaDmgSlash, DMG_CRUSH | DMG_SLASH );
+				pHurt->TakeDamage( pev, pev, GetSkillValue( "bigmomma_dmg_slash" ), DMG_CRUSH | DMG_SLASH );
 				pHurt->pev->punchangle.x = 15;
 				switch( pEvent->event )
 				{
@@ -260,7 +261,9 @@ int CBigMomma :: TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, fl
 
 void CBigMomma :: LayHeadcrab( void )
 {
-	CBaseEntity *pChild = CBaseEntity::Create( BIG_CHILDCLASS, GetAbsOrigin(), GetAbsAngles(), edict() );
+	CBaseEntity *pChild = EntityTemplates_SpawnChild( this, BIG_CHILDCLASS, GetAbsOrigin(), GetAbsAngles(), edict() );
+	if( !pChild )
+		return;
 
 	pChild->pev->spawnflags |= SF_MONSTER_FALL_TO_GROUND;
 
@@ -419,7 +422,7 @@ void CBigMomma :: Spawn()
 	pev->solid			= SOLID_SLIDEBOX;
 	pev->movetype		= MOVETYPE_STEP;
 	m_bloodColor		= BLOOD_COLOR_GREEN;
-	pev->health			= 150 * gSkillData.bigmommaHealthFactor;
+	pev->health			= 150 * GetSkillValue( "bigmomma_health_factor" );
 	pev->view_ofs		= Vector ( 0, 0, 128 );// position of the eyes relative to monster's origin.
 	m_flFieldOfView		= 0.3;// indicates the width of this monster's forward view cone ( as a dotproduct result )
 	m_MonsterState		= MONSTERSTATE_NONE;
@@ -439,6 +442,7 @@ void CBigMomma :: Precache()
 
 
 	UTIL_PrecacheOther( BIG_CHILDCLASS );
+	EntityTemplates_PrecacheChildren( this, BIG_CHILDCLASS );
 
 	// TEMP: Squid
 	PRECACHE_MODEL("sprites/mommaspit.spr");// spit projectile.
@@ -507,7 +511,7 @@ void CBigMomma::NodeReach( void )
 		return;
 
 	if ( pTarget->pev->health )
-		pev->max_health = pev->health = pTarget->pev->health * gSkillData.bigmommaHealthFactor;
+		pev->max_health = pev->health = pTarget->pev->health * GetSkillValue( "bigmomma_health_factor" );
 
 	if ( !HasMemory( bits_MEMORY_FIRED_NODE ) )
 	{

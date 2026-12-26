@@ -66,3 +66,13 @@ public:
 private:
 	int	m_keep = 0;	// VISUAL_* that the map has set
 };
+
+// "skill": the value of the current level for this entity, else that of the game
+float EntityTemplates_Skill( const CBaseEntity *entity, const char *name );
+// "take_damage": changes the damage, false if there is none
+bool EntityTemplates_TakeDamage( CBaseEntity *self, entvars_t *pevInflictor, entvars_t *pevAttacker, float &damage, int bitsDamageType );
+// "children": what an entity creates, not spawned yet; without the property an entity of the given class
+CBaseEntity *EntityTemplates_CreateChild( CBaseEntity *owner, const char *defaultClass );
+// the same, spawned at a place; pentOwner becomes pev->owner
+CBaseEntity *EntityTemplates_SpawnChild( CBaseEntity *owner, const char *defaultClass, const Vector &origin, const Vector &angles, edict_t *pentOwner = nullptr );
+void EntityTemplates_PrecacheChildren( CBaseEntity *owner, const char *defaultClass );

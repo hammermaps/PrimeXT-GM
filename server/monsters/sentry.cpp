@@ -49,7 +49,7 @@ void CSentry::Spawn()
 	else
 		SET_MODEL(ENT(pev), "models/sentry.mdl");
 
-	if (!pev->health) pev->health	= gSkillData.sentryHealth;
+	if (!pev->health) pev->health	= GetSkillValue( "sentry_health" );
 	m_HackedGunPos		= Vector( 0, 0, 48 );
 	pev->view_ofs.z		= 48;
 	if (m_flMaxWait == 0)

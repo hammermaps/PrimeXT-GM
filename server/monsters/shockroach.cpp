@@ -59,14 +59,14 @@ void CShockRoach::Spawn( void )
 	m_bloodColor = BLOOD_COLOR_YELLOW;
 	pev->effects = 0;
 	if( !pev->health )
-		pev->health = SkillValue( "shockroach_health" );
+		pev->health = GetSkillValue( "shockroach_health" );
 	pev->view_ofs = Vector( 0.0f, 0.0f, 20.0f );
 	pev->yaw_speed = 5;
 	m_flFieldOfView = 0.5f;
 	m_MonsterState = MONSTERSTATE_NONE;
 
 	m_flBirthTime = gpGlobals->time;
-	const float lifespan = SkillValue( "shockroach_lifespan" );
+	const float lifespan = GetSkillValue( "shockroach_lifespan" );
 	m_flDieTime = lifespan >= 0.0f ? gpGlobals->time + lifespan : 0.0f;
 	m_fFromTrooper = !FNullEnt( pev->owner ) && FClassnameIs( pev->owner, "monster_shocktrooper" );
 
@@ -141,7 +141,7 @@ BOOL CShockRoach::ShouldFadeOnDeath( void )
 	return BaseClass::ShouldFadeOnDeath();
 }
 
-float CShockRoach::GetDamageAmount( void ) { return SkillValue( "shockroach_dmg_bite" ); }
+float CShockRoach::GetDamageAmount( void ) { return GetSkillValue( "shockroach_dmg_bite" ); }
 void CShockRoach::IdleSound( void ) { EmitSoundScript( SOUND_IDLE.name ); }
 void CShockRoach::AlertSound( void ) { EmitSoundScript( SOUND_ALERT.name ); }
 void CShockRoach::PainSound( void ) { EmitSoundScript( SOUND_PAIN.name ); }

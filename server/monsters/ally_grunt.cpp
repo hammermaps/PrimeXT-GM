@@ -57,9 +57,9 @@ static const sound_script_default_t SOUND_M249 = { "HGruntAlly.M249", CHAN_WEAPO
 	{ "weapons/saw_fire1.wav", "weapons/saw_fire2.wav", "weapons/saw_fire3.wav" }, { 0.94f, 1.09f } };
 static const sound_script_default_t SOUND_RELOAD_M249 = { "HGruntAlly.ReloadM249", CHAN_WEAPON, { "weapons/saw_reload.wav" } };
 
-float CAllyGrunt::DefaultHealth( void ) { return SkillValue( "hgrunt_ally_health" ); }
-float CAllyGrunt::GrenadeSpeed( void ) { return SkillValue( "hgrunt_ally_gspeed" ); }
-float CAllyGrunt::KickDamage( void ) { return SkillValue( "hgrunt_ally_kick" ); }
+float CAllyGrunt::DefaultHealth( void ) { return GetSkillValue( "hgrunt_ally_health" ); }
+float CAllyGrunt::GrenadeSpeed( void ) { return GetSkillValue( "hgrunt_ally_gspeed" ); }
+float CAllyGrunt::KickDamage( void ) { return GetSkillValue( "hgrunt_ally_kick" ); }
 int &CAllyGrunt::Question( void ) { return g_fAllyQuestion; }
 
 const char *CAllyGrunt::VoiceSound( int sound )
@@ -416,7 +416,7 @@ void CAllyGrunt::Shoot( void )
 	if( HasWeapon( FGRUNT_M249 ))
 	{
 		m_bLinkNext = !m_bLinkNext;
-		FireShot( { 1, VECTOR_CONE_6DEGREES, 2048.0f, BULLET_PLAYER_556, 2, (int)SkillValue( "556_bullet" ),
+		FireShot( { 1, VECTOR_CONE_6DEGREES, 2048.0f, BULLET_PLAYER_556, 2, (int)GetSkillValue( "556_bullet" ),
 			m_bLinkNext ? m_iBulletLink : m_iBulletShell, TE_BOUNCE_SHELL } );
 	}
 	else FireShot( { 1, VECTOR_CONE_4DEGREES, 2048.0f, BULLET_MONSTER_MP5, 4, 0, m_iBrassShell, TE_BOUNCE_SHELL } );
@@ -424,7 +424,7 @@ void CAllyGrunt::Shoot( void )
 
 void CAllyGrunt::Shotgun( void )
 {
-	FireShot( { (int)SkillValue( "hgrunt_ally_pellets" ), VECTOR_CONE_9DEGREES, 2048.0f, BULLET_PLAYER_BUCKSHOT, 0, 0, m_iShotgunShell, TE_BOUNCE_SHOTSHELL } );
+	FireShot( { (int)GetSkillValue( "hgrunt_ally_pellets" ), VECTOR_CONE_9DEGREES, 2048.0f, BULLET_PLAYER_BUCKSHOT, 0, 0, m_iShotgunShell, TE_BOUNCE_SHOTSHELL } );
 }
 
 void CAllyGrunt::HandleAnimEvent( MonsterEvent_t *pEvent )

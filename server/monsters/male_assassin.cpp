@@ -53,9 +53,9 @@ public:
 
 protected:
 	const char *DefaultModel( void ) override { return "models/massn.mdl"; }
-	float DefaultHealth( void ) override { return SkillValue( "massassin_health" ); }
-	float GrenadeSpeed( void ) override { return SkillValue( "massassin_gspeed" ); }
-	float KickDamage( void ) override { return SkillValue( "massassin_kick" ); }
+	float DefaultHealth( void ) override { return GetSkillValue( "massassin_health" ); }
+	float GrenadeSpeed( void ) override { return GetSkillValue( "massassin_gspeed" ); }
+	float KickDamage( void ) override { return GetSkillValue( "massassin_kick" ); }
 	void Equip( void ) override;
 	void PrecacheSounds( void ) override;
 	const char *SoundName( Sound sound ) override;
@@ -139,7 +139,7 @@ const char *CMaleAssassin::ShootSequence( void )
 // The grunt has a shotgun in this place.
 void CMaleAssassin::Shotgun( void )
 {
-	FireShot( { 1, VECTOR_CONE_1DEGREES, SNIPER_DISTANCE, BULLET_PLAYER_762, 1, (int)SkillValue( "762_bullet" ), m_iBrassShell, TE_BOUNCE_SHELL } );
+	FireShot( { 1, VECTOR_CONE_1DEGREES, SNIPER_DISTANCE, BULLET_PLAYER_762, 1, (int)GetSkillValue( "762_bullet" ), m_iBrassShell, TE_BOUNCE_SHELL } );
 }
 
 // comes down on a rope

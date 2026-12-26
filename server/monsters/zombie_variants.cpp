@@ -23,9 +23,9 @@ class CZombieBarney : public CZombie
 	DECLARE_CLASS( CZombieBarney, CZombie );
 public:
 	const char *DefaultModel( void ) override { return "models/zombie_barney.mdl"; }
-	float DefaultHealth( void ) override { return SkillValue( "zombie_barney_health" ); }
-	float OneSlashDamage( void ) override { return SkillValue( "zombie_barney_dmg_one_slash" ); }
-	float BothSlashDamage( void ) override { return SkillValue( "zombie_barney_dmg_both_slash" ); }
+	float DefaultHealth( void ) override { return GetSkillValue( "zombie_barney_health" ); }
+	float OneSlashDamage( void ) override { return GetSkillValue( "zombie_barney_dmg_one_slash" ); }
+	float BothSlashDamage( void ) override { return GetSkillValue( "zombie_barney_dmg_both_slash" ); }
 };
 
 class CZombieSoldier : public CZombie
@@ -33,9 +33,9 @@ class CZombieSoldier : public CZombie
 	DECLARE_CLASS( CZombieSoldier, CZombie );
 public:
 	const char *DefaultModel( void ) override { return "models/zombie_soldier.mdl"; }
-	float DefaultHealth( void ) override { return SkillValue( "zombie_soldier_health" ); }
-	float OneSlashDamage( void ) override { return SkillValue( "zombie_soldier_dmg_one_slash" ); }
-	float BothSlashDamage( void ) override { return SkillValue( "zombie_soldier_dmg_both_slash" ); }
+	float DefaultHealth( void ) override { return GetSkillValue( "zombie_soldier_health" ); }
+	float OneSlashDamage( void ) override { return GetSkillValue( "zombie_soldier_dmg_one_slash" ); }
+	float BothSlashDamage( void ) override { return GetSkillValue( "zombie_soldier_dmg_both_slash" ); }
 };
 
 LINK_ENTITY_TO_CLASS( monster_zombie_barney, CZombieBarney );

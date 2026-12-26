@@ -228,7 +228,7 @@ void CISlave :: HandleAnimEvent( MonsterEvent_t *pEvent )
 		case ISLAVE_AE_CLAW:
 		{
 			// SOUND HERE!
-			CBaseEntity *pHurt = CheckTraceHullAttack( 70, gSkillData.slaveDmgClaw, DMG_SLASH );
+			CBaseEntity *pHurt = CheckTraceHullAttack( 70, GetSkillValue( "islave_dmg_claw" ), DMG_SLASH );
 			if ( pHurt )
 			{
 				if ( pHurt->pev->flags & (FL_MONSTER|FL_CLIENT) )
@@ -249,7 +249,7 @@ void CISlave :: HandleAnimEvent( MonsterEvent_t *pEvent )
 
 		case ISLAVE_AE_CLAWRAKE:
 		{
-			CBaseEntity *pHurt = CheckTraceHullAttack( 70, gSkillData.slaveDmgClawrake, DMG_SLASH );
+			CBaseEntity *pHurt = CheckTraceHullAttack( 70, GetSkillValue( "islave_dmg_clawrake" ), DMG_SLASH );
 			if ( pHurt )
 			{
 				if ( pHurt->pev->flags & (FL_MONSTER|FL_CLIENT) )
@@ -269,7 +269,7 @@ void CISlave :: HandleAnimEvent( MonsterEvent_t *pEvent )
 		case ISLAVE_AE_ZAP_POWERUP:
 		{
 			// speed up attack depending on the difficulty
-			pev->framerate = Q_max( SkillValue( "islave_zap_rate" ), 0.1f );
+			pev->framerate = Q_max( GetSkillValue( "islave_zap_rate" ), 0.1f );
 
 			UTIL_MakeAimVectors( GetAbsAngles() );
 
@@ -325,7 +325,7 @@ void CISlave :: HandleAnimEvent( MonsterEvent_t *pEvent )
 				}
 				else if( IsWounded( pFriend ) && m_flEnergy > 0.0f )
 				{
-					const float amount = Q_min( gSkillData.slaveDmgZap, m_flEnergy );
+					const float amount = Q_min( GetSkillValue( "islave_dmg_zap" ), m_flEnergy );
 					pFriend->TakeHealth( amount, DMG_GENERIC );
 					SpendEnergy( amount );
 				}
@@ -450,7 +450,7 @@ void CISlave :: Spawn()
 	pev->movetype		= MOVETYPE_STEP;
 	m_bloodColor		= BLOOD_COLOR_GREEN;
 	pev->effects		= 0;
-	if (!pev->health) pev->health	= gSkillData.slaveHealth;
+	if (!pev->health) pev->health	= GetSkillValue( "islave_health" );
 	pev->view_ofs		= Vector ( 0, 0, 64 );// position of the eyes relative to monster's origin.
 	m_flFieldOfView		= VIEW_FIELD_WIDE; // NOTE: we need a wide field of view so npc will notice player and say hello
 	m_MonsterState		= MONSTERSTATE_NONE;
@@ -520,7 +520,7 @@ Schedule_t *CISlave :: GetHealSchedule( void )
 		return NULL;
 	m_flNextHealCheck = gpGlobals->time + 2.0f;
 
-	const bool canRevive = SkillValue( "islave_revival" ) > 0.0f;
+	const bool canRevive = GetSkillValue( "islave_revival" ) > 0.0f;
 	CBaseEntity *pEntity = NULL, *pBest = NULL;
 	float best = 784.0f;
 
@@ -873,15 +873,15 @@ void CISlave :: ZapBeam( int side )
 	pEntity = CBaseEntity::Instance(tr.pHit);
 	if (pEntity != NULL && pEntity->pev->takedamage)
 	{
-		pEntity->TraceAttack( pev, gSkillData.slaveDmgZap, vecAim.Normalize(), &tr, DMG_SHOCK );
+		pEntity->TraceAttack( pev, GetSkillValue( "islave_dmg_zap" ), vecAim.Normalize(), &tr, DMG_SHOCK );
 
 		if( FBitSet( pEntity->pev->flags, FL_CLIENT | FL_MONSTER ) && pEntity->IsAlive( ))
 		{
 			// it heals itself first, the rest is kept for others
-			const float healed = Q_max( 0.0f, Q_min( gSkillData.slaveDmgZap, pev->max_health - pev->health ));
+			const float healed = Q_max( 0.0f, Q_min( GetSkillValue( "islave_dmg_zap" ), pev->max_health - pev->health ));
 			if( healed > 0.0f )
 				TakeHealth( healed, DMG_GENERIC );
-			m_flEnergy = Q_min( m_flEnergy + gSkillData.slaveDmgZap - healed, MaxEnergy( ));
+			m_flEnergy = Q_min( m_flEnergy + GetSkillValue( "islave_dmg_zap" ) - healed, MaxEnergy( ));
 		}
 	}
 	UTIL_EmitAmbientSound( ENT(pev), tr.vecEndPos, "weapons/electro4.wav", 0.5, ATTN_NORM, 0, RANDOM_LONG( 140, 160 ) );

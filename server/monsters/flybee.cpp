@@ -145,7 +145,7 @@ void CFlyBall::ExplodeTouch( CBaseEntity *pOther )
 	else if( pOther->pev != pevOwner )
 	{
 		ClearMultiDamage();
-		pOther->TraceAttack( pevOwner, SkillValue( "flybee_dmg_flyball" ), GetAbsVelocity().Normalize(), &tr, DMG_ENERGYBEAM );
+		pOther->TraceAttack( pevOwner, GetSkillValue( "flybee_dmg_flyball" ), GetAbsVelocity().Normalize(), &tr, DMG_ENERGYBEAM );
 		ApplyMultiDamage( pev, pevOwner );
 	}
 	EmitSoundScript( "Flybee.Electro" );
@@ -225,7 +225,7 @@ void CFlybeeZapBomb::ChargeThink( void )
 
 	CBaseEntity *pOwner = CBaseEntity::Instance( pev->owner );
 	entvars_t *pevOwner = pOwner ? pOwner->pev : pev;
-	const float damage = SkillValue( "flybee_dmg_beam" );
+	const float damage = GetSkillValue( "flybee_dmg_beam" );
 
 	SendVisualWave( GetAbsOrigin(), 1000.0f, GetVisual( VISUAL_ZAP_WAVE ));
 	::RadiusDamage( GetAbsOrigin(), pev, pevOwner, damage, damage * 2.5f, pOwner ? pOwner->Classify() : CLASS_NONE, DMG_SHOCK );
@@ -447,7 +447,7 @@ void CFlybee::Spawn( void )
 	SetBits( pev->flags, FL_FLY );
 	m_bloodColor = BLOOD_COLOR_YELLOW;
 	if( !pev->health )
-		pev->health = SkillValue( "flybee_health" );
+		pev->health = GetSkillValue( "flybee_health" );
 	pev->view_ofs = Vector( 0, 0, 16 );
 	m_flFieldOfView = VIEW_FIELD_WIDE;
 	m_MonsterState = MONSTERSTATE_NONE;
@@ -460,7 +460,7 @@ void CFlybee::Spawn( void )
 	m_flIdealDist = 384.0f;
 	m_flMaxDist = 384.0f;
 	m_flMinSpeed = 80.0f;
-	m_flMaxSpeed = SkillValue( "flybee_maxspeed" ) * 0.75f;
+	m_flMaxSpeed = GetSkillValue( "flybee_maxspeed" ) * 0.75f;
 
 	UTIL_MakeVectors( GetAbsAngles( ));
 	m_vecSaveVelocity = gpGlobals->v_forward * m_flightSpeed;
@@ -543,7 +543,7 @@ void CFlybee::HandleAnimEvent( MonsterEvent_t *pEvent )
 	{
 	case FLYBEE_AE_HIT:
 	{
-		CBaseEntity *pHurt = CheckTraceHullAttack( 70, (int)SkillValue( "flybee_dmg_kick" ), DMG_CLUB );
+		CBaseEntity *pHurt = CheckTraceHullAttack( 70, (int)GetSkillValue( "flybee_dmg_kick" ), DMG_CLUB );
 		if( pHurt && FBitSet( pHurt->pev->flags, FL_MONSTER | FL_CLIENT ))
 			pHurt->pev->punchangle.z = 25;
 		EmitSoundScript( "Flybee.Bite" );
@@ -573,7 +573,7 @@ Schedule_t *CFlybee::GetSchedule( void )
 		return GetScheduleOfType( SCHED_IDLE_WALK );
 	case MONSTERSTATE_COMBAT:
 	{
-		m_flMaxSpeed = SkillValue( "flybee_maxspeed" );
+		m_flMaxSpeed = GetSkillValue( "flybee_maxspeed" );
 
 		if( HasConditions( bits_COND_CAN_MELEE_ATTACK1 ))
 			return GetScheduleOfType( SCHED_MELEE_ATTACK1 );

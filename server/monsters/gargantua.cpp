@@ -56,10 +56,10 @@ const CGargantua::traits_t &CGargantua::Traits( void )
 	return traits;
 }
 
-float CGargantua::HealthOfKind( void ) { return gSkillData.gargantuaHealth; }
-float CGargantua::SlashDamage( void ) { return gSkillData.gargantuaDmgSlash; }
-float CGargantua::FireDamage( void ) { return gSkillData.gargantuaDmgFire; }
-float CGargantua::StompDamage( void ) { return gSkillData.gargantuaDmgStomp; }
+float CGargantua::HealthOfKind( void ) { return GetSkillValue( "gargantua_health" ); }
+float CGargantua::SlashDamage( void ) { return GetSkillValue( "gargantua_dmg_slash" ); }
+float CGargantua::FireDamage( void ) { return GetSkillValue( "gargantua_dmg_fire" ); }
+float CGargantua::StompDamage( void ) { return GetSkillValue( "gargantua_dmg_stomp" ); }
 
 BEGIN_DATADESC( CGargantua )
 	DEFINE_FIELD( m_pEyeGlow, FIELD_CLASSPTR ),
@@ -356,7 +356,7 @@ void CGargantua :: FlameUpdate( void )
 				streaks = TRUE;
 				UTIL_DecalTrace( &trace, "{smscorch1" );
 			}
-			// RadiusDamage( trace.vecEndPos, pev, pev, gSkillData.gargantuaDmgFire, CLASS_ALIEN_MONSTER, DMG_BURN );
+			// RadiusDamage( trace.vecEndPos, pev, pev, GetSkillValue( "gargantua_dmg_fire" ), CLASS_ALIEN_MONSTER, DMG_BURN );
 			FlameDamage( vecStart, trace.vecEndPos, pev, pev, FireDamage(), CLASS_ALIEN_MONSTER, DMG_BURN );
 
 			MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
