@@ -102,6 +102,7 @@ cvar_t *r_polyoffset;
 cvar_t *r_dynamic;
 cvar_t *r_finish;
 cvar_t *r_clear;
+cvar_t *r_flashlight_flicker;
 cvar_t *r_grass;
 cvar_t *r_grass_alpha;
 cvar_t *r_grass_lighting;
@@ -270,6 +271,7 @@ void R_InitializeConVars()
 	r_lightmap = CVAR_GET_POINTER("r_lightmap");
 	r_decals = CVAR_GET_POINTER("r_decals");
 	r_clear = CVAR_GET_POINTER("gl_clear");
+	r_flashlight_flicker = CVAR_REGISTER("r_flashlight_flicker", "1", FCVAR_ARCHIVE);
 	r_dynamic = CVAR_GET_POINTER("r_dynamic");
 	cv_gamma = CVAR_GET_POINTER("gamma");
 	cv_brightness = CVAR_GET_POINTER("brightness");

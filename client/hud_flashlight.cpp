@@ -21,6 +21,7 @@
 #include "hud.h"
 #include "utils.h"
 #include "parsemsg.h"
+#include "render_api/renderer_public.h"
 
 DECLARE_MESSAGE( m_Flash, FlashBat )
 DECLARE_MESSAGE( m_Flash, Flashlight )
@@ -69,6 +70,7 @@ int CHudFlashlight:: MsgFunc_FlashBat( const char *pszName, int iSize, void *pbu
 
 	m_iBat = READ_BYTE();
 	m_flBat = ((float)m_iBat ) / 100.0f;
+	RendererAPI().SetFlashlightBattery( m_flBat );
 
 	END_READ();
 
@@ -82,6 +84,7 @@ int CHudFlashlight:: MsgFunc_Flashlight( const char *pszName, int iSize, void *p
 	m_fOn = READ_BYTE();
 	m_iBat = READ_BYTE();
 	m_flBat = ((float)m_iBat ) / 100.0f;
+	RendererAPI().SetFlashlightBattery( m_flBat );
 
 	END_READ();
 

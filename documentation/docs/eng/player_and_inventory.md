@@ -45,6 +45,10 @@ The console command `dump_inventory` prints the file and everything the player h
 
 Which items are visible on the screen is described in [Hints, Message Boxes and the Journal](screen_texts.md#inventory-on-the-screen).
 
+## The flashlight
+
+The light of the flashlight wanders slightly in brightness and flickers for a moment about twice a minute. Below a quarter of the battery it gets darker and darker until it goes out. `r_flashlight_flicker` 0 to 2 sets the strength of the unrest and the flicker (1, kept in the configuration); the dimming of an empty battery stays.
+
 ## Checks
 
 `player_hasitem` (`item_type`: suit, flashlight, night vision, any light, long jump module), `player_hasweapon` (`weapon_name`, empty for any weapon) and `player_hasinventory` (`item_name`) fire `pass_target` or `fail_target`. They can also be the `master` of another entity.

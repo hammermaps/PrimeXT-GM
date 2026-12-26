@@ -31,6 +31,7 @@ GNU General Public License for more details.
 #include "shake.h"
 #include "cl_env_dynlight.h"
 #include <unordered_map>
+#include "flashlight_flicker.h"
 
 /*
 ===============
@@ -383,6 +384,18 @@ int R_ComputeFxBlend( cl_entity_t *e )
 	return blend;
 }
 
+// only the battery of the own lamp is known to the client
+static struct
+{
+	float	value = 1.0f;	// sent by the server in steps of one percent
+	float	shown = 1.0f;
+} g_flashlightBattery;
+
+void R_SetFlashlightBattery(float battery)
+{
+	g_flashlightBattery.value = bound(0.0f, battery, 1.0f);
+}
+
 static void R_SetupPlayerFlashlight(cl_entity_t *ent)
 {
 	pmtrace_t ptr;
@@ -440,7 +453,15 @@ static void R_SetupPlayerFlashlight(cl_entity_t *ent)
 
 	flashlight->flags = DLF_PARENTENTITY_NOSHADOW;
 	flashlight->parentEntity = ent;
-	flashlight->color = Vector(1.4f, 1.4f, 1.4f); // make model dymanic lighting happy
+	float battery = 1.0f;
+	if (UTIL_IsLocal(ent->index))
+	{
+		float &shown = g_flashlightBattery.shown;
+		shown += (g_flashlightBattery.value - shown) * bound(0.0f, static_cast<float>(GET_FRAMETIME()) * 2.0f, 1.0f);
+		battery = shown;
+	}
+	const float light = flashlight::Brightness(tr.time, ent->index, battery, bound(0.0f, r_flashlight_flicker->value, 2.0f));
+	flashlight->color = Vector(1.4f, 1.4f, 1.4f) * light; // make model dymanic lighting happy
 	flashlight->die = tr.time + 0.05f;
 }
 
