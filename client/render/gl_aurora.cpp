@@ -234,6 +234,9 @@ CParticleType :: CParticleType( CParticleType *pNext )
 	m_bIsDefined = false;
 	m_bEndFrame = false;
 	m_bBouncing = false;
+	m_iShape = 0;
+	m_flSoft = 0.0f;
+	m_bLit = false;
 }
 
 CParticle* CParticleType :: CreateParticle( CParticleSystem *pSys )
@@ -288,6 +291,7 @@ void CParticleType :: InitParticle( CParticle *pPart, CParticleSystem *pSys )
 	else pPart->age_spray = 0.0f;
 
 	pPart->m_fSize = m_StartSize.GetInstance();
+	pPart->m_fSeed = RANDOM_FLOAT( 0.0f, 1.0f );
 
 	if( m_EndSize.IsDefined( ))
 		pPart->m_fSizeStep = m_EndSize.GetOffset( pPart->m_fSize ) * fLifeRecip;
@@ -358,6 +362,8 @@ CParticleSystem :: CParticleSystem( cl_entity_t *ent, const char *szFilename, in
 	m_fLifeTime = lifetime;
 	m_pNextSystem = NULL;
 	m_iLightingModel = 0;
+	m_vecMapLight = g_vecZero;
+	m_iLightFrame = -1;
 	m_fViewerDist = 0.0f;
 	m_pFirstType = NULL;
 	m_pEntity = ent;
@@ -554,6 +560,21 @@ CParticleType *CParticleSystem :: ParseType( char *&pfile )
 		{
 			pfile = COM_ParseFile( pfile, szToken );
 			pType->m_hSprite = SPR_Load( szToken );
+		}
+		else if( !Q_stricmp( szToken, "shape" ))
+		{
+			pfile = COM_ParseFile( pfile, szToken );
+			pType->m_iShape = !Q_stricmp( szToken, "smoke" ) ? 1 : !Q_stricmp( szToken, "fire" ) ? 2 : 0;
+		}
+		else if( !Q_stricmp( szToken, "soft" ))
+		{
+			pfile = COM_ParseFile( pfile, szToken );
+			pType->m_flSoft = Q_atof( szToken );
+		}
+		else if( !Q_stricmp( szToken, "lit" ))
+		{
+			pfile = COM_ParseFile( pfile, szToken );
+			pType->m_bLit = Q_atoi( szToken ) != 0;
 		}
 		else if( !Q_stricmp( szToken, "startalpha" ))
 		{
@@ -1070,6 +1091,48 @@ bool CParticleSystem :: UpdateParticle( CParticle *part, float frametime )
 	return true;
 }
 
+/*
+=================
+LightAt
+
+the light of the map is taken once per system, dynamic lights per particle
+=================
+*/
+Vector CParticleSystem :: LightAt( const Vector &point )
+{
+	if( m_iLightFrame != tr.realframecount )
+	{
+		mstudiolight_t light;
+		R_LightForStudio( point, &light, false );
+		R_FinishStudioLight( &light );
+
+		Vector ambient = g_vecZero;
+		for( int i = 0; i < 6; i++ )
+			ambient += light.ambient[i];
+		m_vecMapLight = ambient * ( 1.0f / 6.0f ) + light.direct * 0.5f;
+		m_iLightFrame = tr.realframecount;
+	}
+
+	Vector result = m_vecMapLight;
+
+	for( int i = 0; i < MAX_DLIGHTS; i++ )
+	{
+		CDynLight *pl = &tr.dlights[i];
+
+		if( !pl->Active( ))
+			continue;
+
+		const float dist = ( pl->origin - point ).Length();
+		if( dist >= pl->radius || ( pl->type == LIGHT_SPOT && pl->frustum.CullSphere( point, 1.0f )))
+			continue;
+
+		const float falloff = 1.0f - dist / pl->radius;
+		result += pl->RenderColor() * ( falloff * falloff );
+	}
+
+	return result;
+}
+
 void CParticleSystem :: DrawParticle( CParticle *part, const vec3_t &right, const vec3_t &up )
 {
 	float fSize = part->m_fSize;
@@ -1098,7 +1161,7 @@ void CParticleSystem :: DrawParticle( CParticle *part, const vec3_t &right, cons
 
 	for( CParticle *pDraw = part; pDraw; pDraw = pDraw->m_pOverlay )
 	{
-		if( !pDraw->pType->m_hSprite )
+		if( !pDraw->pType->m_hSprite && !pDraw->pType->m_iShape )
 			continue;
 
 		if( pDraw->pType->m_iDrawCond )
@@ -1133,16 +1196,21 @@ void CParticleSystem :: DrawParticle( CParticle *part, const vec3_t &right, cons
 			}
 		}
 
-		pModel = (model_t *)gEngfuncs.GetSpritePointer( pDraw->pType->m_hSprite );
+		pModel = pDraw->pType->m_hSprite ? (model_t *)gEngfuncs.GetSpritePointer( pDraw->pType->m_hSprite ) : NULL;
 
 		// if we've reached the end of the sprite's frames, loop back
-		while( pDraw->frame > pModel->numframes )
+		while( pModel && pDraw->frame > pModel->numframes )
 			pDraw->frame -= pModel->numframes;
 
-		while( pDraw->frame < 0 )
+		while( pModel && pDraw->frame < 0 )
 			pDraw->frame += pModel->numframes;
 
-		if( m_iLightingModel >= 1 )
+		if( pDraw->pType->m_bLit )
+		{
+			const Vector light = LightAt( part->origin );
+			partColor = Vector4D( pDraw->m_fRed * light.x, pDraw->m_fGreen * light.y, pDraw->m_fBlue * light.z, pDraw->m_fAlpha );
+		}
+		else if( m_iLightingModel >= 1 )
 		{
 			Vector lightColor;
 
@@ -1179,13 +1247,25 @@ void CParticleSystem :: DrawParticle( CParticle *part, const vec3_t &right, cons
 			pglVertex3fv( point[3] );
 		pglEnd();
 #else
-		TextureHandle hTexture = R_GetSpriteTexture( pModel, pDraw->frame );
+		const CParticleType *type = pDraw->pType;
+		TextureHandle hTexture = pModel ? R_GetSpriteTexture( pModel, pDraw->frame ) : tr.whiteTexture;
 		if (hTexture == TextureHandle::Null()) {
 			continue;
 		}
 
 		CTransEntry entry;
-		entry.SetRenderPrimitive( point, partColor, hTexture, pDraw->pType->m_iRenderMode );
+		if( type->m_iShape || type->m_flSoft > 0.0f )
+		{
+			particle_quad_t quad;
+			for( int j = 0; j < 4; j++ )
+				VectorCopy( point[j], quad.verts[j] );
+			quad.shape = type->m_iShape;
+			quad.age = part->age_death > 0.0f ? bound( 0.0f, part->age / part->age_death, 1.0f ) : 0.0f;
+			quad.seed = part->m_fSeed;
+			quad.soft = type->m_flSoft;
+			entry.SetRenderParticle( quad, partColor, hTexture, type->m_iRenderMode );
+		}
+		else entry.SetRenderPrimitive( point, partColor, hTexture, type->m_iRenderMode );
 		entry.ComputeViewDistance( absmin, absmax );
 		RI->frame.trans_list.AddToTail( entry );
 #endif

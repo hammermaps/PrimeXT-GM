@@ -24,6 +24,17 @@ GNU General Public License for more details.
 #define DRAWTYPE_MESH	2
 #define DRAWTYPE_QUAD	3
 #define DRAWTYPE_WORLD_SURFACE	4	// format-neutral world_scene_surface_t (PXWM)
+#define DRAWTYPE_PARTICLE	5
+
+// quad of a particle with a shader: soft border, procedural smoke or fire
+struct particle_quad_t
+{
+	float	verts[4][3];
+	int	shape;		// 0 - texture, 1 - smoke, 2 - fire
+	float	age;		// 0 - 1
+	float	seed;		// 0 - 1
+	float	soft;		// distance over which the quad fades into a surface
+};
 
 //#pragma pack(1)
 
@@ -31,6 +42,7 @@ class CSolidEntry
 {
 public:
 	void SetRenderPrimitive( const Vector verts[4], const Vector4D &color, TextureHandle texture, int rendermode );
+	void SetRenderParticle( const particle_quad_t &quad, const Vector4D &color, TextureHandle texture, int rendermode );
 	void SetRenderSurface( msurface_t *surface, word hProgram );
 	void SetRenderMesh( struct vbomesh_t *mesh, word hProgram );
 	void SetRenderWorldSurface( struct world_scene_surface_t *surface, word hProgram );

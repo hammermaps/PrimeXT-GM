@@ -1,0 +1,33 @@
+"particles" "160"
+"maintype" "source"
+
+{
+  "name" "source"
+  "spraytype" "flame"
+  "sprayrate" "28"
+  "sprayforce" "5..22"
+  "spraypitch" "0..360"
+  "sprayyaw" "0..360"
+}
+
+{
+  "name" "flame"
+  "shape" "fire"
+  "soft" "12"
+  "rendermode" "additive"
+  "lifetime" "0.6..1.1"
+  "gravity" "80..130"
+  "drag" "0"
+  "startsize" "16..24"
+  "endsize" "4..10"
+  "startalpha" "0.9"
+  "endalpha" "0"
+  "startred" "1"
+  "endred" "1"
+  "startgreen" "1"
+  "endgreen" "0.75"
+  "startblue" "1"
+  "endblue" "0.5"
+  "startangle" "-12..12"
+  "angledelta" "-15..15"
+}

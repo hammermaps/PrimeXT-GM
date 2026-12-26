@@ -26,6 +26,7 @@ GNU General Public License for more details.
 #include "pmtrace.h"
 #include "event_api.h"
 #include "gl_local.h"
+#include "world_scene.h"
 #include "gl_studio.h"
 #include "gl_sprite.h"
 #include "gl_world.h"
@@ -686,6 +687,104 @@ void R_RenderQuadPrimitive( CSolidEntry *entry )
 
 	if( entry->m_iRenderMode == kRenderTransAlpha )
 		GL_AlphaTest( GL_FALSE );
+}
+
+/*
+=================
+R_RenderParticlePrimitive
+
+soft, lit and procedural particles of the particle systems
+=================
+*/
+void R_RenderParticlePrimitive( CSolidEntry *entry )
+{
+	static word shader;
+	static int sequence = -1;
+	static int depthFrame = -1;
+
+	if( entry->m_bDrawType != DRAWTYPE_PARTICLE )
+		return;
+
+	if( sequence != tr.glsl_valid_sequence )
+	{
+		sequence = tr.glsl_valid_sequence;
+		shader = GL_FindShader( "forward/particle", "forward/particle", "forward/particle", "" );
+	}
+
+	if( !shader )
+		return;
+
+	GL_DEBUG_SCOPE();
+	const particle_quad_t &quad = RI->frame.particles[entry->m_iStartVertex];
+	float soft = 0.0f;
+
+	// the depth of the solid scene, needed once per frame. Mirrors and other views have none
+	if( RP_NORMALPASS() && tr.screen_color.Initialized() && tr.screen_depth.Initialized( ))
+	{
+		if( depthFrame != tr.realframecount )
+		{
+			depthFrame = tr.realframecount;
+			GL_CleanupDrawState();
+			World_CaptureScreencopy( 0, 0, glState.width, glState.height, false, true );
+		}
+		soft = quad.soft;
+	}
+
+	GL_CleanupDrawState();
+	GL_Blend( GL_TRUE );
+	GL_AlphaTest( GL_FALSE );
+	GL_DepthMask( GL_FALSE );
+	const bool additive = entry->m_iRenderMode == kRenderTransAdd || entry->m_iRenderMode == kRenderGlow;
+	pglBlendFunc( GL_SRC_ALPHA, additive ? GL_ONE : GL_ONE_MINUS_SRC_ALPHA );
+
+	GL_BindShader( &glsl_programs[shader] );
+	glsl_program_t *program = RI->currentshader;
+	if( program != &glsl_programs[shader] )
+		return;	// did not compile
+
+	for( int i = 0; i < program->numUniforms; i++ )
+	{
+		uniform_t *u = &program->uniforms[i];
+		switch( u->type )
+		{
+		case UT_COLORMAP:
+			u->SetValue( entry->m_hTexture.ToInt( ));
+			break;
+		case UT_DEPTHMAP:
+			u->SetValue( tr.screen_depth.Initialized() ? tr.screen_depth.ToInt() : entry->m_hTexture.ToInt( ));
+			break;
+		case UT_SCREENSIZEINV:
+			u->SetValue( 1.0f / (float)glState.width, 1.0f / (float)glState.height );
+			break;
+		case UT_FOGPARAMS:
+			u->SetValue( tr.fogColor[0], tr.fogColor[1], tr.fogColor[2], tr.fogDensity );
+			break;
+		case UT_FOGRANGE:
+			u->SetValue( tr.fogStart, tr.fogHeight );
+			break;
+		default:
+			ALERT( at_error, "%s: unhandled uniform %s\n", program->name, u->name );
+			break;
+		}
+	}
+
+	int r, g, b, a;
+	UnpackRGBA( r, g, b, a, entry->m_iColor );
+	pglColor4ub( r, g, b, a );
+	pglMultiTexCoord2f( GL_TEXTURE1_ARB, quad.shape + ( additive ? 4 : 0 ), soft );
+
+	static const float corners[4][2] = { { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 1.0f } };
+
+	pglBegin( GL_QUADS );
+	for( int i = 0; i < 4; i++ )
+	{
+		pglTexCoord4f( corners[i][0], corners[i][1], quad.age, quad.seed );
+		pglVertex3fv( quad.verts[i] );
+	}
+	pglEnd();
+
+	GL_BindShader( NULL );
+	r_stats.num_flushes_total++;
 }
 
 int R_AllocFrameBuffer(const CViewport &viewport)

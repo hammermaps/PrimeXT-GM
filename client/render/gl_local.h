@@ -409,6 +409,7 @@ typedef struct
 	CUtlArray<CTransEntry>	trans_list;
 	CUtlArray<struct grass_s*>	grass_list;
 	CUtlArray<Vector>		primverts;		// primitive vertexes
+	CUtlArray<particle_quad_t>	particles;		// quads with the particle shader
 
 	// forward lighting lists
 	CUtlArray<CSolidEntry>	light_faces;
@@ -792,6 +793,7 @@ TextureHandle R_GetSpriteTexture(const model_t *m_pSpriteModel, int frame);
 void GL_BindDrawbuffer(gl_drawbuffer_t *framebuffer);
 void GL_DepthRange(GLfloat depthmin, GLfloat depthmax);
 void R_RenderQuadPrimitive(CSolidEntry *entry);
+void R_RenderParticlePrimitive(CSolidEntry *entry);
 int GL_TextureMipCount(int width, int height);
 void GL_LoadMatrix(const matrix4x4 &source);
 void GL_LoadTexMatrix(const matrix4x4 &source);

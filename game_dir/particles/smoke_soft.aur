@@ -1,0 +1,36 @@
+"particles" "90"
+"maintype" "source"
+
+{
+  "name" "source"
+  "spraytype" "puff"
+  "sprayrate" "9"
+  "sprayforce" "4..16"
+  "spraypitch" "0..360"
+  "sprayyaw" "0..360"
+}
+
+{
+  "name" "puff"
+  "shape" "smoke"
+  "soft" "40"
+  "lit" "1"
+  "rendermode" "texture"
+  "lifetime" "4..6"
+  "gravity" "12..22"
+  "drag" "0.4"
+  "startsize" "12..18"
+  "endsize" "80..120"
+  "startalpha" "0.75"
+  "endalpha" "0"
+  "startred" "0.55"
+  "endred" "0.75"
+  "startgreen" "0.53"
+  "endgreen" "0.75"
+  "startblue" "0.5"
+  "endblue" "0.77"
+  "startangle" "0..360"
+  "angledelta" "-20..20"
+  "windyaw" "45"
+  "windstrength" "8..16"
+}

@@ -59,6 +59,7 @@ struct CParticle
 	float		age;
 	float		age_death;
 	float		age_spray;
+	float		m_fSeed;	// 0 - 1, makes procedural shapes differ
 };
 
 class CParticleType
@@ -116,6 +117,9 @@ public:
 	RandomRange	m_WindYaw;
 
 	SpriteHandle	m_hSprite;
+	int		m_iShape;	// 0 - sprite, 1 - smoke, 2 - fire
+	float		m_flSoft;	// fades into surfaces over this distance
+	bool		m_bLit;		// lit by the map and by dynamic lights
 	CParticleType	*m_pOverlayType;
 
 	RandomRange	m_Drag;
@@ -153,6 +157,7 @@ public:
 	// returns false if the particle has died
 	bool UpdateParticle( CParticle *part, float frametime );
 	void DrawParticle( CParticle *part, const Vector &right, const Vector &up );
+	Vector LightAt( const Vector &point );
 
 	// Utility functions that have to be public
 	bool ParticleIsVisible( CParticle* part );
@@ -173,6 +178,8 @@ public:
 	int		m_iLightingModel;
 	matrix3x3		entityMatrix;
 	int		m_fHasProjectionLighting;
+	Vector		m_vecMapLight;	// light of the map at the system
+	int		m_iLightFrame;
 	float		m_fLifeTime;	// for auto-removed particles
 	Vector		m_vecAbsMin;
 	Vector		m_vecAbsMax;

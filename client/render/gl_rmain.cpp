@@ -148,6 +148,7 @@ void R_ClearFrameLists( void )
 	RI->frame.light_faces.RemoveAll();
 	RI->frame.light_grass.RemoveAll();
 	RI->frame.primverts.RemoveAll();
+	RI->frame.particles.RemoveAll();
 	RI->frame.num_subview_faces = 0;
 }
 
@@ -993,6 +994,9 @@ void R_RenderTransList( void )
 			break;
 		case DRAWTYPE_QUAD:
 			R_RenderQuadPrimitive( entry );
+			break;
+		case DRAWTYPE_PARTICLE:
+			R_RenderParticlePrimitive( entry );
 			break;
 		}
 	}

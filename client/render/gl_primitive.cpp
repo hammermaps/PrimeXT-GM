@@ -36,6 +36,15 @@ void CSolidEntry :: SetRenderPrimitive( const Vector verts[4], const Vector4D &c
 	m_hTexture = texture;
 }
 
+void CSolidEntry :: SetRenderParticle( const particle_quad_t &quad, const Vector4D &color, TextureHandle texture, int rendermode )
+{
+	m_bDrawType = DRAWTYPE_PARTICLE;
+	m_iStartVertex = RI->frame.particles.AddToTail( quad );
+	m_iColor = PackRGBA( bound( 0.0f, color.x, 1.0f ) * 255, bound( 0.0f, color.y, 1.0f ) * 255, bound( 0.0f, color.z, 1.0f ) * 255, bound( 0.0f, color.w, 1.0f ) * 255 );
+	m_iRenderMode = rendermode;
+	m_hTexture = texture;
+}
+
 void CSolidEntry :: SetRenderSurface( msurface_t *surface, word hProgram )
 {
 	m_bDrawType = DRAWTYPE_SURFACE;
