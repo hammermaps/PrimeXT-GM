@@ -60,6 +60,15 @@ struct template_skill_t
 	std::optional<std::pair<float, float>>	ranges[3];	// for easy, medium and hard
 };
 
+// when a monster may cry out, on top of what it does itself
+struct template_pain_t
+{
+	float	delay[2] = { 0.0f, 0.0f };	// seconds until the next one
+	float	chance = 1.0f;
+	float	lowerBound = 0.0f;	// only for more damage than this
+	bool	whenDying = false;
+};
+
 struct template_child_t
 {
 	std::string	classname;	// empty: what the entity creates anyway
@@ -69,11 +78,12 @@ struct template_child_t
 
 using template_skills_t = std::map<std::string, template_skill_t, config::NoCase>;	// without "sk_"
 
-extern const char *DAMAGE_RULE_SCHEMA, *TRACE_RULE_SCHEMA, *CHILD_SCHEMA, *SKILL_SCHEMA;
+extern const char *DAMAGE_RULE_SCHEMA, *TRACE_RULE_SCHEMA, *PAIN_SCHEMA, *CHILD_SCHEMA, *SKILL_SCHEMA;
 
 // messages: what is wrong, empty if the value was read
 std::string ReadDamageRule( const rapidjson::Value &value, damage_rule_t &rule );
 std::string ReadTemplateSkill( const rapidjson::Value &value, template_skill_t &skill );
+void ReadTemplatePain( const rapidjson::Value &value, template_pain_t &pain );
 void ReadTemplateChild( const rapidjson::Value &value, template_child_t &child );
 
 // like ApplyDamageRules for one hit, changes the hit group and shows the effects

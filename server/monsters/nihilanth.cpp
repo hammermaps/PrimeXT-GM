@@ -1049,7 +1049,8 @@ int CNihilanth :: TakeDamage( entvars_t* pevInflictor, entvars_t* pevAttacker, f
 			return 0;
 	}
 	
-	PainSound( );
+	if( EntityTemplates_PainSound( this, flDamage ))
+		PainSound( );
 
 	pev->health -= flDamage;
 	return 0;

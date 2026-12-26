@@ -987,7 +987,8 @@ int CBaseMonster :: TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker,
 	if ( pev->deadflag == DEAD_NO )
 	{
 		// no pain sound during death animation.
-		PainSound();// "Ouch!"
+		if( EntityTemplates_PainSound( this, flDamage ))
+			PainSound();// "Ouch!"
 	}
 
 	//!!!LATER - make armor consideration here!

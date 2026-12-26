@@ -124,6 +124,21 @@ Conditions and modifiers are those of `take_damage`, plus:
 
 `certain_on_new_frame` shows the effect for the first hit of a frame whatever the chance is. `inflictor` is the attacker here, the game doesn't pass the projectile of a hit.
 
+## Pain sounds
+
+`pain` limits how often a monster cries out when it is hurt. It comes on top of what the monster does itself (many wait or roll a die already), so it can make a monster quieter, not louder.
+
+```json
+"tough": { "pain": { "delay": [2, 4], "chance": 0.5, "lower_bound_dmg": 10 } }
+```
+
+| Name | Description |
+| --- | --- |
+| `delay` | seconds until the next cry: a number, `[min, max]` or `{ "min": 2, "max": 4 }` |
+| `chance` | 0 to 1 |
+| `lower_bound_dmg` | cries only for more damage than this |
+| `allow_when_dying` | accepted; the calls of the game check for this themselves |
+
 The remaining properties of Half-Life Featureful are accepted, but they have no effect yet. The console names them when a map is loaded.
 
 ## Errors

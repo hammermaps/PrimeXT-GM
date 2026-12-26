@@ -96,6 +96,17 @@ const char *TRACE_RULE_SCHEMA = R"({
 	"additionalProperties": false
 })";
 
+const char *PAIN_SCHEMA = R"({
+	"type": "object",
+	"properties": {
+		"delay": { "type": ["number", "array", "object"] },
+		"chance": { "type": "number" },
+		"lower_bound_dmg": { "type": "number" },
+		"allow_when_dying": { "type": "boolean" }
+	},
+	"additionalProperties": false
+})";
+
 const char *CHILD_SCHEMA = R"({
 	"type": "object",
 	"properties": {
@@ -405,6 +416,26 @@ std::string ReadTemplateSkill( const rapidjson::Value &value, template_skill_t &
 		skill.ranges[i] = std::make_pair( min, max );
 	}
 	return {};
+}
+
+void ReadTemplatePain( const rapidjson::Value &value, template_pain_t &pain )
+{
+	if( value.HasMember( "delay" ))
+	{
+		const rapidjson::Value &delay = value["delay"];
+		if( delay.IsNumber( ))
+			pain.delay[0] = pain.delay[1] = delay.GetFloat();
+		else if( delay.IsArray() && delay.Size() == 2 && delay[0].IsNumber() && delay[1].IsNumber( ))
+			pain.delay[0] = delay[0].GetFloat(), pain.delay[1] = delay[1].GetFloat();
+		else if( delay.IsObject() && delay.HasMember( "min" ) && delay.HasMember( "max" ) && delay["min"].IsNumber() && delay["max"].IsNumber( ))
+			pain.delay[0] = delay["min"].GetFloat(), pain.delay[1] = delay["max"].GetFloat();
+	}
+	if( value.HasMember( "chance" ))
+		pain.chance = value["chance"].GetFloat();
+	if( value.HasMember( "lower_bound_dmg" ))
+		pain.lowerBound = value["lower_bound_dmg"].GetFloat();
+	if( value.HasMember( "allow_when_dying" ))
+		pain.whenDying = value["allow_when_dying"].GetBool();
 }
 
 void ReadTemplateChild( const rapidjson::Value &value, template_child_t &child )

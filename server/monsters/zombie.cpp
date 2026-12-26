@@ -18,6 +18,7 @@
 
 #include	"zombie.h"
 #include "entity_sounds.h"
+#include "entity_templates.h"
 
 // silent unless sound/soundscripts.json gives them files
 static const sound_script_default_t SOUND_HOOK_ZOMBIE_DIE = { "Zombie.Die", CHAN_VOICE, {} };
@@ -74,7 +75,7 @@ int CZombie :: TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, floa
 	}
 
 	// HACK HACK -- until we fix this.
-	if ( IsAlive() )
+	if ( IsAlive() && EntityTemplates_PainSound( this, flDamage ))
 		PainSound();
 	return CBaseMonster::TakeDamage( pevInflictor, pevAttacker, flDamage, bitsDamageType );
 }

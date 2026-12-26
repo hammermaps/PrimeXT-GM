@@ -17,6 +17,7 @@
 //=========================================================
 
 #include	"bloater.h"
+#include "entity_templates.h"
 
 LINK_ENTITY_TO_CLASS( monster_bloater, CBloater );
 
@@ -50,7 +51,8 @@ void CBloater :: SetYawSpeed ( void )
 
 int CBloater :: TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType )
 {
-	PainSound();
+	if( EntityTemplates_PainSound( this, flDamage ))
+		PainSound();
 	return CBaseMonster::TakeDamage( pevInflictor, pevAttacker, flDamage, bitsDamageType );
 }
 

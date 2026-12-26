@@ -21,6 +21,7 @@
 #include "entity_sounds.h"
 #include "scripted_sequence.h"
 #include "visuals.h"
+#include "entity_templates.h"
 
 static const visual_default_t VISUAL_HAND_BALL = visual_default_t( "Controller.EnergyBall" ).Model( "sprites/xspark4.spr" )
 	.RenderMode( kRenderGlow ).Color( 255, 255, 255 ).Alpha( 255 ).RenderFx( kRenderFxNoDissipation ).Scale( 1.0f );
@@ -81,7 +82,7 @@ void CController :: SetYawSpeed ( void )
 int CController :: TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType )
 {
 	// HACK HACK -- until we fix this.
-	if ( IsAlive() )
+	if ( IsAlive() && EntityTemplates_PainSound( this, flDamage ))
 		PainSound();
 	return CBaseMonster::TakeDamage( pevInflictor, pevAttacker, flDamage, bitsDamageType );
 }

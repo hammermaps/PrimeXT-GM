@@ -52,6 +52,7 @@ namespace
 		std::vector<std::string>	precachedSounds, precachedScripts;
 		std::vector<damage_rule_t>	takeDamage, traceAttack;
 		template_skills_t	skills;
+		std::optional<template_pain_t>	pain;
 		std::vector<template_child_t>	children;
 	};
 
@@ -138,6 +139,7 @@ namespace
 				"take_damage": { "type": "array", "items": { "type": "object" } },
 				"trace_attack": { "type": "array", "items": { "type": "object" } },
 				"skill": { "type": "object" },
+				"pain": { "type": "object" },
 				"children": { "type": ["object", "array"] }
 			}
 		}
@@ -146,7 +148,7 @@ namespace
 	const char *SUPPORTED[] =
 	{
 		"inherits", "own_visual", "gib_visual", "classify", "health", "size", "blood", "field_of_view", "visuals", "soundscripts",
-		"sound_replacement", "precached_sounds", "precached_soundscripts", "speech_prefix", "npc_behavior", "take_damage", "trace_attack", "skill",
+		"sound_replacement", "precached_sounds", "precached_soundscripts", "speech_prefix", "npc_behavior", "take_damage", "trace_attack", "pain", "skill",
 		"children",
 	};
 
@@ -387,6 +389,8 @@ namespace
 					else Report( name, "\"" + std::string( key ) + "\": " + message );
 				}
 			}
+			if( value.HasMember( "pain" ) && Check( name, "pain", value["pain"], PAIN_SCHEMA ))
+				ReadTemplatePain( value["pain"], result.pain.emplace( ));
 			if( value.HasMember( "skill" ))
 			{
 				for( const auto &member : value["skill"].GetObject( ))
@@ -759,6 +763,26 @@ float EntityTemplates_Skill( const CBaseEntity *entity, const char *name )
 		return SkillValue( key ) * skill->factor;
 	const auto &range = *skill->ranges[bound( 1, gSkillData.iSkillLevel, 3 ) - 1];
 	return range.first < range.second ? RANDOM_FLOAT( range.first, range.second ) : range.first;
+}
+
+bool EntityTemplates_PainSound( CBaseMonster *self, float damage )
+{
+	const entity_template_t *source = TemplateOf( self );
+	if( !source || !source->pain )
+		return true;
+
+	// some monsters call twice for one hit: one decision for each frame
+	if( self->m_flTemplatePainRoll == gpGlobals->time )
+		return false;
+	self->m_flTemplatePainRoll = gpGlobals->time;
+
+	const template_pain_t &pain = *source->pain;
+	if( damage <= pain.lowerBound || ( !pain.whenDying && self->pev->deadflag != DEAD_NO ))
+		return false;
+	if( self->m_flNextTemplatePain > gpGlobals->time || RANDOM_FLOAT( 0.0f, 1.0f ) > pain.chance )
+		return false;
+	self->m_flNextTemplatePain = gpGlobals->time + RANDOM_FLOAT( pain.delay[0], pain.delay[1] );
+	return true;
 }
 
 bool EntityTemplates_ReplacesTraceAttack( CBaseEntity *self )

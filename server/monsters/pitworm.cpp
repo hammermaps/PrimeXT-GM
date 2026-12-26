@@ -336,7 +336,7 @@ void CPitWorm::TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vecDi
 
 int CPitWorm::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType )
 {
-	if( pev->deadflag == DEAD_NO )
+	if( pev->deadflag == DEAD_NO && EntityTemplates_PainSound( this, flDamage ))
 		PainSound();
 	return 0;
 }
