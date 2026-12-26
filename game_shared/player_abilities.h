@@ -1,7 +1,9 @@
 /*
 player_abilities.h - abilities that a map can take away from the player (player_capabilities)
 Copyright (C) 2026 PrimeXT contributors
-SPDX-License-Identifier: GPL-3.0-or-later
+Derived from halflife-featureful, Half Life 1 SDK license (LICENSES/Half-Life-1-SDK.txt):
+Half Life 1 SDK Copyright(c) Valve Corp. Free distribution only.
+SPDX-License-Identifier: LicenseRef-Half-Life-1-SDK
 
 The server sends them in the physics info string, so that the predicted movement and weapons of the client know them.
 The numbers are those of halflife-featureful.

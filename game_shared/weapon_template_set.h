@@ -1,7 +1,9 @@
 /*
 weapon_template_set.h - weapons described by JSON: templates/weapons.json and templates/weapons/<name>.json
 Copyright (C) 2026 PrimeXT contributors
-SPDX-License-Identifier: GPL-3.0-or-later
+Derived from halflife-featureful, Half Life 1 SDK license (LICENSES/Half-Life-1-SDK.txt):
+Half Life 1 SDK Copyright(c) Valve Corp. Free distribution only.
+SPDX-License-Identifier: LicenseRef-Half-Life-1-SDK
 
 The names and the format of the files are those of halflife-featureful. Read by client and server,
 both need the same values for the prediction.

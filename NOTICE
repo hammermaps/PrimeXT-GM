@@ -1,6 +1,11 @@
 PrimeXT-GM
 Copyright (C) PrimeXT contributors and respective legacy/third-party authors.
 
+Parts are ported from halflife-featureful by FreeSlave and its authors and are
+provided under the Half Life 1 SDK license (free distribution only), see
+LICENSES/Half-Life-1-SDK.txt and CREDITS.md.
+Half Life 1 SDK Copyright(c) Valve Corp.
+
 PrimeXT-owned contributions are provided under GPL-3.0-or-later unless a file
 states otherwise. Legacy files derived from Valve LLC / id Software retain
 their original notices and are not relicensed here. Third-party components

@@ -4,7 +4,9 @@ monster_info.cpp - name and health of what the player looks at
 sp_allowmonsterinfo and mp_allowmonsterinfo as in featureful: 0 nothing, 1 all monsters,
 2 allies, 3 allies while the medkit is out. Brushes with the flag 32 are shown always.
 Copyright (C) 2026 PrimeXT contributors
-SPDX-License-Identifier: GPL-3.0-or-later
+Derived from halflife-featureful, Half Life 1 SDK license (LICENSES/Half-Life-1-SDK.txt):
+Half Life 1 SDK Copyright(c) Valve Corp. Free distribution only.
+SPDX-License-Identifier: LicenseRef-Half-Life-1-SDK
 */
 
 #include "extdll.h"

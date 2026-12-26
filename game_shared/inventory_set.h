@@ -1,7 +1,9 @@
 /*
 inventory_set.h - limits and looks of the items in the inventory of the player, from templates/inventory.json
 Copyright (C) 2026 PrimeXT contributors
-SPDX-License-Identifier: GPL-3.0-or-later
+Derived from halflife-featureful, Half Life 1 SDK license (LICENSES/Half-Life-1-SDK.txt):
+Half Life 1 SDK Copyright(c) Valve Corp. Free distribution only.
+SPDX-License-Identifier: LicenseRef-Half-Life-1-SDK
 
 The format of the file is that of halflife-featureful.
 */

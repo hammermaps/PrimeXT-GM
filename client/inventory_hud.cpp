@@ -3,7 +3,9 @@ inventory_hud.cpp - display of the things that the player carries
 
 Every item can have an icon of sprites/hud.txt and a place on the screen in sprites/hud_inventory.json.
 Copyright (C) 2026 PrimeXT contributors
-SPDX-License-Identifier: GPL-3.0-or-later
+Derived from halflife-featureful, Half Life 1 SDK license (LICENSES/Half-Life-1-SDK.txt):
+Half Life 1 SDK Copyright(c) Valve Corp. Free distribution only.
+SPDX-License-Identifier: LicenseRef-Half-Life-1-SDK
 */
 
 #include "hud.h"

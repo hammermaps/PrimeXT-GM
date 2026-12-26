@@ -1,6 +1,6 @@
 # Third-Party Notices and License Inventory
 
-Stand: 22. Dezember 2026. Dies ist eine technische Bestandsaufnahme, keine
+Stand: 26. Dezember 2026. Dies ist eine technische Bestandsaufnahme, keine
 Rechtsberatung. Maßgeblich sind die Copyright-/Lizenzhinweise in den einzelnen
 Dateien und die Lizenztexte unter `LICENSES/`.
 
@@ -47,7 +47,8 @@ eine heuristische Bestandsaufnahme und ersetzen keine juristische Prüfung.
 | Xash3D FWGS (`xash3d/` Submodul, enthält `common/` und `engine/`) | GPLv3 (Submodul) | `xash3d/` |
 | HLAM (`utils/hlam/` Submodul) | Half-Life Asset Manager License; Qt5/OpenAL-Runtime-Hinweise in HLAM-`LICENSE.md`/README | `mod/sdk/hlam/` beim Staging |
 | HammerTime (`utils/hammertime/` Submodul) | BSD-3-Clause | `LICENSES/HammerTime-BSD-3-Clause.txt` |
-| halflife-featureful (`external/halflife-featureful/` Submodul, nur Referenz, nicht gebaut) | Half Life 1 SDK LICENSE (nur kostenlose Weitergabe) | `external/halflife-featureful/LICENSE` |
+| halflife-featureful (`external/halflife-featureful/` Submodul, Referenz, selbst nicht gebaut) | Half Life 1 SDK LICENSE (nur kostenlose Weitergabe) | `external/halflife-featureful/LICENSE` |
+| Aus halflife-featureful portierter Code in `server/`, `client/`, `game_shared/` (wird gebaut) | Half Life 1 SDK LICENSE; neue Dateien mit `LicenseRef-Half-Life-1-SDK`, Portierungen in bestehende Dateien laut Git-Historie | `LICENSES/Half-Life-1-SDK.txt`, `CREDITS.md` |
 | Opposing Force Updated (`external/halflife-op4-updated/` Submodul, nur Referenz, nicht gebaut) | Half Life 1 SDK LICENSE (nur kostenlose Weitergabe) | `external/halflife-op4-updated/LICENSE` |
 | Tracy (`external/tracy/`) | BSD-3-Clause | `LICENSES/Tracy-BSD-3-Clause.txt` |
 | LZ4 (vcpkg-Abhängigkeit, PXWM-Kompression) | BSD-2-Clause | `LICENSES/LZ4-BSD-2-Clause.txt` |
@@ -58,6 +59,10 @@ eine heuristische Bestandsaufnahme und ersetzen keine juristische Prüfung.
 LZ4 wird für `PXWM` als vcpkg-Basisdependency (`vcpkg.json`) eingebunden; die
 Attribution wird mit gestaged. Das bereits in Tracy enthaltene LZ4 bleibt
 davon unabhängig.
+
+Ob der portierte SDK-Code und die GPL-Teile zusammen in einem Programm
+weitergegeben werden dürfen, ist rechtlich nicht geklärt. Bis zu einer Klärung
+gilt für solche Pakete mindestens: nur kostenlos, mit beiden Lizenztexten.
 
 ## 4. Staging
 

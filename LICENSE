@@ -11,6 +11,17 @@ under the GNU General Public License version 3 or (at your option) any later
 version (GPL-3.0-or-later), unless a file carries a different explicit
 notice. The full license text is in LICENSES/GPL-3.0-or-later.txt.
 
+Code taken over from halflife-featureful
+----------------------------------------
+Entities, monsters, weapons and game features that were ported from
+halflife-featureful (https://github.com/FreeSlave/halflife-featureful) are
+under the Half Life 1 SDK license, not under the GPL: see
+LICENSES/Half-Life-1-SDK.txt. It allows copying and modifying, but
+distribution only for free. New files of this kind carry the line
+"SPDX-License-Identifier: LicenseRef-Half-Life-1-SDK"; code ported into
+existing files falls under the same terms. The git history names the source
+of each port ("Ported from halflife-featureful <commit>").
+
 Legacy and third-party files
 ----------------------------
 Existing files retain their original copyright and license notices. Some

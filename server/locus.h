@@ -1,7 +1,9 @@
 /*
 locus.h - values that map logic asks from other entities: positions, directions, numbers and colors
 Copyright (C) 2026 PrimeXT contributors
-SPDX-License-Identifier: GPL-3.0-or-later
+Derived from halflife-featureful, Half Life 1 SDK license (LICENSES/Half-Life-1-SDK.txt):
+Half Life 1 SDK Copyright(c) Valve Corp. Free distribution only.
+SPDX-License-Identifier: LicenseRef-Half-Life-1-SDK
 
 A key with such a value has either the value itself ("10", "1 2 3", "1..5" for a random number,
 "0 0 0 .. 8 8 8" for a random vector) or the name of an entity that is asked for it. "*locus" and

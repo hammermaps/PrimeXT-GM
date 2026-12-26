@@ -47,7 +47,7 @@ cp -a "$ROOT/game_dir/." "$MOD/primext/"
 rm -rf "$MOD/primext/devkit" "$MOD/primext/primext.fgd"
 
 # License and third-party notices required for staged distributions.
-for doc in LICENSE NOTICE THIRD_PARTY_NOTICES.md; do
+for doc in LICENSE NOTICE THIRD_PARTY_NOTICES.md CREDITS.md; do
 	if [ -f "$ROOT/$doc" ]; then
 		cp -a "$ROOT/$doc" "$MOD/primext/"
 	fi

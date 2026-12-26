@@ -89,3 +89,6 @@ cmake --build .
 
 ### Map tools (optional)
 `pxterrain` (landscapes) and `pxmap2mdl` (models from map brushes) need the .NET 10 SDK. Build them with `scripts/build_pxmaptools.sh`, see the documentation in `documentation/docs/eng/tools/`.
+
+## License and credits
+See `LICENSE`, `THIRD_PARTY_NOTICES.md` and `CREDITS.md`. Code ported from halflife-featureful is under the Half Life 1 SDK license: it may only be distributed for free.

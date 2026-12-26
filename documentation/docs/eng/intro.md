@@ -64,3 +64,7 @@ Based on XashXT, and therefore inherits all the functionality from XashXT and Sp
 If you wish, you can also take part in the development of PrimeXT - any contribution will be important for us.
 
 More details you can find out about contributing in development on the project [Discord server](https://discord.gg/BxQUMUescJ).
+
+## License and credits
+
+Many of the entities, monsters and weapons are ported from [Half-Life Featureful SDK](https://github.com/FreeSlave/halflife-featureful) by FreeSlave. That code is under the Half-Life 1 SDK license: it may only be distributed for free. The full list of authors is in [CREDITS.md](https://github.com/hammermaps/PrimeXT-GM/blob/master/CREDITS.md).

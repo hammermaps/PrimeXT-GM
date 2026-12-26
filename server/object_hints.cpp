@@ -3,7 +3,9 @@ object_hints.cpp - marks the entities that the player can use
 
 The client keeps a hint until it is changed or removed, so only changes are sent.
 Copyright (C) 2026 PrimeXT contributors
-SPDX-License-Identifier: GPL-3.0-or-later
+Derived from halflife-featureful, Half Life 1 SDK license (LICENSES/Half-Life-1-SDK.txt):
+Half Life 1 SDK Copyright(c) Valve Corp. Free distribution only.
+SPDX-License-Identifier: LicenseRef-Half-Life-1-SDK
 */
 
 #include "extdll.h"
