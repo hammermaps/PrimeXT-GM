@@ -113,7 +113,17 @@ const char *REGENERATION_SCHEMA = R"({
 		"interval": { "type": "number" },
 		"health_per_update": { "type": "number" },
 		"health_fraction_limit": { "type": "number" },
-		"delay_after_hurt": { "type": "number" }
+		"delay_after_hurt": { "type": "number" },
+		"resource_type": { "type": ["string", "array"] },
+		"play_sprite": { "type": "boolean" },
+		"particles_per_update": { "type": "integer", "minimum": 0, "maximum": 32 },
+		"particles_fade_time": { "type": "number" },
+		"beams_per_update": { "type": "integer", "minimum": 0, "maximum": 16 },
+		"health_fraction_combat_trigger": { "type": "number" },
+		"health_fraction_noncombat_trigger": { "type": "number" },
+		"cooldown": { "type": "number" },
+		"sequence": { "type": "string" },
+		"early_finish": { "type": "boolean" }
 	},
 	"additionalProperties": false
 })";
@@ -499,12 +509,36 @@ void ReadTemplateRegeneration( const rapidjson::Value &value, template_regenerat
 	{
 		{ "interval", &regeneration.interval }, { "health_per_update", &regeneration.health },
 		{ "health_fraction_limit", &regeneration.limit }, { "delay_after_hurt", &regeneration.delayAfterHurt },
+		{ "health_fraction_combat_trigger", &regeneration.combatTrigger },
+		{ "health_fraction_noncombat_trigger", &regeneration.nonCombatTrigger }, { "cooldown", &regeneration.cooldown },
 	};
 	for( const auto &[key, result] : values )
 	{
 		if( value.HasMember( key ))
 			*result = value[key].GetFloat();
 	}
+	if( value.HasMember( "resource_type" ))
+	{
+		// "native" is a store of the monster's own, which none of ours has
+		const rapidjson::Value &type = value["resource_type"];
+		auto standard = []( const rapidjson::Value &item ) { return item.IsString() && FStrEq( item.GetString(), "standard" ); };
+		regeneration.useResource = standard( type );
+		if( type.IsArray( ))
+		{
+			for( const auto &item : type.GetArray( ))
+				regeneration.useResource |= standard( item );
+		}
+	}
+	if( value.HasMember( "play_sprite" ))
+		regeneration.sprite = value["play_sprite"].GetBool();
+	if( value.HasMember( "particles_per_update" ))
+		regeneration.particles = value["particles_per_update"].GetInt();
+	if( value.HasMember( "beams_per_update" ))
+		regeneration.beams = value["beams_per_update"].GetInt();
+	if( value.HasMember( "sequence" ))
+		regeneration.sequence = value["sequence"].GetString();
+	if( value.HasMember( "early_finish" ))
+		regeneration.earlyFinish = value["early_finish"].GetBool();
 }
 
 std::string ReadTemplateShield( const rapidjson::Value &value, template_shield_t &shield )

@@ -69,13 +69,23 @@ struct template_pain_t
 	bool	whenDying = false;
 };
 
-// "passive_regeneration": health comes back by itself
+// "passive_regeneration": health comes back by itself; "active_regeneration": the monster stops for it
 struct template_regeneration_t
 {
 	float	interval = 0.5f;
 	float	health = 0.0f;	// per interval
 	float	limit = 1.0f;	// of the full health
-	float	delayAfterHurt = 5.0f;
+	float	delayAfterHurt = 5.0f;	// passive only
+	bool	useResource = false;	// healing takes from "regeneration_resource"
+	bool	sprite = false;		// effects of one step
+	int	particles = 0;
+	int	beams = 0;
+	// active only
+	float	combatTrigger = 0.6f;	// share of the health below which it starts
+	float	nonCombatTrigger = 1.0f;
+	float	cooldown = 5.0f;
+	std::string	sequence;
+	bool	earlyFinish = false;	// ends as soon as nothing is left to heal
 };
 
 // "power_shield": a second health that takes the hits and charges again

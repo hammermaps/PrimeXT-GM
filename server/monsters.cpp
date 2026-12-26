@@ -107,6 +107,8 @@ BEGIN_DATADESC( CBaseMonster )
 	DEFINE_FIELD( m_flLastYawTime, FIELD_TIME ),
 	DEFINE_FIELD( m_flGlowShellEnd, FIELD_TIME ),
 	DEFINE_FIELD( m_flShieldReserve, FIELD_FLOAT ),
+	DEFINE_FIELD( m_flRegenResource, FIELD_FLOAT ),
+	DEFINE_FIELD( m_flNextActiveRegen, FIELD_TIME ),
 	DEFINE_FIELD( m_flShieldHurt, FIELD_TIME ),
 	DEFINE_FIELD( m_flCloakAlpha, FIELD_FLOAT ),
 	DEFINE_FIELD( m_flUncloakedAlpha, FIELD_FLOAT ),

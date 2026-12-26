@@ -212,6 +212,29 @@ BOOL CBaseMonster :: FScheduleValid ( void )
 // ensures that the monster leaves this function with a valid
 // schedule!
 //=========================================================
+static Task_t tlRegeneration[] =
+{
+	{ TASK_STOP_MOVING, 0 },
+	{ TASK_REGENERATION, 0 },
+	{ TASK_SET_ACTIVITY, (float)ACT_IDLE },
+};
+
+static Schedule_t slRegeneration[] =
+{
+	{
+		tlRegeneration,
+		ARRAYSIZE( tlRegeneration ),
+		bits_COND_HEAVY_DAMAGE | bits_COND_HEAR_SOUND,
+		bits_SOUND_DANGER,
+		"Regeneration"
+	},
+};
+
+bool CBaseMonster::InRegeneration( void )
+{
+	return m_pSchedule == slRegeneration;
+}
+
 void CBaseMonster :: MaintainSchedule ( void )
 {
 	Schedule_t	*pNewSchedule;
@@ -270,6 +293,10 @@ void CBaseMonster :: MaintainSchedule ( void )
 					pNewSchedule = CBaseMonster::GetSchedule();
 				else
 					pNewSchedule = GetSchedule();
+				// a template may let a hurt monster stop to recover first
+				if( m_MonsterState != MONSTERSTATE_SCRIPT && m_MonsterState != MONSTERSTATE_DEAD &&
+					m_MonsterState != MONSTERSTATE_PRONE && EntityTemplates_WantsRegeneration( this ))
+					pNewSchedule = slRegeneration;
 				ChangeSchedule( pNewSchedule );
 			}
 		}
@@ -346,6 +373,12 @@ void CBaseMonster :: RunTask ( Task_t *pTask )
 		}
 		break;
 
+	case TASK_REGENERATION:
+		{
+			if( !EntityTemplates_ActiveRegeneration( this ) || m_fSequenceFinished )
+				TaskComplete();
+			break;
+		}
 	case TASK_PLAY_SEQUENCE:
 	case TASK_PLAY_ACTIVE_IDLE:
 		{
@@ -717,6 +750,25 @@ void CBaseMonster :: StartTask ( Task_t *pTask )
 		}
 	case TASK_PLAY_SEQUENCE_FACE_ENEMY:
 	case TASK_PLAY_SEQUENCE_FACE_TARGET:
+	case TASK_REGENERATION:
+		{
+			const char *name = EntityTemplates_RegenerationSequence( this );
+			const int sequence = *name ? LookupSequence( name ) : -1;
+			if( sequence >= 0 )
+			{
+				// an activity that nothing replaces while the sequence plays
+				m_Activity = m_IdealActivity = ACT_RESET;
+				pev->sequence = sequence;
+				pev->frame = 0;
+				ResetSequenceInfo();
+			}
+			else
+			{
+				m_IdealActivity = ACT_IDLE;
+				m_fSequenceFinished = FALSE;
+			}
+			break;
+		}
 	case TASK_PLAY_SEQUENCE:
 		{
 			m_IdealActivity = ( Activity )( int )pTask->flData;

@@ -77,6 +77,7 @@ The console command `dump_visuals [beginning of the name]` shows all visuals of 
 | `RPG.Trail`, `Grenade.Trail` | rockets and grenade rounds |
 | `Wreckage.Smoke` | `cycler_wreckage` |
 | `PowerShield.Render`, `PowerShield.Debris` | `power_shield` of an entity template |
+| `PassiveRegen.Sprite`/`Particle`/`Beam`, `ActiveRegen.Sprite`/`Particle`/`Beam` | effects of regeneration from an entity template |
 | `Tor.Slam`, `Tor.Beam`, `Tor.Beam2`, `Tor.SummonBeam`, `Tor.SummonSprite` | `monster_alien_tor` |
 | `Flybee.ZapWave` | `monster_flybee` |
 | `Floater.Blow`, `.BlowAlt`, `.BlowSpray`, `.BlowLight` | `monster_floater` |

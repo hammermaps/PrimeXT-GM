@@ -16,6 +16,7 @@
 #include "entity_template_rules.h"
 #include "skill_values.h"
 #include "visuals.h"
+#include "entities/beam.h"
 #include <algorithm>
 #include <iterator>
 #include <map>
@@ -26,6 +27,28 @@ static const char *TEMPLATES_FILE = "templates/entities.json";
 
 // no sound of its own, a map or template gives it one
 static const sound_script_default_t cloakSoundScript = { "Cloaking.Start", CHAN_STATIC, {} };
+
+// the effects of one step of regeneration, off without the keys of the template
+struct regen_look_t
+{
+	visual_default_t	sprite, particle, beam;
+	sound_script_default_t	sound;
+};
+
+static regen_look_t RegenLook( const char *sprite, const char *particle, const char *beam, const char *sound )
+{
+	return {
+		visual_default_t( sprite ).Model( "sprites/ballsmoke.spr" ).RenderMode( kRenderTransAdd ).Color( 255, 255, 255 )
+			.Alpha( 200 ).Framerate( 10.0f ).Scale( 1.0f ),
+		visual_default_t( particle ).Model( "sprites/glow02.spr" ).RenderMode( kRenderTransAdd ).Color( 255, 255, 255 )
+			.Alpha( 255 ).Scale( 0.2f ).Life( 1.0f ),
+		visual_default_t( beam ).Model( "sprites/laserbeam.spr" ).Color( 255, 255, 255 ).Alpha( 255 ).Beam( 12, 0, 0 ).Life( 1.0f ),
+		{ sound, CHAN_STATIC, {} },
+	};
+}
+
+static const regen_look_t passiveLook = RegenLook( "PassiveRegen.Sprite", "PassiveRegen.Particle", "PassiveRegen.Beam", "PassiveRegen.Update" );
+static const regen_look_t activeLook = RegenLook( "ActiveRegen.Sprite", "ActiveRegen.Particle", "ActiveRegen.Beam", "ActiveRegen.Update" );
 
 static const visual_default_t shieldRenderVisual = visual_default_t( "PowerShield.Render" )
 	.RenderFx( kRenderFxGlowShell ).Color( 0, 255, 0 ).Alpha( 10 ).Life( 0.5f );
@@ -61,7 +84,8 @@ namespace
 		std::vector<damage_rule_t>	takeDamage, traceAttack;
 		template_skills_t	skills;
 		std::optional<template_pain_t>	pain;
-		std::optional<template_regeneration_t>	regeneration;
+		std::optional<template_regeneration_t>	regeneration, activeRegeneration;
+		std::optional<template_skill_t>	regenerationResource;
 		std::optional<template_shield_t>	shield;
 		std::optional<template_cloak_t>	cloak;
 		std::vector<template_child_t>	children;
@@ -160,7 +184,7 @@ namespace
 	const char *SUPPORTED[] =
 	{
 		"inherits", "own_visual", "gib_visual", "classify", "health", "size", "blood", "field_of_view", "visuals", "soundscripts",
-		"sound_replacement", "precached_sounds", "precached_soundscripts", "speech_prefix", "npc_behavior", "take_damage", "trace_attack", "pain", "passive_regeneration", "power_shield", "cloaking", "skill",
+		"sound_replacement", "precached_sounds", "precached_soundscripts", "speech_prefix", "npc_behavior", "take_damage", "trace_attack", "pain", "passive_regeneration", "active_regeneration", "regeneration_resource", "power_shield", "cloaking", "skill",
 		"children",
 	};
 
@@ -406,6 +430,19 @@ namespace
 			if( value.HasMember( "passive_regeneration" ) &&
 				Check( name, "passive_regeneration", value["passive_regeneration"], REGENERATION_SCHEMA ))
 				ReadTemplateRegeneration( value["passive_regeneration"], result.regeneration.emplace( ));
+			if( value.HasMember( "active_regeneration" ) &&
+				Check( name, "active_regeneration", value["active_regeneration"], REGENERATION_SCHEMA ))
+				ReadTemplateRegeneration( value["active_regeneration"], result.activeRegeneration.emplace( ));
+			if( value.HasMember( "regeneration_resource" ) && value["regeneration_resource"].IsObject() &&
+				value["regeneration_resource"].HasMember( "amount" ))
+			{
+				const std::string message = ReadTemplateSkill( value["regeneration_resource"]["amount"], result.regenerationResource.emplace( ));
+				if( !message.empty( ))
+				{
+					Report( name, "\"regeneration_resource\": \"amount\" " + message );
+					result.regenerationResource.reset();
+				}
+			}
 			if( value.HasMember( "power_shield" ) && Check( name, "power_shield", value["power_shield"], SHIELD_SCHEMA ))
 			{
 				const std::string message = ReadTemplateShield( value["power_shield"], result.shield.emplace( ));
@@ -639,6 +676,14 @@ void EntityTemplates_ApplyToGib( const CBaseEntity *victim, CBaseEntity *gib )
 		ApplyVisual( gib, g_visuals.Find( source->gibVisual ), VISUAL_MODEL );
 }
 
+static void PrecacheRegeneration( const template_regeneration_t &regeneration, const regen_look_t &look )
+{
+	if( regeneration.sprite ) CBaseEntity::PrecacheVisual( look.sprite );
+	if( regeneration.particles ) CBaseEntity::PrecacheVisual( look.particle );
+	if( regeneration.beams ) CBaseEntity::PrecacheVisual( look.beam );
+	CBaseEntity::PrecacheSoundScript( look.sound );
+}
+
 void EntityTemplates_Precache( CBaseEntity *entity )
 {
 	if( !FStringNull( entity->m_iszTemplate ) && !Find( entity->m_iszTemplate ))
@@ -670,6 +715,10 @@ void EntityTemplates_Precache( CBaseEntity *entity )
 	}
 	if( source->cloak )
 		CBaseEntity::PrecacheSoundScript( cloakSoundScript );
+	if( source->regeneration )
+		PrecacheRegeneration( *source->regeneration, passiveLook );
+	if( source->activeRegeneration )
+		PrecacheRegeneration( *source->activeRegeneration, activeLook );
 }
 
 static const std::string *g_projectileTemplate;
@@ -784,6 +833,8 @@ void CTemplateSpawn::Finish( CBaseEntity *entity )
 	{
 		if( source->blood ) monster->m_bloodColor = *source->blood;
 		if( source->fieldOfView ) monster->m_flFieldOfView = *source->fieldOfView;
+		if( source->regenerationResource )
+			monster->m_flRegenResource = PickValue( *source->regenerationResource, monster->pev->health );
 		if( source->shield )
 		{
 			const float armor = PickValue( source->shield->armor, monster->pev->health );
@@ -973,20 +1024,102 @@ bool EntityTemplates_PainSound( CBaseMonster *self, float damage )
 	return true;
 }
 
+// what is left to heal up to the limit, 0 also without the resource that healing needs
+static float Healable( CBaseMonster *self, const template_regeneration_t &regeneration )
+{
+	if( regeneration.health <= 0.0f || !self->IsAlive( ))
+		return 0.0f;
+	const float left = Q_max( self->pev->max_health * regeneration.limit - self->pev->health, 0.0f );
+	return regeneration.useResource ? Q_min( left, self->m_flRegenResource ) : left;
+}
+
+// one step: health, the resource it takes, and the effects
+static void RegenerationStep( CBaseMonster *self, const template_regeneration_t &regeneration, const regen_look_t &look )
+{
+	entvars_t *pev = self->pev;
+	const float health = Q_min( regeneration.health, Healable( self, regeneration ));
+	pev->health += health;
+	if( regeneration.useResource )
+		self->m_flRegenResource = Q_max( self->m_flRegenResource - health, 0.0f );
+
+	const float height = pev->absmax.z - pev->absmin.z;
+	const float side = ( pev->absmax.x - pev->absmin.x ) * 0.3f;
+	auto place = [&]()
+	{
+		return Vector( pev->origin.x + RANDOM_FLOAT( -side, side ), pev->origin.y + RANDOM_FLOAT( -side, side ),
+			pev->absmin.z + height * RANDOM_FLOAT( 0.2f, 0.8f ));
+	};
+	if( regeneration.sprite )
+		SendVisualSprite( self->Center(), self->GetVisual( look.sprite ));
+	for( int i = 0; i < regeneration.particles; i++ )
+		SendVisualSprite( place(), self->GetVisual( look.particle ));
+	for( int i = 0; i < regeneration.beams; i++ )
+	{
+		const visual_t *visual = self->GetVisual( look.beam );
+		CBeam *beam = CreateBeamFromVisual( visual );
+		if( !beam )
+			break;
+		const Vector start = place();
+		beam->PointsInit( start, start + Vector( 0.0f, 0.0f, height * 0.6f ));
+		beam->pev->spawnflags |= SF_BEAM_TEMPORARY;
+		beam->SetThink( &CBaseEntity::SUB_Remove );
+		beam->pev->nextthink = gpGlobals->time + Visual_Pick( visual->life );
+	}
+	self->EmitSoundScript( look.sound.name );
+}
+
 void EntityTemplates_Regenerate( CBaseMonster *self )
 {
 	const entity_template_t *source = TemplateOf( self );
-	if( !source || !source->regeneration || !self->IsAlive( ))
+	if( !source || !source->regeneration )
 		return;
 
 	const template_regeneration_t &regeneration = *source->regeneration;
-	entvars_t *pev = self->pev;
-	const float limit = pev->max_health * regeneration.limit;
-	if( self->m_flNextRegeneration > gpGlobals->time || pev->health >= limit ||
+	// not while the monster regenerates on purpose
+	if( self->m_flNextRegeneration > gpGlobals->time || self->InRegeneration() || Healable( self, regeneration ) <= 0.0f ||
 		( self->m_flLastHurt > 0.0f && gpGlobals->time < self->m_flLastHurt + regeneration.delayAfterHurt ))
 		return;
 	self->m_flNextRegeneration = gpGlobals->time + Q_max( regeneration.interval, 0.1f );
-	pev->health = Q_min( pev->health + regeneration.health, limit );
+	RegenerationStep( self, regeneration, passiveLook );
+}
+
+bool EntityTemplates_WantsRegeneration( CBaseMonster *self )
+{
+	const entity_template_t *source = TemplateOf( self );
+	if( !source || !source->activeRegeneration )
+		return false;
+
+	const template_regeneration_t &regeneration = *source->activeRegeneration;
+	if( self->m_flNextActiveRegen > gpGlobals->time || Healable( self, regeneration ) <= 0.0f )
+		return false;
+	const float share = self->m_MonsterState == MONSTERSTATE_COMBAT ? regeneration.combatTrigger : regeneration.nonCombatTrigger;
+	if( self->pev->health > share * self->pev->max_health )
+		return false;
+	self->m_flNextActiveRegen = gpGlobals->time + regeneration.cooldown;
+	return true;
+}
+
+const char *EntityTemplates_RegenerationSequence( CBaseMonster *self )
+{
+	const entity_template_t *source = TemplateOf( self );
+	return source && source->activeRegeneration ? source->activeRegeneration->sequence.c_str() : "";
+}
+
+bool EntityTemplates_ActiveRegeneration( CBaseMonster *self )
+{
+	const entity_template_t *source = TemplateOf( self );
+	if( !source || !source->activeRegeneration )
+		return false;
+
+	const template_regeneration_t &regeneration = *source->activeRegeneration;
+	if( Healable( self, regeneration ) <= 0.0f )
+		return !regeneration.earlyFinish;
+	if( self->m_flNextRegeneration <= gpGlobals->time )
+	{
+		self->m_flNextRegeneration = gpGlobals->time + Q_max( regeneration.interval, 0.1f );
+		RegenerationStep( self, regeneration, activeLook );
+	}
+	return true;
 }
 
 bool EntityTemplates_ReplacesTraceAttack( CBaseEntity *self )

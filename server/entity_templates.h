@@ -78,6 +78,11 @@ void EntityTemplates_Regenerate( class CBaseMonster *self );
 bool EntityTemplates_ReplacesTraceAttack( CBaseEntity *self );
 bool EntityTemplates_TraceAttack( CBaseEntity *self, entvars_t *pevAttacker, float &damage, const Vector &direction, TraceResult *ptr, int bitsDamageType );
 bool EntityTemplates_TakeDamage( CBaseEntity *self, entvars_t *pevInflictor, entvars_t *pevAttacker, float &damage, int bitsDamageType );
+// "active_regeneration": whether the monster starts it now, the sequence it plays ("" for none)
+// and one think of it, false as soon as it has to end
+bool EntityTemplates_WantsRegeneration( class CBaseMonster *self );
+const char *EntityTemplates_RegenerationSequence( class CBaseMonster *self );
+bool EntityTemplates_ActiveRegeneration( class CBaseMonster *self );
 // "power_shield" of the template: the part of a hit that the shield takes, the blood of a hit (true: none) and charging
 void EntityTemplates_ShieldTakeDamage( class CBaseMonster *self, entvars_t *pevInflictor, entvars_t *pevAttacker, float &damage, int bitsDamageType );
 bool EntityTemplates_ShieldTraceAttack( class CBaseMonster *self, const Vector &point );

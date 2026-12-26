@@ -193,6 +193,8 @@ typedef enum
 
 		TASK_GET_PATH_TO_FREEROAM_NODE,
 
+		TASK_REGENERATION,		// "active_regeneration" of an entity template
+
 		LAST_COMMON_TASK, // LEAVE THIS AT THE BOTTOM!! (sjb)
 } SHARED_TASKS;
 

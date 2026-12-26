@@ -189,20 +189,56 @@ Conditions: `moving`, `standing`, `attacking`, `reloading`, `not_on_ground`, `on
 
 ## Regeneration
 
-`passive_regeneration` gives a monster health back.
+`passive_regeneration` gives a monster health back while it goes on with what it does. With `active_regeneration` it stops to recover.
 
 ```json
-"healing": { "passive_regeneration": { "health_per_update": 2, "interval": 0.5, "delay_after_hurt": 5, "health_fraction_limit": 0.8 } }
+"healing": {
+	"passive_regeneration": { "health_per_update": 2, "interval": 0.5, "delay_after_hurt": 5, "health_fraction_limit": 0.8 }
+},
+"healer": {
+	"regeneration_resource": { "amount": 100 },
+	"active_regeneration": {
+		"health_per_update": 5,
+		"resource_type": "standard",
+		"sequence": "eatbodystand",
+		"health_fraction_combat_trigger": 0.5,
+		"particles_per_update": 5
+	}
+}
 ```
+
+Both:
 
 | Name | Description |
 | --- | --- |
 | `health_per_update` | health for each step, without it nothing happens |
 | `interval` | seconds between two steps (default 0.5, at least 0.1) |
-| `delay_after_hurt` | seconds without damage before it starts (default 5) |
 | `health_fraction_limit` | stops at this part of the full health (default 1) |
+| `resource_type` | `"standard"`: the healed health is taken from `regeneration_resource`, nothing without it. `"native"` is accepted and has no effect |
+| `play_sprite` | sprite at the body for each step, visual `PassiveRegen.Sprite` or `ActiveRegen.Sprite` |
+| `particles_per_update` | number of glowing dots for each step (`...Regen.Particle`); they don't move |
+| `beams_per_update` | number of rising beams for each step (`...Regen.Beam`) |
 
-Monsters without their own think, such as turrets and helicopters, don't regenerate. The effects of Half-Life Featureful (sprite, particles, beams), `active_regeneration` and `regeneration_resource` are not available yet; a template that uses them is reported.
+The sound scripts `PassiveRegen.Update` and `ActiveRegen.Update` are played with each step, they have no sound unless a map or template gives them one.
+
+Passive only:
+
+| Name | Description |
+| --- | --- |
+| `delay_after_hurt` | seconds without damage before it starts (default 5) |
+
+Active only:
+
+| Name | Description |
+| --- | --- |
+| `health_fraction_combat_trigger`, `health_fraction_noncombat_trigger` | starts when the health is at or below this part, in a fight (0.6) and otherwise (1) |
+| `cooldown` | seconds before it can start again (default 5) |
+| `sequence` | animation of the model to play; one run of it is one regeneration. Without it, or if the model lacks it, the monster stands still |
+| `early_finish` | ends as soon as nothing is left to heal (default false) |
+
+The monster starts it when it picks its next action, not in the middle of one. Heavy damage or a dangerous sound ends it. Monsters without their own think, such as turrets and helicopters, don't regenerate.
+
+`particles_fade_time` is accepted and has no effect. `regeneration_resource` is `{ "amount": ... }`, a value written like one of `skill`.
 
 The remaining properties of Half-Life Featureful are accepted, but they have no effect yet. The console names them when a map is loaded.
 
