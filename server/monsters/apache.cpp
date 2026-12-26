@@ -15,9 +15,19 @@
 
 #include "apache.h"
 #include "entity_sounds.h"
+#include "visuals.h"
 
 // silent unless sound/soundscripts.json gives them files
 static const sound_script_default_t SOUND_HOOK_APACHE_PAIN = { "Apache.Pain", CHAN_VOICE, {} };
+
+static const visual_default_t VISUAL_FALLING_SMOKE = visual_default_t( "Apache.FallingSmoke" ).Model( "sprites/steam1.spr" ).Scale( 10.0f ).Framerate( 10.0f );
+static const visual_default_t VISUAL_DAMAGE_SMOKE = visual_default_t( "Apache.DamageSmoke" ).Model( "sprites/steam1.spr" ).Scale( { 2.0f, 2.9f } ).Framerate( 12.0f );
+static const visual_default_t VISUAL_CRASH_SMOKE = visual_default_t( "Apache.CrashSmoke" ).Model( "sprites/steam1.spr" ).Scale( 25.0f ).Framerate( 5.0f );
+static const visual_default_t VISUAL_ROCKET_SMOKE = visual_default_t( "Apache.RocketSmoke" ).Model( "sprites/steam1.spr" ).Scale( 2.0f ).Framerate( 12.0f );
+static const visual_default_t VISUAL_FIREBALL = visual_default_t( "Apache.Fireball" ).Model( "sprites/fexplo.spr" )
+	.RenderMode( kRenderTransAdd ).Color( 255, 255, 255 ).Alpha( 255 ).Scale( 12.0f );
+static const visual_default_t VISUAL_BLAST_CIRCLE = visual_default_t( "Apache.BlastCircle" ).Model( "sprites/white.spr" )
+	.Color( 255, 255, 192 ).Alpha( 128 ).Beam( 32, 0 ).Life( 0.4f ).Wave( VISUAL_WAVE_CYLINDER );
 
 LINK_ENTITY_TO_CLASS( monster_apache, CApache );
 
@@ -93,6 +103,8 @@ void CApache :: Spawn( void )
 
 void CApache::Precache( void )
 {
+	for( const visual_default_t *visual : { &VISUAL_FALLING_SMOKE, &VISUAL_DAMAGE_SMOKE, &VISUAL_CRASH_SMOKE, &VISUAL_ROCKET_SMOKE, &VISUAL_FIREBALL, &VISUAL_BLAST_CIRCLE } )
+		PrecacheVisual( *visual );
 	PrecacheSoundScript( SOUND_HOOK_APACHE_PAIN );
 	if (pev->model)
 		PRECACHE_MODEL((char*)STRING(pev->model)); //LRC
@@ -187,15 +199,7 @@ void CApache :: DyingThink( void )
 		MESSAGE_END();
 
 		// lots of smoke
-		MESSAGE_BEGIN( MSG_PVS, SVC_TEMPENTITY, vecOrigin );
-			WRITE_BYTE( TE_SMOKE );
-			WRITE_COORD( vecOrigin.x + RANDOM_FLOAT( -150, 150 ));
-			WRITE_COORD( vecOrigin.y + RANDOM_FLOAT( -150, 150 ));
-			WRITE_COORD( vecOrigin.z + RANDOM_FLOAT( -150, -50 ));
-			WRITE_SHORT( g_sModelIndexSmoke );
-			WRITE_BYTE( 100 ); // scale * 10
-			WRITE_BYTE( 10  ); // framerate
-		MESSAGE_END();
+		SendVisualSmoke( Vector( vecOrigin.x + RANDOM_FLOAT( -150, 150 ), vecOrigin.y + RANDOM_FLOAT( -150, 150 ), vecOrigin.z + RANDOM_FLOAT( -150, -50 ) ), GetVisual( VISUAL_FALLING_SMOKE ));
 
 		Vector vecSpot = vecOrigin + (pev->mins + pev->maxs) * 0.5;
 		MESSAGE_BEGIN( MSG_PVS, SVC_TEMPENTITY, vecSpot );
@@ -256,48 +260,13 @@ void CApache :: DyingThink( void )
 		*/
 
 		// fireball
-		MESSAGE_BEGIN( MSG_PVS, SVC_TEMPENTITY, vecSpot );
-			WRITE_BYTE( TE_SPRITE );
-			WRITE_COORD( vecSpot.x );
-			WRITE_COORD( vecSpot.y );
-			WRITE_COORD( vecSpot.z + 256 );
-			WRITE_SHORT( m_iExplode );
-			WRITE_BYTE( 120 ); // scale * 10
-			WRITE_BYTE( 255 ); // brightness
-		MESSAGE_END();
+		SendVisualSprite( Vector( vecSpot.x, vecSpot.y, vecSpot.z + 256 ), GetVisual( VISUAL_FIREBALL ));
 		
 		// big smoke
-		MESSAGE_BEGIN( MSG_PVS, SVC_TEMPENTITY, vecSpot );
-			WRITE_BYTE( TE_SMOKE );
-			WRITE_COORD( vecSpot.x );
-			WRITE_COORD( vecSpot.y );
-			WRITE_COORD( vecSpot.z + 512 );
-			WRITE_SHORT( g_sModelIndexSmoke );
-			WRITE_BYTE( 250 ); // scale * 10
-			WRITE_BYTE( 5  ); // framerate
-		MESSAGE_END();
+		SendVisualSmoke( Vector( vecSpot.x, vecSpot.y, vecSpot.z + 512 ), GetVisual( VISUAL_CRASH_SMOKE ));
 
 		// blast circle
-		MESSAGE_BEGIN( MSG_PVS, SVC_TEMPENTITY, vecOrigin );
-			WRITE_BYTE( TE_BEAMCYLINDER );
-			WRITE_COORD( vecOrigin.x);
-			WRITE_COORD( vecOrigin.y);
-			WRITE_COORD( vecOrigin.z);
-			WRITE_COORD( vecOrigin.x);
-			WRITE_COORD( vecOrigin.y);
-			WRITE_COORD( vecOrigin.z + 2000 ); // reach damage radius over .2 seconds
-			WRITE_SHORT( m_iSpriteTexture );
-			WRITE_BYTE( 0 ); // startframe
-			WRITE_BYTE( 0 ); // framerate
-			WRITE_BYTE( 4 ); // life
-			WRITE_BYTE( 32 );  // width
-			WRITE_BYTE( 0 );   // noise
-			WRITE_BYTE( 255 );   // r, g, b
-			WRITE_BYTE( 255 );   // r, g, b
-			WRITE_BYTE( 192 );   // r, g, b
-			WRITE_BYTE( 128 ); // brightness
-			WRITE_BYTE( 0 );		// speed
-		MESSAGE_END();
+		SendVisualWave( vecOrigin, 2000.0f, GetVisual( VISUAL_BLAST_CIRCLE ));	// reaches the damage radius in .2 seconds
 
 		EmitSoundScript( "Apache.Crash" );
 
@@ -723,15 +692,7 @@ void CApache :: FireRocket( void )
 	case 4: break;
 	}
 
-	MESSAGE_BEGIN( MSG_PVS, SVC_TEMPENTITY, vecSrc );
-		WRITE_BYTE( TE_SMOKE );
-		WRITE_COORD( vecSrc.x );
-		WRITE_COORD( vecSrc.y );
-		WRITE_COORD( vecSrc.z );
-		WRITE_SHORT( g_sModelIndexSmoke );
-		WRITE_BYTE( 20 ); // scale * 10
-		WRITE_BYTE( 12 ); // framerate
-	MESSAGE_END();
+	SendVisualSmoke( vecSrc, GetVisual( VISUAL_ROCKET_SMOKE ));
 
 	CBaseEntity *pRocket = CBaseEntity::Create( "hvr_rocket", vecSrc, GetAbsAngles(), edict() );
 	if (pRocket)
@@ -827,15 +788,7 @@ void CApache :: ShowDamage( void )
 	if (m_iDoSmokePuff > 0 || RANDOM_LONG(0,99) > pev->health)
 	{
 		Vector vecOrigin = GetAbsOrigin();
-		MESSAGE_BEGIN( MSG_PVS, SVC_TEMPENTITY, vecOrigin );
-			WRITE_BYTE( TE_SMOKE );
-			WRITE_COORD( vecOrigin.x );
-			WRITE_COORD( vecOrigin.y );
-			WRITE_COORD( vecOrigin.z - 32 );
-			WRITE_SHORT( g_sModelIndexSmoke );
-			WRITE_BYTE( RANDOM_LONG(0,9) + 20 ); // scale * 10
-			WRITE_BYTE( 12 ); // framerate
-		MESSAGE_END();
+		SendVisualSmoke( Vector( vecOrigin.x, vecOrigin.y, vecOrigin.z - 32 ), GetVisual( VISUAL_DAMAGE_SMOKE ));
 	}
 	if (m_iDoSmokePuff > 0)
 		m_iDoSmokePuff--;

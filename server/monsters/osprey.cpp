@@ -16,9 +16,17 @@
 #include "env_beam.h"
 #include "entity_sounds.h"
 #include "entity_templates.h"
+#include "visuals.h"
 
 // silent unless sound/soundscripts.json gives them files
 static const sound_script_default_t SOUND_HOOK_OSPREY_PAIN = { "Osprey.Pain", CHAN_VOICE, {} };
+
+static const visual_default_t VISUAL_FALLING_SMOKE = visual_default_t( "Osprey.FallingSmoke" ).Model( "sprites/steam1.spr" ).Scale( 10.0f ).Framerate( 10.0f );
+static const visual_default_t VISUAL_DAMAGE_SMOKE = visual_default_t( "Osprey.DamageSmoke" ).Model( "sprites/steam1.spr" ).Scale( { 2.0f, 2.9f } ).Framerate( 12.0f );
+static const visual_default_t VISUAL_FIREBALL = visual_default_t( "Osprey.Fireball" ).Model( "sprites/fexplo.spr" )
+	.RenderMode( kRenderTransAdd ).Color( 255, 255, 255 ).Alpha( 255 ).Scale( 25.0f );
+static const visual_default_t VISUAL_BLAST_CIRCLE = visual_default_t( "Osprey.BlastCircle" ).Model( "sprites/rope.spr" )
+	.Color( 255, 255, 192 ).Alpha( 128 ).Beam( 32, 0 ).Life( 0.4f ).Wave( VISUAL_WAVE_CYLINDER );
 
 LINK_ENTITY_TO_CLASS( monster_osprey, COsprey );
 
@@ -109,6 +117,8 @@ void COsprey :: Spawn( void )
 
 void COsprey::Precache( void )
 {
+	for( const visual_default_t *visual : { &VISUAL_FALLING_SMOKE, &VISUAL_DAMAGE_SMOKE, &VISUAL_FIREBALL, &VISUAL_BLAST_CIRCLE } )
+		PrecacheVisual( *visual );
 	PrecacheSoundScript( SOUND_HOOK_OSPREY_PAIN );
 	UTIL_PrecacheOther( Fleet().trooper );
 	EntityTemplates_PrecacheChildren( this, Fleet().trooper );
@@ -567,15 +577,7 @@ void COsprey :: DyingThink( void )
 		MESSAGE_END();
 
 		// lots of smoke
-		MESSAGE_BEGIN( MSG_PVS, SVC_TEMPENTITY, vecSpot );
-			WRITE_BYTE( TE_SMOKE );
-			WRITE_COORD( vecSpot.x + RANDOM_FLOAT( -150, 150 ));
-			WRITE_COORD( vecSpot.y + RANDOM_FLOAT( -150, 150 ));
-			WRITE_COORD( vecSpot.z + RANDOM_FLOAT( -150, -50 ));
-			WRITE_SHORT( g_sModelIndexSmoke );
-			WRITE_BYTE( 100 ); // scale * 10
-			WRITE_BYTE( 10  ); // framerate
-		MESSAGE_END();
+		SendVisualSmoke( Vector( vecSpot.x + RANDOM_FLOAT( -150, 150 ), vecSpot.y + RANDOM_FLOAT( -150, 150 ), vecSpot.z + RANDOM_FLOAT( -150, -50 ) ), GetVisual( VISUAL_FALLING_SMOKE ));
 
 
 		vecSpot = GetAbsOrigin() + (pev->mins + pev->maxs) * 0.5;
@@ -638,15 +640,7 @@ void COsprey :: DyingThink( void )
 		*/
 
 		// gibs
-		MESSAGE_BEGIN( MSG_PVS, SVC_TEMPENTITY, vecSpot );
-			WRITE_BYTE( TE_SPRITE );
-			WRITE_COORD( vecSpot.x );
-			WRITE_COORD( vecSpot.y );
-			WRITE_COORD( vecSpot.z + 512 );
-			WRITE_SHORT( m_iExplode );
-			WRITE_BYTE( 250 ); // scale * 10
-			WRITE_BYTE( 255 ); // brightness
-		MESSAGE_END();
+		SendVisualSprite( Vector( vecSpot.x, vecSpot.y, vecSpot.z + 512 ), GetVisual( VISUAL_FIREBALL ));
 
 		/*
 		MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
@@ -663,26 +657,7 @@ void COsprey :: DyingThink( void )
 		Vector vecOrigin = GetAbsOrigin();
 
 		// blast circle
-		MESSAGE_BEGIN( MSG_PAS, SVC_TEMPENTITY, vecOrigin );
-			WRITE_BYTE( TE_BEAMCYLINDER );
-			WRITE_COORD( vecOrigin.x);
-			WRITE_COORD( vecOrigin.y);
-			WRITE_COORD( vecOrigin.z);
-			WRITE_COORD( vecOrigin.x);
-			WRITE_COORD( vecOrigin.y);
-			WRITE_COORD( vecOrigin.z + 2000 ); // reach damage radius over .2 seconds
-			WRITE_SHORT( m_iSpriteTexture );
-			WRITE_BYTE( 0 ); // startframe
-			WRITE_BYTE( 0 ); // framerate
-			WRITE_BYTE( 4 ); // life
-			WRITE_BYTE( 32 );  // width
-			WRITE_BYTE( 0 );   // noise
-			WRITE_BYTE( 255 );   // r, g, b
-			WRITE_BYTE( 255 );   // r, g, b
-			WRITE_BYTE( 192 );   // r, g, b
-			WRITE_BYTE( 128 ); // brightness
-			WRITE_BYTE( 0 );		// speed
-		MESSAGE_END();
+		SendVisualWave( vecOrigin, 2000.0f, GetVisual( VISUAL_BLAST_CIRCLE ));	// reaches the damage radius in .2 seconds
 
 		EmitSoundScript( "Osprey.Crash" );
 
@@ -735,30 +710,14 @@ void COsprey :: ShowDamage( void )
 	if (m_iDoLeftSmokePuff > 0 || RANDOM_LONG(0,99) > m_flLeftHealth)
 	{
 		Vector vecSrc = GetAbsOrigin() + gpGlobals->v_right * -340;
-		MESSAGE_BEGIN( MSG_PVS, SVC_TEMPENTITY, vecSrc );
-			WRITE_BYTE( TE_SMOKE );
-			WRITE_COORD( vecSrc.x );
-			WRITE_COORD( vecSrc.y );
-			WRITE_COORD( vecSrc.z );
-			WRITE_SHORT( g_sModelIndexSmoke );
-			WRITE_BYTE( RANDOM_LONG(0,9) + 20 ); // scale * 10
-			WRITE_BYTE( 12 ); // framerate
-		MESSAGE_END();
+		SendVisualSmoke( vecSrc, GetVisual( VISUAL_DAMAGE_SMOKE ));
 		if (m_iDoLeftSmokePuff > 0)
 			m_iDoLeftSmokePuff--;
 	}
 	if (m_iDoRightSmokePuff > 0 || RANDOM_LONG(0,99) > m_flRightHealth)
 	{
 		Vector vecSrc = GetAbsOrigin() + gpGlobals->v_right * 340;
-		MESSAGE_BEGIN( MSG_PVS, SVC_TEMPENTITY, vecSrc );
-			WRITE_BYTE( TE_SMOKE );
-			WRITE_COORD( vecSrc.x );
-			WRITE_COORD( vecSrc.y );
-			WRITE_COORD( vecSrc.z );
-			WRITE_SHORT( g_sModelIndexSmoke );
-			WRITE_BYTE( RANDOM_LONG(0,9) + 20 ); // scale * 10
-			WRITE_BYTE( 12 ); // framerate
-		MESSAGE_END();
+		SendVisualSmoke( vecSrc, GetVisual( VISUAL_DAMAGE_SMOKE ));
 		if (m_iDoRightSmokePuff > 0)
 			m_iDoRightSmokePuff--;
 	}

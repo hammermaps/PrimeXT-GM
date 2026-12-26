@@ -63,6 +63,7 @@ The console command `dump_visuals [beginning of the name]` shows all visuals of 
 | monster_alien_controller | `Controller.` `EnergyBall` (in the hands), `HeadOpenLight`, `HeadShootLight`, `EnergyBallLight`, `HeadBall`, `HeadBallBeam`, `HeadBallLight`, `ZapBall` |
 | monster_bullchicken | `Bullsquid.` `Spit`, `ToxicSpit`, `Fleck`, `TinySpit` |
 | hornet | `Hornet.` `Trail`, `TrailAlt`, `Puff` |
+| monster_apache, monster_osprey | `Apache.` and `Osprey.` `FallingSmoke`, `DamageSmoke`, `Fireball`, `BlastCircle`; only the Apache: `CrashSmoke`, `RocketSmoke`, `RocketTrail` |
 | `RoboCop.Eye`, `.Beam`, `.BeamSpot`, `.ShockWave1`, `.ShockWave2`, `.ShockWave3` | `monster_robocop` |
 | `Tor.Slam`, `Tor.Beam`, `Tor.Beam2`, `Tor.SummonBeam`, `Tor.SummonSprite` | `monster_alien_tor` |
 | `Flybee.ZapWave` | `monster_flybee` |

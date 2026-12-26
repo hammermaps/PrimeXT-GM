@@ -281,6 +281,21 @@ void SendVisualBeamToPoint( CBaseEntity *start, const Vector &end, const visual_
 	MESSAGE_END();
 }
 
+void SendVisualSmoke( const Vector &origin, const visual_t *visual )
+{
+	const int model = ModelIndex( visual );
+	if( !model )
+		return;
+
+	MESSAGE_BEGIN( MSG_PVS, SVC_TEMPENTITY, origin );
+		WRITE_BYTE( TE_SMOKE );
+		WriteVector( origin );
+		WRITE_SHORT( model );
+		WRITE_BYTE( PickInt( { visual->scale.min * 10.0f, visual->scale.max * 10.0f } ));
+		WRITE_BYTE( PickInt( visual->framerate ));
+	MESSAGE_END();
+}
+
 void SendVisualWave( const Vector &origin, float radius, const visual_t *visual )
 {
 	const int model = ModelIndex( visual );

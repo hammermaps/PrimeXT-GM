@@ -15,6 +15,10 @@
 
 #include "apache_rocket.h"
 #include "entity_sounds.h"
+#include "visuals.h"
+
+static const visual_default_t VISUAL_TRAIL = visual_default_t( "Apache.RocketTrail" ).Model( "sprites/smoke.spr" )
+	.Color( 224, 224, 255 ).Alpha( 255 ).Beam( 5, 0 ).Life( 1.5f );
 
 LINK_ENTITY_TO_CLASS( hvr_rocket, CApacheHVR );
 
@@ -53,6 +57,7 @@ void CApacheHVR :: Spawn( void )
 
 void CApacheHVR :: Precache( void )
 {
+	PrecacheVisual( VISUAL_TRAIL );
 	PRECACHE_MODEL("models/HVR.mdl");
 	m_iTrail = PRECACHE_MODEL("sprites/smoke.spr");
 
@@ -70,19 +75,7 @@ void CApacheHVR :: IgniteThink( void  )
 	EmitSoundScript( "Apache.RPG" );
 
 	// rocket trail
-	MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
-
-		WRITE_BYTE( TE_BEAMFOLLOW );
-		WRITE_LONG(entindex());	// entity
-		WRITE_SHORT(m_iTrail );	// model
-		WRITE_BYTE( 15 ); // life
-		WRITE_BYTE( 5 );  // width
-		WRITE_BYTE( 224 );   // r, g, b
-		WRITE_BYTE( 224 );   // r, g, b
-		WRITE_BYTE( 255 );   // r, g, b
-		WRITE_BYTE( 255 );	// brightness
-
-	MESSAGE_END();  // move PHS/PVS data sending into here (SEND_ALL, SEND_PVS, SEND_PHS)
+	SendVisualTrail( this, 0, GetVisual( VISUAL_TRAIL ));
 
 	// set to accelerate
 	SetThink( &CApacheHVR::AccelerateThink );
