@@ -585,6 +585,7 @@ void DispatchObjectCollsionBox( edict_t *pent )
 	{
 		pEntity->CalcAbsolutePosition();
 		pEntity->SetObjectCollisionBox();
+		EntityTemplates_CollisionBox( pEntity );
 	}
 }
 

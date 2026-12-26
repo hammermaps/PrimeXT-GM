@@ -1528,8 +1528,11 @@ void CBaseMonster :: TraceAttack( entvars_t *pevAttacker, float flDamage, Vector
 
 		if( !EntityTemplates_ShieldTraceAttack( this, ptr->vecEndPos ))
 		{
+			const int usualBlood = m_bloodColor;
+			m_bloodColor = EntityTemplates_HitgroupBlood( this, ptr->iHitgroup, usualBlood );
 			SpawnBlood(ptr->vecEndPos, BloodColor(), flDamage);// a little surface blood.
 			TraceBleed( flDamage, vecDir, ptr, bitsDamageType );
+			m_bloodColor = usualBlood;
 		}
 		AddMultiDamage( pevAttacker, this, flDamage, bitsDamageType );
 	}

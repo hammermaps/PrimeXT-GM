@@ -3365,12 +3365,12 @@ void CBaseMonster :: ApplySpawnKeys( void )
 
 int CBaseMonster :: HeardSounds( void )
 {
-	if( m_iSoundMask == 0 )
-		return ISoundMask();
 	if( m_iSoundMask == -1 )
 		return bits_SOUND_NONE;
+	if( m_iSoundMask == 0 )
+		return EntityTemplates_SoundMask( this, ISoundMask( ));
 	if( FBitSet( m_iSoundMask, bits_SOUND_REMOVE_FROM_DEFAULT ))
-		return ISoundMask() & ~m_iSoundMask;
+		return EntityTemplates_SoundMask( this, ISoundMask( )) & ~m_iSoundMask;
 	return m_iSoundMask;
 }
 

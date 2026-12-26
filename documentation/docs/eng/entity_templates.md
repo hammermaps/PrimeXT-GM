@@ -37,13 +37,24 @@ Values that the map sets for an entity (model, health, render mode, class) alway
 | `classify` | Class for the [relations of the monsters](npc_classes.md), for example `"Player Ally"`. |
 | `health` | A number, a range `{ "min": 50, "max": 70 }`, a list of three values for easy, medium and hard, or the name of a skill value such as `"zombie_health"`. |
 | `size` | `{ "mins": [-16, -16, 0], "maxs": [16, 16, 72] }` or one of `snark`, `headcrab`, `small`, `human`, `large`, `item`, `small_item`, `sodacan`. |
-| `blood` | A color: `red`, `yellow`, `no`, `darkred`, `brightyellow`, `green`, `white`, `grey`, `brown`, `olive`, `greygreen`, `orange`, `goldish`, `peach`, `magenta`, `tan`, `blue`, `darkblue`, `bluish`. |
+| `blood` | A color: `red`, `yellow`, `no`, `darkred`, `brightyellow`, `green`, `white`, `grey`, `brown`, `olive`, `greygreen`, `orange`, `goldish`, `peach`, `magenta`, `tan`, `blue`, `darkblue`, `bluish`. As an object `{ "color": "yellow", "by_hitgroup": [ { "hitgroup": "head", "color": "green" } ] }` hits of single hit groups bleed differently. |
 | `field_of_view` | `full`, `wide`, `average`, `tunnel`, `narrow` or the cosine of half of the angle (-1 to 1). |
 | `visuals` | Other looks of the effects of the entity: name of the visual and an object or the name of another visual. |
 | `soundscripts` | Other [sound scripts](sound_scripts.md): name of the script and an object or the name of another script. |
 | `sound_replacement` | Other files for single sounds: `"scientist/sci_pain1.wav": "mymod/pain.wav"`. |
 | `precached_sounds`, `precached_soundscripts` | Lists of sounds that the map triggers for this entity and that nothing else loads. |
 | `speech_prefix` | Beginning of the names of the sentences of a talking monster, like the key "Speak as". |
+
+## Senses, squads and body
+
+| Property | Content |
+|---|---|
+| `soundmask` | What the monster hears: a list of `combat`, `world`, `player`, `carrion`, `meat`, `danger`, `garbage`, or `{ "sounds": [ ... ], "op": "add" }` with `replace` (default), `add` or `remove`. The key `soundmask` of the map comes first. |
+| `squad_capability` | `true` or `false` (can form a squad), or an object with `can_recruit`, `deny_recruiting` (nobody takes it), `allow_different_classification`, `require_same_classname` and `require_same_ent_template`. |
+| `open_door_capability` | Whether the monster can open doors. |
+| `collision_box` | `{ "mins": [...], "maxs": [...] }`: the box around the entity that triggers and hit tests start with, apart from the size used for moving (`size`). |
+| `size_for_grapple` | What the barnacle grapple does with it: `no`, `small` (pulled to the player), `medium`, `large` or `fixed` (the player is pulled). |
+| `displayname` | Name shown when the player looks at it; the key `displayname` of the map comes first. |
 
 ## Children
 

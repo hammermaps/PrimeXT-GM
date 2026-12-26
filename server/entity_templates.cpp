@@ -22,6 +22,8 @@
 #include <map>
 #include <optional>
 #include <set>
+#include "grapple_target.h"
+#include "soundent.h"
 
 static const char *TEMPLATES_FILE = "templates/entities.json";
 
@@ -91,6 +93,16 @@ namespace
 		std::optional<template_loot_t>	loot;
 		std::optional<std::vector<template_equipment_t>>	equipment;	// an empty list drops nothing
 		std::vector<template_child_t>	children;
+		// "soundmask": what the monster hears
+		enum class Hearing { Keep, Replace, Add, Remove };
+		Hearing		hearing = Hearing::Keep;
+		int		soundMask = 0;
+		// "squad_capability" and "open_door_capability", empty: as the class does
+		std::optional<bool>	squad, squadDeny, squadOtherClass, squadSameClass, squadSameTemplate, openDoors;
+		std::optional<box_t>	collisionBox;
+		std::optional<int>	grappleSize;
+		std::string		displayName;
+		std::vector<std::pair<int, int>>	hitgroupBlood;	// hit group and color
 	};
 
 	struct named_value_t
@@ -165,7 +177,20 @@ namespace
 					"properties": { "mins": { "$ref": "#/definitions/point" }, "maxs": { "$ref": "#/definitions/point" } },
 					"required": ["mins", "maxs"], "additionalProperties": false
 				},
-				"blood": { "type": ["string", "object"], "properties": { "color": { "type": "string" } } },
+				"blood": { "type": ["string", "object"], "properties": {
+					"color": { "type": "string" },
+					"by_hitgroup": { "type": "array", "items": { "type": "object",
+						"properties": { "color": { "type": "string" }, "hitgroup": { "type": ["integer", "string"] } },
+						"required": ["color", "hitgroup"] } } } },
+				"soundmask": { "type": ["array", "object"], "properties": {
+					"sounds": { "type": "array", "items": { "type": "string" } }, "op": { "enum": ["replace", "add", "remove"] } } },
+				"squad_capability": { "type": ["boolean", "object"] },
+				"open_door_capability": { "type": "boolean" },
+				"collision_box": { "type": "object",
+					"properties": { "mins": { "$ref": "#/definitions/point" }, "maxs": { "$ref": "#/definitions/point" } },
+					"required": ["mins", "maxs"] },
+				"size_for_grapple": { "enum": ["no", "small", "medium", "large", "fixed"] },
+				"displayname": { "type": "string" },
 				"field_of_view": { "type": ["number", "string"], "minimum": -1, "maximum": 1 },
 				"visuals": { "$ref": "#/definitions/replacements" },
 				"soundscripts": { "$ref": "#/definitions/replacements" },
@@ -188,6 +213,7 @@ namespace
 		"inherits", "own_visual", "gib_visual", "classify", "health", "size", "blood", "field_of_view", "visuals", "soundscripts",
 		"sound_replacement", "precached_sounds", "precached_soundscripts", "speech_prefix", "npc_behavior", "take_damage", "trace_attack", "pain", "passive_regeneration", "active_regeneration", "regeneration_resource", "power_shield", "cloaking", "loot_drop", "equipment_drop", "skill",
 		"children",
+		"soundmask", "squad_capability", "open_door_capability", "collision_box", "size_for_grapple", "displayname",
 	};
 
 	std::map<std::string, entity_template_t, config::NoCase> g_templates;
@@ -346,7 +372,18 @@ namespace
 			{
 				const rapidjson::Value &blood = value["blood"];
 				if( blood.IsObject() && blood.HasMember( "by_hitgroup" ))
-					m_unsupported.insert( "blood/by_hitgroup" );
+				{
+					result.hitgroupBlood.clear();
+					for( const auto &item : blood["by_hitgroup"].GetArray( ))
+					{
+						const int group = ReadTemplateHitgroup( item["hitgroup"] );
+						const auto color = FindValue( BLOOD, item["color"].GetString( ));
+						if( group >= 0 && color )
+							result.hitgroupBlood.emplace_back( group, *color );
+						else
+							Report( name, "\"blood\": unknown hit group or color in \"by_hitgroup\"" );
+					}
+				}
 				const char *text = blood.IsString() ? blood.GetString() : blood.HasMember( "color" ) ? blood["color"].GetString() : nullptr;
 				if( text )
 				{
@@ -356,6 +393,53 @@ namespace
 						Report( name, "\"blood\": there is no color \"" + std::string( text ) + "\"" );
 				}
 			}
+			if( value.HasMember( "soundmask" ))
+				ReadSoundMask( name, value["soundmask"], result );
+			if( value.HasMember( "squad_capability" ))
+			{
+				const rapidjson::Value &squad = value["squad_capability"];
+				if( squad.IsBool( ))
+					result.squad = squad.GetBool();
+				else
+				{
+					const std::pair<const char *, std::optional<bool> entity_template_t::*> keys[] =
+					{
+						{ "can_recruit", &entity_template_t::squad }, { "deny_recruiting", &entity_template_t::squadDeny },
+						{ "allow_different_classification", &entity_template_t::squadOtherClass },
+						{ "require_same_classname", &entity_template_t::squadSameClass },
+						{ "require_same_ent_template", &entity_template_t::squadSameTemplate },
+					};
+					for( const auto &key : keys )
+					{
+						if( squad.HasMember( key.first ) && squad[key.first].IsBool( ))
+							result.*key.second = squad[key.first].GetBool();
+					}
+				}
+			}
+			if( value.HasMember( "open_door_capability" ))
+				result.openDoors = value["open_door_capability"].GetBool();
+			if( value.HasMember( "collision_box" ))
+			{
+				const rapidjson::Value &box = value["collision_box"];
+				box_t result_box;
+				for( int i = 0; i < 3; i++ )
+				{
+					result_box.mins[i] = box["mins"][i].GetFloat();
+					result_box.maxs[i] = box["maxs"][i].GetFloat();
+				}
+				result.collisionBox = result_box;
+			}
+			if( value.HasMember( "size_for_grapple" ))
+			{
+				static const named_value_t SIZES_FOR_GRAPPLE[] =
+				{
+					{ "no", GRAPPLE_NOT_A_TARGET }, { "small", GRAPPLE_SMALL }, { "medium", GRAPPLE_MEDIUM },
+					{ "large", GRAPPLE_LARGE }, { "fixed", GRAPPLE_FIXED },
+				};
+				result.grappleSize = FindValue( SIZES_FOR_GRAPPLE, value["size_for_grapple"].GetString( ));
+			}
+			if( value.HasMember( "displayname" ))
+				result.displayName = value["displayname"].GetString();
 			if( value.HasMember( "field_of_view" ))
 				ReadFieldOfView( name, value["field_of_view"], result );
 			if( value.HasMember( "size" ))
@@ -512,6 +596,31 @@ namespace
 				return;
 			for( const auto &item : value[key].GetArray( ))
 				names.push_back( item.GetString( ));
+		}
+
+		void ReadSoundMask( const std::string &name, const rapidjson::Value &value, entity_template_t &result )
+		{
+			static const named_value_t SOUNDS[] =
+			{
+				{ "combat", bits_SOUND_COMBAT }, { "world", bits_SOUND_WORLD }, { "player", bits_SOUND_PLAYER },
+				{ "carrion", bits_SOUND_CARCASS }, { "carcass", bits_SOUND_CARCASS }, { "meat", bits_SOUND_MEAT },
+				{ "danger", bits_SOUND_DANGER }, { "garbage", bits_SOUND_GARBAGE },
+			};
+			const rapidjson::Value *list = value.IsArray() ? &value : value.HasMember( "sounds" ) ? &value["sounds"] : nullptr;
+			result.soundMask = 0;
+			if( list )
+			{
+				for( const auto &item : list->GetArray( ))
+				{
+					if( const auto bit = item.IsString() ? FindValue( SOUNDS, item.GetString( )) : std::nullopt )
+						result.soundMask |= *bit;
+					else
+						Report( name, "\"soundmask\": unknown kind of sound" );
+				}
+			}
+			const std::string op = value.IsObject() && value.HasMember( "op" ) ? value["op"].GetString() : "replace";
+			result.hearing = op == "add" ? entity_template_t::Hearing::Add : op == "remove" ?
+				entity_template_t::Hearing::Remove : entity_template_t::Hearing::Replace;
 		}
 
 		void ReadFieldOfView( const std::string &name, const rapidjson::Value &value, entity_template_t &result )
@@ -854,8 +963,27 @@ void CTemplateSpawn::Finish( CBaseEntity *entity )
 	if( source->size )
 		UTIL_SetSize( entity->pev, source->size->mins, source->size->maxs );
 
+	if( !source->displayName.empty() && FStringNull( entity->m_iszDisplayName ))
+		entity->m_iszDisplayName = ALLOC_STRING( source->displayName.c_str( ));
+	if( source->collisionBox )
+		UTIL_SetOrigin( entity, entity->GetAbsOrigin( ));	// takes the box of the template
+
 	if( CBaseMonster *monster = entity->MyMonsterPointer( ))
 	{
+		if( source->openDoors )
+		{
+			if( *source->openDoors )
+				SetBits( monster->m_afCapability, bits_CAP_DOORS_GROUP );
+			else
+				ClearBits( monster->m_afCapability, bits_CAP_DOORS_GROUP );
+		}
+		if( source->squad )
+		{
+			if( *source->squad )
+				SetBits( monster->m_afCapability, bits_CAP_SQUAD );
+			else
+				ClearBits( monster->m_afCapability, bits_CAP_SQUAD );
+		}
 		if( source->blood ) monster->m_bloodColor = *source->blood;
 		if( source->fieldOfView ) monster->m_flFieldOfView = *source->fieldOfView;
 		if( source->regenerationResource )
@@ -1396,4 +1524,61 @@ void EntityTemplates_DropLoot( CBaseMonster *self, bool gibbed )
 float CBaseEntity::GetSkillValue( const char *name ) const
 {
 	return EntityTemplates_Skill( this, name );
+}
+
+int EntityTemplates_SoundMask( const CBaseEntity *entity, int usual )
+{
+	const entity_template_t *source = TemplateOf( entity );
+	if( !source )
+		return usual;
+	switch( source->hearing )
+	{
+	case entity_template_t::Hearing::Replace:	return source->soundMask;
+	case entity_template_t::Hearing::Add:		return usual | source->soundMask;
+	case entity_template_t::Hearing::Remove:	return usual & ~source->soundMask;
+	default:					return usual;
+	}
+}
+
+bool EntityTemplates_SquadMayJoin( const CBaseEntity *leader, const CBaseEntity *recruit, bool sameClass )
+{
+	const entity_template_t *own = TemplateOf( leader );
+	const entity_template_t *other = TemplateOf( recruit );
+	if( other && other->squadDeny.value_or( false ))
+		return false;
+	if( !sameClass && !( own && own->squadOtherClass.value_or( false )))
+		return false;
+	const bool needClassname = ( own && own->squadSameClass.value_or( false )) || ( other && other->squadSameClass.value_or( false ));
+	if( needClassname && !FStrEq( STRING( leader->pev->classname ), STRING( recruit->pev->classname )))
+		return false;
+	const bool needTemplate = ( own && own->squadSameTemplate.value_or( false )) || ( other && other->squadSameTemplate.value_or( false ));
+	return !needTemplate || own == other;
+}
+
+void EntityTemplates_CollisionBox( CBaseEntity *entity )
+{
+	const entity_template_t *source = TemplateOf( entity );
+	if( !source || !source->collisionBox )
+		return;
+	entity->pev->absmin = entity->GetAbsOrigin() + source->collisionBox->mins;
+	entity->pev->absmax = entity->GetAbsOrigin() + source->collisionBox->maxs;
+}
+
+int EntityTemplates_GrappleSize( const CBaseEntity *entity )
+{
+	const entity_template_t *source = TemplateOf( entity );
+	return source && source->grappleSize ? *source->grappleSize : -1;
+}
+
+int EntityTemplates_HitgroupBlood( const CBaseEntity *entity, int hitgroup, int usual )
+{
+	if( const entity_template_t *source = TemplateOf( entity ))
+	{
+		for( const auto &entry : source->hitgroupBlood )
+		{
+			if( entry.first == hitgroup )
+				return entry.second;
+		}
+	}
+	return usual;
 }

@@ -24,6 +24,7 @@
 #include "saverestore.h"
 #include "squadmonster.h"
 #include "plane.h"
+#include "../entity_templates.h"
 
 //=========================================================
 // Save/Restore
@@ -325,7 +326,7 @@ int CSquadMonster :: SquadRecruit( int searchRadius, int maxMembers )
 
 			if ( pRecruit )
 			{
-				if ( !pRecruit->InSquad() && pRecruit->Classify() == iMyClass && pRecruit != this )
+				if ( !pRecruit->InSquad() && pRecruit != this && EntityTemplates_SquadMayJoin( this, pRecruit, pRecruit->Classify() == iMyClass ))
 				{
 					// minimum protection here against user error.in worldcraft. 
 					if (!SquadAdd( pRecruit ))
@@ -346,7 +347,7 @@ int CSquadMonster :: SquadRecruit( int searchRadius, int maxMembers )
 			if ( pRecruit && pRecruit != this && pRecruit->IsAlive() && !pRecruit->m_pCine )
 			{
 				// Can we recruit this guy?
-				if ( !pRecruit->InSquad() && pRecruit->Classify() == iMyClass &&
+				if ( !pRecruit->InSquad() && EntityTemplates_SquadMayJoin( this, pRecruit, pRecruit->Classify() == iMyClass ) &&
 				   ( (iMyClass != CLASS_ALIEN_MONSTER) || FStrEq(STRING(pev->classname), STRING(pRecruit->pev->classname))) &&
 				    FStringNull( pRecruit->pev->netname ) )
 				{

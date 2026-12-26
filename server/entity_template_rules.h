@@ -170,6 +170,7 @@ std::string ReadTemplateShield( const rapidjson::Value &value, template_shield_t
 void ReadTemplateLoot( const rapidjson::Value &value, template_loot_t &loot );
 void ReadTemplateEquipment( const rapidjson::Value &value, std::vector<template_equipment_t> &equipment );
 std::string ReadTemplateCloak( const rapidjson::Value &value, template_cloak_t &cloak );
+int ReadTemplateHitgroup( const rapidjson::Value &value );	// number or name, -1 if unknown
 void ReadTemplateChild( const rapidjson::Value &value, template_child_t &child );
 
 // like ApplyDamageRules for one hit, changes the hit group and shows the effects

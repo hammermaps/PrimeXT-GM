@@ -12,6 +12,7 @@ SPDX-License-Identifier: LicenseRef-Half-Life-1-SDK
 #include "grapple_target.h"
 #include <string_view>
 #include <unordered_map>
+#include "entity_templates.h"
 
 static const std::unordered_map<std::string_view, grapple_size_t> g_sizes =
 {
@@ -80,6 +81,9 @@ grapple_size_t Grapple_SizeOf( CBaseEntity *entity )
 {
 	if( entity->IsPlayer( ))
 		return GRAPPLE_MEDIUM;
+	const int own = EntityTemplates_GrappleSize( entity );
+	if( own >= 0 )
+		return static_cast<grapple_size_t>( own );
 	const auto it = g_sizes.find( entity->GetClassname( ));
 	return it != g_sizes.end() ? it->second : GRAPPLE_NOT_A_TARGET;
 }

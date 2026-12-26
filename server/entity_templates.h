@@ -69,6 +69,13 @@ private:
 
 // "skill": the value of the current level for this entity, else that of the game
 float EntityTemplates_Skill( const CBaseEntity *entity, const char *name );
+// "soundmask": what the monster hears, "usual" without the property
+int EntityTemplates_SoundMask( const CBaseEntity *entity, int usual );
+// "squad_capability": whether the leader may take the recruit, sameClass: both have the same class
+bool EntityTemplates_SquadMayJoin( const CBaseEntity *leader, const CBaseEntity *recruit, bool sameClass );
+void EntityTemplates_CollisionBox( CBaseEntity *entity );	// "collision_box", after SetObjectCollisionBox
+int EntityTemplates_GrappleSize( const CBaseEntity *entity );	// "size_for_grapple", -1 without
+int EntityTemplates_HitgroupBlood( const CBaseEntity *entity, int hitgroup, int usual );
 // "take_damage": changes the damage, false if there is none
 // "trace_attack" rules: whether the template of the entity has some, and applying them to one hit
 // "pain" of the template: whether the monster may cry out now, true without such rules

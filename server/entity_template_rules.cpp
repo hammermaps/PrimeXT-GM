@@ -200,6 +200,21 @@ const char *CHILD_SCHEMA = R"({
 
 const char *SKILL_SCHEMA = R"({ "type": "object", "additionalProperties": { "type": ["number", "string", "array", "object"] } })";
 
+int ReadTemplateHitgroup( const rapidjson::Value &value )
+{
+	static const char *const NAMES[] = { "generic", "head", "chest", "stomach", "left_arm", "right_arm", "left_leg", "right_leg" };
+	if( value.IsInt( ))
+		return value.GetInt();
+	for( int i = 0; value.IsString() && i < 8; i++ )
+	{
+		std::string name = value.GetString();
+		std::replace( name.begin(), name.end(), ' ', '_' );
+		if( !Q_stricmp( name.c_str(), NAMES[i] ))
+			return i;
+	}
+	return -1;
+}
+
 namespace
 {
 	const std::pair<const char *, int> DAMAGE_TYPES[] =
@@ -265,21 +280,6 @@ namespace
 		if( filter.bodygroup >= 0 )	// monsters only, they are animating
 			found &= static_cast<CBaseAnimating *>( const_cast<CBaseEntity *>( self ))->GetBodygroup( filter.bodygroup ) == filter.submodel;
 		return found != filter.negate;
-	}
-
-	int ReadHitgroup( const rapidjson::Value &value )
-	{
-		static const char *const NAMES[] = { "generic", "head", "chest", "stomach", "left_arm", "right_arm", "left_leg", "right_leg" };
-		if( value.IsInt( ))
-			return value.GetInt();
-		for( int i = 0; value.IsString() && i < 8; i++ )
-		{
-			std::string name = value.GetString();
-			std::replace( name.begin(), name.end(), ' ', '_' );
-			if( !Q_stricmp( name.c_str(), NAMES[i] ))
-				return i;
-		}
-		return -1;
 	}
 
 	void ReadEffects( const rapidjson::Value &value, hit_effects_t &effects )
@@ -422,9 +422,9 @@ std::string ReadDamageRule( const rapidjson::Value &value, damage_rule_t &rule )
 			if( hitgroup.IsArray( ))
 			{
 				for( const auto &item : hitgroup.GetArray( ))
-					rule.hitgroups.push_back( ReadHitgroup( item ));
+					rule.hitgroups.push_back( ReadTemplateHitgroup( item ));
 			}
-			else rule.hitgroups.push_back( ReadHitgroup( hitgroup ));
+			else rule.hitgroups.push_back( ReadTemplateHitgroup( hitgroup ));
 			if( std::find( rule.hitgroups.begin(), rule.hitgroups.end(), -1 ) != rule.hitgroups.end( ))
 				return "unknown \"hitgroup\"";
 		}
@@ -460,7 +460,7 @@ std::string ReadDamageRule( const rapidjson::Value &value, damage_rule_t &rule )
 			rule.minimum = modifier["dmg_min_threshold"].GetFloat();
 		if( modifier.HasMember( "skip_damage" ))
 			rule.skip = modifier["skip_damage"].GetBool();
-		if( modifier.HasMember( "hitgroup" ) && ( rule.newHitgroup = ReadHitgroup( modifier["hitgroup"] )) < 0 )
+		if( modifier.HasMember( "hitgroup" ) && ( rule.newHitgroup = ReadTemplateHitgroup( modifier["hitgroup"] )) < 0 )
 			return "unknown \"hitgroup\"";
 	}
 	if( value.HasMember( "effects" ))

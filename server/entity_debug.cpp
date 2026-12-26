@@ -14,6 +14,7 @@
 #include <map>
 #include <string>
 #include <vector>
+#include "monsters/squadmonster.h"
 
 // ALERT is silent with "developer 0", but these commands exist for their output
 static void EntityPrint( const char *format, ... )
@@ -201,6 +202,12 @@ static void Cmd_EntInfo_f( void )
 			pev->modelindex, pev->sequence, pev->frame, pev->body, pev->skin, pev->scale );
 		EntityPrint( "      solid=%i movetype=%i spawnflags=0x%x flags=0x%x effects=0x%x\n", pev->solid, pev->movetype,
 			pev->spawnflags, pev->flags, pev->effects );
+		if( CBaseMonster *monster = ent->MyMonsterPointer( ))
+		{
+			CSquadMonster *squad = monster->MySquadMonsterPointer();
+			EntityPrint( "      hears=0x%x capabilities=0x%x blood=%i squad=%i\n", monster->HeardSounds(), monster->m_afCapability, monster->BloodColor(),
+				squad && squad->InSquad() ? squad->MySquadLeader()->SquadCount() : 0 );
+		}
 		EntityPrint( "      rendermode=%i renderamt=%.0f renderfx=%i color=%.0f %.0f %.0f health=%.1f armor=%.1f/%.1f nextthink=%.2f (now %.2f)\n",
 			pev->rendermode, pev->renderamt, pev->renderfx, pev->rendercolor.x, pev->rendercolor.y, pev->rendercolor.z,
 			pev->health, pev->armorvalue, pev->armortype, pev->nextthink, gpGlobals->time );
