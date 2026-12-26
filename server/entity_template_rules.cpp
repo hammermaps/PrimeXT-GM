@@ -107,6 +107,17 @@ const char *PAIN_SCHEMA = R"({
 	"additionalProperties": false
 })";
 
+const char *REGENERATION_SCHEMA = R"({
+	"type": "object",
+	"properties": {
+		"interval": { "type": "number" },
+		"health_per_update": { "type": "number" },
+		"health_fraction_limit": { "type": "number" },
+		"delay_after_hurt": { "type": "number" }
+	},
+	"additionalProperties": false
+})";
+
 const char *CHILD_SCHEMA = R"({
 	"type": "object",
 	"properties": {
@@ -436,6 +447,20 @@ void ReadTemplatePain( const rapidjson::Value &value, template_pain_t &pain )
 		pain.lowerBound = value["lower_bound_dmg"].GetFloat();
 	if( value.HasMember( "allow_when_dying" ))
 		pain.whenDying = value["allow_when_dying"].GetBool();
+}
+
+void ReadTemplateRegeneration( const rapidjson::Value &value, template_regeneration_t &regeneration )
+{
+	const std::pair<const char *, float *> values[] =
+	{
+		{ "interval", &regeneration.interval }, { "health_per_update", &regeneration.health },
+		{ "health_fraction_limit", &regeneration.limit }, { "delay_after_hurt", &regeneration.delayAfterHurt },
+	};
+	for( const auto &[key, result] : values )
+	{
+		if( value.HasMember( key ))
+			*result = value[key].GetFloat();
+	}
 }
 
 void ReadTemplateChild( const rapidjson::Value &value, template_child_t &child )

@@ -21,6 +21,7 @@
 */
 
 #include "extdll.h"
+#include "entity_templates.h"
 #include "util.h"
 #include "cbase.h"
 #include "game_features.h"
@@ -577,6 +578,7 @@ void CBaseMonster :: MonsterThink ( void )
 
 
 	RunAI();
+	EntityTemplates_Regenerate( this );
 
 	float flInterval = StudioFrameAdvance( ); // animate
 // start or end a fidget

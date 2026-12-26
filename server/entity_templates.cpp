@@ -53,6 +53,7 @@ namespace
 		std::vector<damage_rule_t>	takeDamage, traceAttack;
 		template_skills_t	skills;
 		std::optional<template_pain_t>	pain;
+		std::optional<template_regeneration_t>	regeneration;
 		std::vector<template_child_t>	children;
 	};
 
@@ -140,6 +141,7 @@ namespace
 				"trace_attack": { "type": "array", "items": { "type": "object" } },
 				"skill": { "type": "object" },
 				"pain": { "type": "object" },
+				"passive_regeneration": { "type": "object" },
 				"children": { "type": ["object", "array"] }
 			}
 		}
@@ -148,7 +150,7 @@ namespace
 	const char *SUPPORTED[] =
 	{
 		"inherits", "own_visual", "gib_visual", "classify", "health", "size", "blood", "field_of_view", "visuals", "soundscripts",
-		"sound_replacement", "precached_sounds", "precached_soundscripts", "speech_prefix", "npc_behavior", "take_damage", "trace_attack", "pain", "skill",
+		"sound_replacement", "precached_sounds", "precached_soundscripts", "speech_prefix", "npc_behavior", "take_damage", "trace_attack", "pain", "passive_regeneration", "skill",
 		"children",
 	};
 
@@ -391,6 +393,9 @@ namespace
 			}
 			if( value.HasMember( "pain" ) && Check( name, "pain", value["pain"], PAIN_SCHEMA ))
 				ReadTemplatePain( value["pain"], result.pain.emplace( ));
+			if( value.HasMember( "passive_regeneration" ) &&
+				Check( name, "passive_regeneration", value["passive_regeneration"], REGENERATION_SCHEMA ))
+				ReadTemplateRegeneration( value["passive_regeneration"], result.regeneration.emplace( ));
 			if( value.HasMember( "skill" ))
 			{
 				for( const auto &member : value["skill"].GetObject( ))
@@ -783,6 +788,22 @@ bool EntityTemplates_PainSound( CBaseMonster *self, float damage )
 		return false;
 	self->m_flNextTemplatePain = gpGlobals->time + RANDOM_FLOAT( pain.delay[0], pain.delay[1] );
 	return true;
+}
+
+void EntityTemplates_Regenerate( CBaseMonster *self )
+{
+	const entity_template_t *source = TemplateOf( self );
+	if( !source || !source->regeneration || !self->IsAlive( ))
+		return;
+
+	const template_regeneration_t &regeneration = *source->regeneration;
+	entvars_t *pev = self->pev;
+	const float limit = pev->max_health * regeneration.limit;
+	if( self->m_flNextRegeneration > gpGlobals->time || pev->health >= limit ||
+		( self->m_flLastHurt > 0.0f && gpGlobals->time < self->m_flLastHurt + regeneration.delayAfterHurt ))
+		return;
+	self->m_flNextRegeneration = gpGlobals->time + Q_max( regeneration.interval, 0.1f );
+	pev->health = Q_min( pev->health + regeneration.health, limit );
 }
 
 bool EntityTemplates_ReplacesTraceAttack( CBaseEntity *self )

@@ -139,6 +139,23 @@ Conditions and modifiers are those of `take_damage`, plus:
 | `lower_bound_dmg` | cries only for more damage than this |
 | `allow_when_dying` | accepted; the calls of the game check for this themselves |
 
+## Regeneration
+
+`passive_regeneration` gives a monster health back.
+
+```json
+"healing": { "passive_regeneration": { "health_per_update": 2, "interval": 0.5, "delay_after_hurt": 5, "health_fraction_limit": 0.8 } }
+```
+
+| Name | Description |
+| --- | --- |
+| `health_per_update` | health for each step, without it nothing happens |
+| `interval` | seconds between two steps (default 0.5, at least 0.1) |
+| `delay_after_hurt` | seconds without damage before it starts (default 5) |
+| `health_fraction_limit` | stops at this part of the full health (default 1) |
+
+Monsters without their own think, such as turrets and helicopters, don't regenerate. The effects of Half-Life Featureful (sprite, particles, beams), `active_regeneration` and `regeneration_resource` are not available yet; a template that uses them is reported.
+
 The remaining properties of Half-Life Featureful are accepted, but they have no effect yet. The console names them when a map is loaded.
 
 ## Errors

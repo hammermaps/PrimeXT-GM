@@ -73,6 +73,8 @@ float EntityTemplates_Skill( const CBaseEntity *entity, const char *name );
 // "trace_attack" rules: whether the template of the entity has some, and applying them to one hit
 // "pain" of the template: whether the monster may cry out now, true without such rules
 bool EntityTemplates_PainSound( class CBaseMonster *self, float damage );
+// "passive_regeneration" of the template, called from the think of a monster
+void EntityTemplates_Regenerate( class CBaseMonster *self );
 bool EntityTemplates_ReplacesTraceAttack( CBaseEntity *self );
 bool EntityTemplates_TraceAttack( CBaseEntity *self, entvars_t *pevAttacker, float &damage, const Vector &direction, TraceResult *ptr, int bitsDamageType );
 bool EntityTemplates_TakeDamage( CBaseEntity *self, entvars_t *pevInflictor, entvars_t *pevAttacker, float &damage, int bitsDamageType );

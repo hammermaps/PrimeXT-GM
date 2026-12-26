@@ -991,6 +991,8 @@ int CBaseMonster :: TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker,
 			PainSound();// "Ouch!"
 	}
 
+	m_flLastHurt = gpGlobals->time;
+
 	//!!!LATER - make armor consideration here!
 	flTake = flDamage;
 

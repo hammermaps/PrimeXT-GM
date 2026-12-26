@@ -406,6 +406,7 @@ public:
 	virtual void IdleSound ( void ) { return; };
 	virtual void PainSound ( void ) { return; };
 	float		m_flNextTemplatePain = 0.0f, m_flTemplatePainRoll = 0.0f;	// see EntityTemplates_PainSound
+	float		m_flNextRegeneration = 0.0f, m_flLastHurt = 0.0f;	// see EntityTemplates_Regenerate
 	virtual void StepSound( void );
 	
 	virtual void StopFollowing( BOOL clearSchedule ) {}

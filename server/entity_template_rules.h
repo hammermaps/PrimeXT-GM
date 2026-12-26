@@ -69,6 +69,15 @@ struct template_pain_t
 	bool	whenDying = false;
 };
 
+// "passive_regeneration": health comes back by itself
+struct template_regeneration_t
+{
+	float	interval = 0.5f;
+	float	health = 0.0f;	// per interval
+	float	limit = 1.0f;	// of the full health
+	float	delayAfterHurt = 5.0f;
+};
+
 struct template_child_t
 {
 	std::string	classname;	// empty: what the entity creates anyway
@@ -78,12 +87,13 @@ struct template_child_t
 
 using template_skills_t = std::map<std::string, template_skill_t, config::NoCase>;	// without "sk_"
 
-extern const char *DAMAGE_RULE_SCHEMA, *TRACE_RULE_SCHEMA, *PAIN_SCHEMA, *CHILD_SCHEMA, *SKILL_SCHEMA;
+extern const char *DAMAGE_RULE_SCHEMA, *TRACE_RULE_SCHEMA, *PAIN_SCHEMA, *REGENERATION_SCHEMA, *CHILD_SCHEMA, *SKILL_SCHEMA;
 
 // messages: what is wrong, empty if the value was read
 std::string ReadDamageRule( const rapidjson::Value &value, damage_rule_t &rule );
 std::string ReadTemplateSkill( const rapidjson::Value &value, template_skill_t &skill );
 void ReadTemplatePain( const rapidjson::Value &value, template_pain_t &pain );
+void ReadTemplateRegeneration( const rapidjson::Value &value, template_regeneration_t &regeneration );
 void ReadTemplateChild( const rapidjson::Value &value, template_child_t &child );
 
 // like ApplyDamageRules for one hit, changes the hit group and shows the effects
