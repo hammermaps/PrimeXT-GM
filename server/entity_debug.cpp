@@ -7,6 +7,7 @@
 #include "extdll.h"
 #include "util.h"
 #include "cbase.h"
+#include "player.h"
 #include "client.h"
 #include "user_messages.h"
 #include "entity_debug.h"
@@ -395,6 +396,8 @@ static void Cmd_EntCreate_f( void )
 		return;
 	}
 	ent->Activate();
+	// effects which only the client shows, sent to players when they join
+	ent->StartMessage( static_cast<CBasePlayer *>( player ));
 	PrintEntityLine( ent );
 }
 
