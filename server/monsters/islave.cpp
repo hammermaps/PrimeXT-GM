@@ -20,6 +20,7 @@
 #include "skill_values.h"
 #include "entity_sounds.h"
 #include "visuals.h"
+#include "entity_templates.h"
 
 extern Schedule_t	slSlaveHeal[];
 
@@ -598,6 +599,13 @@ int CISlave :: TakeDamage( entvars_t* pevInflictor, entvars_t* pevAttacker, floa
 
 void CISlave::TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vecDir, TraceResult *ptr, int bitsDamageType)
 {
+	// rules of a template replace what the monster does on its own
+	if( EntityTemplates_ReplacesTraceAttack( this ))
+	{
+		CBaseMonster::TraceAttack( pevAttacker, flDamage, vecDir, ptr, bitsDamageType );
+		return;
+	}
+
 	if (bitsDamageType & DMG_SHOCK)
 		return;
 

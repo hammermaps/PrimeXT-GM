@@ -24,6 +24,7 @@
 #include "soundent.h"
 #include "visuals.h"
 #include "weapons.h"
+#include "entity_templates.h"
 
 enum { PITWORM_AE_SWIPE = 1, PITWORM_AE_EYEBLAST_START = 2, PITWORM_AE_EYEBLAST_END = 4 };
 enum { CONTROLLER_EYE_YAW, CONTROLLER_EYE_PITCH, CONTROLLER_BODY_YAW };
@@ -290,6 +291,13 @@ void CPitWorm::HandleAnimEvent( MonsterEvent_t *pEvent )
 // only the eye can be hurt, and this makes the worm flinch instead of killing it
 void CPitWorm::TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vecDir, TraceResult *ptr, int bitsDamageType )
 {
+	// rules of a template replace what the monster does on its own
+	if( EntityTemplates_ReplacesTraceAttack( this ))
+	{
+		CBaseMonster::TraceAttack( pevAttacker, flDamage, vecDir, ptr, bitsDamageType );
+		return;
+	}
+
 	if( ptr->iHitgroup != HITGROUP_EYE )
 	{
 		if( pev->dmgtime != gpGlobals->time || RANDOM_LONG( 0, 10 ) == 0 )

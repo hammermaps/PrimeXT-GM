@@ -16,6 +16,7 @@
 #include "nihilanth.h"
 #include "nihilanth_energy_ball.h"
 #include "entity_sounds.h"
+#include "entity_templates.h"
 
 LINK_ENTITY_TO_CLASS( monster_nihilanth, CNihilanth );
 
@@ -1058,6 +1059,13 @@ int CNihilanth :: TakeDamage( entvars_t* pevInflictor, entvars_t* pevAttacker, f
 
 void CNihilanth::TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vecDir, TraceResult *ptr, int bitsDamageType)
 {
+	// rules of a template replace what the monster does on its own
+	if( EntityTemplates_ReplacesTraceAttack( this ))
+	{
+		CBaseMonster::TraceAttack( pevAttacker, flDamage, vecDir, ptr, bitsDamageType );
+		return;
+	}
+
 	if (m_irritation == 3)
 		m_irritation = 2;
 

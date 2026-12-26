@@ -94,6 +94,36 @@ Without `classname` the entity creates what it always creates. `parameters` are 
 
 The rules apply to monsters and players. Blood and other effects of a hit still appear. `attack_affinity`, `no_blood` and `gib` of Half-Life Featureful are not available yet; a rule that uses them is reported and left out.
 
+## Hits
+
+`trace_attack` rules act on single hits, before the factor of the hit group is applied. Only monsters have them. **If a template has such rules, they replace what the monster does on its own**, for example the helmet of the grunt or the armor of the gargantua. The first rule whose conditions apply is used.
+
+```json
+"helmet": {
+	"trace_attack": [
+		{
+			"conditions": { "dmg_type": ["bullet", "club"], "hitgroup": 11 },
+			"modifier": { "dmg": "-20", "dmg_min_threshold": 0.01, "hitgroup": "head" },
+			"threshold_effects": { "ricochet": { "chance": 1.0, "scale": 1 } }
+		},
+		{ "conditions": { "hitgroup": 11 }, "modifier": { "hitgroup": "head" } }
+	]
+}
+```
+
+Conditions and modifiers are those of `take_damage`, plus:
+
+| Name | Description |
+| --- | --- |
+| `conditions.hitgroup` | a hit group or a list: number or `generic`, `head`, `chest`, `stomach`, `left_arm`, `right_arm`, `left_leg`, `right_leg` |
+| `conditions.invert_hitgroup_check` | all other hit groups |
+| `conditions.self.body` | `{ "bodygroup": 1, "submodel": 0 }`: the part of the model the monster has right now |
+| `modifier.hitgroup` | counts the hit for this group |
+| `effects` | what a hit shows: `ricochet` (`chance`, `scale`, `certain_on_new_frame`) and `tracer` (`chance`, `variance`, `certain_on_new_frame`) |
+| `threshold_effects` | the same, shown if `dmg_min_threshold` was reached |
+
+`certain_on_new_frame` shows the effect for the first hit of a frame whatever the chance is. `inflictor` is the attacker here, the game doesn't pass the projectile of a hit.
+
 The remaining properties of Half-Life Featureful are accepted, but they have no effect yet. The console names them when a map is loaded.
 
 ## Errors

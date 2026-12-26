@@ -26,6 +26,7 @@
 
 #include "baseturret.h"
 #include "entity_sounds.h"
+#include "entity_templates.h"
 
 // silent unless sound/soundscripts.json gives them files
 static const sound_script_default_t SOUND_HOOK_TURRET_PAIN = { "Turret.Pain", CHAN_VOICE, {} };
@@ -719,6 +720,13 @@ void CBaseTurret ::	TurretDeath( void )
 
 void CBaseTurret :: TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vecDir, TraceResult *ptr, int bitsDamageType)
 {
+	// rules of a template replace what the monster does on its own
+	if( EntityTemplates_ReplacesTraceAttack( this ))
+	{
+		CBaseMonster::TraceAttack( pevAttacker, flDamage, vecDir, ptr, bitsDamageType );
+		return;
+	}
+
 	if ( ptr->iHitgroup == 10 )
 	{
 		// hit armor

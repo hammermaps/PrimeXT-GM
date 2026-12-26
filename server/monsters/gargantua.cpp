@@ -23,6 +23,7 @@
 #include "entity_sounds.h"
 #include "scripted_sequence.h"
 #include "visuals.h"
+#include "entity_templates.h"
 
 class CSmoker;
 
@@ -607,6 +608,13 @@ void CGargantua :: Precache()
 
 void CGargantua::TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vecDir, TraceResult *ptr, int bitsDamageType )
 {
+	// rules of a template replace what the monster does on its own
+	if( EntityTemplates_ReplacesTraceAttack( this ))
+	{
+		CBaseMonster::TraceAttack( pevAttacker, flDamage, vecDir, ptr, bitsDamageType );
+		return;
+	}
+
 	ALERT( at_aiconsole, "CGargantua::TraceAttack\n");
 
 	if ( !IsAlive() )

@@ -31,6 +31,7 @@
 #include "entity_sounds.h"
 #include "visuals.h"
 #include "skill_values.h"
+#include "entity_templates.h"
 
 #define KINGPIN_AE_LEFT			1
 #define KINGPIN_AE_RIGHT		2
@@ -906,6 +907,13 @@ void CKingpin::HandleAnimEvent( MonsterEvent_t *pEvent )
 
 void CKingpin::TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vecDir, TraceResult *ptr, int bitsDamageType )
 {
+	// rules of a template replace what the monster does on its own
+	if( EntityTemplates_ReplacesTraceAttack( this ))
+	{
+		CBaseMonster::TraceAttack( pevAttacker, flDamage, vecDir, ptr, bitsDamageType );
+		return;
+	}
+
 	if( m_fTeleporting || !pev->takedamage )
 		return;
 

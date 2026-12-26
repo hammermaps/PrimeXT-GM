@@ -1487,6 +1487,10 @@ void CBaseMonster :: TraceAttack( entvars_t *pevAttacker, float flDamage, Vector
 {
 	if ( pev->takedamage )
 	{
+		// a template may change the damage and the hit group, or skip the hit
+		if( !EntityTemplates_TraceAttack( this, pevAttacker, flDamage, vecDir, ptr, bitsDamageType ))
+			return;
+
 		m_LastHitGroup = ptr->iHitgroup;
 
 		switch ( ptr->iHitgroup )

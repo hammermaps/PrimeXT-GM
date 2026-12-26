@@ -19,6 +19,7 @@
 #include	"agrunt.h"
 #include "entity_sounds.h"
 #include "scripted_sequence.h"
+#include "entity_templates.h"
 
 LINK_ENTITY_TO_CLASS( monster_alien_grunt, CAGrunt );
 
@@ -76,6 +77,13 @@ int CAGrunt :: ISoundMask ( void )
 //=========================================================
 void CAGrunt :: TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vecDir, TraceResult *ptr, int bitsDamageType)
 {
+	// rules of a template replace what the monster does on its own
+	if( EntityTemplates_ReplacesTraceAttack( this ))
+	{
+		CBaseMonster::TraceAttack( pevAttacker, flDamage, vecDir, ptr, bitsDamageType );
+		return;
+	}
+
 	if ( ptr->iHitgroup == 10 && (bitsDamageType & (DMG_BULLET | DMG_SLASH | DMG_CLUB)))
 	{
 		// hit armor

@@ -217,6 +217,13 @@ void CBigMomma :: HandleAnimEvent( MonsterEvent_t *pEvent )
 
 void CBigMomma :: TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vecDir, TraceResult *ptr, int bitsDamageType )
 {
+	// rules of a template replace what the monster does on its own
+	if( EntityTemplates_ReplacesTraceAttack( this ))
+	{
+		CBaseMonster::TraceAttack( pevAttacker, flDamage, vecDir, ptr, bitsDamageType );
+		return;
+	}
+
 	if ( ptr->iHitgroup != 1 )
 	{
 		// didn't hit the sack?

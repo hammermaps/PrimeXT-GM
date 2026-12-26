@@ -7,6 +7,7 @@
 #include "util.h"
 #include "cbase.h"
 #include "entity_template_rules.h"
+#include <algorithm>
 
 const char *DAMAGE_RULE_SCHEMA = R"({
 	"type": "object",
@@ -32,6 +33,65 @@ const char *DAMAGE_RULE_SCHEMA = R"({
 			},
 			"additionalProperties": false
 		}
+	},
+	"additionalProperties": false
+})";
+
+// used twice in the schema of a trace_attack rule
+#define EFFECTS_SCHEMA R"({
+			"type": "object",
+			"properties": {
+				"ricochet": {
+					"type": "object",
+					"properties": {
+						"chance": { "type": "number" },
+						"scale": { "type": ["number", "array", "object", "string"] },
+						"certain_on_new_frame": { "type": "boolean" }
+					},
+					"additionalProperties": false
+				},
+				"tracer": {
+					"type": "object",
+					"properties": {
+						"chance": { "type": "number" },
+						"variance": { "type": "number" },
+						"certain_on_new_frame": { "type": "boolean" }
+					},
+					"additionalProperties": false
+				}
+			},
+			"additionalProperties": false
+		})"
+
+const char *TRACE_RULE_SCHEMA = R"({
+	"type": "object",
+	"properties": {
+		"conditions": {
+			"type": "object",
+			"properties": {
+				"dmg_type": { "type": ["string", "array"] },
+				"dmg_type_match": { "enum": ["one", "all"] },
+				"dmg": { "type": "string" },
+				"inflictor": { "$ref": "#/definitions/filter" },
+				"attacker": { "$ref": "#/definitions/filter" },
+				"self": { "$ref": "#/definitions/filter" },
+				"hitgroup": { "type": ["integer", "string", "array"] },
+				"invert_hitgroup_check": { "type": "boolean" }
+			},
+			"additionalProperties": false
+		},
+		"modifier": {
+			"type": "object",
+			"properties": {
+				"dmg": { "type": "string" },
+				"dmg_min_threshold": { "type": "number" },
+				"skip_damage": { "type": "boolean" },
+				"hitgroup": { "type": ["integer", "string"] }
+			},
+			"additionalProperties": false
+		},
+		"effects": )" EFFECTS_SCHEMA R"(,
+		"threshold_effects": )" EFFECTS_SCHEMA R"(
 	},
 	"additionalProperties": false
 })";
@@ -93,6 +153,12 @@ namespace
 						filter.classnames.push_back( name.GetString( ));
 				}
 			}
+			else if( FStrEq( member.name.GetString(), "body" ) && item.IsObject() && item.HasMember( "bodygroup" ) && item["bodygroup"].IsInt( ))
+			{
+				filter.bodygroup = item["bodygroup"].GetInt();
+				if( item.HasMember( "submodel" ) && item["submodel"].IsInt( ))
+					filter.submodel = item["submodel"].GetInt();
+			}
 			else return std::string( "a filter cannot use \"" ) + member.name.GetString() + "\" yet";
 		}
 		result = std::move( filter );
@@ -104,7 +170,114 @@ namespace
 		bool found = filter.classnames.empty();
 		for( const std::string &name : filter.classnames )
 			found |= pev && FStrEq( STRING( pev->classname ), !Q_stricmp( name.c_str(), "same" ) ? STRING( self->pev->classname ) : name.c_str( ));
+		if( filter.bodygroup >= 0 )	// monsters only, they are animating
+			found &= static_cast<CBaseAnimating *>( const_cast<CBaseEntity *>( self ))->GetBodygroup( filter.bodygroup ) == filter.submodel;
 		return found != filter.negate;
+	}
+
+	int ReadHitgroup( const rapidjson::Value &value )
+	{
+		static const char *const NAMES[] = { "generic", "head", "chest", "stomach", "left_arm", "right_arm", "left_leg", "right_leg" };
+		if( value.IsInt( ))
+			return value.GetInt();
+		for( int i = 0; value.IsString() && i < 8; i++ )
+		{
+			std::string name = value.GetString();
+			std::replace( name.begin(), name.end(), ' ', '_' );
+			if( !Q_stricmp( name.c_str(), NAMES[i] ))
+				return i;
+		}
+		return -1;
+	}
+
+	void ReadEffects( const rapidjson::Value &value, hit_effects_t &effects )
+	{
+		if( value.HasMember( "ricochet" ))
+		{
+			const rapidjson::Value &ricochet = value["ricochet"];
+			effects.ricochetChance = ricochet.HasMember( "chance" ) ? ricochet["chance"].GetFloat() : 0.0f;
+			if( ricochet.HasMember( "certain_on_new_frame" ))
+				effects.ricochetCertain = ricochet["certain_on_new_frame"].GetBool();
+			if( ricochet.HasMember( "scale" ))
+			{
+				const rapidjson::Value &scale = ricochet["scale"];
+				float *range = effects.ricochetScale;
+				if( scale.IsNumber( ))
+					range[0] = range[1] = scale.GetFloat();
+				else if( scale.IsArray() && scale.Size() == 2 && scale[0].IsNumber() && scale[1].IsNumber( ))
+					range[0] = scale[0].GetFloat(), range[1] = scale[1].GetFloat();
+				else if( scale.IsObject() && scale.HasMember( "min" ) && scale.HasMember( "max" ) && scale["min"].IsNumber() && scale["max"].IsNumber( ))
+					range[0] = scale["min"].GetFloat(), range[1] = scale["max"].GetFloat();
+			}
+		}
+		if( value.HasMember( "tracer" ))
+		{
+			const rapidjson::Value &tracer = value["tracer"];
+			effects.tracerChance = tracer.HasMember( "chance" ) ? tracer["chance"].GetFloat() : 1.0f;
+			if( tracer.HasMember( "variance" ))
+				effects.tracerVariance = tracer["variance"].GetFloat();
+			if( tracer.HasMember( "certain_on_new_frame" ))
+				effects.tracerCertain = tracer["certain_on_new_frame"].GetBool();
+		}
+	}
+
+	void ShowHit( const hit_effects_t &effects, CBaseEntity *self, const Vector &direction, const TraceResult *ptr )
+	{
+		const bool newFrame = self->pev->dmgtime != gpGlobals->time;
+		bool used = false;
+		const auto happens = [&]( float chance, bool certain )
+		{
+			if( chance < 0.0f )
+				return false;
+			if( certain && newFrame )
+				return used = true;
+			return chance >= 1.0f || ( chance > 0.0f && RANDOM_FLOAT( 0.0f, 1.0f ) <= chance );
+		};
+
+		if( happens( effects.ricochetChance, effects.ricochetCertain ))
+			UTIL_Ricochet( ptr->vecEndPos, RANDOM_FLOAT( effects.ricochetScale[0], effects.ricochetScale[1] ));
+		if( happens( effects.tracerChance, effects.tracerCertain ))
+		{
+			const float variance = effects.tracerVariance;
+			Vector back = direction;
+			back.x += RANDOM_FLOAT( -variance, variance );
+			back.y += RANDOM_FLOAT( -variance, variance );
+			back.z += RANDOM_FLOAT( -variance, variance );
+			const Vector end = ptr->vecEndPos - back * 512.0f;
+			MESSAGE_BEGIN( MSG_PVS, SVC_TEMPENTITY, ptr->vecEndPos );
+				WRITE_BYTE( TE_TRACER );
+				WRITE_COORD( ptr->vecEndPos.x );
+				WRITE_COORD( ptr->vecEndPos.y );
+				WRITE_COORD( ptr->vecEndPos.z );
+				WRITE_COORD( end.x );
+				WRITE_COORD( end.y );
+				WRITE_COORD( end.z );
+			MESSAGE_END();
+		}
+		if( used )
+			self->pev->dmgtime = gpGlobals->time;
+	}
+
+	// false: the damage is skipped
+	bool Change( const damage_rule_t &rule, CBaseEntity *self, float &damage, bool &reachedMinimum )
+	{
+		if( rule.skip )
+			return false;
+
+		const float before = damage;
+		const float amount = rule.useHealth ? self->pev->health : rule.amount;
+		switch( rule.change )
+		{
+		case damage_rule_t::Change::Set: damage = amount; break;
+		case damage_rule_t::Change::Factor: damage *= amount; break;
+		case damage_rule_t::Change::Subtract: damage -= amount; break;
+		case damage_rule_t::Change::Add: damage += amount; break;
+		default: break;
+		}
+		reachedMinimum = damage < before && damage <= rule.minimum;
+		if( reachedMinimum )
+			damage = Q_min( before, rule.minimum );
+		return true;
 	}
 
 	bool Applies( const damage_rule_t &rule, CBaseEntity *self, entvars_t *pevInflictor, entvars_t *pevAttacker, float damage, int bits )
@@ -151,6 +324,19 @@ std::string ReadDamageRule( const rapidjson::Value &value, damage_rule_t &rule )
 		}
 		const std::pair<const char *, std::optional<damage_filter_t> *> filters[] =
 			{ { "inflictor", &rule.inflictor }, { "attacker", &rule.attacker }, { "self", &rule.self } };
+		if( conditions.HasMember( "hitgroup" ))
+		{
+			const rapidjson::Value &hitgroup = conditions["hitgroup"];
+			if( hitgroup.IsArray( ))
+			{
+				for( const auto &item : hitgroup.GetArray( ))
+					rule.hitgroups.push_back( ReadHitgroup( item ));
+			}
+			else rule.hitgroups.push_back( ReadHitgroup( hitgroup ));
+			if( std::find( rule.hitgroups.begin(), rule.hitgroups.end(), -1 ) != rule.hitgroups.end( ))
+				return "unknown \"hitgroup\"";
+		}
+		rule.invertHitgroups = conditions.HasMember( "invert_hitgroup_check" ) && conditions["invert_hitgroup_check"].GetBool();
 		for( const auto &[key, filter] : filters )
 		{
 			if( !conditions.HasMember( key ))
@@ -182,7 +368,13 @@ std::string ReadDamageRule( const rapidjson::Value &value, damage_rule_t &rule )
 			rule.minimum = modifier["dmg_min_threshold"].GetFloat();
 		if( modifier.HasMember( "skip_damage" ))
 			rule.skip = modifier["skip_damage"].GetBool();
+		if( modifier.HasMember( "hitgroup" ) && ( rule.newHitgroup = ReadHitgroup( modifier["hitgroup"] )) < 0 )
+			return "unknown \"hitgroup\"";
 	}
+	if( value.HasMember( "effects" ))
+		ReadEffects( value["effects"], rule.effects );
+	if( value.HasMember( "threshold_effects" ))
+		ReadEffects( value["threshold_effects"], rule.thresholdEffects );
 	return {};
 }
 
@@ -235,24 +427,35 @@ bool ApplyDamageRules( const std::vector<damage_rule_t> &rules, CBaseEntity *sel
 {
 	for( const damage_rule_t &rule : rules )
 	{
-		if( !Applies( rule, self, pevInflictor, pevAttacker, damage, bitsDamageType ))
-			continue;
-		if( rule.skip )
-			return false;
+		bool reachedMinimum;
+		if( Applies( rule, self, pevInflictor, pevAttacker, damage, bitsDamageType ))
+			return Change( rule, self, damage, reachedMinimum );
+	}
+	return true;
+}
 
-		const float before = damage;
-		const float amount = rule.useHealth ? self->pev->health : rule.amount;
-		switch( rule.change )
+bool ApplyTraceRules( const std::vector<damage_rule_t> &rules, CBaseEntity *self, entvars_t *pevAttacker, float &damage, const Vector &direction, TraceResult *ptr, int bitsDamageType )
+{
+	for( const damage_rule_t &rule : rules )
+	{
+		if( !rule.hitgroups.empty( ))
 		{
-		case damage_rule_t::Change::Set: damage = amount; break;
-		case damage_rule_t::Change::Factor: damage *= amount; break;
-		case damage_rule_t::Change::Subtract: damage -= amount; break;
-		case damage_rule_t::Change::Add: damage += amount; break;
-		default: break;
+			const bool listed = std::find( rule.hitgroups.begin(), rule.hitgroups.end(), ptr->iHitgroup ) != rule.hitgroups.end();
+			if( listed == rule.invertHitgroups )
+				continue;
 		}
-		if( damage < before && damage <= rule.minimum )
-			damage = Q_min( before, rule.minimum );
-		return true;
+		// the game doesn't know the inflictor of a hit, it is the attacker
+		if( !Applies( rule, self, pevAttacker, pevAttacker, damage, bitsDamageType ))
+			continue;
+
+		bool reachedMinimum = false;
+		const bool hurts = Change( rule, self, damage, reachedMinimum );
+		if( rule.newHitgroup >= 0 )
+			ptr->iHitgroup = rule.newHitgroup;
+		ShowHit( rule.effects, self, direction, ptr );
+		if( reachedMinimum )
+			ShowHit( rule.thresholdEffects, self, direction, ptr );
+		return hurts;
 	}
 	return true;
 }

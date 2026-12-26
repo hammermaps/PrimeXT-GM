@@ -19,6 +19,7 @@
 #include "player.h"
 #include "scripted_sequence.h"
 #include "skill_values.h"
+#include "entity_templates.h"
 
 enum { GROUP_HEAD = 1, GROUP_TORSO, GROUP_GUN };
 enum { HEAD_MASK, HEAD_BERET, HEAD_SHOTGUNNER, HEAD_GUNNER, HEAD_GUNNER_BLACK, HEAD_POLICE, HEAD_MAJOR, HEAD_BERET_BLACK, HEAD_COUNT };
@@ -283,6 +284,13 @@ int CAllyGrunt::ISoundMask( void )
 //=========================================================
 void CAllyGrunt::TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vecDir, TraceResult *ptr, int bitsDamageType )
 {
+	// rules of a template replace what the monster does on its own
+	if( EntityTemplates_ReplacesTraceAttack( this ))
+	{
+		CBaseMonster::TraceAttack( pevAttacker, flDamage, vecDir, ptr, bitsDamageType );
+		return;
+	}
+
 	constexpr int HITGROUP_HELMET = 11;
 	constexpr float HELMET_ABSORBS = 20.0f;
 

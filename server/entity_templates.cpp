@@ -12,6 +12,7 @@
 #include "filesystem_utils.h"
 #include "entity_sounds.h"
 #include "entity_templates.h"
+#include <tuple>
 #include "entity_template_rules.h"
 #include "skill_values.h"
 #include "visuals.h"
@@ -49,7 +50,7 @@ namespace
 		std::optional<int>	chaseFailed;	// CHASE_FAILED_*
 		NameMap		visuals, soundScripts, sounds;
 		std::vector<std::string>	precachedSounds, precachedScripts;
-		std::vector<damage_rule_t>	takeDamage;
+		std::vector<damage_rule_t>	takeDamage, traceAttack;
 		template_skills_t	skills;
 		std::vector<template_child_t>	children;
 	};
@@ -135,6 +136,7 @@ namespace
 				"precached_soundscripts": { "$ref": "#/definitions/names" },
 				"speech_prefix": { "type": "string", "minLength": 1, "maxLength": 15 },
 				"take_damage": { "type": "array", "items": { "type": "object" } },
+				"trace_attack": { "type": "array", "items": { "type": "object" } },
 				"skill": { "type": "object" },
 				"children": { "type": ["object", "array"] }
 			}
@@ -144,7 +146,7 @@ namespace
 	const char *SUPPORTED[] =
 	{
 		"inherits", "own_visual", "gib_visual", "classify", "health", "size", "blood", "field_of_view", "visuals", "soundscripts",
-		"sound_replacement", "precached_sounds", "precached_soundscripts", "speech_prefix", "npc_behavior", "take_damage", "skill",
+		"sound_replacement", "precached_sounds", "precached_soundscripts", "speech_prefix", "npc_behavior", "take_damage", "trace_attack", "skill",
 		"children",
 	};
 
@@ -364,18 +366,25 @@ namespace
 
 		void ReadRules( const std::string &name, const rapidjson::Value &value, entity_template_t &result )
 		{
-			if( value.HasMember( "take_damage" ))
+			const std::tuple<const char *, std::vector<damage_rule_t> *, const char *> lists[] =
 			{
-				result.takeDamage.clear();
-				for( const auto &item : value["take_damage"].GetArray( ))
+				{ "take_damage", &result.takeDamage, DAMAGE_RULE_SCHEMA },
+				{ "trace_attack", &result.traceAttack, TRACE_RULE_SCHEMA },
+			};
+			for( const auto &[key, rules, schema] : lists )
+			{
+				if( !value.HasMember( key ))
+					continue;
+				rules->clear();
+				for( const auto &item : value[key].GetArray( ))
 				{
 					damage_rule_t rule;
-					if( !Check( name, "take_damage", item, DAMAGE_RULE_SCHEMA ))
+					if( !Check( name, key, item, schema ))
 						continue;
 					const std::string message = ReadDamageRule( item, rule );
 					if( message.empty( ))
-						result.takeDamage.push_back( std::move( rule ));
-					else Report( name, "\"take_damage\": " + message );
+						rules->push_back( std::move( rule ));
+					else Report( name, "\"" + std::string( key ) + "\": " + message );
 				}
 			}
 			if( value.HasMember( "skill" ))
@@ -750,6 +759,18 @@ float EntityTemplates_Skill( const CBaseEntity *entity, const char *name )
 		return SkillValue( key ) * skill->factor;
 	const auto &range = *skill->ranges[bound( 1, gSkillData.iSkillLevel, 3 ) - 1];
 	return range.first < range.second ? RANDOM_FLOAT( range.first, range.second ) : range.first;
+}
+
+bool EntityTemplates_ReplacesTraceAttack( CBaseEntity *self )
+{
+	const entity_template_t *source = TemplateOf( self );
+	return source && !source->traceAttack.empty();
+}
+
+bool EntityTemplates_TraceAttack( CBaseEntity *self, entvars_t *pevAttacker, float &damage, const Vector &direction, TraceResult *ptr, int bitsDamageType )
+{
+	const entity_template_t *source = TemplateOf( self );
+	return !source || ApplyTraceRules( source->traceAttack, self, pevAttacker, damage, direction, ptr, bitsDamageType );
 }
 
 bool EntityTemplates_TakeDamage( CBaseEntity *self, entvars_t *pevInflictor, entvars_t *pevAttacker, float &damage, int bitsDamageType )

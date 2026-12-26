@@ -258,6 +258,13 @@ int CGeneWorm::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, floa
 
 void CGeneWorm::TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vecDir, TraceResult *ptr, int bitsDamageType )
 {
+	// rules of a template replace what the monster does on its own
+	if( EntityTemplates_ReplacesTraceAttack( this ))
+	{
+		CBaseMonster::TraceAttack( pevAttacker, flDamage, vecDir, ptr, bitsDamageType );
+		return;
+	}
+
 	const bool laser = FClassnameIs( pevAttacker, "env_laser" );
 	const bool eye = ptr->iHitgroup == HITGROUP_LEFT_EYE || ptr->iHitgroup == HITGROUP_RIGHT_EYE;
 

@@ -19,6 +19,7 @@
 
 #include	"barney.h"
 #include "entity_sounds.h"
+#include "entity_templates.h"
 
 LINK_ENTITY_TO_CLASS( monster_barney, CBarney );
 
@@ -546,6 +547,13 @@ void CBarney :: DeathSound ( void )
 
 void CBarney::TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vecDir, TraceResult *ptr, int bitsDamageType)
 {
+	// rules of a template replace what the monster does on its own
+	if( EntityTemplates_ReplacesTraceAttack( this ))
+	{
+		CBaseMonster::TraceAttack( pevAttacker, flDamage, vecDir, ptr, bitsDamageType );
+		return;
+	}
+
 	switch( ptr->iHitgroup)
 	{
 	case HITGROUP_CHEST:

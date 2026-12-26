@@ -15,6 +15,18 @@ struct damage_filter_t
 {
 	std::vector<std::string>	classnames;	// "same": the class of the one with the template
 	bool	negate = false;
+	int	bodygroup = -1, submodel = 0;	// of the one with the template, only for "self"
+};
+
+// what a hit shows, only for trace_attack
+struct hit_effects_t
+{
+	float	ricochetChance = -1.0f;	// negative: no ricochet
+	float	ricochetScale[2] = { 1.0f, 1.0f };
+	bool	ricochetCertain = true;	// always for the first hit of a frame
+	float	tracerChance = -1.0f;
+	float	tracerVariance = 0.3f;
+	bool	tracerCertain = false;
 };
 
 struct damage_rule_t
@@ -28,7 +40,12 @@ struct damage_rule_t
 	float	compareWith = 0.0f;
 	std::optional<damage_filter_t>	inflictor, attacker, self;
 
+	std::vector<int>	hitgroups;	// trace_attack, empty: any
+	bool	invertHitgroups = false;
+
 	// what happens then
+	int	newHitgroup = -1;
+	hit_effects_t	effects, thresholdEffects;	// the latter if "minimum" was reached
 	Change	change = Change::None;
 	float	amount = 0.0f;
 	bool	useHealth = false;	// amount is the health of the victim
@@ -52,12 +69,15 @@ struct template_child_t
 
 using template_skills_t = std::map<std::string, template_skill_t, config::NoCase>;	// without "sk_"
 
-extern const char *DAMAGE_RULE_SCHEMA, *CHILD_SCHEMA, *SKILL_SCHEMA;
+extern const char *DAMAGE_RULE_SCHEMA, *TRACE_RULE_SCHEMA, *CHILD_SCHEMA, *SKILL_SCHEMA;
 
 // messages: what is wrong, empty if the value was read
 std::string ReadDamageRule( const rapidjson::Value &value, damage_rule_t &rule );
 std::string ReadTemplateSkill( const rapidjson::Value &value, template_skill_t &skill );
 void ReadTemplateChild( const rapidjson::Value &value, template_child_t &child );
+
+// like ApplyDamageRules for one hit, changes the hit group and shows the effects
+bool ApplyTraceRules( const std::vector<damage_rule_t> &rules, CBaseEntity *self, entvars_t *pevAttacker, float &damage, const Vector &direction, TraceResult *ptr, int bitsDamageType );
 
 // first rule that applies; false: no damage at all
 bool ApplyDamageRules( const std::vector<damage_rule_t> &rules, CBaseEntity *self, entvars_t *pevInflictor, entvars_t *pevAttacker, float &damage, int bitsDamageType );

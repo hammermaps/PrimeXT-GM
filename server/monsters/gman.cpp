@@ -16,6 +16,7 @@
 // GMan - misunderstood servant of the people
 //=========================================================
 #include	"gman.h"
+#include "entity_templates.h"
 
 LINK_ENTITY_TO_CLASS( monster_gman, CGMan );
 
@@ -191,6 +192,13 @@ int CGMan :: TakeDamage( entvars_t* pevInflictor, entvars_t* pevAttacker, float 
 
 void CGMan::TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vecDir, TraceResult *ptr, int bitsDamageType)
 {
+	// rules of a template replace what the monster does on its own
+	if( EntityTemplates_ReplacesTraceAttack( this ))
+	{
+		CBaseMonster::TraceAttack( pevAttacker, flDamage, vecDir, ptr, bitsDamageType );
+		return;
+	}
+
 	UTIL_Ricochet( ptr->vecEndPos, 1.0 );
 	AddMultiDamage( pevAttacker, this, flDamage, bitsDamageType );
 }

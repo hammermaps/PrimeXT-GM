@@ -25,6 +25,7 @@
 #include "entity_sounds.h"
 #include "visuals.h"
 #include "skill_values.h"
+#include "entity_templates.h"
 
 // silent unless sound/soundscripts.json gives them files
 static const sound_script_default_t SOUND_HOOK_ARCHER_IDLE = { "Archer.Idle", CHAN_VOICE, {} };
@@ -324,6 +325,13 @@ void CArcher::HandleAnimEvent( MonsterEvent_t *pEvent )
 // the lightning of its own kind does not hurt it
 void CArcher::TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vecDir, TraceResult *ptr, int bitsDamageType )
 {
+	// rules of a template replace what the monster does on its own
+	if( EntityTemplates_ReplacesTraceAttack( this ))
+	{
+		CBaseMonster::TraceAttack( pevAttacker, flDamage, vecDir, ptr, bitsDamageType );
+		return;
+	}
+
 	CBaseEntity *pAttacker = FBitSet( bitsDamageType, DMG_SHOCK ) ? CBaseEntity::Instance( pevAttacker ) : NULL;
 
 	if( pAttacker && ( IRelationship( pAttacker ) == R_AL || FClassnameIs( pevAttacker, STRING( pev->classname ))))

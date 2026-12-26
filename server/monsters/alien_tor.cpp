@@ -29,6 +29,7 @@
 #include "entity_sounds.h"
 #include "visuals.h"
 #include "skill_values.h"
+#include "entity_templates.h"
 
 #define TOR_AE_SLAM		1
 #define TOR_AE_STAFF_SWING	2
@@ -259,6 +260,13 @@ void CAlienTor::PainSound( void )
 // the armour takes most of bullets and blows
 void CAlienTor::TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vecDir, TraceResult *ptr, int bitsDamageType )
 {
+	// rules of a template replace what the monster does on its own
+	if( EntityTemplates_ReplacesTraceAttack( this ))
+	{
+		CBaseMonster::TraceAttack( pevAttacker, flDamage, vecDir, ptr, bitsDamageType );
+		return;
+	}
+
 	if( ptr->iHitgroup != 10 || !( bitsDamageType & ( DMG_BULLET | DMG_SLASH | DMG_CLUB )))
 	{
 		CSquadMonster::TraceAttack( pevAttacker, flDamage, vecDir, ptr, bitsDamageType );

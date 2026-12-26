@@ -21,6 +21,7 @@
 #include "skill_values.h"
 #include "studio.h"
 #include "visuals.h"
+#include "entity_templates.h"
 
 constexpr float PISTOL_DISTANCE = 1024.0f;
 constexpr int CLIP_EAGLE = 7, CLIP_HANDGUN = 17;
@@ -261,6 +262,13 @@ void CAllyTorch::PrescheduleThink( void )
 
 void CAllyTorch::TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vecDir, TraceResult *ptr, int bitsDamageType )
 {
+	// rules of a template replace what the monster does on its own
+	if( EntityTemplates_ReplacesTraceAttack( this ))
+	{
+		CBaseMonster::TraceAttack( pevAttacker, flDamage, vecDir, ptr, bitsDamageType );
+		return;
+	}
+
 	constexpr int HITGROUP_TANK = 8;
 	if( ptr->iHitgroup == HITGROUP_TANK && FBitSet( bitsDamageType, DMG_BULLET|DMG_SLASH|DMG_BLAST|DMG_CLUB ) && IsAlive( ))
 	{

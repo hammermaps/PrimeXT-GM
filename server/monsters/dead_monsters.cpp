@@ -16,6 +16,7 @@ All corpses are the same class, the table below has their differences.
 #include "scientist.h"
 #include "baseturret.h"
 #include <vector>
+#include "entity_templates.h"
 
 #define SF_DEAD_DONT_DROP		2
 #define SF_DEAD_NOT_SOLID		4
@@ -428,6 +429,13 @@ void CDeadMonster::GibMonster( void )
 
 void CDeadMonster::TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vecDir, TraceResult *ptr, int bitsDamageType )
 {
+	// rules of a template replace what the monster does on its own
+	if( EntityTemplates_ReplacesTraceAttack( this ))
+	{
+		CBaseMonster::TraceAttack( pevAttacker, flDamage, vecDir, ptr, bitsDamageType );
+		return;
+	}
+
 	if( ptr->iHitgroup == 10 && FClassnameIs( pev, "monster_alien_grunt_dead" ) && FBitSet( bitsDamageType, DMG_BULLET | DMG_SLASH | DMG_CLUB ))
 	{
 		UTIL_Ricochet( ptr->vecEndPos, RANDOM_FLOAT( 1, 2 ));	// armor

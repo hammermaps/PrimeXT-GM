@@ -18,6 +18,7 @@
 #include	"entity_sounds.h"
 #include	"skill_values.h"
 #include	"studio.h"
+#include "entity_templates.h"
 
 static const sound_script_default_t SOUND_PAIN = { "Otis.Pain", CHAN_VOICE,
 	{ "barney/ba_pain1.wav", "barney/ba_pain2.wav", "barney/ba_pain3.wav" } };
@@ -206,6 +207,13 @@ void COtis::DeathSound( void )
 // other than Barney he wears no vest and no helmet
 void COtis::TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vecDir, TraceResult *ptr, int bitsDamageType )
 {
+	// rules of a template replace what the monster does on its own
+	if( EntityTemplates_ReplacesTraceAttack( this ))
+	{
+		CBaseMonster::TraceAttack( pevAttacker, flDamage, vecDir, ptr, bitsDamageType );
+		return;
+	}
+
 	CTalkMonster::TraceAttack( pevAttacker, flDamage, vecDir, ptr, bitsDamageType );
 }
 

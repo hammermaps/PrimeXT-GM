@@ -22,6 +22,7 @@
 #include "entity_sounds.h"
 #include "skill_values.h"
 #include "soundent.h"
+#include "entity_templates.h"
 
 extern DLL_GLOBAL short g_sModelIndexFireball;
 extern DLL_GLOBAL short g_sModelIndexWExplosion;
@@ -231,6 +232,13 @@ void CRoboGrunt::ExplodeThink( void )
 
 void CRoboGrunt::TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vecDir, TraceResult *ptr, int bitsDamageType )
 {
+	// rules of a template replace what the monster does on its own
+	if( EntityTemplates_ReplacesTraceAttack( this ))
+	{
+		CBaseMonster::TraceAttack( pevAttacker, flDamage, vecDir, ptr, bitsDamageType );
+		return;
+	}
+
 	if( !FBitSet( bitsDamageType, ROBOGRUNT_DAMAGE ) && ( gpGlobals->time != m_flNextRicochetTime || !RANDOM_LONG( 0, 10 )))
 	{
 		UTIL_Ricochet( ptr->vecEndPos, RANDOM_FLOAT( 1.0f, 2.0f ));

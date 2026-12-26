@@ -70,6 +70,9 @@ private:
 // "skill": the value of the current level for this entity, else that of the game
 float EntityTemplates_Skill( const CBaseEntity *entity, const char *name );
 // "take_damage": changes the damage, false if there is none
+// "trace_attack" rules: whether the template of the entity has some, and applying them to one hit
+bool EntityTemplates_ReplacesTraceAttack( CBaseEntity *self );
+bool EntityTemplates_TraceAttack( CBaseEntity *self, entvars_t *pevAttacker, float &damage, const Vector &direction, TraceResult *ptr, int bitsDamageType );
 bool EntityTemplates_TakeDamage( CBaseEntity *self, entvars_t *pevInflictor, entvars_t *pevAttacker, float &damage, int bitsDamageType );
 // "children": what an entity creates, not spawned yet; without the property an entity of the given class
 CBaseEntity *EntityTemplates_CreateChild( CBaseEntity *owner, const char *defaultClass );
