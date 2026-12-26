@@ -84,7 +84,7 @@ Health below 1 kills the player.
 | `item_antidote`, `item_radiation` | The suit uses them by itself against poison and radiation. After that, the player is safe from it for some seconds (skill values `antidote_time` and `antirad_time`). |
 | `item_adrenaline` | Brings the player back to life after death with `adrenaline_health` health. For `adrenaline_duration` seconds, up to `adrenaline_deathsaves` further deaths are prevented. It doesn't help against falling and drowning. |
 | `item_flashlight` | A flashlight that works without the suit. |
-| `item_nvgs` | Night vision goggles. The flashlight key switches them if the player has no flashlight; they use the same battery. The picture is amplified and green, no extra light falls into the world. |
+| `item_nvgs` | Night vision goggles. The flashlight key switches them if the player has no flashlight; they use the same battery. The picture is amplified and green with static, raster lines and short faults like on a tube display; `r_nightvision_noise` 0 to 2 sets their strength (1). No extra light falls into the world. |
 | `item_shard`, `item_armorvest`, `item_helmet` | Armor. `health` sets the amount, also for `item_battery`. |
 | `item_vial` | A little health. `health` sets the amount, also for `item_healthkit`. |
 

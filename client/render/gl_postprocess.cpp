@@ -22,6 +22,8 @@ namespace
 {
 	constexpr float NIGHT_VISION_FADE = 0.3f;	// seconds
 
+	cvar_t *r_nightvision_noise;
+
 	struct NightVision
 	{
 		bool active = false;
@@ -37,6 +39,11 @@ namespace
 		g_nightVision.amount = bound( 0.0f, g_nightVision.amount + ( g_nightVision.active ? step : -step ), 1.0f );
 		return g_nightVision.amount;
 	}
+}
+
+void R_InitNightVision( void )
+{
+	r_nightvision_noise = CVAR_REGISTER( "r_nightvision_noise", "1", FCVAR_ARCHIVE );
 }
 
 void R_SetNightVision( bool active )
@@ -762,7 +769,7 @@ void V_RenderPostEffect( word hProgram, TextureHandle screenMap )
 			break;
 		}
 		case UT_NIGHTVISION:
-			u->SetValue( g_nightVision.amount );
+			u->SetValue( g_nightVision.amount, bound( 0.0f, r_nightvision_noise->value, 2.0f ));
 			break;
 		case UT_MISTPARAMS:
 		{

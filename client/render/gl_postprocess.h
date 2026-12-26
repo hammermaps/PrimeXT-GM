@@ -82,5 +82,6 @@ private:
 };
 
 // light amplifier of the night vision goggles
+void R_InitNightVision( void );
 void R_SetNightVision( bool active );
 void R_NightVisionNewMap( void );
