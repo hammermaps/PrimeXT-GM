@@ -18,6 +18,16 @@
 
 #include	"houndeye.h"
 #include "entity_sounds.h"
+#include "visuals.h"
+
+// of the ring: a lone one, squads of two, three and four
+static const visual_default_t VISUAL_WAVES[] =
+{
+	visual_default_t( "Houndeye.Wave1" ).Model( "sprites/shockwave.spr" ).Color( 188, 220, 255 ).Alpha( 255 ).Beam( 16, 0 ).Life( 0.2f ).Wave( VISUAL_WAVE_CYLINDER ),
+	visual_default_t( "Houndeye.Wave2" ).Model( "sprites/shockwave.spr" ).Color( 101, 133, 221 ).Alpha( 255 ).Beam( 16, 0 ).Life( 0.2f ).Wave( VISUAL_WAVE_CYLINDER ),
+	visual_default_t( "Houndeye.Wave3" ).Model( "sprites/shockwave.spr" ).Color( 67, 85, 255 ).Alpha( 255 ).Beam( 16, 0 ).Life( 0.2f ).Wave( VISUAL_WAVE_CYLINDER ),
+	visual_default_t( "Houndeye.Wave4" ).Model( "sprites/shockwave.spr" ).Color( 62, 33, 211 ).Alpha( 255 ).Beam( 16, 0 ).Life( 0.2f ).Wave( VISUAL_WAVE_CYLINDER ),
+};
 
 LINK_ENTITY_TO_CLASS( monster_houndeye, CHoundeye );
 
@@ -283,6 +293,8 @@ void CHoundeye :: Spawn()
 //=========================================================
 void CHoundeye :: Precache()
 {
+	for( const visual_default_t &visual : VISUAL_WAVES )
+		PrecacheVisual( visual );
 	if (pev->model)
 		PRECACHE_MODEL((char*)STRING(pev->model)); //LRC
 	else
@@ -363,56 +375,6 @@ void CHoundeye :: PainSound ( void )
 }
 
 //=========================================================
-// WriteBeamColor - writes a color vector to the network 
-// based on the size of the group. 
-//=========================================================
-void CHoundeye :: WriteBeamColor ( void )
-{
-	BYTE	bRed, bGreen, bBlue;
-
-	if ( InSquad() )
-	{
-		switch ( SquadCount() )
-		{
-		case 2:
-			// no case for 0 or 1, cause those are impossible for monsters in Squads.
-			bRed	= 101;
-			bGreen	= 133;
-			bBlue	= 221;
-			break;
-		case 3:
-			bRed	= 67;
-			bGreen	= 85;
-			bBlue	= 255;
-			break;
-		case 4:
-			bRed	= 62;
-			bGreen	= 33;
-			bBlue	= 211;
-			break;
-		default:
-			ALERT ( at_aiconsole, "Unsupported Houndeye SquadSize!\n" );
-			bRed	= 188;
-			bGreen	= 220;
-			bBlue	= 255;
-			break;
-		}
-	}
-	else
-	{
-		// solo houndeye - weakest beam
-		bRed	= 188;
-		bGreen	= 220;
-		bBlue	= 255;
-	}
-	
-	WRITE_BYTE( bRed   );
-	WRITE_BYTE( bGreen );
-	WRITE_BYTE( bBlue  );
-}
-		
-
-//=========================================================
 // SonicAttack
 //=========================================================
 void CHoundeye :: SonicAttack ( void )
@@ -425,47 +387,11 @@ void CHoundeye :: SonicAttack ( void )
 	Vector vecOrigin = GetAbsOrigin();
 
 	// blast circles
-	MESSAGE_BEGIN( MSG_PAS, SVC_TEMPENTITY, vecOrigin );
-		WRITE_BYTE( TE_BEAMCYLINDER );
-		WRITE_COORD( vecOrigin.x );
-		WRITE_COORD( vecOrigin.y );
-		WRITE_COORD( vecOrigin.z + 16 );
-		WRITE_COORD( vecOrigin.x );
-		WRITE_COORD( vecOrigin.y );
-		WRITE_COORD( vecOrigin.z + 16 + HOUNDEYE_MAX_ATTACK_RADIUS / .2 ); // reach damage radius over .3 seconds
-		WRITE_SHORT( m_iSpriteTexture );
-		WRITE_BYTE( 0 ); // startframe
-		WRITE_BYTE( 0 ); // framerate
-		WRITE_BYTE( 2 ); // life
-		WRITE_BYTE( 16 );  // width
-		WRITE_BYTE( 0 );   // noise
-
-		WriteBeamColor();
-
-		WRITE_BYTE( 255 ); //brightness
-		WRITE_BYTE( 0 );		// speed
-	MESSAGE_END();
-
-	MESSAGE_BEGIN( MSG_PAS, SVC_TEMPENTITY, vecOrigin );
-		WRITE_BYTE( TE_BEAMCYLINDER );
-		WRITE_COORD( vecOrigin.x );
-		WRITE_COORD( vecOrigin.y );
-		WRITE_COORD( vecOrigin.z + 16 );
-		WRITE_COORD( vecOrigin.x );
-		WRITE_COORD( vecOrigin.y );
-		WRITE_COORD( vecOrigin.z + 16 + ( HOUNDEYE_MAX_ATTACK_RADIUS / 2 ) / .2); // reach damage radius over .3 seconds
-		WRITE_SHORT( m_iSpriteTexture );
-		WRITE_BYTE( 0 ); // startframe
-		WRITE_BYTE( 0 ); // framerate
-		WRITE_BYTE( 2 ); // life
-		WRITE_BYTE( 16 );  // width
-		WRITE_BYTE( 0 );   // noise
-
-		WriteBeamColor();
-		
-		WRITE_BYTE( 255 ); //brightness
-		WRITE_BYTE( 0 );		// speed
-	MESSAGE_END();
+	const int squad = InSquad() ? SquadCount() : 1;
+	const visual_t *wave = GetVisual( VISUAL_WAVES[squad >= 2 && squad <= 4 ? squad - 1 : 0] );
+	const Vector center = vecOrigin + Vector( 0.0f, 0.0f, 16.0f );
+	SendVisualWave( center, HOUNDEYE_MAX_ATTACK_RADIUS / 0.2f, wave );	// reaches the damage radius in .3 seconds
+	SendVisualWave( center, HOUNDEYE_MAX_ATTACK_RADIUS / 2.0f / 0.2f, wave );
 
 
 	CBaseEntity *pEntity = NULL;

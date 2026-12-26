@@ -94,7 +94,6 @@ public:
 	void SonicAttack( void );
 	void PrescheduleThink( void );
 	void SetActivity ( Activity NewActivity );
-	void WriteBeamColor ( void );
 	BOOL CheckRangeAttack1 ( float flDot, float flDist );
 	BOOL FValidateHintType ( short sHint );
 	BOOL FCanActiveIdle ( void );

@@ -123,6 +123,7 @@ protected:
 	virtual float StompDamage( void );
 	virtual void StyleStomp( CBaseEntity *pStomp ) {}
 	void RemoveEyes( void ) { UTIL_Remove( m_pEyeGlow ); m_pEyeGlow = NULL; }
+	const struct visual_default_t *Visuals( void );	// of the kind, see gargantua.cpp
 	const char *Sound( const char *name ) { return va( "%s.%s", Traits().sounds, name ); }
 	CBaseEntity* GargantuaCheckTraceHullAttack(float flDist, int iDamage, int iDmgType);
 

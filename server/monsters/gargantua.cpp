@@ -22,6 +22,7 @@
 #include	"env_smoker.h"
 #include "entity_sounds.h"
 #include "scripted_sequence.h"
+#include "visuals.h"
 
 class CSmoker;
 
@@ -60,6 +61,22 @@ float CGargantua::HealthOfKind( void ) { return GetSkillValue( "gargantua_health
 float CGargantua::SlashDamage( void ) { return GetSkillValue( "gargantua_dmg_slash" ); }
 float CGargantua::FireDamage( void ) { return GetSkillValue( "gargantua_dmg_fire" ); }
 float CGargantua::StompDamage( void ) { return GetSkillValue( "gargantua_dmg_stomp" ); }
+
+// eye, wide and narrow flame of the grown one and of the young
+enum { GARG_EYE, GARG_FLAME_WIDE, GARG_FLAME_NARROW };
+static const visual_default_t GARG_VISUALS[2][3] =
+{
+	{
+		visual_default_t( "Garg.Eye" ).Model( GARG_EYE_SPRITE_NAME ).RenderMode( kRenderGlow ).Color( 255, 255, 255 ).Alpha( 200 ).RenderFx( kRenderFxNoDissipation ).Scale( 1.0f ),
+		visual_default_t( "Garg.FlameWide" ).Model( GARG_BEAM_SPRITE_NAME ).Color( 255, 130, 90 ).Alpha( 190 ).Beam( 240, 0, 20 ).BeamFlags( BEAM_FSHADEIN ),
+		visual_default_t( "Garg.FlameNarrow" ).Model( GARG_BEAM_SPRITE2 ).Color( 0, 120, 255 ).Alpha( 190 ).Beam( 140, 0, 20 ).BeamFlags( BEAM_FSHADEIN ),
+	},
+	{
+		visual_default_t( "BabyGarg.Eye" ).Model( GARG_EYE_SPRITE_NAME ).RenderMode( kRenderGlow ).Color( 255, 255, 255 ).Alpha( 200 ).RenderFx( kRenderFxNoDissipation ).Scale( 0.5f ),
+		visual_default_t( "BabyGarg.FlameWide" ).Model( GARG_BEAM_SPRITE_NAME ).Color( 255, 130, 90 ).Alpha( 190 ).Beam( 120, 0, 20 ).BeamFlags( BEAM_FSHADEIN ),
+		visual_default_t( "BabyGarg.FlameNarrow" ).Model( GARG_BEAM_SPRITE2 ).Color( 0, 120, 255 ).Alpha( 190 ).Beam( 70, 0, 20 ).BeamFlags( BEAM_FSHADEIN ),
+	},
+};
 
 BEGIN_DATADESC( CGargantua )
 	DEFINE_FIELD( m_pEyeGlow, FIELD_CLASSPTR ),
@@ -274,10 +291,7 @@ void CGargantua :: FlameCreate( void )
 	
 	for ( i = 0; i < 4; i++ )
 	{
-		if ( i < 2 )
-			m_pFlame[i] = CBeam::BeamCreate( GARG_BEAM_SPRITE_NAME, Traits().flameWidth );
-		else
-			m_pFlame[i] = CBeam::BeamCreate( GARG_BEAM_SPRITE2, Traits().flameCoreWidth );
+		m_pFlame[i] = CreateBeamFromVisual( GetVisual( Visuals()[i < 2 ? GARG_FLAME_WIDE : GARG_FLAME_NARROW] ));
 		if ( m_pFlame[i] )
 		{
 			int attach = i%2;
@@ -288,13 +302,6 @@ void CGargantua :: FlameCreate( void )
 			UTIL_TraceLine( posGun, vecEnd, dont_ignore_monsters, edict(), &trace );
 
 			m_pFlame[i]->PointEntInit( trace.vecEndPos, entindex() );
-			if ( i < 2 )
-				m_pFlame[i]->SetColor( 255, 130, 90 );
-			else
-				m_pFlame[i]->SetColor( 0, 120, 255 );
-			m_pFlame[i]->SetBrightness( 190 );
-			m_pFlame[i]->SetFlags( BEAM_FSHADEIN );
-			m_pFlame[i]->SetScrollRate( 20 );
 			// attachment is 1 based in SetEndAttachment
 			m_pFlame[i]->SetEndAttachment( attach + 2 );
 			CSoundEnt::InsertSound( bits_SOUND_COMBAT, posGun, 384, 0.3 );
@@ -449,6 +456,11 @@ void CGargantua :: FlameDamage( Vector vecStart, Vector vecEnd, entvars_t *pevIn
 }
 
 
+const visual_default_t *CGargantua :: Visuals( void )
+{
+	return GARG_VISUALS[FStrEq( Traits().sounds, "BabyGarg" ) ? 1 : 0];
+}
+
 void CGargantua :: FlameDestroy( void )
 {
 	int i;
@@ -542,10 +554,9 @@ void CGargantua :: Spawn()
 
 	MonsterInit();
 
-	m_pEyeGlow = CSprite::SpriteCreate( GARG_EYE_SPRITE_NAME, GetAbsOrigin(), FALSE );
-	m_pEyeGlow->SetTransparency( kRenderGlow, 255, 255, 255, 0, kRenderFxNoDissipation );
+	m_pEyeGlow = CreateSpriteFromVisual( GetVisual( Visuals()[GARG_EYE] ), GetAbsOrigin( ));
+	m_pEyeGlow->pev->renderamt = 0;
 	m_pEyeGlow->SetAttachment( edict(), 1 );
-	m_pEyeGlow->pev->scale = Traits().eyeScale;
 	EyeOff();
 	m_seeTime = gpGlobals->time + 5;
 	m_flameTime = gpGlobals->time + 2;
@@ -557,6 +568,8 @@ void CGargantua :: Spawn()
 //=========================================================
 void CGargantua :: Precache()
 {
+	for( int i = 0; i < 3; i++ )
+		PrecacheVisual( Visuals()[i] );
 	int i;
 
 	if (pev->model)

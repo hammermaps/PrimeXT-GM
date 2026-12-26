@@ -58,6 +58,8 @@ The console command `dump_visuals [beginning of the name]` shows all visuals of 
 | `Kingpin.PlasmaCluster.Sprite`, `.Leftover`, `.Beam`, `.BeamAlt`, `.Particle`, `.ParticleAlt`, `.EntLight` | `env_plasmacluster` |
 | `Kingpin.Glow`, `.Teleport`, `.TeleportTrailBeam`, `.Escape`, `.EscapeEnd`, `.EscapeWave`, `.DeathBeam`, `.DeathEndBeam`, `.EscapeBeam`, `.EscapeEndBeam`, `.PlasmaClusterBeam` | `monster_kingpin` |
 | monster_alien_slave | `Vortigaunt.` `ZapBeam`, `PowerupBeam`, `RevivalBeam`, `PowerupLight`; colours for all of them: `ZapBeamColor`, `ArmBeamColor`, `BeamLightColor` |
+| monster_gargantua, monster_babygarg | `Garg.` and `BabyGarg.` `Eye`, `FlameWide`, `FlameNarrow` |
+| monster_houndeye | `Houndeye.` `Wave1` (alone), `Wave2`, `Wave3`, `Wave4` (squads of two, three, four) |
 | `RoboCop.Eye`, `.Beam`, `.BeamSpot`, `.ShockWave1`, `.ShockWave2`, `.ShockWave3` | `monster_robocop` |
 | `Tor.Slam`, `Tor.Beam`, `Tor.Beam2`, `Tor.SummonBeam`, `Tor.SummonSprite` | `monster_alien_tor` |
 | `Flybee.ZapWave` | `monster_flybee` |
