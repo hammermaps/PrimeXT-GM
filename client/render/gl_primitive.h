@@ -26,11 +26,20 @@ GNU General Public License for more details.
 #define DRAWTYPE_WORLD_SURFACE	4	// format-neutral world_scene_surface_t (PXWM)
 #define DRAWTYPE_PARTICLE	5
 
+enum
+{
+	PARTICLE_TEXTURE = 0,
+	PARTICLE_SMOKE,
+	PARTICLE_FIRE,
+	PARTICLE_FLASH,
+	PARTICLE_SHOCKWAVE,	// bends the picture behind it
+};
+
 // quad of a particle with a shader: soft border, procedural smoke or fire
 struct particle_quad_t
 {
 	float	verts[4][3];
-	int	shape;		// 0 - texture, 1 - smoke, 2 - fire
+	int	shape;		// PARTICLE_*
 	float	age;		// 0 - 1
 	float	seed;		// 0 - 1
 	float	soft;		// distance over which the quad fades into a surface

@@ -16,6 +16,7 @@ struct effect_light_t
 	float	brightness = 1.0f;
 	float	flicker = 0.0f;		// 0 - 1
 	bool	shadows = false;
+	bool	blast = false;		// explosion: flash, shock wave and smoke
 	bool	hasColor = false;	// otherwise the color of the sprite
 	float	color[3] = { 1.0f, 1.0f, 1.0f };
 };

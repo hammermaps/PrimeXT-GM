@@ -28,6 +28,7 @@ The file `scripts/effect_lights.json` in the game folder says what glows:
 | `brightness` | 0 to 20, default 1. |
 | `flicker` | 0 to 1, default 0. |
 | `shadows` | `true` lets the light cast shadows, which costs more. Default `false`. |
+| `blast` | `true` marks the sprite of an explosion: when a temporary sprite of this name appears, the client adds a flash, a shock wave which bends the picture and drifting lit smoke. `r_blast_effects 0` switches this off. Needs `r_effect_lights`. Default `false`. |
 | `color` | `[r, g, b]`, `"#rrggbb"` or a number. Without it, the color is measured from the sprite; models are white. |
 
 The color is multiplied by the render color of the entity, the brightness by its transparency (`renderamt`) and by the brightness of the current frame. A beam gives light at its end, a long one also in its middle.

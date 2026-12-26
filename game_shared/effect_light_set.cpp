@@ -24,6 +24,7 @@ static const char *SCHEMA = R"({
 					"brightness": { "type": "number", "minimum": 0, "maximum": 20 },
 					"flicker": { "type": "number", "minimum": 0, "maximum": 1 },
 					"shadows": { "type": "boolean" },
+					"blast": { "type": "boolean" },
 					"color": { "type": ["array", "string", "integer"], "items": { "type": "integer", "minimum": 0, "maximum": 255 }, "minItems": 3, "maxItems": 3 }
 				},
 				"required": ["radius"],
@@ -64,6 +65,8 @@ bool CEffectLightSet::Read( std::string_view text, std::string_view fileName, st
 				light.flicker = member.value["flicker"].GetFloat();
 			if( member.value.HasMember( "shadows" ))
 				light.shadows = member.value["shadows"].GetBool();
+			if( member.value.HasMember( "blast" ))
+				light.blast = member.value["blast"].GetBool();
 			int color[3];
 			if( member.value.HasMember( "color" ))
 			{

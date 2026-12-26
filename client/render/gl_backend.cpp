@@ -701,6 +701,7 @@ void R_RenderParticlePrimitive( CSolidEntry *entry )
 	static word shader;
 	static int sequence = -1;
 	static int depthFrame = -1;
+	bool wave = false;
 
 	if( entry->m_bDrawType != DRAWTYPE_PARTICLE )
 		return;
@@ -730,6 +731,16 @@ void R_RenderParticlePrimitive( CSolidEntry *entry )
 		soft = quad.soft;
 	}
 
+	// a shock wave shows what is already there, bent
+	wave = quad.shape == PARTICLE_SHOCKWAVE;
+	if( wave )
+	{
+		if( !RP_NORMALPASS() || !tr.screen_color.Initialized( ))
+			return;
+		GL_CleanupDrawState();
+		World_CaptureScreencopy( 0, 0, glState.width, glState.height, true, false );
+	}
+
 	GL_CleanupDrawState();
 	GL_Blend( GL_TRUE );
 	GL_AlphaTest( GL_FALSE );
@@ -749,6 +760,9 @@ void R_RenderParticlePrimitive( CSolidEntry *entry )
 		{
 		case UT_COLORMAP:
 			u->SetValue( entry->m_hTexture.ToInt( ));
+			break;
+		case UT_SCREENMAP:
+			u->SetValue( tr.screen_color.Initialized() ? tr.screen_color.ToInt() : entry->m_hTexture.ToInt( ));
 			break;
 		case UT_DEPTHMAP:
 			u->SetValue( tr.screen_depth.Initialized() ? tr.screen_depth.ToInt() : entry->m_hTexture.ToInt( ));
@@ -771,7 +785,7 @@ void R_RenderParticlePrimitive( CSolidEntry *entry )
 	int r, g, b, a;
 	UnpackRGBA( r, g, b, a, entry->m_iColor );
 	pglColor4ub( r, g, b, a );
-	pglMultiTexCoord2f( GL_TEXTURE1_ARB, quad.shape + ( additive ? 4 : 0 ), soft );
+	pglMultiTexCoord2f( GL_TEXTURE1_ARB, quad.shape + ( additive ? 8 : 0 ), soft );
 
 	static const float corners[4][2] = { { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 1.0f } };
 

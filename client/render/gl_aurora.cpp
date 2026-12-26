@@ -1091,29 +1091,22 @@ bool CParticleSystem :: UpdateParticle( CParticle *part, float frametime )
 	return true;
 }
 
-/*
-=================
-LightAt
-
-the light of the map is taken once per system, dynamic lights per particle
-=================
-*/
-Vector CParticleSystem :: LightAt( const Vector &point )
+// light of the map at a point, for particles
+Vector R_ParticleMapLight( const Vector &point )
 {
-	if( m_iLightFrame != tr.realframecount )
-	{
-		mstudiolight_t light;
-		R_LightForStudio( point, &light, false );
-		R_FinishStudioLight( &light );
+	mstudiolight_t light;
+	R_LightForStudio( point, &light, false );
+	R_FinishStudioLight( &light );
 
-		Vector ambient = g_vecZero;
-		for( int i = 0; i < 6; i++ )
-			ambient += light.ambient[i];
-		m_vecMapLight = ambient * ( 1.0f / 6.0f ) + light.direct * 0.5f;
-		m_iLightFrame = tr.realframecount;
-	}
+	Vector ambient = g_vecZero;
+	for( int i = 0; i < 6; i++ )
+		ambient += light.ambient[i];
+	return ambient * ( 1.0f / 6.0f ) + light.direct * 0.5f;
+}
 
-	Vector result = m_vecMapLight;
+Vector R_ParticleDynamicLight( const Vector &point )
+{
+	Vector result = g_vecZero;
 
 	for( int i = 0; i < MAX_DLIGHTS; i++ )
 	{
@@ -1131,6 +1124,24 @@ Vector CParticleSystem :: LightAt( const Vector &point )
 	}
 
 	return result;
+}
+
+/*
+=================
+LightAt
+
+the light of the map is taken once per system, dynamic lights per particle
+=================
+*/
+Vector CParticleSystem :: LightAt( const Vector &point )
+{
+	if( m_iLightFrame != tr.realframecount )
+	{
+		m_vecMapLight = R_ParticleMapLight( point );
+		m_iLightFrame = tr.realframecount;
+	}
+
+	return m_vecMapLight + R_ParticleDynamicLight( point );
 }
 
 void CParticleSystem :: DrawParticle( CParticle *part, const vec3_t &right, const vec3_t &up )

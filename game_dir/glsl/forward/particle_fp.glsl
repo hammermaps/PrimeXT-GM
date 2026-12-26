@@ -9,6 +9,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
 uniform sampler2D	u_ColorMap;
 uniform sampler2D	u_DepthMap;
+uniform sampler2D	u_ScreenMap;
 uniform vec2	u_ScreenSizeInv;
 uniform vec4	u_FogParams;
 
@@ -45,8 +46,8 @@ float Distance( float depth )
 
 void main( void )
 {
-	float shape = mod( var_Params.x, 4.0 );
-	bool additive = var_Params.x >= 3.5;
+	float shape = mod( var_Params.x, 8.0 );
+	bool additive = var_Params.x >= 7.5;
 	float soft = var_Params.y;
 	float age = var_TexCoord.z;
 	float seed = var_TexCoord.w;
@@ -66,7 +67,7 @@ void main( void )
 		color.a *= ( 1.0 - smoothstep( 0.3, 1.0, body )) * ( 0.4 + 0.9 * n ) * ( 1.0 - smoothstep( 0.85, 1.0, length( p )));
 		color.rgb *= 0.65 + 0.7 * n;
 	}
-	else
+	else if( shape < 2.5 )
 	{
 		// fire: a flame which burns upwards, hot inside
 		float n = Fbm( vec2( uv.x * 4.0 + seed * 23.0, uv.y * 3.0 - age * 5.0 - seed * 9.0 ));
@@ -76,6 +77,24 @@ void main( void )
 		ramp = mix( ramp, vec3( 1.0, 0.92, 0.6 ), smoothstep( 0.4, 0.85, heat ));
 		color.rgb *= ramp;
 		color.a *= smoothstep( 0.0, 0.3, heat );
+	}
+	else if( shape < 3.5 )
+	{
+		// flash: a glow with a white core
+		float glow = saturate( 1.0 - length( p ));
+		color.rgb = mix( color.rgb, vec3( 1.0 ), glow * glow ) * 1.5;
+		color.a *= glow * glow;
+	}
+	else
+	{
+		// shock wave: a ring which shows the picture behind it, pushed outwards
+		float radius = length( p );
+		float ring = smoothstep( 0.5, 0.82, radius ) * ( 1.0 - smoothstep( 0.82, 1.0, radius ));
+		vec2 outwards = vec2( dFdx( radius ), dFdy( radius ));
+		outwards *= inversesqrt( max( dot( outwards, outwards ), 1e-12 ));
+		float push = ring * var_Color.a * 26.0;
+		color.rgb = texture2D( u_ScreenMap, ( gl_FragCoord.xy - outwards * push ) * u_ScreenSizeInv ).rgb * ( 1.0 + 0.25 * ring * var_Color.a );
+		color.a = saturate( ring * 2.0 );
 	}
 
 	float dist = Distance( gl_FragCoord.z );
@@ -89,9 +108,11 @@ void main( void )
 	if( color.a <= 0.002 )
 		discard;
 
+	// the picture behind a shock wave already has its fog
 	if( additive )
 		color.rgb *= FogVisibility( u_FogParams, dist );
-	else color.rgb = CalculateFog( color.rgb, u_FogParams, dist );
+	else if( shape < 3.5 )
+		color.rgb = CalculateFog( color.rgb, u_FogParams, dist );
 
 	gl_FragColor = color;
 }

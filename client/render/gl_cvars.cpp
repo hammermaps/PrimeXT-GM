@@ -40,6 +40,7 @@ cvar_t *r_shadows;
 cvar_t *r_light_batch;
 cvar_t *r_light_budget;
 cvar_t *r_effect_lights;
+cvar_t *r_blast_effects;
 cvar_t *r_lightmap_budget;
 cvar_t *r_texture_budget;
 cvar_t *r_geometry_budget;
@@ -150,6 +151,7 @@ static const quality_setting_t g_qualitySettings[] =
 	{ "r_shadows",		{ 1.0f,	4.0f,	4.0f,	4.0f } },	// 2 and 3 cost more than 4
 	{ "r_light_budget",		{ 4.0f,	8.0f,	16.0f,	0.0f } },
 	{ "r_effect_lights",	{ 8.0f,	16.0f,	24.0f,	32.0f } },
+	{ "r_blast_effects",	{ 0.0f,	1.0f,	1.0f,	1.0f } },
 	{ "r_lightmap_budget",	{ 64.0f,	128.0f,	0.0f,	0.0f } },
 	{ "r_texture_budget",	{ 256.0f,	512.0f,	0.0f,	0.0f } },
 	{ "r_geometry_budget",	{ 64.0f,	128.0f,	0.0f,	0.0f } },
@@ -237,6 +239,7 @@ void R_InitializeConVars()
 	r_light_batch = CVAR_REGISTER("gl_light_batch", "1", 0);
 	r_light_budget = CVAR_REGISTER("r_light_budget", "16", FCVAR_ARCHIVE);
 	r_effect_lights = CVAR_REGISTER("r_effect_lights", "24", FCVAR_ARCHIVE);
+	r_blast_effects = CVAR_REGISTER("r_blast_effects", "1", FCVAR_ARCHIVE);
 	r_lightmap_budget = CVAR_REGISTER("r_lightmap_budget", "0", FCVAR_ARCHIVE);
 	r_texture_budget = CVAR_REGISTER("r_texture_budget", "0", FCVAR_ARCHIVE);
 	r_geometry_budget = CVAR_REGISTER("r_geometry_budget", "0", FCVAR_ARCHIVE);

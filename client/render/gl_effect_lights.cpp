@@ -12,6 +12,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 #include "gl_local.h"
 #include "gl_cvars.h"
 #include "gl_effect_lights.h"
+#include "gl_blast.h"
 #include "effect_light_set.h"
 #include "enginecallback.h"
 #include "beamdef.h"
@@ -170,6 +171,9 @@ void EffectLights_AddEntity( const cl_entity_t *entity )
 	}
 	// temporary entities have no number, their place in the pool is as good
 	const int key = entity->index > 0 ? entity->index : 0x40000000 | (int)(( (uintptr_t)entity >> 4 ) & 0x3FFFFFFF );
+	// an explosion: a sprite of a temporary entity
+	if( source->light->blast && entity->index <= 0 )
+		Blast_Start( origin, scale );
 	AddSource( key, *source, origin, state.rendermode == kRenderNormal ? white : state.rendercolor, amount, scale );
 }
 

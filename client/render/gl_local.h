@@ -794,6 +794,10 @@ void GL_BindDrawbuffer(gl_drawbuffer_t *framebuffer);
 void GL_DepthRange(GLfloat depthmin, GLfloat depthmax);
 void R_RenderQuadPrimitive(CSolidEntry *entry);
 void R_RenderParticlePrimitive(CSolidEntry *entry);
+
+// gl_aurora.cpp
+Vector R_ParticleMapLight( const Vector &point );
+Vector R_ParticleDynamicLight( const Vector &point );
 int GL_TextureMipCount(int width, int height);
 void GL_LoadMatrix(const matrix4x4 &source);
 void GL_LoadTexMatrix(const matrix4x4 &source);
