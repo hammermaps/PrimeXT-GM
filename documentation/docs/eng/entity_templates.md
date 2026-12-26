@@ -240,6 +240,47 @@ The monster starts it when it picks its next action, not in the middle of one. H
 
 `particles_fade_time` is accepted and has no effect. `regeneration_resource` is `{ "amount": ... }`, a value written like one of `skill`.
 
+## Drops
+
+`loot_drop` is what falls out of a monster when it is killed. `equipment_drop` falls instead of the weapon the monster would drop on its own; `[]` means it drops nothing.
+
+```json
+"supplier": {
+	"loot_drop": {
+		"items": [ "item_battery", { "classname": "item_healthkit", "chance": 0.5, "weight": 2 }, "ammo_357" ],
+		"max_weight": 3
+	}
+},
+"officer": {
+	"equipment_drop": [
+		{ "classname": "weapon_357", "weapons": 1 },
+		{ "classname": "item_security", "at_position": "body" }
+	]
+}
+```
+
+`loot_drop` is a list of items or an object with `items` and `max_weight`. An item is a class name or:
+
+| Name | Description |
+| --- | --- |
+| `classname` | entity that is created |
+| `ent_template` | name of a template for it |
+| `pickup_name` | name of an `item_pickup` |
+| `chance` | 0 to 1 (1) |
+| `weight` | with `max_weight`: how much of it the item uses up (1) |
+
+With `max_weight` the items are tried in random order until the weight is used up; the first one may be heavier.
+
+An entry of `equipment_drop` has `classname` and `ent_template` as above, and:
+
+| Name | Description |
+| --- | --- |
+| `weapons` | only for monsters with these bits in their key `weapons` |
+| `weapons_match` | `one` of the bits (default), `all`, `none` or `exact` |
+| `at_position` | `gun`: where the monster holds its weapon (default); `body`: at its middle |
+
+The list falls where the monster would let go of its weapon; a monster without one drops it when it has died or is gibbed. A template for an item written directly into the list, as in Half-Life Featureful, is not supported: give it a name.
+
 The remaining properties of Half-Life Featureful are accepted, but they have no effect yet. The console names them when a map is loaded.
 
 ## Errors

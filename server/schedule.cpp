@@ -497,6 +497,8 @@ void CBaseMonster :: RunTask ( Task_t *pTask )
 			if ( m_fSequenceFinished && pev->frame >= 255 )
 			{
 				pev->deadflag = DEAD_DEAD;
+				// for monsters without a gun of their own to drop
+				EntityTemplates_DropEquipment( this, nullptr );
 				
 				SetThink( NULL );
 				StopAnimation();

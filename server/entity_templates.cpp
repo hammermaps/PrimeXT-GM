@@ -88,6 +88,8 @@ namespace
 		std::optional<template_skill_t>	regenerationResource;
 		std::optional<template_shield_t>	shield;
 		std::optional<template_cloak_t>	cloak;
+		std::optional<template_loot_t>	loot;
+		std::optional<std::vector<template_equipment_t>>	equipment;	// an empty list drops nothing
 		std::vector<template_child_t>	children;
 	};
 
@@ -184,7 +186,7 @@ namespace
 	const char *SUPPORTED[] =
 	{
 		"inherits", "own_visual", "gib_visual", "classify", "health", "size", "blood", "field_of_view", "visuals", "soundscripts",
-		"sound_replacement", "precached_sounds", "precached_soundscripts", "speech_prefix", "npc_behavior", "take_damage", "trace_attack", "pain", "passive_regeneration", "active_regeneration", "regeneration_resource", "power_shield", "cloaking", "skill",
+		"sound_replacement", "precached_sounds", "precached_soundscripts", "speech_prefix", "npc_behavior", "take_damage", "trace_attack", "pain", "passive_regeneration", "active_regeneration", "regeneration_resource", "power_shield", "cloaking", "loot_drop", "equipment_drop", "skill",
 		"children",
 	};
 
@@ -461,6 +463,17 @@ namespace
 					result.cloak.reset();
 				}
 			}
+			// Check() wraps the value in an object, "anyOf" works there
+			if( value.HasMember( "loot_drop" ) && Check( name, "loot_drop", value["loot_drop"], LOOT_SCHEMA ))
+			{
+				result.loot.emplace();
+				ReadTemplateLoot( value["loot_drop"], *result.loot );
+			}
+			if( value.HasMember( "equipment_drop" ) && Check( name, "equipment_drop", value["equipment_drop"], EQUIPMENT_SCHEMA ))
+			{
+				result.equipment.emplace();
+				ReadTemplateEquipment( value["equipment_drop"], *result.equipment );
+			}
 			if( value.HasMember( "skill" ))
 			{
 				for( const auto &member : value["skill"].GetObject( ))
@@ -676,6 +689,8 @@ void EntityTemplates_ApplyToGib( const CBaseEntity *victim, CBaseEntity *gib )
 		ApplyVisual( gib, g_visuals.Find( source->gibVisual ), VISUAL_MODEL );
 }
 
+static void PrecacheVariant( CBaseEntity *owner, const char *defaultClass, const template_child_t *variant );
+
 static void PrecacheRegeneration( const template_regeneration_t &regeneration, const regen_look_t &look )
 {
 	if( regeneration.sprite ) CBaseEntity::PrecacheVisual( look.sprite );
@@ -715,6 +730,16 @@ void EntityTemplates_Precache( CBaseEntity *entity )
 	}
 	if( source->cloak )
 		CBaseEntity::PrecacheSoundScript( cloakSoundScript );
+	if( source->loot )
+	{
+		for( const auto &[item, weight] : source->loot->items )
+			PrecacheVariant( entity, "", &item );
+	}
+	if( source->equipment )
+	{
+		for( const template_equipment_t &entry : *source->equipment )
+			PrecacheVariant( entity, "", &entry.item );
+	}
 	if( source->regeneration )
 		PrecacheRegeneration( *source->regeneration, passiveLook );
 	if( source->activeRegeneration )
@@ -1213,28 +1238,138 @@ CBaseEntity *EntityTemplates_SpawnChild( CBaseEntity *owner, const char *default
 	return child;
 }
 
+static void PrecacheVariant( CBaseEntity *owner, const char *defaultClass, const template_child_t *variant )
+{
+	// the templates of what is created may name further entities, also this one again
+	static int depth;
+	if( depth > 2 )
+		return;
+	CBaseEntity *child = CreateChild( owner, defaultClass, variant );
+	if( !child )
+		return;
+	depth++;
+	if( !FStringNull( child->pev->model ))
+		PRECACHE_MODEL( STRING( child->pev->model ));
+	{
+		CTemplateScope scope( child );
+		EntityTemplates_Precache( child );
+		child->Precache();
+	}
+	depth--;
+	REMOVE_ENTITY( child->edict( ));
+}
+
 void EntityTemplates_PrecacheChildren( CBaseEntity *owner, const char *defaultClass )
 {
 	const entity_template_t *source = TemplateOf( owner );
-	auto precache = [&]( const template_child_t *variant )
+	if( !source || source->children.empty( ))
+		PrecacheVariant( owner, defaultClass, nullptr );
+	else for( const template_child_t &variant : source->children )
+		PrecacheVariant( owner, defaultClass, &variant );
+}
+
+// an item that falls out of a monster
+static void DropTemplateItem( CBaseEntity *owner, const template_child_t &variant, const Vector &origin, const Vector &velocity )
+{
+	CBaseEntity *item = CreateChild( owner, "", &variant );
+	if( !item )
+		return;
+	item->SetAbsOrigin( origin );
+	item->SetAbsAngles( owner->GetAbsAngles( ));
+	item->pev->owner = owner->edict();
+	if( DispatchSpawn( item->edict( )) < 0 )
 	{
-		CBaseEntity *child = CreateChild( owner, defaultClass, variant );
-		if( !child )
-			return;
-		if( !FStringNull( child->pev->model ))
-			PRECACHE_MODEL( STRING( child->pev->model ));
+		UTIL_Remove( item );
+		return;
+	}
+	item->SetLocalVelocity( velocity );
+	item->SetLocalAvelocity( Vector( 0.0f, RANDOM_FLOAT( 0.0f, 100.0f ), 0.0f ));
+	item->pev->spawnflags |= SF_NORESPAWN;
+}
+
+bool EntityTemplates_DropEquipment( CBaseMonster *self, const Vector *gunPosition )
+{
+	const entity_template_t *source = TemplateOf( self );
+	if( !source || !source->equipment )
+		return false;
+	if( self->m_fEquipmentDropped )
+		return true;
+	self->m_fEquipmentDropped = true;
+
+	// the bits of the key "weapons": bit 0 is the weapon number 1
+	int weapons = 0;
+	for( int i = 0; i < 32; i++ )
+	{
+		if( self->HasWeapon( i + 1 ))
+			weapons |= BIT( i );
+	}
+	for( const template_equipment_t &entry : *source->equipment )
+	{
+		if( entry.weapons )
 		{
-			CTemplateScope scope( child );
-			EntityTemplates_Precache( child );
-			child->Precache();
+			const int wanted = *entry.weapons;
+			using Match = template_equipment_t::Match;
+			const bool fits = entry.match == Match::One ? ( weapons & wanted ) != 0 :
+				entry.match == Match::All ? ( weapons & wanted ) == wanted :
+				entry.match == Match::None ? ( weapons & wanted ) == 0 : weapons == wanted;
+			if( !fits )
+				continue;
 		}
-		REMOVE_ENTITY( child->edict( ));
+		Vector origin = entry.atBody || !gunPosition ? self->Center() : *gunPosition;
+		// the gun of a monster at a wall can be inside of the wall
+		TraceResult tr;
+		UTIL_TraceLine( self->Center(), origin, ignore_monsters, self->edict(), &tr );
+		if( !tr.fStartSolid && tr.flFraction != 1.0f )
+			origin = self->Center();
+		DropTemplateItem( self, entry.item, origin, self->GetAbsVelocity( ));
+	}
+	return true;
+}
+
+void EntityTemplates_DropLoot( CBaseMonster *self, bool gibbed )
+{
+	const entity_template_t *source = TemplateOf( self );
+	if( !source || !source->loot )
+		return;
+
+	const float speed = gibbed ? 100.0f : 75.0f;
+	auto drop = [&]( const template_child_t &item )
+	{
+		DropTemplateItem( self, item, self->Center(), Vector( RANDOM_FLOAT( -speed, speed ),
+			RANDOM_FLOAT( -speed, speed ), RANDOM_FLOAT( speed * 2.0f, speed * 3.0f )));
+	};
+	auto lucky = []( const template_child_t &item )
+	{
+		return item.chance >= 1.0f || ( item.chance > 0.0f && RANDOM_FLOAT( 0.0f, 1.0f ) <= item.chance );
 	};
 
-	if( !source || source->children.empty( ))
-		precache( nullptr );
-	else for( const template_child_t &variant : source->children )
-		precache( &variant );
+	const template_loot_t &loot = *source->loot;
+	if( loot.maxWeight <= 0.0f )
+	{
+		for( const auto &[item, weight] : loot.items )
+		{
+			if( lucky( item ))
+				drop( item );
+		}
+		return;
+	}
+
+	// in random order until the weight is used up, the first one may be heavier
+	std::vector<size_t> order( loot.items.size( ));
+	for( size_t i = 0; i < order.size(); i++ )
+		order[i] = i;
+	for( size_t i = order.size(); i > 1; i-- )
+		std::swap( order[i - 1], order[RANDOM_LONG( 0, i - 1 )] );
+	float total = 0.0f;
+	for( size_t index : order )
+	{
+		const auto &[item, weight] = loot.items[index];
+		if(( total > 0.0f && total + weight > loot.maxWeight ) || !lucky( item ))
+			continue;
+		drop( item );
+		if(( total += weight ) >= loot.maxWeight )
+			break;
+	}
 }
 
 float CBaseEntity::GetSkillValue( const char *name ) const

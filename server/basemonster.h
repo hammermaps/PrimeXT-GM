@@ -409,6 +409,7 @@ public:
 	float		m_flNextRegeneration = 0.0f, m_flLastHurt = 0.0f;	// see EntityTemplates_Regenerate
 	float		m_flRegenResource = 0.0f, m_flNextActiveRegen = 0.0f;	// see EntityTemplates_Regenerate
 	bool		InRegeneration( void );
+	bool		m_fEquipmentDropped = false;	// see EntityTemplates_DropEquipment
 	// power shield of a template: pev->armorvalue is its state, pev->armortype the full one
 	float		m_flShieldReserve = 0.0f, m_flShieldHurt = 0.0f, m_flNextShieldCharge = 0.0f;
 	// cloaking of a template: render amount when hidden (< 0: none) and when visible

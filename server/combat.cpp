@@ -652,6 +652,8 @@ void CBaseMonster::CallGibMonster( void )
 		pev->effects |= EF_NODRAW; // make the model invisible.
 		GibMonster();
 	}
+	// what the gibbing has not dropped as its gun
+	EntityTemplates_DropEquipment( this, nullptr );
 
 	pev->deadflag = DEAD_DEAD;
 	FCheckAITrigger();
@@ -715,6 +717,8 @@ void CBaseMonster :: Killed( entvars_t *pevAttacker, int iGib )
 	}
 
 	Remember( bits_MEMORY_KILLED );
+
+	EntityTemplates_DropLoot( this, ShouldGibMonster( iGib ) != FALSE );
 
 	// clear the deceased's sound channels.(may have been firing or reloading when killed)
 	EMIT_SOUND(ENT(pev), CHAN_WEAPON, "common/null.wav", 1, ATTN_NORM);

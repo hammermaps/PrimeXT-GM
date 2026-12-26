@@ -172,6 +172,20 @@ const char *CLOAK_SCHEMA = R"({
 	"additionalProperties": false
 })";
 
+// an item of a list: the class name or an object
+#define TEMPLATE_ITEM_PROPERTIES \
+	"\"classname\": { \"type\": \"string\", \"minLength\": 1 }, \"ent_template\": { \"type\": \"string\" }"
+#define LOOT_LIST "{ \"type\": \"array\", \"items\": { \"anyOf\": [ { \"type\": \"string\", \"minLength\": 1 }, { \"type\": \"object\", " \
+	"\"properties\": { " TEMPLATE_ITEM_PROPERTIES ", \"pickup_name\": { \"type\": \"string\" }, \"chance\": { \"type\": \"number\" }, " \
+	"\"weight\": { \"type\": \"number\", \"minimum\": 0 } }, \"required\": [\"classname\"], \"additionalProperties\": false } ] } }"
+
+const char *LOOT_SCHEMA = "{ \"anyOf\": [ " LOOT_LIST ", { \"type\": \"object\", \"properties\": { \"items\": " LOOT_LIST ", "
+	"\"max_weight\": { \"type\": \"number\" } }, \"required\": [\"items\"], \"additionalProperties\": false } ] }";
+
+const char *EQUIPMENT_SCHEMA = "{ \"type\": \"array\", \"items\": { \"type\": \"object\", \"properties\": { " TEMPLATE_ITEM_PROPERTIES
+	", \"weapons\": { \"type\": \"integer\" }, \"weapons_match\": { \"enum\": [\"one\", \"all\", \"none\", \"exact\"] }, "
+	"\"at_position\": { \"enum\": [\"gun\", \"body\"] } }, \"required\": [\"classname\"], \"additionalProperties\": false } }";
+
 const char *CHILD_SCHEMA = R"({
 	"type": "object",
 	"properties": {
@@ -591,6 +605,57 @@ std::string ReadTemplateShield( const rapidjson::Value &value, template_shield_t
 		}
 	}
 	return {};
+}
+
+static template_child_t ReadTemplateItem( const rapidjson::Value &value )
+{
+	template_child_t item;
+	if( value.IsString( ))
+	{
+		item.classname = value.GetString();
+		return item;
+	}
+	item.classname = value["classname"].GetString();
+	if( value.HasMember( "chance" ))
+		item.chance = value["chance"].GetFloat();
+	if( value.HasMember( "ent_template" ))
+		item.keys.emplace_back( "ent_template", value["ent_template"].GetString( ));
+	if( value.HasMember( "pickup_name" ))
+		item.keys.emplace_back( "netname", value["pickup_name"].GetString( ));
+	return item;
+}
+
+void ReadTemplateLoot( const rapidjson::Value &value, template_loot_t &loot )
+{
+	const rapidjson::Value &items = value.IsArray() ? value : value["items"];
+	for( const auto &item : items.GetArray( ))
+	{
+		const float weight = item.IsObject() && item.HasMember( "weight" ) ? item["weight"].GetFloat() : 1.0f;
+		loot.items.emplace_back( ReadTemplateItem( item ), weight );
+	}
+	if( value.IsObject() && value.HasMember( "max_weight" ))
+		loot.maxWeight = value["max_weight"].GetFloat();
+}
+
+void ReadTemplateEquipment( const rapidjson::Value &value, std::vector<template_equipment_t> &equipment )
+{
+	using Match = template_equipment_t::Match;
+	const std::pair<const char *, Match> matches[] =
+		{ { "one", Match::One }, { "all", Match::All }, { "none", Match::None }, { "exact", Match::Exact } };
+	for( const auto &item : value.GetArray( ))
+	{
+		template_equipment_t entry;
+		entry.item = ReadTemplateItem( item );
+		if( item.HasMember( "weapons" ))
+			entry.weapons = item["weapons"].GetInt();
+		for( const auto &[name, match] : matches )
+		{
+			if( item.HasMember( "weapons_match" ) && FStrEq( item["weapons_match"].GetString(), name ))
+				entry.match = match;
+		}
+		entry.atBody = item.HasMember( "at_position" ) && FStrEq( item["at_position"].GetString(), "body" );
+		equipment.push_back( std::move( entry ));
+	}
 }
 
 std::string ReadTemplateCloak( const rapidjson::Value &value, template_cloak_t &cloak )

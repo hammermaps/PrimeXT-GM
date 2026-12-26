@@ -109,6 +109,7 @@ BEGIN_DATADESC( CBaseMonster )
 	DEFINE_FIELD( m_flShieldReserve, FIELD_FLOAT ),
 	DEFINE_FIELD( m_flRegenResource, FIELD_FLOAT ),
 	DEFINE_FIELD( m_flNextActiveRegen, FIELD_TIME ),
+	DEFINE_FIELD( m_fEquipmentDropped, FIELD_BOOLEAN ),
 	DEFINE_FIELD( m_flShieldHurt, FIELD_TIME ),
 	DEFINE_FIELD( m_flCloakAlpha, FIELD_FLOAT ),
 	DEFINE_FIELD( m_flUncloakedAlpha, FIELD_FLOAT ),
@@ -3723,6 +3724,10 @@ CBaseEntity* CBaseMonster :: DropItem ( char *pszItemName, const Vector &vecPos,
 		ALERT ( at_console, "DropItem() - No item name!\n" );
 		return nullptr;
 	}
+
+	// a template says itself what falls
+	if( EntityTemplates_DropEquipment( this, &vecPos ))
+		return nullptr;
 
 	// the gun of a monster at a wall can be inside of the wall
 	TraceResult tr;

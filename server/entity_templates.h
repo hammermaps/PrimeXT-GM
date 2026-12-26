@@ -83,6 +83,10 @@ bool EntityTemplates_TakeDamage( CBaseEntity *self, entvars_t *pevInflictor, ent
 bool EntityTemplates_WantsRegeneration( class CBaseMonster *self );
 const char *EntityTemplates_RegenerationSequence( class CBaseMonster *self );
 bool EntityTemplates_ActiveRegeneration( class CBaseMonster *self );
+// "equipment_drop" of the template instead of the usual weapon, once; false: the template has none.
+// "gunPosition" may be NULL. "loot_drop" is what falls out of a dead monster besides.
+bool EntityTemplates_DropEquipment( class CBaseMonster *self, const Vector *gunPosition );
+void EntityTemplates_DropLoot( class CBaseMonster *self, bool gibbed );
 // "power_shield" of the template: the part of a hit that the shield takes, the blood of a hit (true: none) and charging
 void EntityTemplates_ShieldTakeDamage( class CBaseMonster *self, entvars_t *pevInflictor, entvars_t *pevAttacker, float &damage, int bitsDamageType );
 bool EntityTemplates_ShieldTraceAttack( class CBaseMonster *self, const Vector &point );

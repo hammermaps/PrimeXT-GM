@@ -134,9 +134,27 @@ struct template_child_t
 	float	chance = 1.0f;
 };
 
+// "loot_drop": what may fall out of a monster that dies
+struct template_loot_t
+{
+	std::vector<std::pair<template_child_t, float>>	items;	// with its weight
+	float	maxWeight = 0.0f;	// 0: every item by its chance
+};
+
+// "equipment_drop": falls instead of the weapon the monster would drop
+struct template_equipment_t
+{
+	enum class Match { One, All, None, Exact };
+
+	template_child_t	item;
+	std::optional<int>	weapons;	// only for monsters with these bits in "weapons"
+	Match	match = Match::One;
+	bool	atBody = false;		// else at the place of the gun
+};
+
 using template_skills_t = std::map<std::string, template_skill_t, config::NoCase>;	// without "sk_"
 
-extern const char *DAMAGE_RULE_SCHEMA, *TRACE_RULE_SCHEMA, *PAIN_SCHEMA, *REGENERATION_SCHEMA, *SHIELD_SCHEMA, *CLOAK_SCHEMA, *CHILD_SCHEMA, *SKILL_SCHEMA;
+extern const char *DAMAGE_RULE_SCHEMA, *TRACE_RULE_SCHEMA, *PAIN_SCHEMA, *REGENERATION_SCHEMA, *SHIELD_SCHEMA, *CLOAK_SCHEMA, *LOOT_SCHEMA, *EQUIPMENT_SCHEMA, *CHILD_SCHEMA, *SKILL_SCHEMA;
 
 // messages: what is wrong, empty if the value was read
 std::string ReadDamageRule( const rapidjson::Value &value, damage_rule_t &rule );
@@ -144,6 +162,8 @@ std::string ReadTemplateSkill( const rapidjson::Value &value, template_skill_t &
 void ReadTemplatePain( const rapidjson::Value &value, template_pain_t &pain );
 void ReadTemplateRegeneration( const rapidjson::Value &value, template_regeneration_t &regeneration );
 std::string ReadTemplateShield( const rapidjson::Value &value, template_shield_t &shield );
+void ReadTemplateLoot( const rapidjson::Value &value, template_loot_t &loot );
+void ReadTemplateEquipment( const rapidjson::Value &value, std::vector<template_equipment_t> &equipment );
 std::string ReadTemplateCloak( const rapidjson::Value &value, template_cloak_t &cloak );
 void ReadTemplateChild( const rapidjson::Value &value, template_child_t &child );
 
