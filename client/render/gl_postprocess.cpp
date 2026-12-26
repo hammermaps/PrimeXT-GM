@@ -18,6 +18,37 @@
 #include "gl_precipitation.h"
 #include "render_api/renderer_callbacks.h"
 
+namespace
+{
+	constexpr float NIGHT_VISION_FADE = 0.3f;	// seconds
+
+	struct NightVision
+	{
+		bool active = false;
+		float amount = 0.0f;
+		double last_time = 0.0;
+	} g_nightVision;
+
+	// follows the switch, once per frame
+	float NightVisionAmount( void )
+	{
+		const float step = bound( 0.0f, float( tr.time - g_nightVision.last_time ), 1.0f ) / NIGHT_VISION_FADE;
+		g_nightVision.last_time = tr.time;
+		g_nightVision.amount = bound( 0.0f, g_nightVision.amount + ( g_nightVision.active ? step : -step ), 1.0f );
+		return g_nightVision.amount;
+	}
+}
+
+void R_SetNightVision( bool active )
+{
+	g_nightVision.active = active;
+}
+
+void R_NightVisionNewMap( void )
+{
+	g_nightVision = NightVision();
+}
+
 static CBasePostEffects	post;
 void V_RenderPostEffect(word hProgram, TextureHandle screenMap = TextureHandle::Null());
 
@@ -88,6 +119,9 @@ void CBasePostEffects::InitializeShaders()
 	// rain on the camera
 	GL_SetShaderDirective(options, "LENS_DROPS");
 	lensShader = GL_FindShader("postfx/postprocessing", "postfx/generic", "postfx/postprocessing", options);
+
+	GL_SetShaderDirective(options, "NIGHT_VISION");
+	nightVisionShader = GL_FindShader("postfx/postprocessing", "postfx/generic", "postfx/postprocessing", options);
 
 	// mist in the rain
 	mistShader[0] = GL_FindShader("postfx/groundmist", "postfx/groundmist", "postfx/groundmist");
@@ -727,6 +761,9 @@ void V_RenderPostEffect( word hProgram, TextureHandle screenMap )
 			u->SetValue( lens[0], lens[1], lens[2], lens[3] );
 			break;
 		}
+		case UT_NIGHTVISION:
+			u->SetValue( g_nightVision.amount );
+			break;
 		case UT_MISTPARAMS:
 		{
 			const float *mist = R_GroundMistParams();
@@ -792,7 +829,11 @@ void RenderPostprocessing()
 		pglViewport(0, 0, glState.screenWidth, glState.screenHeight);
 	}
 	const bool drops = R_LensDropParams()[0] > 0.0f && post.lensShader > 0 && !R_ViewInLiquid();
-	V_RenderPostEffect( drops ? post.lensShader : post.postprocessingShader );
+	const float amplifier = NightVisionAmount();
+	word shader = drops ? post.lensShader : post.postprocessingShader;
+	if( amplifier > 0.0f && post.nightVisionShader > 0 )
+		shader = post.nightVisionShader;
+	V_RenderPostEffect( shader );
 	post.End();
 }
 

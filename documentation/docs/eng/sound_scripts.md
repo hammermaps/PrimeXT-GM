@@ -125,7 +125,7 @@ Sounds in the column "Based on" pass on their changes: `NPC.AttackHit` changes t
 
 | Entity | Names | Based on |
 | --- | --- | --- |
-| Player | `Player.` `Pain`, `Death`, `FallBodySplat`, `UnderwaterExhale`, `Undrown`, `EmergeInhale`, `Wade`, `Use`, `UseDeny`, `TrainUse`, `FlashlightOn`, `FlashlightOff` | |
+| Player | `Player.` `Pain`, `Death`, `FallBodySplat`, `UnderwaterExhale`, `Undrown`, `EmergeInhale`, `Wade`, `Use`, `UseDeny`, `TrainUse`, `FlashlightOn`, `FlashlightOff`, `NVGOn`, `NVGOff` | |
 | | `SprayCan.Paint` | |
 | Ammunition and weapons | `Ammo.Pickup`, `Weapon.Drop`, `Item.Materialize` (respawn in multiplayer) | |
 | | `Weapon.Pickup`, `Battery.Pickup` | `Item.Pickup` |

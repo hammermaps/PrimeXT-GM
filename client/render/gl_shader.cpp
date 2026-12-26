@@ -266,6 +266,7 @@ static uniformTable_t glsl_uniformTable[] =
 { "u_CloudOffset",		UT_CLOUDOFFSET,		0 },
 { "u_CloudColor",		UT_CLOUDCOLOR,		0 },
 { "u_CloudFlash",		UT_CLOUDFLASH,		0 },
+{ "u_NightVision",		UT_NIGHTVISION,		0 },
 { "u_WeatherParams",	UT_WEATHERPARAMS,		UFL_GLOBAL_PARM },
 { "u_MistParams",		UT_MISTPARAMS,		UFL_GLOBAL_PARM },
 { "u_ModelShadow",		UT_MODELSHADOW,		0 },

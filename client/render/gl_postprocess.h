@@ -23,6 +23,7 @@ public:
 	word	blurMipShader;
 	word	bloomShader;
 	word	lensShader;		// the same as postprocessingShader with drops of rain
+	word	nightVisionShader;	// and as a light amplifier
 	word	mistShader[2];	// without and with the sky
 	gl_drawbuffer_t *bloom_fbo;
 	TextureHandle bloom_texture;
@@ -79,3 +80,7 @@ private:
 	void InitDepthOfField();
 	void InitAutoExposure();
 };
+
+// light amplifier of the night vision goggles
+void R_SetNightVision( bool active );
+void R_NightVisionNewMap( void );

@@ -149,6 +149,7 @@ BEGIN_DATADESC( CBasePlayer )
 	DEFINE_FIELD( m_bSuitLightRemoved, FIELD_BOOLEAN ),
 	DEFINE_FIELD( m_bNightVision, FIELD_BOOLEAN ),
 	DEFINE_FIELD( m_bFlashlightOn, FIELD_BOOLEAN ),
+	DEFINE_FIELD( m_bNightVisionOn, FIELD_BOOLEAN ),
 	DEFINE_FIELD( m_bFlashlightFlicker, FIELD_BOOLEAN ),
 	DEFINE_FIELD( m_flNextFlicker, FIELD_TIME ),
 	DEFINE_FIELD( m_iWeaponVolume, FIELD_INTEGER ),
@@ -3847,11 +3848,15 @@ void CBasePlayer :: FlashlightTurnOn( void )
 		return;
 	}
 
-	if( HasFlashlight( ))
+	// without a lamp the night vision takes its place, it uses the same battery
+	if( HasFlashlight( ) || m_bNightVision )
 	{
 		m_bFlashlightOn = true;
-		EmitSoundScript( "Player.FlashlightOn" );
-		SetBits(pev->effects, EF_DIMLIGHT);
+		m_bNightVisionOn = !HasFlashlight();
+		EmitSoundScript( m_bNightVisionOn ? "Player.NVGOn" : "Player.FlashlightOn" );
+		if( m_bNightVisionOn )
+			SendNightVision();
+		else SetBits(pev->effects, EF_DIMLIGHT);
 		MESSAGE_BEGIN( MSG_ONE, gmsgFlashlight, NULL, pev );
 		WRITE_BYTE(1);
 		WRITE_BYTE(m_iFlashBattery);
@@ -3863,10 +3868,23 @@ void CBasePlayer :: FlashlightTurnOn( void )
 }
 
 
+void CBasePlayer :: SendNightVision( void )
+{
+	MESSAGE_BEGIN( MSG_ONE, gmsgNightVision, NULL, pev );
+		WRITE_BYTE( m_bNightVisionOn );
+	MESSAGE_END();
+}
+
+
 void CBasePlayer :: FlashlightTurnOff( void )
 {
-	EmitSoundScript( "Player.FlashlightOff" );
+	EmitSoundScript( m_bNightVisionOn ? "Player.NVGOff" : "Player.FlashlightOff" );
 	m_bFlashlightOn = false;
+	if( m_bNightVisionOn )
+	{
+		m_bNightVisionOn = false;
+		SendNightVision();
+	}
 	ClearBits(pev->effects, EF_DIMLIGHT);
 	MESSAGE_BEGIN( MSG_ONE, gmsgFlashlight, NULL, pev );
 	WRITE_BYTE(0);
@@ -4537,6 +4555,7 @@ void CBasePlayer :: UpdateClientData( void )
 			if( pEntity )
 				pEntity->SendInitialState( this );
 		}
+		SendNightVision();
 	}
 
 	if ( m_iHideHUD != m_iClientHideHUD )

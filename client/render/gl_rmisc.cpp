@@ -19,6 +19,7 @@ GNU General Public License for more details.
 #include "world_scene.h"
 #include "gl_weather_surface.h"
 #include "gl_sky_clouds.h"
+#include "gl_postprocess.h"
 #include "gl_studio.h"
 #include "gl_aurora.h"
 #include "gl_rpart.h"
@@ -1023,6 +1024,7 @@ void R_NewMap( void )
 	R_ResetFog();
 	R_WeatherSurfacesNewMap();
 	R_SkyCloudsNewMap();
+	R_NightVisionNewMap();
 
 	// reset light settings
 	// by default map compilers uses gamma 0.5

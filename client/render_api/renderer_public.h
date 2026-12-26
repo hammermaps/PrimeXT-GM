@@ -80,6 +80,7 @@ typedef struct client_renderer_api_s
 	void	(*SetFog)( const fog_params_t &params );
 	void	(*SetPrecipVolume)( const precip_volume_t &volume );
 	void	(*SetSkyClouds)( const sky_clouds_t &params );
+	void	(*SetNightVision)( bool active );
 
 	// post effects
 	bool	(*GetPostFxEnabled)( void );

@@ -29,6 +29,9 @@ uniform vec3 		u_ColorLevels;
 uniform vec4		u_AccentColor;
 uniform float		u_VignetteScale;
 uniform float		u_FilmGrainScale;
+#if defined( NIGHT_VISION )
+uniform float		u_NightVision;	// 0 to 1 while the goggles switch
+#endif
 
 varying vec2		var_TexCoord;
 
@@ -81,6 +84,21 @@ vec3 ApplyColorAccent(vec3 color)
 	return mix(b, color, f);
 }
 
+#if defined( NIGHT_VISION )
+// light amplifier: dark places gain the most, bright ones burn out
+vec3 ApplyNightVision(vec3 color)
+{
+	float light = GetLuminance(color);
+	float gained = 1.0 - exp(-light * 7.0);
+	float noise = fract(sin(dot(gl_FragCoord.xy + fract(u_RealTime) * 71.0, vec2(12.9898, 78.233))) * 43758.5453);
+	gained += (noise - 0.5) * 0.09 * (1.0 - gained);
+	gained *= mod(floor(gl_FragCoord.y * 0.5), 2.0) * 0.12 + 0.88;	// lines of the tube
+	float edge = 1.0 - smoothstep(0.35, 0.75, length(var_TexCoord - 0.5));
+	vec3 tube = max(gained, 0.0) * vec3(0.18, 1.0, 0.22) + vec3(0.0, 0.004, 0.0);
+	return mix(color, tube * mix(0.15, 1.0, edge), u_NightVision);
+}
+#endif
+
 void main()
 {
 #if defined( LENS_DROPS )
@@ -90,6 +108,9 @@ void main()
 #endif
 	color = AdjustColorLevels(color);
 	color = ApplyColorAccent(color);
+#if defined( NIGHT_VISION )
+	color = ApplyNightVision(color);
+#endif
 	color = AdjustBrightness(color);
 	color = AdjustSaturation(color);
 	color = AdjustContrast(color);

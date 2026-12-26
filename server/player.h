@@ -200,6 +200,8 @@ public:
 	bool		m_bOwnFlashlight;		// works without the suit
 	bool		m_bSuitLightRemoved;	// the suit has no flashlight
 	bool		m_bNightVision;
+	bool		m_bNightVisionOn;	// the light that is on is the night vision
+	void		SendNightVision( void );
 	bool		HasFlashlight( void ) const;
 	void		RemoveSuitLight( void );
 	bool		m_bFlashlightOn;

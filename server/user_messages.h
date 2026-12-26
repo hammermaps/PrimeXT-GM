@@ -63,6 +63,7 @@ extern int gmsgSplash;
 extern int gmsgFog;
 extern int gmsgWeatherVolume;
 extern int gmsgSkyClouds;
+extern int gmsgNightVision;
 extern int gmsgVisualFx;
 extern int gmsgWeaponLimit;
 extern int gmsgInventory;

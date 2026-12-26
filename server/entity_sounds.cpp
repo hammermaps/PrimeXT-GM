@@ -127,6 +127,8 @@ static const sound_script_default_t g_commonSounds[] =
 	{ "Player.UseDeny", CHAN_ITEM, { "common/wpn_denyselect.wav" }, PITCH_NORM, 0.4f },
 	{ "Player.FlashlightOn", CHAN_WEAPON, { "items/flashlight1.wav" } },
 	{ "Player.FlashlightOff", CHAN_WEAPON, { "items/flashlight1.wav" } },
+	{ "Player.NVGOn", CHAN_WEAPON, { "items/flashlight1.wav" } },
+	{ "Player.NVGOff", CHAN_WEAPON, { "items/flashlight1.wav" } },
 	{ "SprayCan.Paint", CHAN_VOICE, { "player/sprayer.wav" } },
 	{ "Object.EnterWater", CHAN_BODY, { "player/pl_wade1.wav" } },
 	{ "Object.LeaveWater", CHAN_BODY, { "player/pl_wade2.wav" } },

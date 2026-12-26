@@ -463,6 +463,16 @@ static int __MsgFunc_WeatherVolume( const char *pszName, int iSize, void *pbuf )
 	return 1;
 }
 
+static int __MsgFunc_NightVision( const char *pszName, int iSize, void *pbuf )
+{
+	BEGIN_READ( pszName, pbuf, iSize );
+	const bool active = READ_BYTE() != 0;
+
+	if( RendererAPI().IsInitialized( ))
+		RendererAPI().SetNightVision( active );
+	return 1;
+}
+
 static int __MsgFunc_SkyClouds( const char *pszName, int iSize, void *pbuf )
 {
 	BEGIN_READ( pszName, pbuf, iSize );
@@ -570,6 +580,7 @@ void EffectMessages_Init( void )
 	HOOK_MESSAGE( Fog );
 	HOOK_MESSAGE( WeatherVolume );
 	HOOK_MESSAGE( SkyClouds );
+	HOOK_MESSAGE( NightVision );
 	HOOK_MESSAGE( Smoke );
 	HOOK_MESSAGE( BreakModel );
 	HOOK_MESSAGE( VisualFx );
