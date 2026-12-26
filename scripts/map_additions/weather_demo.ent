@@ -1,0 +1,36 @@
+// Clouds for the weather demo of Half-Life Featureful, see scripts/entity_patch.py.
+// The named ones share their name with the weather of the map, so its buttons switch both.
+{
+"classname" "env_clouds"
+"origin" "-448 256 100"
+"angles" "0 30 0"
+"coverage" "0.45"
+"darkness" "0.25"
+"windspeed" "1.5"
+}
+{
+"classname" "env_clouds"
+"targetname" "global_rain"
+"origin" "-448 272 100"
+"angles" "0 30 0"
+"coverage" "0.95"
+"darkness" "0.85"
+"overcast" "0.9"
+"brightness" "0.5"
+"windspeed" "4"
+"lightning" "6"
+"fadetime" "6"
+}
+{
+"classname" "env_clouds"
+"targetname" "global_snow"
+"origin" "-448 288 100"
+"angles" "0 100 0"
+"coverage" "0.82"
+"darkness" "0.45"
+"overcast" "0.75"
+"brightness" "0.9"
+"windspeed" "0.6"
+"cloudscale" "1.6"
+"fadetime" "6"
+}

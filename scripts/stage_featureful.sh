@@ -67,4 +67,9 @@ for path in sys.argv[1:]:
     with open(path, "wb") as f:
         f.write(b"\n".join(kept))
 '
+# Our own entities for maps of the demo, the maps stay as they are.
+for additions in "$(dirname "$0")"/map_additions/*.ent; do
+	map="$MOD/primext/maps/$(basename "$additions" .ent)"
+	[ -f "$map.bsp" ] && python3 -I "$(dirname "$0")/entity_patch.py" "$map.bsp" "$additions" "$map.ent"
+done
 echo "featureful content: $copied files copied, $kept already there"
