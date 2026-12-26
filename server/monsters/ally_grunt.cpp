@@ -53,7 +53,7 @@ static const sound_script_default_t SOUND_PAIN = { "HGruntAlly.Pain", CHAN_VOICE
 static const sound_script_default_t SOUND_DIE = { "HGruntAlly.Die", CHAN_VOICE,
 	{ "fgrunt/death1.wav", "fgrunt/death2.wav", "fgrunt/death3.wav", "fgrunt/death4.wav", "fgrunt/death5.wav", "fgrunt/death6.wav" } };
 static const sound_script_default_t SOUND_CALL_MEDIC = { "HGruntAlly.CallMedic", CHAN_VOICE, { "fgrunt/medic.wav" } };
-static const sound_script_default_t SOUND_M249 = { "HGruntAlly.M249", CHAN_WEAPON,
+static const sound_script_default_t SOUND_M249 = { "NPC.M249", CHAN_WEAPON,
 	{ "weapons/saw_fire1.wav", "weapons/saw_fire2.wav", "weapons/saw_fire3.wav" }, { 0.94f, 1.09f } };
 static const sound_script_default_t SOUND_RELOAD_M249 = { "HGruntAlly.ReloadM249", CHAN_WEAPON, { "weapons/saw_reload.wav" } };
 
@@ -90,7 +90,7 @@ void CAllyGrunt::PrecacheGuns( void )
 	PrecacheSoundScript( "HGruntAlly.9MM", SOUND_NPC_9MM );
 	PrecacheSoundScript( "HGruntAlly.GrenadeLaunch", SOUND_NPC_GRENADE_LAUNCH );
 	PrecacheSoundScript( "HGruntAlly.Shotgun", SOUND_NPC_SHOTGUN );
-	PrecacheSoundScript( SOUND_M249 );
+	PrecacheSoundScript( "HGruntAlly.M249", SOUND_M249 );
 	PrecacheSoundScript( SOUND_RELOAD_M249 );
 	m_iBulletShell = PRECACHE_MODEL( "models/saw_shell.mdl" );
 	m_iBulletLink = PRECACHE_MODEL( "models/saw_link.mdl" );
@@ -435,7 +435,7 @@ void CAllyGrunt::HandleAnimEvent( MonsterEvent_t *pEvent )
 	if( shot && HasWeapon( FGRUNT_M249 ))
 	{
 		Shoot();
-		EmitSoundScript( SOUND_M249.name );
+		EmitSoundScript( "HGruntAlly.M249" );
 		CSoundEnt::InsertSound( bits_SOUND_COMBAT, GetAbsOrigin(), 384, 0.3f );
 		return;
 	}

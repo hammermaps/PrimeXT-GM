@@ -16,6 +16,9 @@
 #include "item_sodacan.h"
 #include "entity_sounds.h"
 
+// silent unless sound/soundscripts.json gives them files
+static const sound_script_default_t SOUND_HOOK_ITEMSODA_DRINK = { "ItemSoda.Drink", CHAN_STATIC, {} };
+
 LINK_ENTITY_TO_CLASS( item_sodacan, CItemSoda );
 
 static const sound_script_default_t SOUND_BOUNCE = { "ItemSoda.Bounce", CHAN_WEAPON,
@@ -28,6 +31,7 @@ END_DATADESC()
 
 void CItemSoda :: Precache ( void )
 {
+	PrecacheSoundScript( SOUND_HOOK_ITEMSODA_DRINK );
 	PRECACHE_MODEL( "models/can.mdl" );
 
 	PrecacheSoundScript( SOUND_BOUNCE );
@@ -68,7 +72,7 @@ void CItemSoda::CanTouch ( CBaseEntity *pOther )
 		return;
 	}
 
-	// spoit sound here
+	pOther->EmitSoundScript( "ItemSoda.Drink" );
 
 	pOther->TakeHealth( 1, DMG_GENERIC );// a bit of health.
 

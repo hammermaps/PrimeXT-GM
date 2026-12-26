@@ -55,6 +55,7 @@ public:
 	float m_flNextFlinch;
 
 	void PainSound( void );
+	void DeathSound( void );
 	void AlertSound( void );
 	void IdleSound( void );
 	void AttackSound( void );

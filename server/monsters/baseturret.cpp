@@ -27,6 +27,9 @@
 #include "baseturret.h"
 #include "entity_sounds.h"
 
+// silent unless sound/soundscripts.json gives them files
+static const sound_script_default_t SOUND_HOOK_TURRET_PAIN = { "Turret.Pain", CHAN_VOICE, {} };
+
 static const sound_script_default_t SOUND_ALERT = { "Turret.Alert", CHAN_BODY,
 	{ "turret/tu_alert.wav" }, PITCH_NORM, TURRET_MACHINE_VOLUME };
 static const sound_script_default_t SOUND_DIE = { "Turret.Die", CHAN_BODY,
@@ -150,6 +153,7 @@ void CBaseTurret::Spawn()
 
 void CBaseTurret::Precache( )
 {
+	PrecacheSoundScript( SOUND_HOOK_TURRET_PAIN );
 	PRECACHE_SOUND ("turret/tu_search.wav");
 
 	PrecacheSoundScript( SOUND_ALERT );
@@ -737,6 +741,9 @@ void CBaseTurret :: TraceAttack( entvars_t *pevAttacker, float flDamage, Vector 
 
 int CBaseTurret::TakeDamage(entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType)
 {
+	if( pev->takedamage && pev->deadflag == DEAD_NO )
+		EmitSoundScript( "Turret.Pain" );
+
 	if ( !pev->takedamage )
 		return 0;
 

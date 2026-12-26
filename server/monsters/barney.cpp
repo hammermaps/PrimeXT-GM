@@ -28,7 +28,7 @@ static const sound_script_default_t SOUND_DIE = { "Barney.Die", CHAN_VOICE,
 	{ "barney/ba_die1.wav", "barney/ba_die2.wav", "barney/ba_die3.wav" } };
 static const sound_script_default_t SOUND_FIRE_PISTOL = { "Barney.FirePistol", CHAN_WEAPON,
 	{ "barney/ba_attack2.wav" } };
-static const sound_script_default_t SOUND_FIRE_PYTHON = { "Barney.FirePython", CHAN_WEAPON,
+static const sound_script_default_t SOUND_FIRE_PYTHON = { "NPC.Python", CHAN_WEAPON,
 	{ "weapons/357_shot1.wav", "weapons/357_shot2.wav" } };
 
 BEGIN_DATADESC( CBarney )
@@ -423,7 +423,7 @@ void CBarney :: Precache()
 	PrecacheSoundScript( SOUND_PAIN );
 	PrecacheSoundScript( SOUND_DIE );
 	PrecacheSoundScript( SOUND_FIRE_PISTOL );
-	PrecacheSoundScript( SOUND_FIRE_PYTHON );
+	PrecacheSoundScript( "Barney.FirePython", SOUND_FIRE_PYTHON );
 }	
 
 // Init talk data

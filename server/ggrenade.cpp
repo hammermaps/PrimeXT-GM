@@ -321,7 +321,7 @@ void CGrenade::SlideTouch( CBaseEntity *pOther )
 
 void CGrenade :: BounceSound( void )
 {
-	EmitSoundScript( "Grenade.Bounce" );
+	EmitSoundScript( "HandGrenade.Bounce" );
 }
 
 void CGrenade :: TumbleThink( void )

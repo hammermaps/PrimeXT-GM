@@ -108,7 +108,7 @@ void CHornet :: Spawn( void )
 	SetThink( &CHornet::StartTrack );
 
 	CBaseEntity *pShooter = Instance( pev->owner );
-	( pShooter ? pShooter : this )->EmitSoundScript( "Hornet.Fire" );
+	( pShooter ? pShooter : this )->EmitSoundScript( pShooter && FClassnameIs( pShooter->pev, "monster_alien_grunt" ) ? "AlienGrunt.Fire" : "Hornet.Fire" );
 
 	if ( !FNullEnt(pev->owner) && (pev->owner->v.flags & FL_CLIENT) )
 	{
@@ -133,6 +133,7 @@ void CHornet :: Precache()
 	iHornetTrail = PRECACHE_MODEL("sprites/laserbeam.spr");
 
 	PrecacheSoundScript( SOUND_FIRE );
+	PrecacheSoundScript( "AlienGrunt.Fire", SOUND_FIRE );
 	PrecacheSoundScript( SOUND_BUZZ );
 	PrecacheSoundScript( SOUND_DIE );
 }	

@@ -25,7 +25,7 @@
 
 LINK_ENTITY_TO_CLASS( func_mortar_field, CFuncMortarField );
 
-static const sound_script_default_t SOUND_LAUNCH = { "MortarField.Launch", CHAN_VOICE,
+static const sound_script_default_t SOUND_LAUNCH = { "Mortar.Launch", CHAN_VOICE,
 	{ "weapons/mortar.wav" }, { 95, 124 }, 1.0f, ATTN_NONE };
 
 BEGIN_DATADESC( CFuncMortarField )
@@ -135,7 +135,7 @@ void CFuncMortarField :: FieldUse( CBaseEntity *pActivator, CBaseEntity *pCaller
 		break;
 	}
 
-	EmitSoundScript( "MortarField.Launch" );
+	EmitSoundScript( "Mortar.Launch" );
 
 	float t = 2.5;
 	for (int i = 0; i < m_iCount; i++)

@@ -22,6 +22,9 @@
 #include	"tentacle.h"
 #include "entity_sounds.h"
 
+// silent unless sound/soundscripts.json gives them files
+static const sound_script_default_t SOUND_HOOK_TENTACLE_PAIN = { "Tentacle.Pain", CHAN_VOICE, {} };
+
 LINK_ENTITY_TO_CLASS( monster_tentacle, CTentacle );
 
 BEGIN_DATADESC( CTentacle )
@@ -127,6 +130,7 @@ void CTentacle :: Spawn( )
 
 void CTentacle :: Precache( )
 {
+	PrecacheSoundScript( SOUND_HOOK_TENTACLE_PAIN );
 	PRECACHE_MODEL("models/tentacle2.mdl");
 
 
@@ -783,6 +787,7 @@ void CTentacle :: HitTouch( CBaseEntity *pOther )
 
 int CTentacle::TakeDamage( entvars_t* pevInflictor, entvars_t* pevAttacker, float flDamage, int bitsDamageType )
 {
+	EmitSoundScript( "Tentacle.Pain" );
 	if (flDamage > pev->health)
 	{
 		pev->health = 1;

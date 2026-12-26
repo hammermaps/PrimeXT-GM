@@ -256,6 +256,11 @@ void CHeadCrab :: Precache()
 	PrecacheSoundScript( SOUND_DIE );
 	PrecacheSoundScript( SOUND_BITE );
 	PrecacheSoundScript( SOUND_LEAP );
+	if( !FStrEq( SoundPrefix(), "Headcrab" ))
+	{
+		for( const sound_script_default_t *sound : { &SOUND_IDLE, &SOUND_ALERT, &SOUND_PAIN, &SOUND_ATTACK, &SOUND_DIE, &SOUND_BITE, &SOUND_LEAP } )
+			PrecacheSoundScript( va( "%s%s", SoundPrefix(), strchr( sound->name, '.' )), *sound );
+	}
 }	
 
 
@@ -387,7 +392,7 @@ int CHeadCrab :: TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, fl
 
 void CHeadCrab :: IdleSound ( void )
 {
-	EmitSoundScript( "Headcrab.Idle", GetVoice() );
+	EmitSoundScript( va( "%s.Idle", SoundPrefix( )), GetVoice() );
 }
 
 //=========================================================
@@ -395,7 +400,7 @@ void CHeadCrab :: IdleSound ( void )
 //=========================================================
 void CHeadCrab :: AlertSound ( void )
 {
-	EmitSoundScript( "Headcrab.Alert", GetVoice() );
+	EmitSoundScript( va( "%s.Alert", SoundPrefix( )), GetVoice() );
 }
 
 //=========================================================
@@ -403,7 +408,7 @@ void CHeadCrab :: AlertSound ( void )
 //=========================================================
 void CHeadCrab :: PainSound ( void )
 {
-	EmitSoundScript( "Headcrab.Pain", GetVoice() );
+	EmitSoundScript( va( "%s.Pain", SoundPrefix( )), GetVoice() );
 }
 
 //=========================================================
@@ -411,22 +416,22 @@ void CHeadCrab :: PainSound ( void )
 //=========================================================
 void CHeadCrab :: DeathSound ( void )
 {
-	EmitSoundScript( "Headcrab.Die", GetVoice() );
+	EmitSoundScript( va( "%s.Die", SoundPrefix( )), GetVoice() );
 }
 
 void CHeadCrab :: LeapSound ( void )
 {
-	EmitSoundScript( "Headcrab.Leap", GetVoice() );
+	EmitSoundScript( va( "%s.Leap", SoundPrefix( )), GetVoice() );
 }
 
 void CHeadCrab :: AttackSound ( void )
 {
-	EmitSoundScript( "Headcrab.Attack", GetVoice() );
+	EmitSoundScript( va( "%s.Attack", SoundPrefix( )), GetVoice() );
 }
 
 void CHeadCrab :: BiteSound ( void )
 {
-	EmitSoundScript( "Headcrab.Bite", GetVoice() );
+	EmitSoundScript( va( "%s.Bite", SoundPrefix( )), GetVoice() );
 }
 
 Schedule_t* CHeadCrab :: GetScheduleOfType ( int Type )

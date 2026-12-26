@@ -78,6 +78,7 @@ public:
 
 	void AttackSound( void );
 	void AlertSound( void );
+	void PainSound( void );
 	void UpdateMotion( void );
 	float ObstacleDistance( CBaseEntity *pTarget );
 	void MakeVectors( void );

@@ -22,40 +22,6 @@ extern Schedule_t	slHCRangeAttack1Fast[];
 
 LINK_ENTITY_TO_CLASS( monster_babycrab, CBabyCrab );
 
-const char *CBabyCrab::pIdleSounds[] =
-{
-	"headcrab/hc_idle1.wav",
-	"headcrab/hc_idle2.wav",
-	"headcrab/hc_idle3.wav",
-};
-const char *CBabyCrab::pAlertSounds[] =
-{
-	"headcrab/hc_alert1.wav",
-};
-const char *CBabyCrab::pPainSounds[] =
-{
-	"headcrab/hc_pain1.wav",
-	"headcrab/hc_pain2.wav",
-	"headcrab/hc_pain3.wav",
-};
-const char *CBabyCrab::pAttackSounds[] =
-{
-	"headcrab/hc_attack1.wav",
-	"headcrab/hc_attack2.wav",
-	"headcrab/hc_attack3.wav",
-};
-
-const char *CBabyCrab::pDeathSounds[] =
-{
-	"headcrab/hc_die1.wav",
-	"headcrab/hc_die2.wav",
-};
-
-const char *CBabyCrab::pBiteSounds[] =
-{
-	"headcrab/hc_headbite.wav",
-};
-
 void CBabyCrab :: Spawn( void )
 {
 	Precache( );
@@ -83,13 +49,7 @@ void CBabyCrab :: Spawn( void )
 
 void CBabyCrab :: Precache( void )
 {
-	PRECACHE_SOUND_ARRAY(pIdleSounds);
-	PRECACHE_SOUND_ARRAY(pAlertSounds);
-	PRECACHE_SOUND_ARRAY(pPainSounds);
-	PRECACHE_SOUND_ARRAY(pAttackSounds);
-	PRECACHE_SOUND_ARRAY(pDeathSounds);
-	PRECACHE_SOUND_ARRAY(pBiteSounds);
-
+	CHeadCrab::Precache();	// the sound scripts under their names "Babycrab.*"
 	PRECACHE_MODEL( "models/baby_headcrab.mdl" );
 }
 

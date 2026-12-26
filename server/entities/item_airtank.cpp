@@ -15,6 +15,9 @@
 #include "item_airtank.h"
 #include "entity_sounds.h"
 
+// silent unless sound/soundscripts.json gives them files
+static const sound_script_default_t SOUND_HOOK_AIRTANK_REFILL = { "AirTank.Refill", CHAN_ITEM, {} };
+
 LINK_ENTITY_TO_CLASS(item_airtank, CAirtank);
 
 static const sound_script_default_t SOUND_SUPPLY = { "AirTank.Supply", CHAN_VOICE,
@@ -52,6 +55,7 @@ void CAirtank :: Spawn( void )
 
 void CAirtank::Precache( void )
 {
+	PrecacheSoundScript( SOUND_HOOK_AIRTANK_REFILL );
 	PRECACHE_MODEL("models/w_oxygen.mdl");
 
 	PrecacheSoundScript( SOUND_SUPPLY );
@@ -71,6 +75,8 @@ void CAirtank :: Killed( entvars_t *pevAttacker, int iGib )
 
 void CAirtank::TankThink( void )
 {
+	EmitSoundScript( "AirTank.Refill" );
+
 	// Fire trigger
 	m_state = 1;
 	SUB_UseTargets( this, USE_TOGGLE, 0 );

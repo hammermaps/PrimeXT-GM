@@ -22,6 +22,10 @@
 #include "scripted_sequence.h"
 #include "game_features.h"
 
+// silent unless sound/soundscripts.json gives them files
+static const sound_script_default_t SOUND_HOOK_HASSASSIN_DIE = { "HAssassin.Die", CHAN_VOICE, {} };
+static const sound_script_default_t SOUND_HOOK_HASSASSIN_PAIN = { "HAssassin.Pain", CHAN_VOICE, {} };
+
 #define SCRIPT_JUMP_HEIGHT	72	// jump of a script without a target
 
 LINK_ENTITY_TO_CLASS( monster_human_assassin, CHAssassin );
@@ -52,6 +56,12 @@ extern DLL_GLOBAL int  g_iSkillLevel;
 //=========================================================
 void CHAssassin :: DeathSound ( void )
 {
+	EmitSoundScript( "HAssassin.Die" );
+}
+
+void CHAssassin :: PainSound ( void )
+{
+	EmitSoundScript( "HAssassin.Pain" );
 }
 
 //=========================================================
@@ -240,6 +250,7 @@ void CHAssassin :: Spawn()
 //=========================================================
 void CHAssassin :: Precache()
 {
+	PrecacheSoundScript( SOUND_HOOK_HASSASSIN_DIE ); PrecacheSoundScript( SOUND_HOOK_HASSASSIN_PAIN );
 	if (pev->model)
 		PRECACHE_MODEL((char*)STRING(pev->model)); //LRC
 	else

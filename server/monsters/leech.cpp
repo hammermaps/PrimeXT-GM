@@ -37,6 +37,10 @@
 #include	"leech.h"
 #include "entity_sounds.h"
 
+// silent unless sound/soundscripts.json gives them files
+static const sound_script_default_t SOUND_HOOK_LEECH_PAIN = { "Leech.Pain", CHAN_VOICE, {} };
+static const sound_script_default_t SOUND_HOOK_LEECH_DIE = { "Leech.Die", CHAN_VOICE, {} };
+
 LINK_ENTITY_TO_CLASS( monster_leech, CLeech );
 
 BEGIN_DATADESC( CLeech )
@@ -170,6 +174,11 @@ void CLeech::AttackSound( void )
 }
 
 
+void CLeech::PainSound( void )
+{
+	EmitSoundScript( "Leech.Pain" );
+}
+
 void CLeech::AlertSound( void )
 {
 	EmitSoundScript( "Leech.Alert" );
@@ -178,6 +187,7 @@ void CLeech::AlertSound( void )
 
 void CLeech::Precache( void )
 {
+	PrecacheSoundScript( SOUND_HOOK_LEECH_PAIN ); PrecacheSoundScript( SOUND_HOOK_LEECH_DIE );
 	//PRECACHE_MODEL("models/icky.mdl");
 	if (pev->model)
 		PRECACHE_MODEL((char*)STRING(pev->model)); //LRC
@@ -598,6 +608,7 @@ void CLeech::SwimThink( void )
 
 void CLeech::Killed(entvars_t *pevAttacker, int iGib)
 {
+	EmitSoundScript( "Leech.Die" );
 	Vector			vecSplatDir;
 	TraceResult		tr;
 

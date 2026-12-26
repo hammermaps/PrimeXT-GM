@@ -82,6 +82,7 @@ public:
 	void RunAI( void );
 	void RunTask ( Task_t *pTask );
 	void DeathSound ( void );
+	void PainSound ( void );
 	void IdleSound ( void );
 	CUSTOM_SCHEDULES;
 

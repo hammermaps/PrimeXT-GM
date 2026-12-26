@@ -23,6 +23,10 @@
 #include "entity_sounds.h"
 #include "skill_values.h"
 
+// silent unless sound/soundscripts.json gives them files
+static const sound_script_default_t SOUND_HOOK_PANTHEREYE_ALERT = { "PantherEye.Alert", CHAN_VOICE, {} };
+static const sound_script_default_t SOUND_HOOK_PANTHEREYE_PAIN = { "PantherEye.Pain", CHAN_VOICE, {} };
+
 enum
 {
 	PANTHEREYE_AE_STRIKE_LEFT = 1,
@@ -54,6 +58,8 @@ public:
 	void SetYawSpeed( void ) override { pev->yaw_speed = 90; }
 	void HandleAnimEvent( MonsterEvent_t *pEvent ) override;
 
+	void AlertSound( void ) override { EmitSoundScript( "PantherEye.Alert" ); }
+	void PainSound( void ) override { EmitSoundScript( "PantherEye.Pain" ); }
 	void IdleSound( void ) override { EmitSoundScript( "PantherEye.Idle" ); }
 	void DeathSound( void ) override { EmitSoundScript( "PantherEye.Die" ); }
 
@@ -120,6 +126,7 @@ IMPLEMENT_CUSTOM_SCHEDULES( CPantherEye, CSquadMonster );
 
 void CPantherEye::Precache( void )
 {
+	PrecacheSoundScript( SOUND_HOOK_PANTHEREYE_ALERT ); PrecacheSoundScript( SOUND_HOOK_PANTHEREYE_PAIN );
 	PRECACHE_MODEL( pev->model ? STRING( pev->model ) : "models/panthereye.mdl" );
 
 	PrecacheSoundScript( SOUND_IDLE );

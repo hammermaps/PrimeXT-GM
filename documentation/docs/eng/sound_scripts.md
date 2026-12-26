@@ -66,7 +66,7 @@ Sounds in the column "Based on" pass on their changes: `NPC.AttackHit` changes t
 | | `Gonome.SpitTouch`, `Gonome.SpitHit` | `NPC.*` |
 | monster_pitdrone | `PitDrone.` `Idle`, `Alert`, `Pain`, `Die`, `AttackHit`, `AttackMiss`, `SpikeHitWorld`, `SpikeHitBody` | |
 | monster_shockroach | `Shockroach.` `Idle`, `Alert`, `Pain`, `Die`, `Leap`, `Attack`, `Bite` | |
-| monster_headcrab, monster_babycrab | `Headcrab.` `Idle`, `Alert`, `Pain`, `Attack`, `Leap`, `Bite`, `Die` | |
+| monster_headcrab | `Headcrab.` `Idle`, `Alert`, `Pain`, `Attack`, `Leap`, `Bite`, `Die` | |
 | Hornets | `Hornet.` `Fire`, `Buzz`, `Die` | |
 | monster_houndeye | `HoundEye.` `Idle`, `Alert`, `Pain`, `Die`, `Warn`, `Warmup`, `Sonic`, `Anger1`, `Anger2` | |
 | monster_human_assassin | `HAssassin.` `Shot`, `Footstep`, `Cloak` | |
@@ -121,6 +121,23 @@ Sounds in the column "Based on" pass on their changes: `NPC.AttackHit` changes t
 | monster_zombie | `Zombie.` `Idle`, `Alert`, `Attack`, `Pain` | |
 | | `Zombie.AttackHit`, `Zombie.AttackMiss` | `NPC.*` |
 
+### Silent sounds
+
+These sounds have no files of their own, as in the original game. `sound/soundscripts.json` can give them some:
+
+`Zombie.Die`, `HAssassin.Pain`, `HAssassin.Die`, `Leech.Pain`, `Leech.Die`, `Turret.Pain` (all turrets), `Barnacle.Pain`, `Tentacle.Pain`, `Apache.Pain`, `Osprey.Pain`, `RoboCop.Pain`, `PantherEye.Alert`, `PantherEye.Pain`, `Floater.Alert`, `Floater.Idle`, `Archer.Idle`, `AirTank.Refill`, `ItemSoda.Drink`
+
+### Sounds of one kind of entity
+
+| Name | Based on |
+| --- | --- |
+| `Babycrab.` `Idle`, `Alert`, `Pain`, `Attack`, `Leap`, `Bite`, `Die` | `Headcrab.` |
+| `AlienGrunt.Fire` | `Hornet.Fire` |
+| `HGruntAlly.M249` | `NPC.M249` |
+| `Barney.FirePython` | `NPC.Python` |
+| `HandGrenade.Bounce` | `Grenade.Bounce` |
+| `Apache.Crash`, `Osprey.Crash` | `NPC.Crash` |
+
 ### Player, items and objects
 
 | Entity | Names | Based on |
@@ -154,7 +171,7 @@ Sounds in the column "Based on" pass on their changes: `NPC.AttackHit` changes t
 | | Breaking: `Breakable.` `BustWood`, `BustFlesh`, `BustMetal`, `BustComputer`, `BustGlass`, `BustConcrete`, `BustRocks`, `BustCeiling` | |
 | func_pushable | `Pushable.Move` | |
 | func_light | `FuncLight.Break`, `FuncLight.Spark` | |
-| func_mortar_field | `MortarField.Launch` | |
+| func_mortar_field | `Mortar.Launch` | |
 | env_warpball | `WarpBall.Start`, `WarpBall.Flash` | |
 | trigger_jump | `TriggerJump.Self`, `TriggerJump.Other` | Silent without the file |
 | env_rope, env_electrified_wire | `Rope.Grab`, `Rope.Creak` | |

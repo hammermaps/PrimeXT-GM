@@ -147,6 +147,11 @@ void SoundScripts_PrecacheCommon( void )
 	for( const sound_script_default_t &sound : g_commonSounds )
 		CBaseEntity::PrecacheSoundScript( sound );
 	CBaseEntity::PrecacheSoundScript( "Weapon.Pickup", SOUND_ITEM_PICKUP );
+	for( const sound_script_default_t &sound : g_commonSounds )
+	{
+		if( FStrEq( sound.name, "Grenade.Bounce" ))
+			CBaseEntity::PrecacheSoundScript( "HandGrenade.Bounce", sound );
+	}
 }
 
 static void PrecacheScript( const char *name, const sound_script_t *script )

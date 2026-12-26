@@ -27,6 +27,10 @@
 #include "skill_values.h"
 #include "visuals.h"
 
+// silent unless sound/soundscripts.json gives them files
+static const sound_script_default_t SOUND_HOOK_FLOATER_ALERT = { "Floater.Alert", CHAN_VOICE, {} };
+static const sound_script_default_t SOUND_HOOK_FLOATER_IDLE = { "Floater.Idle", CHAN_VOICE, {} };
+
 #define bits_MEMORY_FLOATER_PROVOKED	bits_MEMORY_CUSTOM1
 
 static const sound_script_default_t SOUND_PAIN = { "Floater.Pain", CHAN_VOICE,
@@ -60,6 +64,8 @@ public:
 	float HearingSensitivity( void ) override { return IsProvoked() ? 1.0f : 0.6f; }
 
 	void PainSound( void ) override;
+	void AlertSound( void ) override { EmitSoundScript( "Floater.Alert" ); }
+	void IdleSound( void ) override { EmitSoundScript( "Floater.Idle" ); }
 	int TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType ) override;
 	void Killed( entvars_t *pevAttacker, int iGib ) override;
 	void GibMonster( void ) override;
@@ -160,6 +166,7 @@ IMPLEMENT_CUSTOM_SCHEDULES( CFloater, CBaseMonster );
 
 void CFloater::Precache( void )
 {
+	PrecacheSoundScript( SOUND_HOOK_FLOATER_ALERT ); PrecacheSoundScript( SOUND_HOOK_FLOATER_IDLE );
 	PRECACHE_MODEL( pev->model ? STRING( pev->model ) : "models/floater.mdl" );
 
 	for( const sound_script_default_t *sound : { &SOUND_PAIN, &SOUND_HOWL, &SOUND_BLOAT, &SOUND_EXPLODE } )

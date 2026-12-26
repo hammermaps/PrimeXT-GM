@@ -39,6 +39,7 @@ public:
 	bool IsDisplaceable( void ) const override { return true; }
 	void Spawn( void );
 	void Precache( void );
+	virtual const char *SoundPrefix( void ) const { return "Headcrab"; }	// of the sound scripts
 	void RunTask ( Task_t *pTask );
 	void StartTask ( Task_t *pTask );
 	void SetYawSpeed ( void );

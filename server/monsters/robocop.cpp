@@ -32,6 +32,9 @@
 #include "visuals.h"
 #include "skill_values.h"
 
+// silent unless sound/soundscripts.json gives them files
+static const sound_script_default_t SOUND_HOOK_ROBOCOP_PAIN = { "RoboCop.Pain", CHAN_VOICE, {} };
+
 #define ROBOCOP_DAMAGE			( DMG_ENERGYBEAM | DMG_CRUSH | DMG_MORTAR | DMG_BLAST )
 #define ROBOCOP_DEATH_DURATION		2.1f
 
@@ -294,6 +297,7 @@ void CRoboCop::Spawn( void )
 
 void CRoboCop::Precache( void )
 {
+	PrecacheSoundScript( SOUND_HOOK_ROBOCOP_PAIN );
 	PRECACHE_MODEL( pev->model ? (char *)STRING( pev->model ) : "models/robocop.mdl" );
 	PRECACHE_MODEL( "models/grenade.mdl" );
 	m_iGibModel = PRECACHE_MODEL( "models/metalplategibs.mdl" );
@@ -506,6 +510,7 @@ void CRoboCop::TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vecDi
 
 int CRoboCop::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType )
 {
+	EmitSoundScript( "RoboCop.Pain" );
 	if( IsAlive( ))
 	{
 		if( !( bitsDamageType & ROBOCOP_DAMAGE ))

@@ -17,6 +17,9 @@
 #include "entity_sounds.h"
 #include "entity_templates.h"
 
+// silent unless sound/soundscripts.json gives them files
+static const sound_script_default_t SOUND_HOOK_OSPREY_PAIN = { "Osprey.Pain", CHAN_VOICE, {} };
+
 LINK_ENTITY_TO_CLASS( monster_osprey, COsprey );
 
 static const sound_script_default_t SOUND_ROTOR = { "Osprey.Rotor", CHAN_STATIC,
@@ -106,6 +109,7 @@ void COsprey :: Spawn( void )
 
 void COsprey::Precache( void )
 {
+	PrecacheSoundScript( SOUND_HOOK_OSPREY_PAIN );
 	UTIL_PrecacheOther( Fleet().trooper );
 	EntityTemplates_PrecacheChildren( this, Fleet().trooper );
 
@@ -124,7 +128,7 @@ void COsprey::Precache( void )
 	m_iEngineGibs = PRECACHE_MODEL( (char *)Fleet().engineGibs );
 
 	PrecacheSoundScript( SOUND_ROTOR );
-	PrecacheSoundScript( SOUND_NPC_CRASH );
+	PrecacheSoundScript( "Osprey.Crash", SOUND_NPC_CRASH );
 }
 
 void COsprey::CommandUse( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
@@ -398,6 +402,7 @@ void COsprey::Update( void )
 
 int COsprey::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType )
 {
+	EmitSoundScript( "Osprey.Pain" );
 	// it does not fight, so its enemy is whoever shoots at it
 	m_hEnemy = Instance( pevAttacker );
 	m_MonsterState = MONSTERSTATE_COMBAT;
@@ -679,7 +684,7 @@ void COsprey :: DyingThink( void )
 			WRITE_BYTE( 0 );		// speed
 		MESSAGE_END();
 
-		EmitSoundScript( "NPC.Crash" );
+		EmitSoundScript( "Osprey.Crash" );
 
 		RadiusDamage( vecOrigin, pev, pev, 300, CLASS_NONE, DMG_BLAST );
 

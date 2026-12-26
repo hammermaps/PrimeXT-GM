@@ -19,6 +19,9 @@
 #include	"zombie.h"
 #include "entity_sounds.h"
 
+// silent unless sound/soundscripts.json gives them files
+static const sound_script_default_t SOUND_HOOK_ZOMBIE_DIE = { "Zombie.Die", CHAN_VOICE, {} };
+
 LINK_ENTITY_TO_CLASS( monster_zombie, CZombie );
 
 static const sound_script_default_t SOUND_ATTACK = { "Zombie.Attack", CHAN_VOICE,
@@ -80,6 +83,11 @@ void CZombie :: PainSound( void )
 {
 	if (RANDOM_LONG(0,5) < 2)
 		EmitSoundScript( "Zombie.Pain" );
+}
+
+void CZombie :: DeathSound( void )
+{
+	EmitSoundScript( "Zombie.Die" );
 }
 
 void CZombie :: AlertSound( void )
@@ -212,6 +220,7 @@ void CZombie :: Spawn()
 //=========================================================
 void CZombie :: Precache()
 {
+	PrecacheSoundScript( SOUND_HOOK_ZOMBIE_DIE );
 	if (pev->model)
 		PRECACHE_MODEL((char*)STRING(pev->model)); //LRC
 	else

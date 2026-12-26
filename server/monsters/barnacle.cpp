@@ -20,6 +20,9 @@
 #include "skill_values.h"
 #include "entity_sounds.h"
 
+// silent unless sound/soundscripts.json gives them files
+static const sound_script_default_t SOUND_HOOK_BARNACLE_PAIN = { "Barnacle.Pain", CHAN_WEAPON, {} };
+
 LINK_ENTITY_TO_CLASS( monster_barnacle, CBarnacle );
 
 static const sound_script_default_t SOUND_BITE = { "Barnacle.Bite", CHAN_WEAPON,
@@ -112,6 +115,7 @@ void CBarnacle :: Spawn()
 
 int CBarnacle::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType )
 {
+	EmitSoundScript( "Barnacle.Pain" );
 	if ( bitsDamageType & DMG_CLUB )
 	{
 		flDamage = pev->health;
@@ -351,6 +355,7 @@ void CBarnacle :: WaitTillDead ( void )
 //=========================================================
 void CBarnacle :: Precache()
 {
+	PrecacheSoundScript( SOUND_HOOK_BARNACLE_PAIN );
 	if (pev->model)
 		PRECACHE_MODEL((char*)STRING(pev->model)); //LRC
 	else

@@ -25,6 +25,7 @@ class CBabyCrab : public CHeadCrab
 public:
 	void Spawn( void );
 	void Precache( void );
+	const char *SoundPrefix( void ) const override { return "Babycrab"; }
 	void SetYawSpeed ( void );
 	float GetDamageAmount( void ) { return GetSkillValue( "headcrab_dmg_bite" ) * 0.3; }
 	BOOL CheckRangeAttack1 ( float flDot, float flDist );
@@ -32,10 +33,4 @@ public:
 	virtual int GetVoicePitch( void ) { return PITCH_NORM + RANDOM_LONG(40,50); }
 	virtual float GetSoundVolue( void ) { return 0.8; }
 
-	static const char *pIdleSounds[];
-	static const char *pAlertSounds[];
-	static const char *pPainSounds[];
-	static const char *pAttackSounds[];
-	static const char *pDeathSounds[];
-	static const char *pBiteSounds[];
 };

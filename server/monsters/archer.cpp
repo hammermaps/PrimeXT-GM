@@ -26,6 +26,9 @@
 #include "visuals.h"
 #include "skill_values.h"
 
+// silent unless sound/soundscripts.json gives them files
+static const sound_script_default_t SOUND_HOOK_ARCHER_IDLE = { "Archer.Idle", CHAN_VOICE, {} };
+
 #define ARCHER_AE_BITE			1
 #define ARCHER_AE_ZAP			2
 #define ARCHER_AE_ZAP_ALT		3
@@ -81,6 +84,7 @@ public:
 		EmitSoundScript( "Archer.Alert" );
 		m_flAttackSoundTime = gpGlobals->time + RANDOM_FLOAT( 1.5f, 3.0f );
 	}
+	void IdleSound( void ) override { EmitSoundScript( "Archer.Idle" ); }
 	void PainSound( void ) override { EmitSoundScript( "Archer.Pain" ); }
 	void DeathSound( void ) override { EmitSoundScript( "Archer.Die" ); }
 
@@ -153,6 +157,7 @@ void CArcher::Spawn( void )
 
 void CArcher::Precache( void )
 {
+	PrecacheSoundScript( SOUND_HOOK_ARCHER_IDLE );
 	PRECACHE_MODEL( pev->model ? (char *)STRING( pev->model ) : "models/archer.mdl" );
 	PRECACHE_MODEL( "sprites/lgtning.spr" );
 	PrecacheSoundScript( SOUND_BITE );

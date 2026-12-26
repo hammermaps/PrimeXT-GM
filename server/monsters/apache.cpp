@@ -16,6 +16,9 @@
 #include "apache.h"
 #include "entity_sounds.h"
 
+// silent unless sound/soundscripts.json gives them files
+static const sound_script_default_t SOUND_HOOK_APACHE_PAIN = { "Apache.Pain", CHAN_VOICE, {} };
+
 LINK_ENTITY_TO_CLASS( monster_apache, CApache );
 
 static const sound_script_default_t SOUND_ROTOR = { "Apache.Rotor", CHAN_STATIC,
@@ -90,6 +93,7 @@ void CApache :: Spawn( void )
 
 void CApache::Precache( void )
 {
+	PrecacheSoundScript( SOUND_HOOK_APACHE_PAIN );
 	if (pev->model)
 		PRECACHE_MODEL((char*)STRING(pev->model)); //LRC
 	else
@@ -112,7 +116,7 @@ void CApache::Precache( void )
 
 	PrecacheSoundScript( SOUND_ROTOR );
 	PrecacheSoundScript( SOUND_FIRE_GUN );
-	PrecacheSoundScript( SOUND_NPC_CRASH );
+	PrecacheSoundScript( "Apache.Crash", SOUND_NPC_CRASH );
 }
 
 void CApache::NullThink( void )
@@ -295,7 +299,7 @@ void CApache :: DyingThink( void )
 			WRITE_BYTE( 0 );		// speed
 		MESSAGE_END();
 
-		EmitSoundScript( "NPC.Crash" );
+		EmitSoundScript( "Apache.Crash" );
 
 		RadiusDamage( vecOrigin, pev, pev, 300, CLASS_NONE, DMG_BLAST );
 
@@ -839,6 +843,7 @@ void CApache :: ShowDamage( void )
 
 int CApache :: TakeDamage( entvars_t* pevInflictor, entvars_t* pevAttacker, float flDamage, int bitsDamageType )
 {
+	EmitSoundScript( "Apache.Pain" );
 	if (pevInflictor->owner == edict())
 		return 0;
 
