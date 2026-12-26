@@ -65,6 +65,19 @@ Values that the map sets for an entity (model, health, render mode, class) alway
 
 This works for attacks of the monsters that use the usual test (not the kicks and swipes of the gargantuas). The sounds of the attacks are changed with `soundscripts`.
 
+## When a monster attacks
+
+`check_melee_attack1` and `check_melee_attack2`, for example `{ "distance": 100, "dot": 0.5 }`: the monster uses its first or second melee attack when the enemy is at most this far away and this far in front (cosine of the angle). The property replaces the own test of the monster; a value that is left out is 64 or 0.7.
+
+`leap_attack` changes the jump of `monster_headcrab` (also the babies and the shock roach) and `monster_panthereye` at their enemy:
+
+| Property | Content |
+|---|---|
+| `damage_info` | `damage` of the hit |
+| `punchangle` | kick of the view of a player: `pitch`, `yaw`, `roll` |
+| `max_jump_speed` | fastest jump, a smaller value makes it shorter |
+| `max_jump_height` | highest point of the arc above the monster |
+
 ## Gibs
 
 `gib_disposition` lists the pieces a gibbed monster leaves behind, in place of the usual ones. A model of the map (key `gibmodel`) comes first.

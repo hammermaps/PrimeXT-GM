@@ -18,6 +18,7 @@
 
 #include	"headcrab.h"
 #include "entity_sounds.h"
+#include "../entity_templates.h"
 
 LINK_ENTITY_TO_CLASS( monster_headcrab, CHeadCrab );
 
@@ -174,6 +175,7 @@ void CHeadCrab :: HandleAnimEvent( MonsterEvent_t *pEvent )
 				float height = (m_hEnemy->EyePosition().z - GetAbsOrigin().z);
 				if (height < 16)
 					height = 16;
+				height = Q_min( height, EntityTemplates_LeapHeight( this, height ));
 				float speed = sqrt( 2 * gravity * height );
 				float time = speed / gravity;
 
@@ -187,9 +189,10 @@ void CHeadCrab :: HandleAnimEvent( MonsterEvent_t *pEvent )
 				// Don't jump too far/fast
 				float distance = vecJumpDir.Length();
 				
-				if (distance > 650)
+				const float maxSpeed = EntityTemplates_LeapSpeed( this, 650.0f );
+				if (distance > maxSpeed)
 				{
-					vecJumpDir = vecJumpDir * ( 650.0 / distance );
+					vecJumpDir = vecJumpDir * ( maxSpeed / distance );
 				}
 			}
 			else
@@ -310,7 +313,8 @@ void CHeadCrab :: LeapTouch ( CBaseEntity *pOther )
 	{
 		BiteSound();
 		
-		pOther->TakeDamage( pev, pev, GetDamageAmount(), DMG_SLASH );
+		pOther->TakeDamage( pev, pev, EntityTemplates_LeapDamage( this, GetDamageAmount( )), DMG_SLASH );
+		EntityTemplates_LeapPunch( this, pOther );
 	}
 
 	SetTouch( NULL );

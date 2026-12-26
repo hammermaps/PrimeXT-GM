@@ -22,6 +22,7 @@
 #include "squadmonster.h"
 #include "entity_sounds.h"
 #include "skill_values.h"
+#include "../entity_templates.h"
 
 // silent unless sound/soundscripts.json gives them files
 static const sound_script_default_t SOUND_HOOK_PANTHEREYE_ALERT = { "PantherEye.Alert", CHAN_VOICE, {} };
@@ -215,14 +216,15 @@ void CPantherEye::Leap( void )
 
 	const float gravity = Q_max( CVAR_GET_FLOAT( "sv_gravity" ), 1.0f );
 	const Vector target = m_hEnemy->GetAbsOrigin() + m_hEnemy->pev->view_ofs;
-	const float height = bound( 16.0f, target.z - GetAbsOrigin().z, PANTHEREYE_LEAP_HEIGHT );
+	const float height = bound( 16.0f, target.z - GetAbsOrigin().z, EntityTemplates_LeapHeight( this, PANTHEREYE_LEAP_HEIGHT ));
 	const float rise = sqrt( 2.0f * gravity * height );
 
 	Vector velocity = ( target - GetAbsOrigin( )) * ( gravity / rise );
 	velocity.z = rise;
 	const float speed = velocity.Length();
-	if( speed > PANTHEREYE_LEAP_SPEED )
-		velocity = velocity * ( PANTHEREYE_LEAP_SPEED / speed );
+	const float maxSpeed = EntityTemplates_LeapSpeed( this, PANTHEREYE_LEAP_SPEED );
+	if( speed > maxSpeed )
+		velocity = velocity * ( maxSpeed / speed );
 	SetAbsVelocity( velocity );
 
 	m_flNextLeapTime = gpGlobals->time + PANTHEREYE_LEAP_DELAY;
@@ -237,12 +239,13 @@ void CPantherEye::LeapTouch( CBaseEntity *pOther )
 	if( !FBitSet( pev->flags, FL_ONGROUND ))
 	{
 		EmitSoundScript( "PantherEye.AttackHit" );
-		pOther->TakeDamage( pev, pev, GetSkillValue( "panthereye_dmg_claw" ), DMG_SLASH );
+		pOther->TakeDamage( pev, pev, EntityTemplates_LeapDamage( this, GetSkillValue( "panthereye_dmg_claw" )), DMG_SLASH );
 		if( pOther->IsPlayer( ))
 		{
 			pOther->pev->punchangle.x = 5.0f;
 			pOther->pev->punchangle.z = RANDOM_LONG( 0, 1 ) ? 15.0f : -15.0f;
 		}
+		EntityTemplates_LeapPunch( this, pOther );
 	}
 
 	// the engine overwrites the velocity after a touch, so it is slowed down in the next think

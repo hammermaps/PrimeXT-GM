@@ -74,6 +74,13 @@ float EntityTemplates_Skill( const CBaseEntity *entity, const char *name );
 // "trace_hull_attacks": changes the attack of the current animation event, and what it does to the one that was hit
 void EntityTemplates_MeleeTrace( class CBaseMonster *monster, float &distance, float &height, int &damage, int &types );
 void EntityTemplates_MeleeAftermath( class CBaseMonster *monster, int event, CBaseEntity *hurt, const Vector &oldPunch, const Vector &oldVelocity );
+// "check_melee_attack1" and "2" (attack 0 and 1): -1 without, else whether the monster attacks now
+int EntityTemplates_CheckMelee( const CBaseEntity *monster, int attack, float dot, float distance );
+// "leap_attack" of the monsters that jump at their enemy
+float EntityTemplates_LeapSpeed( const CBaseEntity *monster, float usual );
+float EntityTemplates_LeapHeight( const CBaseEntity *monster, float usual );
+float EntityTemplates_LeapDamage( const CBaseEntity *monster, float usual );
+void EntityTemplates_LeapPunch( const CBaseEntity *monster, CBaseEntity *hurt );	// after the usual punch
 // "gib_disposition": the pieces of the body, NULL without; the model of one of them, NULL: the usual one
 struct template_gib_t;
 const std::vector<struct template_gib_t> *EntityTemplates_GibDisposition( const CBaseEntity *entity );

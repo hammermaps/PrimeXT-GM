@@ -1095,12 +1095,14 @@ void CBaseMonster :: CheckAttacks ( CBaseEntity *pTarget, float flDist )
 	}
 	if ( m_afCapability & bits_CAP_MELEE_ATTACK1 )
 	{
-		if ( CheckMeleeAttack1 ( flDot, flDist ) )
+		const int own = EntityTemplates_CheckMelee( this, 0, flDot, flDist );
+		if ( own < 0 ? CheckMeleeAttack1 ( flDot, flDist ) : own > 0 )
 			SetConditions( bits_COND_CAN_MELEE_ATTACK1 );
 	}
 	if ( m_afCapability & bits_CAP_MELEE_ATTACK2 )
 	{
-		if ( CheckMeleeAttack2 ( flDot, flDist ) )
+		const int own = EntityTemplates_CheckMelee( this, 1, flDot, flDist );
+		if ( own < 0 ? CheckMeleeAttack2 ( flDot, flDist ) : own > 0 )
 			SetConditions( bits_COND_CAN_MELEE_ATTACK2 );
 	}
 }

@@ -105,6 +105,12 @@ namespace
 		std::vector<std::pair<int, int>>	hitgroupBlood;	// hit group and color
 		std::vector<template_gib_t>	gibs;		// "gib_disposition"
 		std::map<int, template_melee_t>	melee;		// "trace_hull_attacks" by animation event
+		// "check_melee_attack1" and "2": from where on the monster attacks
+		std::optional<float>	checkDistance[2], checkDot[2];
+		// "leap_attack"
+		std::optional<template_skill_t>	leapDamage;
+		std::optional<float>	leapSpeed, leapHeight;
+		std::optional<Vector>	leapPunch;
 	};
 
 	struct named_value_t
@@ -185,6 +191,9 @@ namespace
 						"properties": { "color": { "type": "string" }, "hitgroup": { "type": ["integer", "string"] } },
 						"required": ["color", "hitgroup"] } } } },
 				"trace_hull_attacks": { "type": "object" },
+				"check_melee_attack1": { "type": "object", "properties": { "distance": { "type": "number" }, "dot": { "type": "number" } }, "additionalProperties": false },
+				"check_melee_attack2": { "type": "object", "properties": { "distance": { "type": "number" }, "dot": { "type": "number" } }, "additionalProperties": false },
+				"leap_attack": { "type": "object" },
 				"gib_disposition": { "type": "array", "items": { "type": "object", "properties": {
 					"count": { "type": "integer", "minimum": 0, "maximum": 32 },
 					"body": { "type": "integer", "minimum": 0 }, "min_body": { "type": "integer", "minimum": 0 }, "max_body": { "type": "integer", "minimum": 0 },
@@ -222,7 +231,7 @@ namespace
 		"inherits", "own_visual", "gib_visual", "classify", "health", "size", "blood", "field_of_view", "visuals", "soundscripts",
 		"sound_replacement", "precached_sounds", "precached_soundscripts", "speech_prefix", "npc_behavior", "take_damage", "trace_attack", "pain", "passive_regeneration", "active_regeneration", "regeneration_resource", "power_shield", "cloaking", "loot_drop", "equipment_drop", "skill",
 		"children",
-		"trace_hull_attacks", "gib_disposition", "soundmask", "squad_capability", "open_door_capability", "collision_box", "size_for_grapple", "displayname",
+		"trace_hull_attacks", "check_melee_attack1", "check_melee_attack2", "leap_attack", "gib_disposition", "soundmask", "squad_capability", "open_door_capability", "collision_box", "size_for_grapple", "displayname",
 	};
 
 	std::map<std::string, entity_template_t, config::NoCase> g_templates;
@@ -417,6 +426,16 @@ namespace
 						result.melee[event] = std::move( melee );
 				}
 			}
+			for( int attack = 0; attack < 2; attack++ )
+			{
+				const char *key = attack ? "check_melee_attack2" : "check_melee_attack1";
+				if( !value.HasMember( key ))
+					continue;
+				if( value[key].HasMember( "distance" )) result.checkDistance[attack] = value[key]["distance"].GetFloat();
+				if( value[key].HasMember( "dot" )) result.checkDot[attack] = value[key]["dot"].GetFloat();
+			}
+			if( value.HasMember( "leap_attack" ))
+				ReadLeap( name, value["leap_attack"], result );
 			if( value.HasMember( "gib_disposition" ))
 				ReadGibs( name, value["gib_disposition"], result );
 			if( value.HasMember( "soundmask" ))
@@ -622,6 +641,27 @@ namespace
 				return;
 			for( const auto &item : value[key].GetArray( ))
 				names.push_back( item.GetString( ));
+		}
+
+		void ReadLeap( const std::string &name, const rapidjson::Value &value, entity_template_t &result )
+		{
+			// damage, punchangle are written like those of a melee attack
+			template_melee_t attack;
+			const std::string message = ReadTemplateMelee( value, attack );
+			if( !message.empty( ))
+				Report( name, "\"leap_attack\": " + message );
+			if( attack.damage ) result.leapDamage = attack.damage;
+			if( attack.punch ) result.leapPunch = attack.punch;
+			for( const auto &member : value.GetObject( ))
+			{
+				const char *key = member.name.GetString();
+				if( FStrEq( key, "max_jump_speed" ) && member.value.IsNumber( ))
+					result.leapSpeed = member.value.GetFloat();
+				else if( FStrEq( key, "max_jump_height" ) && member.value.IsNumber( ))
+					result.leapHeight = member.value.GetFloat();
+				else if( !FStrEq( key, "damage_info" ) && !FStrEq( key, "punchangle" ))
+					m_unsupported.insert( std::string( "leap_attack/" ) + key );
+			}
 		}
 
 		void ReadGibs( const std::string &name, const rapidjson::Value &list, entity_template_t &result )
@@ -1702,4 +1742,37 @@ void EntityTemplates_MeleeAftermath( CBaseMonster *monster, int event, CBaseEnti
 		hurt->SetAbsVelocity( oldVelocity + gpGlobals->v_forward * melee->knock->x + gpGlobals->v_right * melee->knock->y +
 			gpGlobals->v_up * melee->knock->z );
 	}
+}
+
+int EntityTemplates_CheckMelee( const CBaseEntity *monster, int attack, float dot, float distance )
+{
+	const entity_template_t *source = TemplateOf( monster );
+	if( !source || ( !source->checkDistance[attack] && !source->checkDot[attack] ))
+		return -1;
+	return distance <= source->checkDistance[attack].value_or( 64.0f ) && dot >= source->checkDot[attack].value_or( 0.7f );
+}
+
+float EntityTemplates_LeapSpeed( const CBaseEntity *monster, float usual )
+{
+	const entity_template_t *source = TemplateOf( monster );
+	return source && source->leapSpeed ? *source->leapSpeed : usual;
+}
+
+float EntityTemplates_LeapHeight( const CBaseEntity *monster, float usual )
+{
+	const entity_template_t *source = TemplateOf( monster );
+	return source && source->leapHeight ? *source->leapHeight : usual;
+}
+
+float EntityTemplates_LeapDamage( const CBaseEntity *monster, float usual )
+{
+	const entity_template_t *source = TemplateOf( monster );
+	return source && source->leapDamage ? PickValue( *source->leapDamage, usual ) : usual;
+}
+
+void EntityTemplates_LeapPunch( const CBaseEntity *monster, CBaseEntity *hurt )
+{
+	const entity_template_t *source = TemplateOf( monster );
+	if( source && source->leapPunch && hurt->IsPlayer( ))
+		hurt->pev->punchangle = *source->leapPunch;
 }
