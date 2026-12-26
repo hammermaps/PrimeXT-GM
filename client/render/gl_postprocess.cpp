@@ -22,7 +22,7 @@ namespace
 {
 	constexpr float NIGHT_VISION_FADE = 0.3f;	// seconds
 
-	cvar_t *r_nightvision_noise;
+	cvar_t *r_nightvision_noise, *r_nightvision_range, *r_nightvision_tube;
 
 	struct NightVision
 	{
@@ -44,6 +44,8 @@ namespace
 void R_InitNightVision( void )
 {
 	r_nightvision_noise = CVAR_REGISTER( "r_nightvision_noise", "1", FCVAR_ARCHIVE );
+	r_nightvision_range = CVAR_REGISTER( "r_nightvision_range", "1200", FCVAR_ARCHIVE );
+	r_nightvision_tube = CVAR_REGISTER( "r_nightvision_tube", "0", FCVAR_ARCHIVE );
 }
 
 void R_SetNightVision( bool active )
@@ -769,7 +771,8 @@ void V_RenderPostEffect( word hProgram, TextureHandle screenMap )
 			break;
 		}
 		case UT_NIGHTVISION:
-			u->SetValue( g_nightVision.amount, bound( 0.0f, r_nightvision_noise->value, 2.0f ));
+			u->SetValue( g_nightVision.amount, bound( 0.0f, r_nightvision_noise->value, 2.0f ),
+				Q_max( r_nightvision_range->value, 0.0f ), bound( 0.0f, r_nightvision_tube->value, 2.0f ));
 			break;
 		case UT_MISTPARAMS:
 		{
@@ -828,6 +831,9 @@ void RenderPostprocessing()
 
 	GL_Setup2D();
 	post.RequestScreenColor();
+	const float amplifier = NightVisionAmount();
+	if( amplifier > 0.0f )
+		post.RequestScreenDepth();	// for its range
 	if (CVAR_TO_BOOL(gl_hdr))
 	{
 		// last effect of the frame, its output has the format of the screen
@@ -836,7 +842,6 @@ void RenderPostprocessing()
 		pglViewport(0, 0, glState.screenWidth, glState.screenHeight);
 	}
 	const bool drops = R_LensDropParams()[0] > 0.0f && post.lensShader > 0 && !R_ViewInLiquid();
-	const float amplifier = NightVisionAmount();
 	word shader = drops ? post.lensShader : post.postprocessingShader;
 	if( amplifier > 0.0f && post.nightVisionShader > 0 )
 		shader = post.nightVisionShader;
