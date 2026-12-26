@@ -24,6 +24,9 @@
 
 static const char *TEMPLATES_FILE = "templates/entities.json";
 
+// no sound of its own, a map or template gives it one
+static const sound_script_default_t cloakSoundScript = { "Cloaking.Start", CHAN_STATIC, {} };
+
 static const visual_default_t shieldRenderVisual = visual_default_t( "PowerShield.Render" )
 	.RenderFx( kRenderFxGlowShell ).Color( 0, 255, 0 ).Alpha( 10 ).Life( 0.5f );
 static const visual_default_t shieldDebrisVisual = visual_default_t( "PowerShield.Debris" )
@@ -60,6 +63,7 @@ namespace
 		std::optional<template_pain_t>	pain;
 		std::optional<template_regeneration_t>	regeneration;
 		std::optional<template_shield_t>	shield;
+		std::optional<template_cloak_t>	cloak;
 		std::vector<template_child_t>	children;
 	};
 
@@ -156,7 +160,7 @@ namespace
 	const char *SUPPORTED[] =
 	{
 		"inherits", "own_visual", "gib_visual", "classify", "health", "size", "blood", "field_of_view", "visuals", "soundscripts",
-		"sound_replacement", "precached_sounds", "precached_soundscripts", "speech_prefix", "npc_behavior", "take_damage", "trace_attack", "pain", "passive_regeneration", "power_shield", "skill",
+		"sound_replacement", "precached_sounds", "precached_soundscripts", "speech_prefix", "npc_behavior", "take_damage", "trace_attack", "pain", "passive_regeneration", "power_shield", "cloaking", "skill",
 		"children",
 	};
 
@@ -411,6 +415,15 @@ namespace
 					result.shield.reset();
 				}
 			}
+			if( value.HasMember( "cloaking" ) && Check( name, "cloaking", value["cloaking"], CLOAK_SCHEMA ))
+			{
+				const std::string message = ReadTemplateCloak( value["cloaking"], result.cloak.emplace( ));
+				if( !message.empty( ))
+				{
+					Report( name, "\"cloaking\": " + message );
+					result.cloak.reset();
+				}
+			}
 			if( value.HasMember( "skill" ))
 			{
 				for( const auto &member : value["skill"].GetObject( ))
@@ -655,6 +668,8 @@ void EntityTemplates_Precache( CBaseEntity *entity )
 		CBaseEntity::PrecacheVisual( shieldRenderVisual );
 		CBaseEntity::PrecacheVisual( shieldDebrisVisual );
 	}
+	if( source->cloak )
+		CBaseEntity::PrecacheSoundScript( cloakSoundScript );
 }
 
 static const std::string *g_projectileTemplate;
@@ -778,6 +793,13 @@ void CTemplateSpawn::Finish( CBaseEntity *entity )
 				monster->m_flShieldReserve = source->shield->reserve ? PickValue( *source->shield->reserve, armor ) : 0.0f;
 			}
 		}
+		if( source->cloak )
+		{
+			const template_cloak_t &cloak = *source->cloak;
+			monster->m_flUncloakedAlpha = monster->pev->rendermode == kRenderNormal ? 255.0f : monster->pev->renderamt;
+			monster->m_flCloakAlpha = cloak.ability && PickValue( *cloak.ability, 1.0f ) != 0.0f ?
+				( cloak.opacity ? bound( 0.0f, PickValue( *cloak.opacity, 20.0f ), 255.0f ) : 20.0f ) : -1.0f;
+		}
 	}
 }
 
@@ -856,6 +878,60 @@ bool EntityTemplates_ShieldTraceAttack( CBaseMonster *self, const Vector &point 
 		SendVisualSprite( point, self->GetVisual( shieldDebrisVisual ));
 	// no blood while the shield takes all of the hit
 	return ShieldAbsorption( *shield ) >= 1.0f;
+}
+
+static bool CloakCondition( CBaseMonster *self, int conditions )
+{
+	entvars_t *pev = self->pev;
+	const Activity activity = self->m_Activity;
+	const bool swims = FBitSet( pev->flags, FL_SWIM | FL_FLY );
+	const bool moving = swims ? pev->velocity != g_vecZero || self->IsMoving() :
+		activity == ACT_WALK || activity == ACT_RUN || activity == ACT_WALK_HURT || activity == ACT_RUN_HURT ||
+		activity == ACT_WALK_SCARED || activity == ACT_RUN_SCARED;
+	const bool attacking = activity == ACT_MELEE_ATTACK1 || activity == ACT_MELEE_ATTACK2 ||
+		activity == ACT_RANGE_ATTACK1 || activity == ACT_RANGE_ATTACK2;
+	const bool onGround = FBitSet( pev->flags, FL_ONGROUND );
+	const bool hasEnemy = self->m_hEnemy != NULL;
+
+	return (( conditions & CLOAK_MOVING ) && moving ) || (( conditions & CLOAK_STANDING ) && !moving ) ||
+		(( conditions & CLOAK_ATTACKING ) && attacking ) || (( conditions & CLOAK_RELOADING ) && activity == ACT_RELOAD ) ||
+		(( conditions & CLOAK_NOT_ON_GROUND ) && !onGround ) || (( conditions & CLOAK_ON_GROUND ) && onGround ) ||
+		(( conditions & CLOAK_NO_ENEMY ) && !hasEnemy ) || (( conditions & CLOAK_ENEMY ) && hasEnemy ) ||
+		(( conditions & CLOAK_TAKING_DAMAGE ) && ( self->HasConditions( bits_COND_LIGHT_DAMAGE | bits_COND_HEAVY_DAMAGE ) ||
+			( self->m_flLastHurt > 0.0f && gpGlobals->time - self->m_flLastHurt < 0.2f ))) ||
+		(( conditions & CLOAK_HOPPING ) && !swims && !onGround && pev->velocity != g_vecZero );
+}
+
+void EntityTemplates_Cloak( CBaseMonster *self )
+{
+	// a glow shell owns the look as long as it lasts
+	if( self->m_flCloakAlpha < 0.0f || self->m_flGlowShellEnd != 0.0f )
+		return;
+	const entity_template_t *source = TemplateOf( self );
+	if( !source || !source->cloak )
+		return;
+
+	const template_cloak_t &cloak = *source->cloak;
+	entvars_t *pev = self->pev;
+	const bool dead = pev->deadflag != DEAD_NO;
+	const bool met = !dead && CloakCondition( self, cloak.conditions );
+	const bool cloaked = !dead && (( cloak.conditions & CLOAK_UNCLOAK ) ? !met : met );
+	const float current = pev->rendermode == kRenderNormal ? 255.0f : pev->renderamt;
+	const float target = cloaked ? self->m_flCloakAlpha : self->m_flUncloakedAlpha;
+	const bool first = !self->m_fCloakStarted;
+	self->m_fCloakStarted = true;
+	if( current == target )
+		return;
+
+	if( cloaked && !first && current == self->m_flUncloakedAlpha )
+		self->EmitSoundScript( cloakSoundScript.name );
+	// a dead body shows itself at once, it may not think much longer
+	const float speed = dead ? 255.0f : cloaked ? cloak.speed : cloak.uncloakSpeed.value_or( cloak.speed );
+	pev->renderamt = target > current ? Q_min( current + speed, target ) : Q_max( current - speed, target );
+	if( pev->renderamt >= 255.0f && pev->rendermode == kRenderTransTexture )
+		pev->rendermode = kRenderNormal;
+	else if( pev->renderamt < 255.0f && pev->rendermode == kRenderNormal )
+		pev->rendermode = kRenderTransTexture;
 }
 
 void EntityTemplates_RechargeShield( CBaseMonster *self )

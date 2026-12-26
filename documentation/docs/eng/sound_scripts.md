@@ -138,6 +138,8 @@ These sounds have no files of their own, as in the original game. `sound/soundsc
 | `HandGrenade.Bounce` | `Grenade.Bounce` |
 | `Apache.Crash`, `Osprey.Crash` | `NPC.Crash` |
 
+`Cloaking.Start` is played when a monster with `cloaking` in its entity template disappears; it has no sound of its own.
+
 ### Player, items and objects
 
 | Entity | Names | Based on |

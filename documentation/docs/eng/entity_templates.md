@@ -152,6 +152,26 @@ Conditions and modifiers are those of `take_damage`, plus:
 
 With `absorption` 1 a hit on the shield shows no blood. `render_impact_particles` is read and has no effect. Turrets use the shield but don't charge it. The debug command `entity_inspect` shows the shield as `armor=now/full`.
 
+## Cloaking
+
+`cloaking` lets a monster fade out and in.
+
+```json
+"stalker": {
+	"cloaking": { "ability": 1, "opacity": 20, "cloak_speed": 50, "uncloak_when": ["moving", "has_no_enemy", "hopping"] }
+}
+```
+
+| Name | Description |
+| --- | --- |
+| `ability` | 0 or missing: no cloaking; a value written like one of `skill`, so it can differ between the skill levels |
+| `opacity` | render amount when cloaked, 0 to 255 (20) |
+| `cloak_speed`, `uncloak_speed` | change of the render amount per think, ten per second (50; `uncloak_speed` as `cloak_speed`) |
+| `uncloak_when` | the monster is cloaked unless one of these applies (default `moving`, `has_no_enemy`, `hopping`) |
+| `cloak_when` | instead: cloaked only while one of these applies |
+
+Conditions: `moving`, `standing`, `attacking`, `reloading`, `not_on_ground`, `on_ground`, `has_no_enemy`, `has_enemy`, `taking_damage`, `hopping`. A dead monster is visible. The sound script `Cloaking.Start` is played when it disappears; it has no sound unless a map or template gives it one. Don't use it on `monster_human_assassin`, which cloaks on its own.
+
 ## Pain sounds
 
 `pain` limits how often a monster cries out when it is hurt. It comes on top of what the monster does itself (many wait or roll a die already), so it can make a monster quieter, not louder.

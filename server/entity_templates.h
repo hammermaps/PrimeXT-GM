@@ -82,6 +82,8 @@ bool EntityTemplates_TakeDamage( CBaseEntity *self, entvars_t *pevInflictor, ent
 void EntityTemplates_ShieldTakeDamage( class CBaseMonster *self, entvars_t *pevInflictor, entvars_t *pevAttacker, float &damage, int bitsDamageType );
 bool EntityTemplates_ShieldTraceAttack( class CBaseMonster *self, const Vector &point );
 void EntityTemplates_RechargeShield( class CBaseMonster *self );
+// "cloaking" of the template, called from the think of a monster
+void EntityTemplates_Cloak( class CBaseMonster *self );
 // "children": what an entity creates, not spawned yet; without the property an entity of the given class
 CBaseEntity *EntityTemplates_CreateChild( CBaseEntity *owner, const char *defaultClass );
 // the same, spawned at a place; pentOwner becomes pev->owner

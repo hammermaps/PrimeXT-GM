@@ -149,6 +149,19 @@ const char *SHIELD_SCHEMA = R"({
 	"additionalProperties": false
 })";
 
+const char *CLOAK_SCHEMA = R"({
+	"type": "object",
+	"properties": {
+		"ability": { "type": ["number", "string", "array", "object"] },
+		"opacity": { "type": ["number", "string", "array", "object"] },
+		"cloak_speed": { "type": "integer", "minimum": 1 },
+		"uncloak_speed": { "type": "integer", "minimum": 1 },
+		"cloak_when": { "type": "array", "items": { "enum": ["moving", "standing", "attacking", "reloading", "not_on_ground", "on_ground", "has_no_enemy", "has_enemy", "taking_damage", "hopping"] } },
+		"uncloak_when": { "type": "array", "items": { "enum": ["moving", "standing", "attacking", "reloading", "not_on_ground", "on_ground", "has_no_enemy", "has_enemy", "taking_damage", "hopping"] } }
+	},
+	"additionalProperties": false
+})";
+
 const char *CHILD_SCHEMA = R"({
 	"type": "object",
 	"properties": {
@@ -541,6 +554,43 @@ std::string ReadTemplateShield( const rapidjson::Value &value, template_shield_t
 				rule.amount = item["dmg_factor"].GetFloat();
 			}
 			shield.rules.push_back( std::move( rule ));
+		}
+	}
+	return {};
+}
+
+std::string ReadTemplateCloak( const rapidjson::Value &value, template_cloak_t &cloak )
+{
+	const std::pair<const char *, std::optional<template_skill_t> *> values[] =
+		{ { "ability", &cloak.ability }, { "opacity", &cloak.opacity } };
+	for( const auto &[key, result] : values )
+	{
+		if( !value.HasMember( key ))
+			continue;
+		const std::string message = ReadTemplateSkill( value[key], result->emplace( ));
+		if( !message.empty( ))
+			return "\"" + std::string( key ) + "\" " + message;
+	}
+	if( value.HasMember( "cloak_speed" ))
+		cloak.speed = value["cloak_speed"].GetInt();
+	if( value.HasMember( "uncloak_speed" ))
+		cloak.uncloakSpeed = value["uncloak_speed"].GetInt();
+
+	// in the order of the CLOAK_* bits, from the second one on
+	static const char *const names[] = { "moving", "standing", "attacking", "reloading", "not_on_ground", "on_ground",
+		"has_no_enemy", "has_enemy", "taking_damage", "hopping" };
+	for( const char *key : { "uncloak_when", "cloak_when" } )	// the last one wins
+	{
+		if( !value.HasMember( key ))
+			continue;
+		cloak.conditions = FStrEq( key, "uncloak_when" ) ? CLOAK_UNCLOAK : 0;
+		for( const auto &item : value[key].GetArray( ))
+		{
+			for( int i = 0; i < static_cast<int>( ARRAYSIZE( names )); i++ )
+			{
+				if( FStrEq( item.GetString(), names[i] ))
+					cloak.conditions |= CLOAK_MOVING << i;
+			}
 		}
 	}
 	return {};

@@ -92,6 +92,31 @@ struct template_shield_t
 	std::vector<damage_rule_t>	rules;	// what a hit costs the shield
 };
 
+// "cloaking": a monster fades out and in
+enum
+{
+	CLOAK_UNCLOAK = 1<<0,	// the conditions say when it shows itself
+	CLOAK_MOVING = 1<<1,
+	CLOAK_STANDING = 1<<2,
+	CLOAK_ATTACKING = 1<<3,
+	CLOAK_RELOADING = 1<<4,
+	CLOAK_NOT_ON_GROUND = 1<<5,
+	CLOAK_ON_GROUND = 1<<6,
+	CLOAK_NO_ENEMY = 1<<7,
+	CLOAK_ENEMY = 1<<8,
+	CLOAK_TAKING_DAMAGE = 1<<9,
+	CLOAK_HOPPING = 1<<10,
+};
+
+struct template_cloak_t
+{
+	std::optional<template_skill_t>	ability;	// 0 or without it: no cloaking
+	std::optional<template_skill_t>	opacity;	// render amount when cloaked, 20 without it
+	int	conditions = CLOAK_UNCLOAK | CLOAK_MOVING | CLOAK_NO_ENEMY | CLOAK_HOPPING;
+	int	speed = 50;		// render amount per think
+	std::optional<int>	uncloakSpeed;
+};
+
 struct template_child_t
 {
 	std::string	classname;	// empty: what the entity creates anyway
@@ -101,7 +126,7 @@ struct template_child_t
 
 using template_skills_t = std::map<std::string, template_skill_t, config::NoCase>;	// without "sk_"
 
-extern const char *DAMAGE_RULE_SCHEMA, *TRACE_RULE_SCHEMA, *PAIN_SCHEMA, *REGENERATION_SCHEMA, *SHIELD_SCHEMA, *CHILD_SCHEMA, *SKILL_SCHEMA;
+extern const char *DAMAGE_RULE_SCHEMA, *TRACE_RULE_SCHEMA, *PAIN_SCHEMA, *REGENERATION_SCHEMA, *SHIELD_SCHEMA, *CLOAK_SCHEMA, *CHILD_SCHEMA, *SKILL_SCHEMA;
 
 // messages: what is wrong, empty if the value was read
 std::string ReadDamageRule( const rapidjson::Value &value, damage_rule_t &rule );
@@ -109,6 +134,7 @@ std::string ReadTemplateSkill( const rapidjson::Value &value, template_skill_t &
 void ReadTemplatePain( const rapidjson::Value &value, template_pain_t &pain );
 void ReadTemplateRegeneration( const rapidjson::Value &value, template_regeneration_t &regeneration );
 std::string ReadTemplateShield( const rapidjson::Value &value, template_shield_t &shield );
+std::string ReadTemplateCloak( const rapidjson::Value &value, template_cloak_t &cloak );
 void ReadTemplateChild( const rapidjson::Value &value, template_child_t &child );
 
 // like ApplyDamageRules for one hit, changes the hit group and shows the effects

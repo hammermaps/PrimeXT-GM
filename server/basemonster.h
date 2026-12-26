@@ -409,6 +409,9 @@ public:
 	float		m_flNextRegeneration = 0.0f, m_flLastHurt = 0.0f;	// see EntityTemplates_Regenerate
 	// power shield of a template: pev->armorvalue is its state, pev->armortype the full one
 	float		m_flShieldReserve = 0.0f, m_flShieldHurt = 0.0f, m_flNextShieldCharge = 0.0f;
+	// cloaking of a template: render amount when hidden (< 0: none) and when visible
+	float		m_flCloakAlpha = -1.0f, m_flUncloakedAlpha = 255.0f;
+	bool		m_fCloakStarted = false;
 	virtual void StepSound( void );
 	
 	virtual void StopFollowing( BOOL clearSchedule ) {}

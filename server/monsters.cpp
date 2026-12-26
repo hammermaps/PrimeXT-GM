@@ -108,6 +108,9 @@ BEGIN_DATADESC( CBaseMonster )
 	DEFINE_FIELD( m_flGlowShellEnd, FIELD_TIME ),
 	DEFINE_FIELD( m_flShieldReserve, FIELD_FLOAT ),
 	DEFINE_FIELD( m_flShieldHurt, FIELD_TIME ),
+	DEFINE_FIELD( m_flCloakAlpha, FIELD_FLOAT ),
+	DEFINE_FIELD( m_flUncloakedAlpha, FIELD_FLOAT ),
+	DEFINE_FIELD( m_fCloakStarted, FIELD_BOOLEAN ),
 	DEFINE_FIELD( m_iShellRenderMode, FIELD_INTEGER ),
 	DEFINE_FIELD( m_iShellRenderFx, FIELD_INTEGER ),
 	DEFINE_FIELD( m_flShellRenderAmt, FIELD_FLOAT ),
@@ -582,6 +585,7 @@ void CBaseMonster :: MonsterThink ( void )
 	RunAI();
 	EntityTemplates_Regenerate( this );
 	EntityTemplates_RechargeShield( this );
+	EntityTemplates_Cloak( this );
 
 	float flInterval = StudioFrameAdvance( ); // animate
 // start or end a fidget
