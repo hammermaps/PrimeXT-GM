@@ -21,6 +21,7 @@
 */
 
 #include "cycler_wreckage.h"
+#include "visuals.h"
 
 BEGIN_DATADESC( CWreckage )
 	DEFINE_FIELD( m_flStartTime, FIELD_TIME ),
@@ -48,8 +49,12 @@ void CWreckage::Spawn( void )
 	m_flStartTime		= gpGlobals->time;
 }
 
+static const visual_default_t VISUAL_SMOKE = visual_default_t( "Wreckage.Smoke" ).Model( "sprites/steam1.spr" )
+	.RenderMode( kRenderTransAlpha ).Alpha( 255 ).Scale({ 4.9f, 9.9f }).Framerate({ 8.0f, 11.0f });
+
 void CWreckage::Precache( )
 {
+	PrecacheVisual( VISUAL_SMOKE );
 	if ( pev->model )
 		PRECACHE_MODEL( (char *)STRING(pev->model) );
 }
@@ -78,13 +83,5 @@ void CWreckage::Think( void )
 	VecSrc.y = RANDOM_FLOAT( pev->absmin.y, pev->absmax.y );
 	VecSrc.z = RANDOM_FLOAT( pev->absmin.z, pev->absmax.z );
 
-	MESSAGE_BEGIN( MSG_PVS, SVC_TEMPENTITY, VecSrc );
-		WRITE_BYTE( TE_SMOKE );
-		WRITE_COORD( VecSrc.x );
-		WRITE_COORD( VecSrc.y );
-		WRITE_COORD( VecSrc.z );
-		WRITE_SHORT( g_sModelIndexSmoke );
-		WRITE_BYTE( RANDOM_LONG(0,49) + 50 ); // scale * 10
-		WRITE_BYTE( RANDOM_LONG(0, 3) + 8  ); // framerate
-	MESSAGE_END();
+		SendVisualSmoke( VecSrc, GetVisual( VISUAL_SMOKE ));
 }

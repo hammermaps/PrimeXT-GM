@@ -96,9 +96,7 @@ void CBabyGargantua::Precache( void )
 
 void CBabyGargantua::StyleStomp( CBaseEntity *pStomp )
 {
-	pStomp->pev->model = MAKE_STRING( "sprites/flare3.spr" );
-	pStomp->pev->rendercolor = Vector( 225, 170, 80 );
-	pStomp->pev->frags = 0.5f;	// size of the sprites
+	pStomp->pev->impulse = 1;	// BabyGarg.Stomp
 }
 
 void CBabyGargantua::Strike( bool kick )

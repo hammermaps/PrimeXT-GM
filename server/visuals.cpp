@@ -259,7 +259,34 @@ void SendVisualElight( int entity, const Vector &origin, float radius, const vis
 	MESSAGE_END();
 }
 
-void SendVisualBeamToPoint( CBaseEntity *start, const Vector &end, const visual_t *visual )
+static void WriteBeamLook( const visual_t *visual, int model )
+{
+	WRITE_SHORT( model );
+	WRITE_BYTE( 0 );
+	WRITE_BYTE( PickInt( visual->framerate ));
+	WRITE_BYTE( PickInt( { visual->life.min * 10.0f, visual->life.max * 10.0f } ));
+	WRITE_BYTE( visual->width );
+	WRITE_BYTE( visual->noise );
+	WriteColor( visual );
+	WRITE_BYTE( PickInt( visual->alpha ));
+	WRITE_BYTE( visual->scrollrate );
+}
+
+void SendVisualBeamEnts( int start, int end, const visual_t *visual )
+{
+	const int model = ModelIndex( visual );
+	if( !model )
+		return;
+
+	MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
+		WRITE_BYTE( TE_BEAMENTS );
+		WRITE_LONG( start );
+		WRITE_LONG( end );
+		WriteBeamLook( visual, model );
+	MESSAGE_END();
+}
+
+void SendVisualBeamToPoint( CBaseEntity *start, const Vector &end, const visual_t *visual, int attachment )
 {
 	const int model = ModelIndex( visual );
 	if( !model )
@@ -267,17 +294,9 @@ void SendVisualBeamToPoint( CBaseEntity *start, const Vector &end, const visual_
 
 	MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
 		WRITE_BYTE( TE_BEAMENTPOINT );
-		WRITE_LONG( start->entindex( ));
+		WRITE_LONG( BEAMENT_INDEX( start->entindex(), attachment ));
 		WriteVector( end );
-		WRITE_SHORT( model );
-		WRITE_BYTE( 0 );
-		WRITE_BYTE( PickInt( visual->framerate ));
-		WRITE_BYTE( PickInt( { visual->life.min * 10.0f, visual->life.max * 10.0f } ));
-		WRITE_BYTE( visual->width );
-		WRITE_BYTE( visual->noise );
-		WriteColor( visual );
-		WRITE_BYTE( PickInt( visual->alpha ));
-		WRITE_BYTE( visual->scrollrate );
+		WriteBeamLook( visual, model );
 	MESSAGE_END();
 }
 

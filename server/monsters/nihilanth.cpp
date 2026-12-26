@@ -17,8 +17,18 @@
 #include "nihilanth_energy_ball.h"
 #include "entity_sounds.h"
 #include "entity_templates.h"
+#include "visuals.h"
 
 LINK_ENTITY_TO_CLASS( monster_nihilanth, CNihilanth );
+
+static const visual_default_t VISUAL_IRRITATION_BALL = visual_default_t( "Nihilanth.IrritationBall" ).Model( "sprites/tele1.spr" )
+	.RenderMode( kRenderTransAdd ).Color( 255, 255, 255 ).Alpha( 255 ).RenderFx( kRenderFxNoDissipation ).Scale( 4.0f ).Framerate( 10.0f );
+static const visual_default_t VISUAL_IRRITATION_LIGHT = visual_default_t( "Nihilanth.IrritationLight" )
+	.Radius( 256 ).Color( 255, 192, 64 ).Life( 20.0f );
+static const visual_default_t VISUAL_HAND_LIGHT = visual_default_t( "Nihilanth.HandLight" )
+	.Radius( 256 ).Color( 128, 128, 255 ).Life( 1.0f ).Decay( 128.0f );
+static const visual_default_t VISUAL_DYING_BEAM = visual_default_t( "Nihilanth.DyingBeam" ).Model( "sprites/laserbeam.spr" )
+	.Beam( 100, 120, 10 ).Color( 64, 128, 255 ).Alpha( 255 ).Framerate( 10.0f ).Life( 0.5f );
 
 BEGIN_DATADESC( CNihilanth )
 	DEFINE_FIELD( m_flForce, FIELD_FLOAT ),
@@ -147,6 +157,10 @@ void CNihilanth::Precache( void )
 		PRECACHE_MODEL("models/nihilanth.mdl");
 
 	PRECACHE_MODEL("sprites/lgtning.spr");
+	PrecacheVisual( VISUAL_IRRITATION_BALL );
+	PrecacheVisual( VISUAL_IRRITATION_LIGHT );
+	PrecacheVisual( VISUAL_HAND_LIGHT );
+	PrecacheVisual( VISUAL_DYING_BEAM );
 	UTIL_PrecacheOther( "nihilanth_energy_ball" );
 	UTIL_PrecacheOther( "monster_alien_controller" );
 	UTIL_PrecacheOther( "monster_alien_slave" );
@@ -328,24 +342,7 @@ void CNihilanth :: DyingThink( void )
 
 	UTIL_TraceLine( vecSrc, vecSrc + vecDir * 4096, ignore_monsters, ENT(pev), &tr );
 	
-	MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
-		WRITE_BYTE( TE_BEAMENTPOINT );
-		WRITE_LONG( entindex() + 0x10000 * iAttachment );
-		WRITE_COORD( tr.vecEndPos.x);
-		WRITE_COORD( tr.vecEndPos.y);
-		WRITE_COORD( tr.vecEndPos.z);
-		WRITE_SHORT( g_sModelIndexLaser );
-		WRITE_BYTE( 0 ); // frame start
-		WRITE_BYTE( 10 ); // framerate
-		WRITE_BYTE( 5 ); // life
-		WRITE_BYTE( 100 );  // width
-		WRITE_BYTE( 120 );   // noise
-		WRITE_BYTE( 64 );   // r, g, b
-		WRITE_BYTE( 128 );   // r, g, b
-		WRITE_BYTE( 255);   // r, g, b
-		WRITE_BYTE( 255 );	// brightness
-		WRITE_BYTE( 10 );		// speed
-	MESSAGE_END();
+	SendVisualBeamToPoint( this, tr.vecEndPos, GetVisual( VISUAL_DYING_BEAM ), iAttachment );
 
 	GetAttachment( 0, vecSrc, vecAngles ); 
 	CNihilanthHVR *pEntity = (CNihilanthHVR *)Create( "nihilanth_energy_ball", vecSrc, GetAbsAngles(), edict() );
@@ -500,13 +497,10 @@ void CNihilanth :: NextActivity( )
 	{
 		if (m_pBall == NULL)
 		{
-			m_pBall = CSprite::SpriteCreate( "sprites/tele1.spr", GetAbsOrigin(), TRUE );
+			m_pBall = CreateSpriteFromVisual( GetVisual( VISUAL_IRRITATION_BALL ), GetAbsOrigin( ));
 			if (m_pBall)
 			{
-				m_pBall->SetTransparency( kRenderTransAdd, 255, 255, 255, 255, kRenderFxNoDissipation );
 				m_pBall->SetAttachment( edict(), 1 );
-				m_pBall->SetScale( 4.0 );
-				m_pBall->pev->framerate = 10.0;
 				m_pBall->TurnOn( );
 			}
 		}
@@ -514,19 +508,7 @@ void CNihilanth :: NextActivity( )
 		if (m_pBall)
 		{
 			Vector vecOrigin = GetAbsOrigin();
-			MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
-				WRITE_BYTE( TE_ELIGHT );
-				WRITE_LONG( entindex( ) + 0x10000 );		// entity, attachment
-				WRITE_COORD( vecOrigin.x );		// origin
-				WRITE_COORD( vecOrigin.y );
-				WRITE_COORD( vecOrigin.z );
-				WRITE_COORD( 256 );	// radius
-				WRITE_BYTE( 255 );	// R
-				WRITE_BYTE( 192 );	// G
-				WRITE_BYTE( 64 );	// B
-				WRITE_BYTE( 200 );	// life * 10
-				WRITE_COORD( 0 ); // decay
-			MESSAGE_END();
+			SendVisualElight( entindex() + 0x10000, vecOrigin, 256, GetVisual( VISUAL_IRRITATION_LIGHT ));
 		}
 	}
 
@@ -877,33 +859,9 @@ void CNihilanth :: HandleAnimEvent( MonsterEvent_t *pEvent )
 
 			Vector vecOrigin = GetAbsOrigin();
 
-			MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
-				WRITE_BYTE( TE_ELIGHT );
-				WRITE_LONG( entindex( ) + 0x30000 );		// entity, attachment
-				WRITE_COORD( vecOrigin.x );		// origin
-				WRITE_COORD( vecOrigin.y );
-				WRITE_COORD( vecOrigin.z );
-				WRITE_COORD( 256 );	// radius
-				WRITE_BYTE( 128 );	// R
-				WRITE_BYTE( 128 );	// G
-				WRITE_BYTE( 255 );	// B
-				WRITE_BYTE( 10 );	// life * 10
-				WRITE_COORD( 128 ); // decay
-			MESSAGE_END();
+			SendVisualElight( entindex() + 0x30000, vecOrigin, 256, GetVisual( VISUAL_HAND_LIGHT ));
 
-			MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
-				WRITE_BYTE( TE_ELIGHT );
-				WRITE_LONG( entindex( ) + 0x40000 );		// entity, attachment
-				WRITE_COORD( vecOrigin.x );		// origin
-				WRITE_COORD( vecOrigin.y );
-				WRITE_COORD( vecOrigin.z );
-				WRITE_COORD( 256 );	// radius
-				WRITE_BYTE( 128 );	// R
-				WRITE_BYTE( 128 );	// G
-				WRITE_BYTE( 255 );	// B
-				WRITE_BYTE( 10 );	// life * 10
-				WRITE_COORD( 128 ); // decay
-			MESSAGE_END();
+			SendVisualElight( entindex() + 0x40000, vecOrigin, 256, GetVisual( VISUAL_HAND_LIGHT ));
 			
 			m_flShootTime = gpGlobals->time;
 			m_flShootEnd = gpGlobals->time + 1.0;
@@ -939,33 +897,9 @@ void CNihilanth :: HandleAnimEvent( MonsterEvent_t *pEvent )
 				ALERT( at_aiconsole, "nihilanth can't target %s\n", szText );
 				Vector vecOrigin = GetAbsOrigin();
 
-				MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
-					WRITE_BYTE( TE_ELIGHT );
-					WRITE_LONG( entindex( ) + 0x30000 );		// entity, attachment
-					WRITE_COORD( vecOrigin.x );		// origin
-					WRITE_COORD( vecOrigin.y );
-					WRITE_COORD( vecOrigin.z );
-					WRITE_COORD( 256 );	// radius
-					WRITE_BYTE( 128 );	// R
-					WRITE_BYTE( 128 );	// G
-					WRITE_BYTE( 255 );	// B
-					WRITE_BYTE( 10 );	// life * 10
-					WRITE_COORD( 128 ); // decay
-				MESSAGE_END();
+				SendVisualElight( entindex() + 0x30000, vecOrigin, 256, GetVisual( VISUAL_HAND_LIGHT ));
 
-				MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
-					WRITE_BYTE( TE_ELIGHT );
-					WRITE_LONG( entindex( ) + 0x40000 );		// entity, attachment
-					WRITE_COORD( vecOrigin.x );		// origin
-					WRITE_COORD( vecOrigin.y );
-					WRITE_COORD( vecOrigin.z );
-					WRITE_COORD( 256 );	// radius
-					WRITE_BYTE( 128 );	// R
-					WRITE_BYTE( 128 );	// G
-					WRITE_BYTE( 255 );	// B
-					WRITE_BYTE( 10 );	// life * 10
-					WRITE_COORD( 128 ); // decay
-				MESSAGE_END();
+				SendVisualElight( entindex() + 0x40000, vecOrigin, 256, GetVisual( VISUAL_HAND_LIGHT ));
 
 				m_flShootTime = gpGlobals->time;
 				m_flShootEnd = gpGlobals->time + 1.0;

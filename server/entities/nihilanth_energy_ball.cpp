@@ -15,6 +15,7 @@
 
 #include "nihilanth_energy_ball.h"
 #include "entity_sounds.h"
+#include "visuals.h"
 
 LINK_ENTITY_TO_CLASS( nihilanth_energy_ball, CNihilanthHVR );
 
@@ -26,6 +27,25 @@ static const sound_script_default_t SOUND_ZAP = { "NihilanthHVR.Zap", CHAN_WEAPO
 	{ "debris/zap4.wav" } };
 static const sound_script_default_t SOUND_TELE_ATTACK = { "NihilanthHVR.TeleAttack", CHAN_WEAPON,
 	{ "x/x_teleattack1.wav" }, PITCH_NORM, 1.0f, 0.2f };
+
+static const visual_default_t VISUAL_SPHERE = visual_default_t( "NihilanthHVR.RechargerSphere" ).Model( "sprites/muzzleflash3.spr" )
+	.RenderMode( kRenderTransAdd ).Color( 255, 224, 192 ).Alpha( 255 ).Scale( 2.0f );
+static const visual_default_t VISUAL_ABSORB_BEAM = visual_default_t( "NihilanthHVR.AbsorbingBeam" ).Model( "sprites/laserbeam.spr" )
+	.Beam( 80, 80, 30 ).Color( 255, 128, 64 ).Alpha( 255 ).Life( 5.0f );
+static const visual_default_t VISUAL_DISSIPATE_LIGHT = visual_default_t( "NihilanthHVR.DissipationLight" )
+	.Radius( 255 ).Color( 255, 192, 64 ).Life( 0.2f );
+static const visual_default_t VISUAL_ZAP = visual_default_t( "NihilanthHVR.Zap" ).Model( "sprites/nhth1.spr" )
+	.RenderMode( kRenderTransAdd ).Color( 255, 255, 255 ).Alpha( 255 ).Scale( 2.0f );
+static const visual_default_t VISUAL_ZAP_BEAM = visual_default_t( "NihilanthHVR.ZapBeam" ).Model( "sprites/laserbeam.spr" )
+	.Beam( 20, 20, 10 ).Color( 64, 196, 255 ).Alpha( 255 ).Framerate( 10.0f ).Life( 0.3f );
+static const visual_default_t VISUAL_ZAP_LIGHT = visual_default_t( "NihilanthHVR.ZapLight" )
+	.Radius( 128 ).Color( 128, 128, 255 ).Life( 1.0f ).Decay( 128.0f );
+static const visual_default_t VISUAL_TELEPORT = visual_default_t( "NihilanthHVR.Teleport" ).Model( "sprites/exit1.spr" )
+	.RenderMode( kRenderTransAdd ).Color( 255, 255, 255 ).Alpha( 255 ).Scale( 3.0f );
+static const visual_default_t VISUAL_TELEPORT_LIGHT = visual_default_t( "NihilanthHVR.TeleportLight" )
+	.Radius( 256 ).Color( 0, 255, 0 ).Life( 1.0f ).Decay( 256.0f );
+static const visual_default_t VISUAL_DYING_BALL = visual_default_t( "NihilanthHVR.DyingBall" ).Model( "sprites/exit1.spr" )
+	.RenderMode( kRenderTransAdd ).Color( 255, 255, 255 ).Alpha( 255 ).Scale( 1.0f );
 
 BEGIN_DATADESC( CNihilanthHVR )
 	DEFINE_FIELD( m_flIdealVel, FIELD_FLOAT ),
@@ -69,6 +89,16 @@ void CNihilanthHVR :: Precache( void )
 	PRECACHE_MODEL("sprites/xspark4.spr");
 	PRECACHE_MODEL("sprites/muzzleflash3.spr");
 
+	PrecacheVisual( VISUAL_SPHERE );
+	PrecacheVisual( VISUAL_ABSORB_BEAM );
+	PrecacheVisual( VISUAL_DISSIPATE_LIGHT );
+	PrecacheVisual( VISUAL_ZAP );
+	PrecacheVisual( VISUAL_ZAP_BEAM );
+	PrecacheVisual( VISUAL_ZAP_LIGHT );
+	PrecacheVisual( VISUAL_TELEPORT );
+	PrecacheVisual( VISUAL_TELEPORT_LIGHT );
+	PrecacheVisual( VISUAL_DYING_BALL );
+
 	PrecacheSoundScript( SOUND_ELECTRO );
 	PrecacheSoundScript( SOUND_ZAP_TOUCH );
 	PrecacheSoundScript( SOUND_ZAP );
@@ -86,12 +116,8 @@ void CNihilanthHVR :: CircleInit( CBaseEntity *pTarget )
 	// pev->scale = 3.0;
 	// SET_MODEL(edict(), "sprites/xspark4.spr");
 	SET_MODEL(edict(), "sprites/muzzleflash3.spr");
-	pev->rendercolor.x = 255;
-	pev->rendercolor.y = 224;
-	pev->rendercolor.z = 192;
-	pev->scale = 2.0;
+	ApplyVisual( this, GetVisual( VISUAL_SPHERE ));
 	m_nFrames = 1;
-	pev->renderamt = 255;
 
 	UTIL_SetSize(pev, Vector( 0, 0, 0), Vector(0, 0, 0));
 	UTIL_SetOrigin( this, GetAbsOrigin() );
@@ -190,11 +216,7 @@ void CNihilanthHVR :: ZapInit( CBaseEntity *pEnemy )
 	pev->solid = SOLID_BBOX;
 
 	SET_MODEL( edict(), "sprites/nhth1.spr" );
-
-	pev->rendercolor.x = 255;
-	pev->rendercolor.y = 255;
-	pev->rendercolor.z = 255;
-	pev->scale = 2.0;
+	ApplyVisual( this, GetVisual( VISUAL_ZAP ));
 
 	SetAbsVelocity( (pEnemy->GetAbsOrigin() - GetAbsOrigin()).Normalize() * 200 );
 
@@ -240,24 +262,7 @@ void CNihilanthHVR :: ZapThink( void  )
 			ApplyMultiDamage( pev, pev );
 		}
 
-		MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
-			WRITE_BYTE( TE_BEAMENTPOINT );
-			WRITE_LONG( entindex() );
-			WRITE_COORD( tr.vecEndPos.x );
-			WRITE_COORD( tr.vecEndPos.y );
-			WRITE_COORD( tr.vecEndPos.z );
-			WRITE_SHORT( g_sModelIndexLaser );
-			WRITE_BYTE( 0 ); // frame start
-			WRITE_BYTE( 10 ); // framerate
-			WRITE_BYTE( 3 ); // life
-			WRITE_BYTE( 20 );  // width
-			WRITE_BYTE( 20 );   // noise
-			WRITE_BYTE( 64 );   // r, g, b
-			WRITE_BYTE( 196 );   // r, g, b
-			WRITE_BYTE( 255);   // r, g, b
-			WRITE_BYTE( 255 );	// brightness
-			WRITE_BYTE( 10 );		// speed
-		MESSAGE_END();
+		SendVisualBeamToPoint( this, tr.vecEndPos, GetVisual( VISUAL_ZAP_BEAM ));
 
 		EmitAmbientSoundScript( tr.vecEndPos, "NihilanthHVR.Electro" );
 
@@ -270,19 +275,7 @@ void CNihilanthHVR :: ZapThink( void  )
 	pev->frame = (int)(pev->frame + 1) % 11;
 	Vector vecOrigin = GetAbsOrigin();
 
-	MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
-		WRITE_BYTE( TE_ELIGHT );
-		WRITE_LONG( entindex( ) );		// entity, attachment
-		WRITE_COORD( vecOrigin.x );		// origin
-		WRITE_COORD( vecOrigin.y );
-		WRITE_COORD( vecOrigin.z );
-		WRITE_COORD( 128 );	// radius
-		WRITE_BYTE( 128 );	// R
-		WRITE_BYTE( 128 );	// G
-		WRITE_BYTE( 255 );	// B
-		WRITE_BYTE( 10 );	// life * 10
-		WRITE_COORD( 128 ); // decay
-	MESSAGE_END();
+	SendVisualElight( entindex(), vecOrigin, 128, GetVisual( VISUAL_ZAP_LIGHT ));
 
 	// Crawl( );
 }
@@ -305,15 +298,12 @@ void CNihilanthHVR::TeleportInit( CNihilanth *pOwner, CBaseEntity *pEnemy, CBase
 	pev->movetype = MOVETYPE_FLY;
 	pev->solid = SOLID_BBOX;
 
-	pev->rendercolor.x = 255;
-	pev->rendercolor.y = 255;
-	pev->rendercolor.z = 255;
-
 	Vector vecVelocity = GetAbsVelocity();
 	vecVelocity.z *= 0.2f;
 	SetAbsVelocity( vecVelocity );
 
 	SET_MODEL(edict(), "sprites/exit1.spr");
+	ApplyVisual( this, GetVisual( VISUAL_TELEPORT ));
 
 	m_pNihilanth = pOwner;
 	m_hEnemy = pEnemy;
@@ -333,12 +323,8 @@ void CNihilanthHVR :: GreenBallInit( )
 	pev->movetype = MOVETYPE_FLY;
 	pev->solid = SOLID_BBOX;
 
-	pev->rendercolor.x = 255;
-	pev->rendercolor.y = 255;
-	pev->rendercolor.z = 255;
-	pev->scale = 1.0;
-
 	SET_MODEL(edict(), "sprites/exit1.spr");
+	ApplyVisual( this, GetVisual( VISUAL_DYING_BALL ));
 
 	SetTouch( &CNihilanthHVR::RemoveTouch );
 }
@@ -374,19 +360,7 @@ void CNihilanthHVR :: TeleportThink( void  )
 
 	Vector vecOrigin = GetAbsOrigin();
 
-	MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
-		WRITE_BYTE( TE_ELIGHT );
-		WRITE_LONG( entindex( ) );		// entity, attachment
-		WRITE_COORD( vecOrigin.x );		// origin
-		WRITE_COORD( vecOrigin.y );
-		WRITE_COORD( vecOrigin.z );
-		WRITE_COORD( 256 );	// radius
-		WRITE_BYTE( 0 );	// R
-		WRITE_BYTE( 255 );	// G
-		WRITE_BYTE( 0 );	// B
-		WRITE_BYTE( 10 );	// life * 10
-		WRITE_COORD( 256 ); // decay
-	MESSAGE_END();
+	SendVisualElight( entindex(), vecOrigin, 256, GetVisual( VISUAL_TELEPORT_LIGHT ));
 
 	pev->frame = (int)(pev->frame + 1) % 20;
 }
@@ -397,22 +371,7 @@ void CNihilanthHVR :: AbsorbInit( void  )
 	SetThink( &CNihilanthHVR::DissipateThink );
 	pev->renderamt = 255;
 
-	MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
-		WRITE_BYTE( TE_BEAMENTS );
-		WRITE_LONG( this->entindex() );
-		WRITE_LONG( m_hTargetEnt->entindex() + 0x10000 );
-		WRITE_SHORT( g_sModelIndexLaser );
-		WRITE_BYTE( 0 ); // framestart
-		WRITE_BYTE( 0 ); // framerate
-		WRITE_BYTE( 50 ); // life
-		WRITE_BYTE( 80 );  // width
-		WRITE_BYTE( 80 );   // noise
-		WRITE_BYTE( 255 );   // r, g, b
-		WRITE_BYTE( 128 );   // r, g, b
-		WRITE_BYTE( 64 );   // r, g, b
-		WRITE_BYTE( 255 );	// brightness
-		WRITE_BYTE( 30 );		// speed
-	MESSAGE_END();
+	SendVisualBeamEnts( entindex(), m_hTargetEnt->entindex() + 0x10000, GetVisual( VISUAL_ABSORB_BEAM ));
 }
 
 void CNihilanthHVR::TeleportTouch( CBaseEntity *pOther )
@@ -459,19 +418,7 @@ void CNihilanthHVR :: DissipateThink( void  )
 
 	Vector vecOrigin = GetAbsOrigin();
 
-	MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
-		WRITE_BYTE( TE_ELIGHT );
-		WRITE_LONG( entindex( ) );		// entity, attachment
-		WRITE_COORD( vecOrigin.x );		// origin
-		WRITE_COORD( vecOrigin.y );
-		WRITE_COORD( vecOrigin.z );
-		WRITE_COORD( pev->renderamt );	// radius
-		WRITE_BYTE( 255 );	// R
-		WRITE_BYTE( 192 );	// G
-		WRITE_BYTE( 64 );	// B
-		WRITE_BYTE( 2 );	// life * 10
-		WRITE_COORD( 0 ); // decay
-	MESSAGE_END();
+	SendVisualElight( entindex(), vecOrigin, pev->renderamt, GetVisual( VISUAL_DISSIPATE_LIGHT ));
 }
 
 

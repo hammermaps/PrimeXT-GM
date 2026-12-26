@@ -57,14 +57,25 @@ The console command `dump_visuals [beginning of the name]` shows all visuals of 
 | `Kingpin.PlasmaBall`, `.Trail`, `.ShockInner`, `.ShockOuter`, `.EntLight` | `kingpin_plasma_ball` |
 | `Kingpin.PlasmaCluster.Sprite`, `.Leftover`, `.Beam`, `.BeamAlt`, `.Particle`, `.ParticleAlt`, `.EntLight` | `env_plasmacluster` |
 | `Kingpin.Glow`, `.Teleport`, `.TeleportTrailBeam`, `.Escape`, `.EscapeEnd`, `.EscapeWave`, `.DeathBeam`, `.DeathEndBeam`, `.EscapeBeam`, `.EscapeEndBeam`, `.PlasmaClusterBeam` | `monster_kingpin` |
-| monster_alien_slave | `Vortigaunt.` `ZapBeam`, `PowerupBeam`, `RevivalBeam`, `PowerupLight`; colours for all of them: `ZapBeamColor`, `ArmBeamColor`, `BeamLightColor` |
-| monster_gargantua, monster_babygarg | `Garg.` and `BabyGarg.` `Eye`, `FlameWide`, `FlameNarrow` |
-| monster_houndeye | `Houndeye.` `Wave1` (alone), `Wave2`, `Wave3`, `Wave4` (squads of two, three, four) |
-| monster_alien_controller | `Controller.` `EnergyBall` (in the hands), `HeadOpenLight`, `HeadShootLight`, `EnergyBallLight`, `HeadBall`, `HeadBallBeam`, `HeadBallLight`, `ZapBall` |
-| monster_bullchicken | `Bullsquid.` `Spit`, `ToxicSpit`, `Fleck`, `TinySpit` |
-| hornet | `Hornet.` `Trail`, `TrailAlt`, `Puff` |
-| monster_apache, monster_osprey | `Apache.` and `Osprey.` `FallingSmoke`, `DamageSmoke`, `Fireball`, `BlastCircle`; only the Apache: `CrashSmoke`, `RocketSmoke`, `RocketTrail` |
+| `Vortigaunt.` `ZapBeam`, `PowerupBeam`, `RevivalBeam`, `PowerupLight`; colours for all of them: `ZapBeamColor`, `ArmBeamColor`, `BeamLightColor` | `monster_alien_slave` |
+| `Garg.` and `BabyGarg.` `Eye`, `FlameWide`, `FlameNarrow` | `monster_gargantua`, `monster_babygarg` |
+| `Houndeye.` `Wave1` (alone), `Wave2`, `Wave3`, `Wave4` (squads of two, three, four) | `monster_houndeye` |
+| `Controller.` `EnergyBall` (in the hands), `HeadOpenLight`, `HeadShootLight`, `EnergyBallLight`, `HeadBall`, `HeadBallBeam`, `HeadBallLight`, `ZapBall` | `monster_alien_controller` |
+| `Bullsquid.` `Spit`, `ToxicSpit`, `Fleck`, `TinySpit` | `monster_bullchicken` |
+| `Hornet.` `Trail`, `TrailAlt`, `Puff` | `hornet` |
+| `Apache.` and `Osprey.` `FallingSmoke`, `DamageSmoke`, `Fireball`, `BlastCircle`; only the Apache: `CrashSmoke`, `RocketSmoke`, `RocketTrail` | `monster_apache`, `monster_osprey` |
 | `RoboCop.Eye`, `.Beam`, `.BeamSpot`, `.ShockWave1`, `.ShockWave2`, `.ShockWave3` | `monster_robocop` |
+| `Flybee.` `Ball`, `BallTrail`, `Zap`, `ZapBeam`, `ZapBeamAlt` | `monster_flybee` |
+| `Archer.ZapBeam` | `monster_archer` |
+| `Nihilanth.` `IrritationBall`, `IrritationLight`, `HandLight`, `DyingBeam` | `monster_nihilanth` |
+| `NihilanthHVR.` `RechargerSphere`, `AbsorbingBeam`, `DissipationLight`, `Zap`, `ZapBeam`, `ZapLight`, `Teleport`, `TeleportLight`, `DyingBall` | energy balls of the Nihilanth |
+| `BigMomma.` `Mortar`, `MortarSpray` | spit of `monster_bigmomma` |
+| `Garg.Stomp`, `BabyGarg.Stomp` | stomp attacks, `env_stompshooter` uses `Garg.Stomp` |
+| `Turret.Glow` | eye of `monster_turret` |
+| `Tripmine.Beam` | `monster_tripmine` |
+| `Mortar.Beam` | `monster_mortar` |
+| `RPG.Trail`, `Grenade.Trail` | rockets and grenade rounds |
+| `Wreckage.Smoke` | `cycler_wreckage` |
 | `Tor.Slam`, `Tor.Beam`, `Tor.Beam2`, `Tor.SummonBeam`, `Tor.SummonSprite` | `monster_alien_tor` |
 | `Flybee.ZapWave` | `monster_flybee` |
 | `Floater.Blow`, `.BlowAlt`, `.BlowSpray`, `.BlowLight` | `monster_floater` |

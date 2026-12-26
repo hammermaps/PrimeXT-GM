@@ -30,5 +30,4 @@ public:
 	DECLARE_DATADESC();
 
 private:
-	int m_iTrail;
 };

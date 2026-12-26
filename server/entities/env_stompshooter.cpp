@@ -20,7 +20,7 @@ public:
 
 	void Precache( void ) override
 	{
-		PRECACHE_MODEL( GARG_STOMP_SPRITE_NAME );
+		UTIL_PrecacheOther( "garg_stomp" );
 		PrecacheSoundScript({ "Garg.StompBuzz", CHAN_BODY, { "weapons/mine_charge.wav" }});
 	}
 

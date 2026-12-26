@@ -67,9 +67,9 @@
 #define bits_MEMORY_COMPLETED_NODE	(bits_MEMORY_CUSTOM3)
 #define bits_MEMORY_FIRED_NODE	(bits_MEMORY_CUSTOM4)
 
-int gSpitSprite, gSpitDebrisSprite;
+int gSpitDebrisSprite;
 Vector VecCheckSplatToss( entvars_t *pev, const Vector &vecSpot1, Vector vecSpot2, float maxHeight );
-void MortarSpray( const Vector &position, const Vector &direction, int spriteModel, int count );
+void MortarSpray( CBaseEntity *source, const Vector &position, const Vector &direction, int count );
 
 
 // UNDONE:	

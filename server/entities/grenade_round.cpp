@@ -16,6 +16,7 @@
 #include "skill.h"
 #include "soundent.h"
 #include "entity_sounds.h"
+#include "visuals.h"
 
 LINK_ENTITY_TO_CLASS( grenaderound, CGrenadeRound );
 
@@ -27,10 +28,13 @@ END_DATADESC()
 static const sound_script_default_t SOUND_BOUNCE = { "Grenade.Bounce", CHAN_VOICE,
 	{ "weapons/grenade_hit1.wav", "weapons/grenade_hit2.wav", "weapons/grenade_hit3.wav" }, PITCH_NORM, 0.25f };
 
+static const visual_default_t VISUAL_TRAIL = visual_default_t( "Grenade.Trail" ).Model( "sprites/smoke.spr" )
+	.Life( 2.0f ).Beam( 4, 0 ).Color( 224, 224, 255 ).Alpha( 200 );
+
 void CGrenadeRound::Precache( void )
 {
 	PRECACHE_MODEL( "models/pipebomb.mdl" );
-	m_iTrail = PRECACHE_MODEL( "sprites/smoke.spr" );
+	PrecacheVisual( VISUAL_TRAIL );
 	PrecacheSoundScript( SOUND_BOUNCE );
 }
 
@@ -62,17 +66,7 @@ CGrenadeRound *CGrenadeRound::Shoot( CBaseEntity *owner, const Vector &origin, c
 	round->SetThink( &CGrenadeRound::GrenadeThink );
 	round->SetNextThink( 0.0f );
 
-	MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
-		WRITE_BYTE( TE_BEAMFOLLOW );
-		WRITE_LONG( round->entindex( ));
-		WRITE_SHORT( round->m_iTrail );
-		WRITE_BYTE( 20 );	// life
-		WRITE_BYTE( 4 );	// width
-		WRITE_BYTE( 224 );
-		WRITE_BYTE( 224 );
-		WRITE_BYTE( 255 );
-		WRITE_BYTE( 200 );	// brightness
-	MESSAGE_END();
+	SendVisualTrail( round, 0, round->GetVisual( VISUAL_TRAIL ));
 	return round;
 }
 

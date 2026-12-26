@@ -56,6 +56,8 @@ static const sound_script_default_t SOUND_POWERUP = { "Archer.ZapPowerup", CHAN_
 static const sound_script_default_t SOUND_ELECTRO = { "Archer.Electro", CHAN_STATIC,
 	{ "weapons/electro4.wav" }, { 140, 160 }, 0.5f };
 
+static const visual_default_t VISUAL_ZAP_BEAM = visual_default_t( "Archer.ZapBeam" ).Model( "sprites/lgtning.spr" )
+	.Color( 32, 96, 255 ).Alpha( 255 ).Beam( 50, 20 ).Life( 0.4f );
 static const visual_default_t VISUAL_POWERUP_LIGHT = visual_default_t( "Archer.PowerupLight" )
 	.Radius( 150.0f ).Color( 32, 96, 255 ).Life( 0.5f ).Decay( 80.0f );
 static const visual_default_t VISUAL_ZAP_LIGHT = visual_default_t( "Archer.ZapLight" )
@@ -160,7 +162,7 @@ void CArcher::Precache( void )
 {
 	PrecacheSoundScript( SOUND_HOOK_ARCHER_IDLE );
 	PRECACHE_MODEL( pev->model ? (char *)STRING( pev->model ) : "models/archer.mdl" );
-	PRECACHE_MODEL( "sprites/lgtning.spr" );
+	PrecacheVisual( VISUAL_ZAP_BEAM );
 	PrecacheSoundScript( SOUND_BITE );
 	PrecacheSoundScript( SOUND_ALERT );
 	PrecacheSoundScript( SOUND_PAIN );
@@ -259,14 +261,12 @@ void CArcher::Zap( void )
 	TraceResult tr;
 	UTIL_TraceLine( vecStart, vecStart + vecAim * ARCHER_BEAM_DISTANCE, dont_ignore_monsters, edict(), &tr );
 
-	CBeam *pBeam = CBeam::BeamCreate( "sprites/lgtning.spr", 50 );
+	const visual_t *visual = GetVisual( VISUAL_ZAP_BEAM );
+	CBeam *pBeam = CreateBeamFromVisual( visual );
 	if( pBeam )
 	{
 		pBeam->PointEntInit( tr.vecEndPos, entindex( ));
-		pBeam->SetColor( 32, 96, 255 );
-		pBeam->SetNoise( 20 );
-		pBeam->SetBrightness( 255 );
-		pBeam->LiveForTime( 0.4f );
+		pBeam->LiveForTime( Visual_Pick( visual->life ));
 		pBeam->pev->spawnflags |= SF_BEAM_TEMPORARY;
 	}
 

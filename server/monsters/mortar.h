@@ -41,5 +41,4 @@ public:
 
 	DECLARE_DATADESC();
 
-	int m_spriteTexture;
 };

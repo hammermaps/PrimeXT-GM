@@ -19,14 +19,17 @@
 */
 
 #include "turret.h"
+#include "visuals.h"
 
 BEGIN_DATADESC( CTurret )
 	DEFINE_FIELD( m_iStartSpin, FIELD_INTEGER ),
 END_DATADESC()
 
+static const visual_default_t VISUAL_GLOW = visual_default_t( "Turret.Glow" ).Model( "sprites/flare3.spr" )
+	.RenderMode( kRenderGlow ).Color( 255, 0, 0 ).Alpha( 255 ).RenderFx( kRenderFxNoDissipation );
+
 LINK_ENTITY_TO_CLASS( monster_turret, CTurret );
 
-#define TURRET_GLOW_SPRITE "sprites/flare3.spr"
 
 void CTurret::Spawn()
 { 
@@ -49,9 +52,12 @@ void CTurret::Spawn()
 	
 	SetThink( &CBaseTurret::Initialize);	
 
-	m_pEyeGlow = CSprite::SpriteCreate( TURRET_GLOW_SPRITE, GetAbsOrigin(), FALSE );
-	m_pEyeGlow->SetTransparency( kRenderGlow, 255, 0, 0, 0, kRenderFxNoDissipation );
-	m_pEyeGlow->SetAttachment( edict(), 2 );
+	m_pEyeGlow = CreateSpriteFromVisual( GetVisual( VISUAL_GLOW ), GetAbsOrigin( ));
+	if( m_pEyeGlow )
+	{
+		m_pEyeGlow->SetBrightness( 0 );
+		m_pEyeGlow->SetAttachment( edict(), 2 );
+	}
 	m_eyeBrightness = 0;
 
 	pev->nextthink = gpGlobals->time + 0.3; 
@@ -64,7 +70,7 @@ void CTurret::Precache()
 		PRECACHE_MODEL((char*)STRING(pev->model)); //LRC
 	else
 		PRECACHE_MODEL ("models/turret.mdl");
-	PRECACHE_MODEL (TURRET_GLOW_SPRITE);
+	PrecacheVisual( VISUAL_GLOW );
 }
 
 void CTurret::Shoot(Vector &vecSrc, Vector &vecDirToEnemy)

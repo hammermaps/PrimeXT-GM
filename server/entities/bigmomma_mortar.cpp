@@ -18,8 +18,8 @@
 //=========================================================
 #include "entity_sounds.h"
 #include	"bigmomma_mortar.h"
+#include "visuals.h"
 
-extern int			   gSpitSprite;
 
 LINK_ENTITY_TO_CLASS( bmortar, CBMortar );
 
@@ -28,21 +28,14 @@ BEGIN_DATADESC( CBMortar )
 	DEFINE_FUNCTION( Animate ),
 END_DATADESC()
 
-void MortarSpray(const Vector &position, const Vector &direction, int spriteModel, int count)
+static const visual_default_t VISUAL_MORTAR = visual_default_t( "BigMomma.Mortar" ).Model( "sprites/mommaspit.spr" )
+	.RenderMode( kRenderTransAlpha ).Alpha( 255 ).Scale( 2.5f ).Framerate( 10.0f );
+static const visual_default_t VISUAL_MORTAR_SPRAY = visual_default_t( "BigMomma.MortarSpray" ).Model( "sprites/mommaspout.spr" )
+	.RenderMode( kRenderTransAlpha ).Color( 255, 255, 255 ).Alpha( 255 ).Scale( 1.0f );
+
+void MortarSpray( CBaseEntity *source, const Vector &position, const Vector &direction, int count )
 {
-	MESSAGE_BEGIN(MSG_PVS, SVC_TEMPENTITY, position);
-	WRITE_BYTE(TE_SPRITE_SPRAY);
-	WRITE_COORD(position.x);	// pos
-	WRITE_COORD(position.y);
-	WRITE_COORD(position.z);
-	WRITE_COORD(direction.x);	// dir
-	WRITE_COORD(direction.y);
-	WRITE_COORD(direction.z);
-	WRITE_SHORT(spriteModel);	// model
-	WRITE_BYTE(count);			// count
-	WRITE_BYTE(130);			// speed
-	WRITE_BYTE(80);			// noise ( client will divide by 100 )
-	MESSAGE_END();
+	SendVisualSpray( position, direction, source->GetVisual( VISUAL_MORTAR_SPRAY ), count, 130, 80 );
 }
 
 // ---------------------------------
@@ -55,7 +48,8 @@ void MortarSpray(const Vector &position, const Vector &direction, int spriteMode
 void CBMortar::Precache( void )
 {
 	PRECACHE_MODEL( "sprites/mommaspit.spr" );
-	gSpitSprite = PRECACHE_MODEL( "sprites/mommaspout.spr" );
+	PrecacheVisual( VISUAL_MORTAR );
+	PrecacheVisual( VISUAL_MORTAR_SPRAY );
 	PrecacheSoundScript( "BigMomma.SpitTouch", SOUND_NPC_SPIT_TOUCH );
 	PrecacheSoundScript( "BigMomma.SpitHit", SOUND_NPC_SPIT_HIT );
 }
@@ -86,7 +80,7 @@ void CBMortar::Animate( void )
 	if ( gpGlobals->time > pev->dmgtime )
 	{
 		pev->dmgtime = gpGlobals->time + 0.2;
-		MortarSpray( GetAbsOrigin(), -GetAbsVelocity().Normalize(), gSpitSprite, 3 );
+		MortarSpray( this, GetAbsOrigin(), -GetAbsVelocity().Normalize(), 3 );
 	}
 	if ( pev->frame++ )
 	{
@@ -105,7 +99,7 @@ CBMortar *CBMortar::Shoot( edict_t *pOwner, Vector vecStart, Vector vecVelocity 
 	UTIL_SetOrigin( pSpit, vecStart );
 	pSpit->SetAbsVelocity( vecVelocity );
 	pSpit->pev->owner = pOwner;
-	pSpit->pev->scale = 2.5;
+	ApplyVisual( pSpit, pSpit->GetVisual( VISUAL_MORTAR ));
 	pSpit->SetThink( &CBMortar::Animate );
 	pSpit->pev->nextthink = gpGlobals->time + 0.1;
 
@@ -135,7 +129,7 @@ void CBMortar::Touch( CBaseEntity *pOther )
 	}
 
 	// make some flecks
-	MortarSpray( tr.vecEndPos, tr.vecPlaneNormal, gSpitSprite, 24 );
+	MortarSpray( this, tr.vecEndPos, tr.vecPlaneNormal, 24 );
 
 	entvars_t *pevOwner = NULL;
 	if ( pev->owner )

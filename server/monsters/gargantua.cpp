@@ -581,6 +581,7 @@ void CGargantua :: Precache()
 	PRECACHE_MODEL( GARG_BEAM_SPRITE_NAME );
 	PRECACHE_MODEL( GARG_BEAM_SPRITE2 );
 	gStompSprite = PRECACHE_MODEL( GARG_STOMP_SPRITE_NAME );
+	UTIL_PrecacheOther( "garg_stomp" );
 	gGargGibModel = PRECACHE_MODEL( GARG_GIB_MODEL );
 
 	for ( i = 0; i < ARRAYSIZE( pRicSounds ); i++ )

@@ -15,6 +15,10 @@
 
 #include "rpg_rocket.h"
 #include "entity_sounds.h"
+#include "visuals.h"
+
+static const visual_default_t VISUAL_TRAIL = visual_default_t( "RPG.Trail" ).Model( "sprites/smoke.spr" )
+	.Life( 4.0f ).Beam( 5, 0 ).Color( 224, 224, 255 ).Alpha( 255 );
 
 LINK_ENTITY_TO_CLASS(rpg_rocket, CRpgRocket);
 
@@ -80,7 +84,7 @@ void CRpgRocket::Spawn(void)
 void CRpgRocket::Precache(void)
 {
 	PRECACHE_MODEL("models/rpgrocket.mdl");
-	m_iTrail = PRECACHE_MODEL("sprites/smoke.spr");
+	PrecacheVisual( VISUAL_TRAIL );
 
 	PrecacheSoundScript( SOUND_ROCKET_IGNITE );
 }
@@ -88,19 +92,7 @@ void CRpgRocket::Precache(void)
 void CRpgRocket::CreateTrail(void)
 {
 	// rocket trail
-	MESSAGE_BEGIN(MSG_BROADCAST, SVC_TEMPENTITY);
-
-	WRITE_BYTE(TE_BEAMFOLLOW);
-	WRITE_LONG(entindex());	// entity
-	WRITE_SHORT(m_iTrail);	// model
-	WRITE_BYTE(40); // life
-	WRITE_BYTE(5);  // width
-	WRITE_BYTE(224);   // r, g, b
-	WRITE_BYTE(224);   // r, g, b
-	WRITE_BYTE(255);   // r, g, b
-	WRITE_BYTE(255);	// brightness
-
-	MESSAGE_END();  // move PHS/PVS data sending into here (SEND_ALL, SEND_PVS, SEND_PHS)
+	SendVisualTrail( this, 0, GetVisual( VISUAL_TRAIL ));
 }
 
 void CRpgRocket::IgniteThink(void)

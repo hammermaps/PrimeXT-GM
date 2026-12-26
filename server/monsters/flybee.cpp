@@ -72,6 +72,17 @@ public:
 	DECLARE_DATADESC();
 };
 
+static const visual_default_t VISUAL_BALL = visual_default_t( "Flybee.Ball" ).Model( "sprites/muz7.spr" )
+	.RenderMode( kRenderTransAdd ).Color( 255, 255, 255 ).Alpha( 190 ).Scale( 0.2f );
+static const visual_default_t VISUAL_BALL_TRAIL = visual_default_t( "Flybee.BallTrail" ).Model( "sprites/xspark3.spr" )
+	.Framerate( 22.0f ).Scale( 0.2f ).RenderMode( kRenderTransAdd ).Color( 230, 255, 230 ).Alpha( 150 );
+static const visual_default_t VISUAL_ZAP = visual_default_t( "Flybee.Zap" ).Model( "sprites/nhth1.spr" )
+	.Framerate( 10.0f ).Scale( 0.8f ).RenderMode( kRenderTransAdd ).Color( 230, 255, 230 ).Alpha( 150 );
+static const visual_default_t VISUAL_ZAP_BEAM = visual_default_t( "Flybee.ZapBeam" ).Model( "sprites/laserbeam.spr" )
+	.Color( 206, 118, 254 ).Alpha( 192 ).Beam( 8, 30 ).Life( 0.35f );
+static const visual_default_t VISUAL_ZAP_BEAM_ALT = visual_default_t( "Flybee.ZapBeamAlt" ).Model( "sprites/laserbeam.spr" )
+	.Color( 223, 224, 255 ).Alpha( 192 ).Beam( 8, 30 ).Life( 0.35f );
+
 LINK_ENTITY_TO_CLASS( flyball, CFlyBall );
 
 BEGIN_DATADESC( CFlyBall )
@@ -82,7 +93,8 @@ END_DATADESC()
 void CFlyBall::Precache( void )
 {
 	PRECACHE_MODEL( "sprites/muz7.spr" );
-	PRECACHE_MODEL( "sprites/xspark3.spr" );
+	PrecacheVisual( VISUAL_BALL );
+	PrecacheVisual( VISUAL_BALL_TRAIL );
 }
 
 void CFlyBall::Spawn( void )
@@ -92,10 +104,7 @@ void CFlyBall::Spawn( void )
 	pev->movetype = MOVETYPE_FLY;
 	pev->solid = SOLID_BBOX;
 	SET_MODEL( edict(), "sprites/muz7.spr" );
-	pev->rendermode = kRenderTransAdd;
-	pev->rendercolor = Vector( 255, 255, 255 );
-	pev->renderamt = 190;
-	pev->scale = 0.2f;
+	ApplyVisual( this, GetVisual( VISUAL_BALL ));
 	UTIL_SetSize( pev, g_vecZero, g_vecZero );
 
 	pev->dmgtime = gpGlobals->time;
@@ -118,12 +127,11 @@ void CFlyBall::AnimateThink( void )
 
 	if( age > 0.0f && age < 0.9f )
 	{
-		CSprite *pTrail = CSprite::SpriteCreate( "sprites/xspark3.spr", GetAbsOrigin(), TRUE );
+		const visual_t *visual = GetVisual( VISUAL_BALL_TRAIL );
+		CSprite *pTrail = CreateSpriteFromVisual( visual, GetAbsOrigin( ));
 		if( pTrail )
 		{
-			pTrail->SetTransparency( kRenderTransAdd, 230, 255, 230, 150, kRenderFxNone );
-			pTrail->SetScale( 0.2f );
-			pTrail->AnimateAndDie( 22.0f );
+			pTrail->AnimateAndDie( Visual_Pick( visual->framerate ));
 			pTrail->Expand( 0.2f, 120.0f );
 		}
 	}
@@ -188,6 +196,7 @@ END_DATADESC()
 void CFlybeeZapBomb::Precache( void )
 {
 	PRECACHE_MODEL( "sprites/nhth1.spr" );
+	PrecacheVisual( VISUAL_ZAP );
 	PrecacheVisual( VISUAL_ZAP_WAVE );
 }
 
@@ -198,10 +207,7 @@ void CFlybeeZapBomb::Spawn( void )
 	pev->movetype = MOVETYPE_NONE;
 	pev->solid = SOLID_NOT;
 	SET_MODEL( edict(), "sprites/nhth1.spr" );
-	pev->rendermode = kRenderTransAdd;
-	pev->rendercolor = Vector( 230, 255, 230 );
-	pev->renderamt = 150;
-	pev->scale = 0.8f;
+	ApplyVisual( this, GetVisual( VISUAL_ZAP ));
 
 	m_flBurstTime = gpGlobals->time + 0.5f;
 	SetThink( &CFlybeeZapBomb::ChargeThink );
@@ -470,7 +476,8 @@ void CFlybee::Spawn( void )
 void CFlybee::Precache( void )
 {
 	PRECACHE_MODEL( pev->model ? (char *)STRING( pev->model ) : "models/flybee.mdl" );
-	PRECACHE_MODEL( "sprites/laserbeam.spr" );
+	PrecacheVisual( VISUAL_ZAP_BEAM );
+	PrecacheVisual( VISUAL_ZAP_BEAM_ALT );
 	for( const sound_script_default_t &sound : SOUNDS )
 		PrecacheSoundScript( sound );
 	UTIL_PrecacheOther( "flybee_zapbomb" );
@@ -513,19 +520,14 @@ void CFlybee::ShootBeams( void )
 
 	for( int i = 0; i < 4; i++ )
 	{
-		CBeam *pBeam = CBeam::BeamCreate( "sprites/laserbeam.spr", 8 );
+		const visual_t *visual = GetVisual( RANDOM_LONG( 0, 1 ) ? VISUAL_ZAP_BEAM : VISUAL_ZAP_BEAM_ALT );
+		CBeam *pBeam = CreateBeamFromVisual( visual );
 		if( !pBeam )
 			continue;
 		pBeam->SetStartPos( vecStart );
 		pBeam->SetEndPos( tr.vecEndPos );
-		if( RANDOM_LONG( 0, 1 ))
-			pBeam->SetColor( 206, 118, 254 );
-		else
-			pBeam->SetColor( 223, 224, 255 );
-		pBeam->SetNoise( 30 );
-		pBeam->SetBrightness( 192 );
 		pBeam->RelinkBeam();
-		pBeam->LiveForTime( 0.35f );
+		pBeam->LiveForTime( Visual_Pick( visual->life ));
 		pBeam->pev->spawnflags |= SF_BEAM_TEMPORARY;
 	}
 

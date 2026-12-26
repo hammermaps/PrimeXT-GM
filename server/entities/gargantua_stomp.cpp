@@ -18,6 +18,12 @@
 //=========================================================
 #include "gargantua_stomp.h"
 #include "env_sprite.h"
+#include "visuals.h"
+
+static const visual_default_t VISUAL_STOMP = visual_default_t( "Garg.Stomp" ).Model( GARG_STOMP_SPRITE_NAME )
+	.Scale( 1.0f ).Color( 255, 255, 255 ).Alpha( 255 ).RenderMode( kRenderTransAdd ).RenderFx( kRenderFxFadeFast );
+static const visual_default_t VISUAL_BABY_STOMP = visual_default_t( "BabyGarg.Stomp" ).Model( "sprites/flare3.spr" )
+	.Scale( 0.5f ).Color( 225, 170, 80 ).Alpha( 255 ).RenderMode( kRenderTransAdd ).RenderFx( kRenderFxFadeFast );
 
 LINK_ENTITY_TO_CLASS( garg_stomp, CStomp );
 CStomp *CStomp::StompCreate( const Vector &origin, const Vector &end, float speed, float damage, CBaseEntity *pOwner )
@@ -36,14 +42,20 @@ CStomp *CStomp::StompCreate( const Vector &origin, const Vector &end, float spee
 	return pStomp;
 }
 
+void CStomp::Precache( void )
+{
+	PrecacheVisual( VISUAL_STOMP );
+	PrecacheVisual( VISUAL_BABY_STOMP );
+}
+
 void CStomp::Spawn( void )
 {
+	Precache();
 	pev->nextthink = gpGlobals->time;
 	pev->classname = MAKE_STRING("garg_stomp");
 	pev->dmgtime = gpGlobals->time;
 
 	pev->framerate = 30;
-	pev->model = MAKE_STRING(GARG_STOMP_SPRITE_NAME);
 	pev->rendermode = kRenderTransTexture;
 	pev->renderamt = 0;
 	EmitSoundScript( "Garg.StompBuzz" );
@@ -84,7 +96,8 @@ void CStomp::Think( void )
 
 		for ( int i = 0; i < 2; i++ )
 		{
-			CSprite *pSprite = CSprite::SpriteCreate( STRING( pev->model ), GetAbsOrigin(), TRUE );
+			const visual_t *visual = GetVisual( pev->impulse ? VISUAL_BABY_STOMP : VISUAL_STOMP );
+			CSprite *pSprite = CreateSpriteFromVisual( visual, GetAbsOrigin( ));
 			if ( pSprite )
 			{
 				UTIL_TraceLine( GetAbsOrigin(), GetAbsOrigin() - Vector( 0, 0, 500 ), ignore_monsters, edict(), &tr );
@@ -93,11 +106,6 @@ void CStomp::Think( void )
 				// pSprite->AnimateAndDie( RANDOM_FLOAT( 8.0, 12.0 ) );
 				pSprite->pev->nextthink = gpGlobals->time + 0.3;
 				pSprite->SetThink( &CBaseEntity::SUB_Remove );
-				// the owner may give it another colour and size
-				const Vector color = pev->rendercolor == g_vecZero ? Vector( 255, 255, 255 ) : pev->rendercolor;
-				pSprite->SetTransparency( kRenderTransAdd, color.x, color.y, color.z, 255, kRenderFxFadeFast );
-				if( pev->frags > 0.0f )
-					pSprite->pev->scale = pev->frags;
 			}
 		}
 		pev->dmgtime += STOMP_INTERVAL;

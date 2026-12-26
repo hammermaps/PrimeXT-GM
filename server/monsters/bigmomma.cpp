@@ -23,7 +23,6 @@
 #include "scripted_sequence.h"
 #include "entity_templates.h"
 
-extern void MortarSpray(const Vector &position, const Vector &direction, int spriteModel, int count);
 
 LINK_ENTITY_TO_CLASS( monster_bigmomma, CBigMomma );
 
@@ -404,7 +403,7 @@ void CBigMomma::LaunchMortar( void )
 	EmitSoundScript( "BigMomma.LaunchMortar" );
 	CBMortar *pBomb = CBMortar::Shoot( edict(), startPos, pev->movedir );
 	pBomb->pev->gravity = 1.0;
-	MortarSpray( startPos, Vector(0,0,1), gSpitSprite, 24 );
+	MortarSpray( this, startPos, Vector(0,0,1), 24 );
 }
 
 void CBigMomma::SetObjectCollisionBox(void)
@@ -453,7 +452,7 @@ void CBigMomma :: Precache()
 
 	// TEMP: Squid
 	PRECACHE_MODEL("sprites/mommaspit.spr");// spit projectile.
-	gSpitSprite = PRECACHE_MODEL("sprites/mommaspout.spr");// client side spittle.
+	UTIL_PrecacheOther( "bmortar" );
 	gSpitDebrisSprite = PRECACHE_MODEL("sprites/mommablob.spr" );
 
 

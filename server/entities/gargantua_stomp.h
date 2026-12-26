@@ -42,6 +42,7 @@ class CStomp : public CBaseEntity
 	DECLARE_CLASS( CStomp, CBaseEntity );
 public:
 	void Spawn( void );
+	void Precache( void );
 	void Think( void );
 	static CStomp *StompCreate( const Vector &origin, const Vector &end, float speed, float damage, CBaseEntity *pOwner );
 

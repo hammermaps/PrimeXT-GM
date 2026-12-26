@@ -21,8 +21,13 @@
 */
 
 #include "mortar.h"
+#include "visuals.h"
+#include "beam.h"
 
 LINK_ENTITY_TO_CLASS( monster_mortar, CMortar );
+
+static const visual_default_t VISUAL_BEAM = visual_default_t( "Mortar.Beam" ).Model( "sprites/lgtning.spr" )
+	.Color( 255, 160, 100 ).Alpha( 128 ).Beam( 40, 0 ).Life( 0.1f );
 
 BEGIN_DATADESC( CMortar )
 	DEFINE_FUNCTION( MortarExplode ),
@@ -45,7 +50,7 @@ void CMortar::Spawn( )
 
 void CMortar::Precache( )
 {
-	m_spriteTexture = PRECACHE_MODEL( "sprites/lgtning.spr" );
+	PrecacheVisual( VISUAL_BEAM );
 }
 
 void CMortar::MortarExplode( void )
@@ -53,26 +58,14 @@ void CMortar::MortarExplode( void )
 	Vector absOrigin = GetAbsOrigin();
 
 	// mortar beam
-	MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
-		WRITE_BYTE( TE_BEAMPOINTS );
-		WRITE_COORD( absOrigin.x );
-		WRITE_COORD( absOrigin.y );
-		WRITE_COORD( absOrigin.z );
-		WRITE_COORD( absOrigin.x );
-		WRITE_COORD( absOrigin.y );
-		WRITE_COORD( absOrigin.z + 1024 );
-		WRITE_SHORT(m_spriteTexture );
-		WRITE_BYTE( 0 ); // framerate
-		WRITE_BYTE( 0 ); // framerate
-		WRITE_BYTE( 1 ); // life
-		WRITE_BYTE( 40 );  // width
-		WRITE_BYTE( 0 );   // noise
-		WRITE_BYTE( 255 );   // r, g, b
-		WRITE_BYTE( 160 );   // r, g, b
-		WRITE_BYTE( 100 );   // r, g, b
-		WRITE_BYTE( 128 );	// brightness
-		WRITE_BYTE( 0 );		// speed
-	MESSAGE_END();
+	const visual_t *visual = GetVisual( VISUAL_BEAM );
+	CBeam *pBeam = CreateBeamFromVisual( visual );
+	if( pBeam )
+	{
+		pBeam->PointsInit( absOrigin, absOrigin + Vector( 0, 0, 1024 ));
+		pBeam->LiveForTime( Visual_Pick( visual->life ));
+		pBeam->pev->spawnflags |= SF_BEAM_TEMPORARY;
+	}
 
 	TraceResult tr;
 	UTIL_TraceLine( absOrigin + Vector( 0, 0, 1024 ), absOrigin - Vector( 0, 0, 1024 ), dont_ignore_monsters, edict(), &tr );

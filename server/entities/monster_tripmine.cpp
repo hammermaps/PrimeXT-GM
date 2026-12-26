@@ -15,6 +15,10 @@
 #include "monster_tripmine.h"
 #include "weapons/tripmine.h"
 #include "entity_sounds.h"
+#include "visuals.h"
+
+static const visual_default_t VISUAL_BEAM = visual_default_t( "Tripmine.Beam" ).Model( "sprites/laserbeam.spr" )
+	.Color( 0, 214, 198 ).Alpha( 64 ).Beam( 10, 0, 255 );
 
 LINK_ENTITY_TO_CLASS(monster_tripmine, CTripmineGrenade);
 
@@ -87,6 +91,7 @@ void CTripmineGrenade::Spawn(void)
 
 void CTripmineGrenade::Precache(void)
 {
+	PrecacheVisual( VISUAL_BEAM );
 	PRECACHE_MODEL("models/v_tripmine.mdl");
 
 	PrecacheSoundScript( SOUND_DEPLOY );
@@ -216,11 +221,10 @@ void CTripmineGrenade::MakeBeam(void)
 	SetThink(&CTripmineGrenade::BeamBreakThink);
 	SetNextThink(0.1);
 
-	m_pBeam = CBeam::BeamCreate(g_pModelNameLaser, 10);
+	m_pBeam = CreateBeamFromVisual( GetVisual( VISUAL_BEAM ));
+	if( !m_pBeam )
+		return;
 	m_pBeam->PointEntInit(tr.vecEndPos, entindex());
-	m_pBeam->SetColor(0, 214, 198);
-	m_pBeam->SetScrollRate(255);
-	m_pBeam->SetBrightness(64);
 	m_pBeam->SetParent(this);
 
 #if 0	// for testing parent system

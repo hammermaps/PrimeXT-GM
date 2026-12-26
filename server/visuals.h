@@ -34,7 +34,9 @@ void SendVisualLight( const Vector &origin, const visual_t *visual );
 void SendVisualWave( const Vector &origin, float radius, const visual_t *visual );
 // light on models only, at an entity (index + 0x10000 * attachment). A negative decay lets it grow.
 void SendVisualElight( int entity, const Vector &origin, float radius, const visual_t *visual );
-void SendVisualBeamToPoint( CBaseEntity *start, const Vector &end, const visual_t *visual );
+void SendVisualBeamToPoint( CBaseEntity *start, const Vector &end, const visual_t *visual, int attachment = 0 );
+// beam between two entities (index + 0x10000 * attachment)
+void SendVisualBeamEnts( int start, int end, const visual_t *visual );
 // rising puff of smoke
 void SendVisualSmoke( const Vector &origin, const visual_t *visual );
 void SendVisualTrail( CBaseEntity *entity, int attachment, const visual_t *visual );	// beam that follows the entity

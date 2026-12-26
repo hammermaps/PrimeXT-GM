@@ -42,7 +42,6 @@ public:
 
 	DECLARE_DATADESC();
 
-	int m_iTrail;
 	float m_flIgniteTime;
 	EHANDLE m_hLauncher;
 };
