@@ -19,11 +19,15 @@
 
 #include	"controller_energy_ball.h"
 #include "entity_sounds.h"
+#include "visuals.h"
 
 LINK_ENTITY_TO_CLASS( controller_energy_ball, CControllerZapBall );
 
 static const sound_script_default_t SOUND_ZAP_ELECTRO = { "Controller.ZapElectro", CHAN_STATIC,
 	{ "weapons/electro4.wav" }, { 90, 99 }, 0.3f };
+
+static const visual_default_t VISUAL_BALL = visual_default_t( "Controller.ZapBall" ).Model( "sprites/xspark4.spr" )
+	.RenderMode( kRenderTransAdd ).Color( 255, 255, 255 ).Alpha( 255 ).Scale( 0.5f );
 
 BEGIN_DATADESC( CControllerZapBall )
 	DEFINE_FUNCTION( AnimateThink ),
@@ -37,13 +41,7 @@ void CControllerZapBall :: Spawn( void )
 	pev->movetype = MOVETYPE_FLY;
 	pev->solid = SOLID_BBOX;
 
-	SET_MODEL(ENT(pev), "sprites/xspark4.spr");
-	pev->rendermode = kRenderTransAdd;
-	pev->rendercolor.x = 255;
-	pev->rendercolor.y = 255;
-	pev->rendercolor.z = 255;
-	pev->renderamt = 255;
-	pev->scale = 0.5;
+	ApplyVisual( this, GetVisual( VISUAL_BALL ));
 
 	UTIL_SetSize( pev, g_vecZero, g_vecZero );
 
@@ -58,6 +56,7 @@ void CControllerZapBall :: Spawn( void )
 
 void CControllerZapBall :: Precache( void )
 {
+	PrecacheVisual( VISUAL_BALL );
 	PRECACHE_MODEL("sprites/xspark4.spr");
 
 	PrecacheSoundScript( SOUND_ZAP_ELECTRO );

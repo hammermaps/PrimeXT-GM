@@ -21,6 +21,9 @@
 #include "skill_values.h"
 #include "entity_sounds.h"
 #include "scripted_sequence.h"
+#include "visuals.h"
+
+static const visual_default_t VISUAL_TINY_SPIT = visual_default_t( "Bullsquid.TinySpit" ).Model( "sprites/tinyspit.spr" ).RenderMode( kRenderTransAlpha ).Color( 255, 255, 255 ).Alpha( 255 ).Scale( 1.0f );
 
 LINK_ENTITY_TO_CLASS( monster_bullchicken, CBullsquid );
 LINK_ENTITY_TO_CLASS( monster_bullsquid, CBullsquid ); //LRC - let's get the right name...
@@ -46,7 +49,6 @@ BEGIN_DATADESC( CBullsquid )
 	DEFINE_FIELD( m_flNextSpitTime, FIELD_TIME ),
 END_DATADESC()
 
-int			   iSquidSpitSprite;
 
 //=========================================================
 // IgnoreConditions 
@@ -327,19 +329,7 @@ void CBullsquid :: HandleAnimEvent( MonsterEvent_t *pEvent )
 			AttackSound();
 
 			// spew the spittle temporary ents.
-			MESSAGE_BEGIN( MSG_PVS, SVC_TEMPENTITY, vecSpitOffset );
-				WRITE_BYTE( TE_SPRITE_SPRAY );
-				WRITE_COORD( vecSpitOffset.x);	// pos
-				WRITE_COORD( vecSpitOffset.y);	
-				WRITE_COORD( vecSpitOffset.z);	
-				WRITE_COORD( vecSpitDir.x);	// dir
-				WRITE_COORD( vecSpitDir.y);	
-				WRITE_COORD( vecSpitDir.z);	
-				WRITE_SHORT( iSquidSpitSprite );	// model
-				WRITE_BYTE ( 15 );			// count
-				WRITE_BYTE ( 210 );			// speed
-				WRITE_BYTE ( 25 );			// noise ( client will divide by 100 )
-			MESSAGE_END();
+			SendVisualSpray( vecSpitOffset, vecSpitDir, GetVisual( VISUAL_TINY_SPIT ), 15, 210, 25 );
 
 			const bool toxic = GetSkillValue( "bullsquid_toxicity" ) > 0.0f && RANDOM_LONG( 0, 1 )
 				&& m_hEnemy != NULL && ( m_hEnemy->GetAbsOrigin() - GetAbsOrigin()).Length() < 400.0f;
@@ -464,6 +454,8 @@ void CBullsquid :: Spawn()
 //=========================================================
 void CBullsquid :: Precache()
 {
+	PrecacheVisual( VISUAL_TINY_SPIT );
+	UTIL_PrecacheOther( "squidspit" );
 	if (pev->model)
 		PRECACHE_MODEL((char*)STRING(pev->model)); //LRC
 	else
@@ -471,7 +463,7 @@ void CBullsquid :: Precache()
 	
 	PRECACHE_MODEL("sprites/bigspit.spr");// spit projectile.
 	
-	iSquidSpitSprite = PRECACHE_MODEL("sprites/tinyspit.spr");// client side spittle.
+	PRECACHE_MODEL("sprites/tinyspit.spr");// client side spittle.
 
 	PRECACHE_SOUND("zombie/claw_miss2.wav");// because we use the basemonster SWIPE animation event
 

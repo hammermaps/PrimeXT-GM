@@ -243,6 +243,44 @@ void SendVisualLight( const Vector &origin, const visual_t *visual )
 	MESSAGE_END();
 }
 
+void SendVisualElight( int entity, const Vector &origin, float radius, const visual_t *visual )
+{
+	if( !visual )
+		return;
+
+	MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
+		WRITE_BYTE( TE_ELIGHT );
+		WRITE_LONG( entity );
+		WriteVector( origin );
+		WRITE_COORD( radius );
+		WriteColor( visual );
+		WRITE_BYTE( PickInt( { visual->life.min * 10.0f, visual->life.max * 10.0f } ));
+		WRITE_COORD( visual->decay );
+	MESSAGE_END();
+}
+
+void SendVisualBeamToPoint( CBaseEntity *start, const Vector &end, const visual_t *visual )
+{
+	const int model = ModelIndex( visual );
+	if( !model )
+		return;
+
+	MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
+		WRITE_BYTE( TE_BEAMENTPOINT );
+		WRITE_LONG( start->entindex( ));
+		WriteVector( end );
+		WRITE_SHORT( model );
+		WRITE_BYTE( 0 );
+		WRITE_BYTE( PickInt( visual->framerate ));
+		WRITE_BYTE( PickInt( { visual->life.min * 10.0f, visual->life.max * 10.0f } ));
+		WRITE_BYTE( visual->width );
+		WRITE_BYTE( visual->noise );
+		WriteColor( visual );
+		WRITE_BYTE( PickInt( visual->alpha ));
+		WRITE_BYTE( visual->scrollrate );
+	MESSAGE_END();
+}
+
 void SendVisualWave( const Vector &origin, float radius, const visual_t *visual )
 {
 	const int model = ModelIndex( visual );

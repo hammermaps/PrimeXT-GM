@@ -18,10 +18,15 @@
 
 #include "entity_sounds.h"
 #include	"bullsquid_split.h"
-
-extern int			   iSquidSpitSprite;
+#include "visuals.h"
 
 LINK_ENTITY_TO_CLASS( squidspit, CSquidSpit );
+
+static const visual_default_t VISUAL_SPIT = visual_default_t( "Bullsquid.Spit" ).Model( "sprites/bigspit.spr" )
+	.RenderMode( kRenderTransAlpha ).Alpha( 255 ).Scale( 0.5f );
+static const visual_default_t VISUAL_TOXIC_SPIT = visual_default_t( "Bullsquid.ToxicSpit" ).Model( "sprites/bigspit.spr" )
+	.RenderMode( kRenderTransAdd ).Color( 110, 120, 0 ).Alpha( 228 ).Scale( 0.8f );
+static const visual_default_t VISUAL_FLECK = visual_default_t( "Bullsquid.Fleck" ).Model( "sprites/tinyspit.spr" ).RenderMode( kRenderTransAlpha ).Color( 255, 255, 255 ).Alpha( 255 ).Scale( 1.0f );
 
 BEGIN_DATADESC( CSquidSpit )
 	DEFINE_FIELD( m_maxFrame, FIELD_INTEGER ),
@@ -30,8 +35,10 @@ END_DATADESC()
 
 void CSquidSpit::Precache( void )
 {
+	for( const visual_default_t *visual : { &VISUAL_SPIT, &VISUAL_TOXIC_SPIT, &VISUAL_FLECK } )
+		PrecacheVisual( *visual );
 	PRECACHE_MODEL( "sprites/bigspit.spr" );
-	iSquidSpitSprite = PRECACHE_MODEL( "sprites/tinyspit.spr" );
+	PRECACHE_MODEL( "sprites/tinyspit.spr" );
 	PrecacheSoundScript( "Bullsquid.SpitTouch", SOUND_NPC_SPIT_TOUCH );
 	PrecacheSoundScript( "Bullsquid.SpitHit", SOUND_NPC_SPIT_HIT );
 }
@@ -42,12 +49,8 @@ void CSquidSpit:: Spawn( void )
 	pev->classname = MAKE_STRING( "squidspit" );
 	
 	pev->solid = SOLID_BBOX;
-	pev->rendermode = kRenderTransAlpha;
-	pev->renderamt = 255;
-
-	SET_MODEL(ENT(pev), "sprites/bigspit.spr");
+	ApplyVisual( this, GetVisual( VISUAL_SPIT ));
 	pev->frame = 0;
-	pev->scale = 0.5;
 
 	UTIL_SetSize( pev, Vector( 0, 0, 0), Vector(0, 0, 0) );
 
@@ -97,19 +100,7 @@ void CSquidSpit :: Touch ( CBaseEntity *pOther )
 		UTIL_DecalTrace(&tr, "{spit1");
 
 		// make some flecks
-		MESSAGE_BEGIN( MSG_PVS, SVC_TEMPENTITY, tr.vecEndPos );
-			WRITE_BYTE( TE_SPRITE_SPRAY );
-			WRITE_COORD( tr.vecEndPos.x);	// pos
-			WRITE_COORD( tr.vecEndPos.y);	
-			WRITE_COORD( tr.vecEndPos.z);	
-			WRITE_COORD( tr.vecPlaneNormal.x);	// dir
-			WRITE_COORD( tr.vecPlaneNormal.y);	
-			WRITE_COORD( tr.vecPlaneNormal.z);	
-			WRITE_SHORT( iSquidSpitSprite );	// model
-			WRITE_BYTE ( 5 );			// count
-			WRITE_BYTE ( 30 );			// speed
-			WRITE_BYTE ( 80 );			// noise ( client will divide by 100 )
-		MESSAGE_END();
+		SendVisualSpray( tr.vecEndPos, tr.vecPlaneNormal, GetVisual( VISUAL_FLECK ), 5, 30, 80 );
 	}
 	else
 	{
@@ -127,10 +118,7 @@ void CSquidToxicSpit::Spawn( void )
 	Precache();
 	BaseClass::Spawn();
 	pev->classname = MAKE_STRING( "squidtoxicspit" );
-	pev->rendermode = kRenderTransAdd;
-	pev->rendercolor = Vector( 110, 120, 0 );
-	pev->renderamt = 228;
-	pev->scale = 0.8f;
+	ApplyVisual( this, GetVisual( VISUAL_TOXIC_SPIT ));
 }
 
 CSquidToxicSpit *CSquidToxicSpit::Shoot( entvars_t *pevOwner, Vector vecStart, Vector vecVelocity )

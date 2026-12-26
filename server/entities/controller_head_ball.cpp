@@ -19,11 +19,20 @@
 
 #include	"controller_head_ball.h"
 #include "entity_sounds.h"
+#include "visuals.h"
 
 LINK_ENTITY_TO_CLASS( controller_head_ball, CControllerHeadBall );
 
 static const sound_script_default_t SOUND_HEAD_ELECTRO = { "Controller.HeadElectro", CHAN_STATIC,
 	{ "weapons/electro4.wav" }, { 140, 160 }, 0.5f };
+
+static const visual_default_t VISUAL_BALL = visual_default_t( "Controller.HeadBall" ).Model( "sprites/xspark4.spr" )
+	.RenderMode( kRenderTransAdd ).Color( 255, 255, 255 ).Alpha( 255 ).Scale( 2.0f );
+// to the victim and to the walls it crawls along
+static const visual_default_t VISUAL_BEAM = visual_default_t( "Controller.HeadBallBeam" ).Model( "sprites/laserbeam.spr" )
+	.Color( 255, 255, 255 ).Alpha( 255 ).Beam( 20, 0, 10 ).Framerate( 10.0f ).Life( 0.3f );
+// its radius follows the brightness of the ball
+static const visual_default_t VISUAL_LIGHT = visual_default_t( "Controller.HeadBallLight" ).Color( 255, 255, 255 ).Life( 0.2f );
 
 BEGIN_DATADESC( CControllerHeadBall )
 	DEFINE_FUNCTION( HuntThink ),
@@ -38,13 +47,7 @@ void CControllerHeadBall :: Spawn( void )
 	pev->movetype = MOVETYPE_FLY;
 	pev->solid = SOLID_BBOX;
 
-	SET_MODEL(ENT(pev), "sprites/xspark4.spr");
-	pev->rendermode = kRenderTransAdd;
-	pev->rendercolor.x = 255;
-	pev->rendercolor.y = 255;
-	pev->rendercolor.z = 255;
-	pev->renderamt = 255;
-	pev->scale = 2.0;
+	ApplyVisual( this, GetVisual( VISUAL_BALL ));
 
 	UTIL_SetSize( pev, g_vecZero, g_vecZero );
 
@@ -62,6 +65,8 @@ void CControllerHeadBall :: Spawn( void )
 
 void CControllerHeadBall :: Precache( void )
 {
+	for( const visual_default_t *visual : { &VISUAL_BALL, &VISUAL_BEAM, &VISUAL_LIGHT } )
+		PrecacheVisual( *visual );
 	PRECACHE_MODEL("sprites/xspark1.spr");
 
 	PrecacheSoundScript( SOUND_HEAD_ELECTRO );
@@ -74,19 +79,7 @@ void CControllerHeadBall :: HuntThink( void  )
 	pev->renderamt -= 5;
 	Vector vecOrigin = GetAbsOrigin();
 
-	MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
-		WRITE_BYTE( TE_ELIGHT );
-		WRITE_LONG( entindex( ) );		// entity, attachment
-		WRITE_COORD( vecOrigin.x );		// origin
-		WRITE_COORD( vecOrigin.y );
-		WRITE_COORD( vecOrigin.z );
-		WRITE_COORD( pev->renderamt / 16 );	// radius
-		WRITE_BYTE( 255 );	// R
-		WRITE_BYTE( 255 );	// G
-		WRITE_BYTE( 255 );	// B
-		WRITE_BYTE( 2 );	// life * 10
-		WRITE_COORD( 0 ); // decay
-	MESSAGE_END();
+	SendVisualElight( entindex(), vecOrigin, pev->renderamt / 16, GetVisual( VISUAL_LIGHT ));
 
 	// check world boundaries
 	if( gpGlobals->time - pev->dmgtime > 5 || pev->renderamt < 64 || m_hEnemy == NULL || m_hOwner == NULL || !IsInWorld( FALSE ))
@@ -112,24 +105,7 @@ void CControllerHeadBall :: HuntThink( void  )
 			ApplyMultiDamage( pev, m_hOwner->pev );
 		}
 
-		MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
-			WRITE_BYTE( TE_BEAMENTPOINT );
-			WRITE_LONG( entindex() );
-			WRITE_COORD( tr.vecEndPos.x );
-			WRITE_COORD( tr.vecEndPos.y );
-			WRITE_COORD( tr.vecEndPos.z );
-			WRITE_SHORT( g_sModelIndexLaser );
-			WRITE_BYTE( 0 ); // frame start
-			WRITE_BYTE( 10 ); // framerate
-			WRITE_BYTE( 3 ); // life
-			WRITE_BYTE( 20 );  // width
-			WRITE_BYTE( 0 );   // noise
-			WRITE_BYTE( 255 );   // r, g, b
-			WRITE_BYTE( 255 );   // r, g, b
-			WRITE_BYTE( 255 );   // r, g, b
-			WRITE_BYTE( 255 );	// brightness
-			WRITE_BYTE( 10 );		// speed
-		MESSAGE_END();
+		SendVisualBeamToPoint( this, tr.vecEndPos, GetVisual( VISUAL_BEAM ));
 
 		EmitAmbientSoundScript( tr.vecEndPos, "Controller.HeadElectro" );
 
@@ -175,24 +151,7 @@ void CControllerHeadBall :: Crawl( void  )
 	Vector vecAim = Vector( RANDOM_FLOAT( -1, 1 ), RANDOM_FLOAT( -1, 1 ), RANDOM_FLOAT( -1, 1 ) ).Normalize( );
 	Vector vecPnt = GetAbsOrigin() + GetAbsVelocity() * 0.3 + vecAim * 64;
 
-	MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
-		WRITE_BYTE( TE_BEAMENTPOINT );
-		WRITE_LONG( entindex() );
-		WRITE_COORD( vecPnt.x);
-		WRITE_COORD( vecPnt.y);
-		WRITE_COORD( vecPnt.z);
-		WRITE_SHORT( g_sModelIndexLaser );
-		WRITE_BYTE( 0 ); // frame start
-		WRITE_BYTE( 10 ); // framerate
-		WRITE_BYTE( 3 ); // life
-		WRITE_BYTE( 20 );  // width
-		WRITE_BYTE( 0 );   // noise
-		WRITE_BYTE( 255 );   // r, g, b
-		WRITE_BYTE( 255 );   // r, g, b
-		WRITE_BYTE( 255 );   // r, g, b
-		WRITE_BYTE( 255 );	// brightness
-		WRITE_BYTE( 10 );		// speed
-	MESSAGE_END();
+	SendVisualBeamToPoint( this, vecPnt, GetVisual( VISUAL_BEAM ));
 }
 
 

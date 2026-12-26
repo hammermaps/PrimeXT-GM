@@ -20,6 +20,14 @@
 #include	"controller.h"
 #include "entity_sounds.h"
 #include "scripted_sequence.h"
+#include "visuals.h"
+
+static const visual_default_t VISUAL_HAND_BALL = visual_default_t( "Controller.EnergyBall" ).Model( "sprites/xspark4.spr" )
+	.RenderMode( kRenderGlow ).Color( 255, 255, 255 ).Alpha( 255 ).RenderFx( kRenderFxNoDissipation ).Scale( 1.0f );
+static const visual_default_t VISUAL_HEAD_OPEN = visual_default_t( "Controller.HeadOpenLight" ).Color( 255, 192, 64 ).Radius( 1.0f ).Life( 2.0f ).Decay( -32.0f );
+static const visual_default_t VISUAL_HEAD_SHOOT = visual_default_t( "Controller.HeadShootLight" ).Color( 255, 192, 64 ).Radius( 32.0f ).Life( 1.0f ).Decay( 32.0f );
+// its radius follows the brightness of the ball
+static const visual_default_t VISUAL_BALL_LIGHT = visual_default_t( "Controller.EnergyBallLight" ).Color( 255, 192, 64 ).Life( 0.5f );
 
 LINK_ENTITY_TO_CLASS( monster_alien_controller, CController );
 
@@ -164,19 +172,9 @@ void CController :: HandleAnimEvent( MonsterEvent_t *pEvent )
 			
 			GetAttachment( 0, vecStart, angleGun );
 			
-			MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
-				WRITE_BYTE( TE_ELIGHT );
-				WRITE_LONG( entindex( ) + 0x10000 );		// entity, attachment
-				WRITE_COORD( vecStart.x );		// origin
-				WRITE_COORD( vecStart.y );
-				WRITE_COORD( vecStart.z );
-				WRITE_COORD( 1 );	// radius
-				WRITE_BYTE( 255 );	// R
-				WRITE_BYTE( 192 );	// G
-				WRITE_BYTE( 64 );	// B
-				WRITE_BYTE( 20 );	// life * 10
-				WRITE_COORD( -32 ); // decay
-			MESSAGE_END();
+			const visual_t *light = GetVisual( VISUAL_HEAD_OPEN );
+			if( light )
+				SendVisualElight( entindex() + 0x10000, vecStart, light->radius.min, light );
 
 			m_iBall[0] = 192;
 			m_iBallTime[0] = gpGlobals->time + atoi( pEvent->options ) / 15.0;
@@ -192,19 +190,9 @@ void CController :: HandleAnimEvent( MonsterEvent_t *pEvent )
 			
 			GetAttachment( 0, vecStart, angleGun );
 
-			MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
-				WRITE_BYTE( TE_ELIGHT );
-				WRITE_LONG( entindex( ) + 0x10000 );		// entity, attachment
-				WRITE_COORD( 0 );		// origin
-				WRITE_COORD( 0 );
-				WRITE_COORD( 0 );
-				WRITE_COORD( 32 );	// radius
-				WRITE_BYTE( 255 );	// R
-				WRITE_BYTE( 192 );	// G
-				WRITE_BYTE( 64 );	// B
-				WRITE_BYTE( 10 );	// life * 10
-				WRITE_COORD( 32 ); // decay
-			MESSAGE_END();
+			const visual_t *light = GetVisual( VISUAL_HEAD_SHOOT );
+			if( light )
+				SendVisualElight( entindex() + 0x10000, g_vecZero, light->radius.min, light );
 
 			CBaseMonster *pBall = (CBaseMonster*)Create( "controller_head_ball", vecStart, GetAbsAngles(), edict() );
 
@@ -275,6 +263,8 @@ void CController :: Spawn()
 //=========================================================
 void CController :: Precache()
 {
+	for( const visual_default_t *visual : { &VISUAL_HAND_BALL, &VISUAL_HEAD_OPEN, &VISUAL_HEAD_SHOOT, &VISUAL_BALL_LIGHT } )
+		PrecacheVisual( *visual );
 	if (pev->model)
 		PRECACHE_MODEL((char*)STRING(pev->model)); //LRC
 	else
@@ -762,10 +752,10 @@ void CController :: RunAI( void )
 	{
 		if (m_pBall[i] == NULL)
 		{
-			m_pBall[i] = CSprite::SpriteCreate( "sprites/xspark4.spr", GetAbsOrigin(), TRUE );
-			m_pBall[i]->SetTransparency( kRenderGlow, 255, 255, 255, 255, kRenderFxNoDissipation );
+			m_pBall[i] = CreateSpriteFromVisual( GetVisual( VISUAL_HAND_BALL ), GetAbsOrigin( ));
+			if( !m_pBall[i] )
+				continue;
 			m_pBall[i]->SetAttachment( edict(), (i + 3) );
-			m_pBall[i]->SetScale( 1.0 );
 		}
 
 		float t = m_iBallTime[i] - gpGlobals->time;
@@ -781,19 +771,7 @@ void CController :: RunAI( void )
 		GetAttachment( i + 2, vecStart, angleGun );
 		UTIL_SetOrigin( m_pBall[i], vecStart );
 		
-		MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
-			WRITE_BYTE( TE_ELIGHT );
-			WRITE_LONG( entindex( ) + 0x10000 * (i + 3) );		// entity, attachment
-			WRITE_COORD( vecStart.x );		// origin
-			WRITE_COORD( vecStart.y );
-			WRITE_COORD( vecStart.z );
-			WRITE_COORD( m_iBallCurrent[i] / 8 );	// radius
-			WRITE_BYTE( 255 );	// R
-			WRITE_BYTE( 192 );	// G
-			WRITE_BYTE( 64 );	// B
-			WRITE_BYTE( 5 );	// life * 10
-			WRITE_COORD( 0 ); // decay
-		MESSAGE_END();
+		SendVisualElight( entindex() + 0x10000 * (i + 3), vecStart, m_iBallCurrent[i] / 8, GetVisual( VISUAL_BALL_LIGHT ));
 	}
 }
 

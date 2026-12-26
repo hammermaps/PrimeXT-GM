@@ -25,10 +25,18 @@
 #include	"hornet.h"
 #include	"gamerules.h"
 #include "entity_sounds.h"
+#include "visuals.h"
 
 
 int iHornetTrail;
 int iHornetPuff;
+
+static const visual_default_t VISUAL_TRAIL = visual_default_t( "Hornet.Trail" ).Model( "sprites/laserbeam.spr" )
+	.Color( 179, 39, 14 ).Alpha( 128 ).Beam( 2, 0 ).Life( 1.0f );
+static const visual_default_t VISUAL_TRAIL_ALT = visual_default_t( "Hornet.TrailAlt" ).Model( "sprites/laserbeam.spr" )
+	.Color( 255, 128, 0 ).Alpha( 128 ).Beam( 2, 0 ).Life( 1.0f );
+static const visual_default_t VISUAL_PUFF = visual_default_t( "Hornet.Puff" ).Model( "sprites/muz1.spr" )
+	.RenderMode( kRenderTransAdd ).Color( 255, 255, 255 ).Alpha( 128 ).Scale( 0.2f );
 
 LINK_ENTITY_TO_CLASS( hornet, CHornet );
 
@@ -127,6 +135,8 @@ void CHornet :: Spawn( void )
 
 void CHornet :: Precache()
 {
+	for( const visual_default_t *visual : { &VISUAL_TRAIL, &VISUAL_TRAIL_ALT, &VISUAL_PUFF } )
+		PrecacheVisual( *visual );
 	PRECACHE_MODEL("models/hornet.mdl");
 
 	iHornetPuff = PRECACHE_MODEL( "sprites/muz1.spr" );
@@ -220,30 +230,7 @@ old colors
 */
 
 	// trail
-	MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
-		WRITE_BYTE(  TE_BEAMFOLLOW );
-		WRITE_LONG( entindex() );	// entity
-		WRITE_SHORT( iHornetTrail );	// model
-		WRITE_BYTE( 10 ); // life
-		WRITE_BYTE( 2 );  // width
-		
-		switch ( m_iHornetType )
-		{
-		case HORNET_TYPE_RED:
-			WRITE_BYTE( 179 );   // r, g, b
-			WRITE_BYTE( 39 );   // r, g, b
-			WRITE_BYTE( 14 );   // r, g, b
-			break;
-		case HORNET_TYPE_ORANGE:
-			WRITE_BYTE( 255 );   // r, g, b
-			WRITE_BYTE( 128 );   // r, g, b
-			WRITE_BYTE( 0 );   // r, g, b
-			break;
-		}
-
-		WRITE_BYTE( 128 );	// brightness
-
-	MESSAGE_END();
+	SendVisualTrail( this, 0, GetVisual( m_iHornetType == HORNET_TYPE_ORANGE ? VISUAL_TRAIL_ALT : VISUAL_TRAIL ));
 }
 
 void CHornet :: OnTeleport( void )
@@ -348,16 +335,7 @@ void CHornet :: TrackTarget ( void )
 		if ( flDelta >= 0.4 && ( GetAbsOrigin() - m_vecEnemyLKP ).Length() <= 300 )
 		{
 			Vector vecOrigin = GetAbsOrigin();
-			MESSAGE_BEGIN( MSG_PVS, SVC_TEMPENTITY, vecOrigin );
-				WRITE_BYTE( TE_SPRITE );
-				WRITE_COORD( vecOrigin.x );	// pos
-				WRITE_COORD( vecOrigin.y );
-				WRITE_COORD( vecOrigin.z );
-				WRITE_SHORT( iHornetPuff );		// model
-				// WRITE_BYTE( 0 );			// life * 10
-				WRITE_BYTE( 2 );			// size * 10
-				WRITE_BYTE( 128 );			// brightness
-			MESSAGE_END();
+			SendVisualSprite( vecOrigin, GetVisual( VISUAL_PUFF ));
 
 			EmitSoundScript( "Hornet.Buzz" );
 			SetAbsVelocity( GetAbsVelocity() * 2 );
