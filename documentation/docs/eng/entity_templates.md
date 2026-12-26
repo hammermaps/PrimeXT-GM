@@ -96,12 +96,14 @@ Without `classname` the entity creates what it always creates. `parameters` are 
 | `dmg_type` | the damage has one of these types (`"bullet"`, `"blast"`, a list …); with `"dmg_type_match": "all"` all of them |
 | `dmg` | the amount is `"<10"`, `"<=10"`, `">10"` or `">=10"` |
 | `inflictor`, `attacker`, `self` | the class is `classname` (a name or a list, `"same"`: the class of the entity itself); `negate` turns it around |
+| `attack_affinity` | list of `enemy`, `friendly`, `neutral`, `self`: how the attacker and the entity stand to each other |
 
 | Modifier | Effect |
 | --- | --- |
 | `dmg` | `"=5"` sets, `"*0.5"` multiplies, `"+5"` and `"-5"` add and subtract; `health` as number means the health of the victim |
 | `dmg_min_threshold` | a rule doesn't reduce the damage below this |
 | `skip_damage` | no damage at all |
+| `gib` | `always` or `never`: what happens to the body if this hit kills |
 
 The rules apply to monsters and players. Blood and other effects of a hit still appear. `attack_affinity`, `no_blood` and `gib` of Half-Life Featureful are not available yet; a rule that uses them is reported and left out.
 
@@ -130,6 +132,7 @@ Conditions and modifiers are those of `take_damage`, plus:
 | `conditions.invert_hitgroup_check` | all other hit groups |
 | `conditions.self.body` | `{ "bodygroup": 1, "submodel": 0 }`: the part of the model the monster has right now |
 | `modifier.hitgroup` | counts the hit for this group |
+| `modifier.no_blood` | the hit shows no blood (only in `trace_attack`) |
 | `effects` | what a hit shows: `ricochet` (`chance`, `scale`, `certain_on_new_frame`) and `tracer` (`chance`, `variance`, `certain_on_new_frame`) |
 | `threshold_effects` | the same, shown if `dmg_min_threshold` was reached |
 

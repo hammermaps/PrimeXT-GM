@@ -53,6 +53,11 @@ struct damage_rule_t
 	bool	useHealth = false;	// amount is the health of the victim
 	float	minimum = 0.0f;		// a rule doesn't reduce the damage below this
 	bool	skip = false;
+	// "attack_affinity": only hits of these, 0: of everyone
+	enum { AFFINITY_ENEMY = 1, AFFINITY_FRIENDLY = 2, AFFINITY_NEUTRAL = 4, AFFINITY_SELF = 8 };
+	int	affinity = 0;
+	bool	noBlood = false;	// only for trace_attack
+	int	gib = 0;		// DMG_ALWAYSGIB or DMG_NEVERGIB for the death by this hit
 };
 
 struct template_skill_t
@@ -174,7 +179,7 @@ int ReadTemplateHitgroup( const rapidjson::Value &value );	// number or name, -1
 void ReadTemplateChild( const rapidjson::Value &value, template_child_t &child );
 
 // like ApplyDamageRules for one hit, changes the hit group and shows the effects
-bool ApplyTraceRules( const std::vector<damage_rule_t> &rules, CBaseEntity *self, entvars_t *pevAttacker, float &damage, const Vector &direction, TraceResult *ptr, int bitsDamageType );
+bool ApplyTraceRules( const std::vector<damage_rule_t> &rules, CBaseEntity *self, entvars_t *pevAttacker, float &damage, const Vector &direction, TraceResult *ptr, int &bitsDamageType, bool &noBlood );
 
 // first rule that applies; false: no damage at all
-bool ApplyDamageRules( const std::vector<damage_rule_t> &rules, CBaseEntity *self, entvars_t *pevInflictor, entvars_t *pevAttacker, float &damage, int bitsDamageType );
+bool ApplyDamageRules( const std::vector<damage_rule_t> &rules, CBaseEntity *self, entvars_t *pevInflictor, entvars_t *pevAttacker, float &damage, int &bitsDamageType );

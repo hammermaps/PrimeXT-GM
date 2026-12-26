@@ -83,8 +83,8 @@ bool EntityTemplates_PainSound( class CBaseMonster *self, float damage );
 // "passive_regeneration" of the template, called from the think of a monster
 void EntityTemplates_Regenerate( class CBaseMonster *self );
 bool EntityTemplates_ReplacesTraceAttack( CBaseEntity *self );
-bool EntityTemplates_TraceAttack( CBaseEntity *self, entvars_t *pevAttacker, float &damage, const Vector &direction, TraceResult *ptr, int bitsDamageType );
-bool EntityTemplates_TakeDamage( CBaseEntity *self, entvars_t *pevInflictor, entvars_t *pevAttacker, float &damage, int bitsDamageType );
+bool EntityTemplates_TraceAttack( CBaseEntity *self, entvars_t *pevAttacker, float &damage, const Vector &direction, TraceResult *ptr, int &bitsDamageType, bool &noBlood );
+bool EntityTemplates_TakeDamage( CBaseEntity *self, entvars_t *pevInflictor, entvars_t *pevAttacker, float &damage, int &bitsDamageType );
 // "active_regeneration": whether the monster starts it now, the sequence it plays ("" for none)
 // and one think of it, false as soon as it has to end
 bool EntityTemplates_WantsRegeneration( class CBaseMonster *self );

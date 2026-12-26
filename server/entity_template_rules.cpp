@@ -8,6 +8,7 @@
 #include "extdll.h"
 #include "util.h"
 #include "cbase.h"
+#include "monsters.h"
 #include "entity_template_rules.h"
 #include <algorithm>
 
@@ -22,7 +23,8 @@ const char *DAMAGE_RULE_SCHEMA = R"({
 				"dmg": { "type": "string" },
 				"inflictor": { "$ref": "#/definitions/filter" },
 				"attacker": { "$ref": "#/definitions/filter" },
-				"self": { "$ref": "#/definitions/filter" }
+				"self": { "$ref": "#/definitions/filter" },
+				"attack_affinity": { "type": "array", "items": { "enum": ["enemy", "friendly", "neutral", "self"] } }
 			},
 			"additionalProperties": false
 		},
@@ -31,7 +33,8 @@ const char *DAMAGE_RULE_SCHEMA = R"({
 			"properties": {
 				"dmg": { "type": "string" },
 				"dmg_min_threshold": { "type": "number" },
-				"skip_damage": { "type": "boolean" }
+				"skip_damage": { "type": "boolean" },
+				"gib": { "enum": ["always", "never", "normal"] }
 			},
 			"additionalProperties": false
 		}
@@ -77,6 +80,7 @@ const char *TRACE_RULE_SCHEMA = R"({
 				"inflictor": { "$ref": "#/definitions/filter" },
 				"attacker": { "$ref": "#/definitions/filter" },
 				"self": { "$ref": "#/definitions/filter" },
+				"attack_affinity": { "type": "array", "items": { "enum": ["enemy", "friendly", "neutral", "self"] } },
 				"hitgroup": { "type": ["integer", "string", "array"] },
 				"invert_hitgroup_check": { "type": "boolean" }
 			},
@@ -88,6 +92,8 @@ const char *TRACE_RULE_SCHEMA = R"({
 				"dmg": { "type": "string" },
 				"dmg_min_threshold": { "type": "number" },
 				"skip_damage": { "type": "boolean" },
+				"no_blood": { "type": "boolean" },
+				"gib": { "enum": ["always", "never", "normal"] },
 				"hitgroup": { "type": ["integer", "string"] }
 			},
 			"additionalProperties": false
@@ -372,8 +378,28 @@ namespace
 		return true;
 	}
 
+	// how the one with the template and the attacker stand to each other
+	bool HasAffinity( int affinity, CBaseEntity *self, entvars_t *pevAttacker )
+	{
+		CBaseEntity *attacker = pevAttacker ? CBaseEntity::Instance( pevAttacker ) : nullptr;
+		if( attacker == self )
+			return ( affinity & damage_rule_t::AFFINITY_SELF ) != 0;
+		CBaseMonster *own = self->MyMonsterPointer();
+		CBaseMonster *other = attacker ? attacker->MyMonsterPointer() : nullptr;
+		if( !own || !other )
+			return ( affinity & damage_rule_t::AFFINITY_NEUTRAL ) != 0;
+		const int to = own->IRelationship( attacker ), from = other->IRelationship( self );
+		if( to >= R_DL || from >= R_DL )
+			return ( affinity & damage_rule_t::AFFINITY_ENEMY ) != 0;
+		if( to == R_AL || from == R_AL )
+			return ( affinity & damage_rule_t::AFFINITY_FRIENDLY ) != 0;
+		return ( affinity & damage_rule_t::AFFINITY_NEUTRAL ) != 0;
+	}
+
 	bool Applies( const damage_rule_t &rule, CBaseEntity *self, entvars_t *pevInflictor, entvars_t *pevAttacker, float damage, int bits )
 	{
+		if( rule.affinity && !HasAffinity( rule.affinity, self, pevAttacker ))
+			return false;
 		if( rule.types && ( rule.allTypes ? ( bits & rule.types ) != rule.types : !( bits & rule.types )))
 			return false;
 		if( rule.compare == "<" && !( damage < rule.compareWith )) return false;
@@ -428,6 +454,18 @@ std::string ReadDamageRule( const rapidjson::Value &value, damage_rule_t &rule )
 			if( std::find( rule.hitgroups.begin(), rule.hitgroups.end(), -1 ) != rule.hitgroups.end( ))
 				return "unknown \"hitgroup\"";
 		}
+		if( conditions.HasMember( "attack_affinity" ))
+		{
+			for( const auto &item : conditions["attack_affinity"].GetArray( ))
+			{
+				const char *text = item.IsString() ? item.GetString() : "";
+				if( !Q_stricmp( text, "enemy" )) rule.affinity |= damage_rule_t::AFFINITY_ENEMY;
+				else if( !Q_stricmp( text, "friendly" )) rule.affinity |= damage_rule_t::AFFINITY_FRIENDLY;
+				else if( !Q_stricmp( text, "neutral" )) rule.affinity |= damage_rule_t::AFFINITY_NEUTRAL;
+				else if( !Q_stricmp( text, "self" )) rule.affinity |= damage_rule_t::AFFINITY_SELF;
+				else return "unknown \"attack_affinity\"";
+			}
+		}
 		rule.invertHitgroups = conditions.HasMember( "invert_hitgroup_check" ) && conditions["invert_hitgroup_check"].GetBool();
 		for( const auto &[key, filter] : filters )
 		{
@@ -458,6 +496,13 @@ std::string ReadDamageRule( const rapidjson::Value &value, damage_rule_t &rule )
 		}
 		if( modifier.HasMember( "dmg_min_threshold" ))
 			rule.minimum = modifier["dmg_min_threshold"].GetFloat();
+		if( modifier.HasMember( "no_blood" ))
+			rule.noBlood = modifier["no_blood"].GetBool();
+		if( modifier.HasMember( "gib" ))
+		{
+			const char *text = modifier["gib"].GetString();
+			rule.gib = !Q_stricmp( text, "always" ) ? DMG_ALWAYSGIB : !Q_stricmp( text, "never" ) ? DMG_NEVERGIB : 0;
+		}
 		if( modifier.HasMember( "skip_damage" ))
 			rule.skip = modifier["skip_damage"].GetBool();
 		if( modifier.HasMember( "hitgroup" ) && ( rule.newHitgroup = ReadTemplateHitgroup( modifier["hitgroup"] )) < 0 )
@@ -723,18 +768,21 @@ void ReadTemplateChild( const rapidjson::Value &value, template_child_t &child )
 	}
 }
 
-bool ApplyDamageRules( const std::vector<damage_rule_t> &rules, CBaseEntity *self, entvars_t *pevInflictor, entvars_t *pevAttacker, float &damage, int bitsDamageType )
+bool ApplyDamageRules( const std::vector<damage_rule_t> &rules, CBaseEntity *self, entvars_t *pevInflictor, entvars_t *pevAttacker, float &damage, int &bitsDamageType )
 {
 	for( const damage_rule_t &rule : rules )
 	{
 		bool reachedMinimum;
 		if( Applies( rule, self, pevInflictor, pevAttacker, damage, bitsDamageType ))
+		{
+			bitsDamageType |= rule.gib;
 			return Change( rule, self, damage, reachedMinimum );
+		}
 	}
 	return true;
 }
 
-bool ApplyTraceRules( const std::vector<damage_rule_t> &rules, CBaseEntity *self, entvars_t *pevAttacker, float &damage, const Vector &direction, TraceResult *ptr, int bitsDamageType )
+bool ApplyTraceRules( const std::vector<damage_rule_t> &rules, CBaseEntity *self, entvars_t *pevAttacker, float &damage, const Vector &direction, TraceResult *ptr, int &bitsDamageType, bool &noBlood )
 {
 	for( const damage_rule_t &rule : rules )
 	{
@@ -750,6 +798,8 @@ bool ApplyTraceRules( const std::vector<damage_rule_t> &rules, CBaseEntity *self
 
 		bool reachedMinimum = false;
 		const bool hurts = Change( rule, self, damage, reachedMinimum );
+		bitsDamageType |= rule.gib;
+		noBlood = rule.noBlood;
 		if( rule.newHitgroup >= 0 )
 			ptr->iHitgroup = rule.newHitgroup;
 		ShowHit( rule.effects, self, direction, ptr );

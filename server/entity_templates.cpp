@@ -1302,13 +1302,13 @@ bool EntityTemplates_ReplacesTraceAttack( CBaseEntity *self )
 	return source && !source->traceAttack.empty();
 }
 
-bool EntityTemplates_TraceAttack( CBaseEntity *self, entvars_t *pevAttacker, float &damage, const Vector &direction, TraceResult *ptr, int bitsDamageType )
+bool EntityTemplates_TraceAttack( CBaseEntity *self, entvars_t *pevAttacker, float &damage, const Vector &direction, TraceResult *ptr, int &bitsDamageType, bool &noBlood )
 {
 	const entity_template_t *source = TemplateOf( self );
-	return !source || ApplyTraceRules( source->traceAttack, self, pevAttacker, damage, direction, ptr, bitsDamageType );
+	return !source || ApplyTraceRules( source->traceAttack, self, pevAttacker, damage, direction, ptr, bitsDamageType, noBlood );
 }
 
-bool EntityTemplates_TakeDamage( CBaseEntity *self, entvars_t *pevInflictor, entvars_t *pevAttacker, float &damage, int bitsDamageType )
+bool EntityTemplates_TakeDamage( CBaseEntity *self, entvars_t *pevInflictor, entvars_t *pevAttacker, float &damage, int &bitsDamageType )
 {
 	const entity_template_t *source = TemplateOf( self );
 	return !source || ApplyDamageRules( source->takeDamage, self, pevInflictor, pevAttacker, damage, bitsDamageType );

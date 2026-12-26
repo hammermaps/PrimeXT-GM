@@ -1496,7 +1496,8 @@ void CBaseMonster :: TraceAttack( entvars_t *pevAttacker, float flDamage, Vector
 	if ( pev->takedamage )
 	{
 		// a template may change the damage and the hit group, or skip the hit
-		if( !EntityTemplates_TraceAttack( this, pevAttacker, flDamage, vecDir, ptr, bitsDamageType ))
+		bool noBlood = false;
+		if( !EntityTemplates_TraceAttack( this, pevAttacker, flDamage, vecDir, ptr, bitsDamageType, noBlood ))
 			return;
 
 		m_LastHitGroup = ptr->iHitgroup;
@@ -1526,7 +1527,7 @@ void CBaseMonster :: TraceAttack( entvars_t *pevAttacker, float flDamage, Vector
 			break;
 		}
 
-		if( !EntityTemplates_ShieldTraceAttack( this, ptr->vecEndPos ))
+		if( !EntityTemplates_ShieldTraceAttack( this, ptr->vecEndPos ) && !noBlood )
 		{
 			const int usualBlood = m_bloodColor;
 			m_bloodColor = EntityTemplates_HitgroupBlood( this, ptr->iHitgroup, usualBlood );
