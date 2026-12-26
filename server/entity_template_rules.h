@@ -67,6 +67,18 @@ struct template_skill_t
 	std::optional<std::pair<float, float>>	ranges[3];	// for easy, medium and hard
 };
 
+// one kind of piece of "gib_disposition"
+struct template_gib_t
+{
+	int	count = 1;
+	int	minBody = -1, maxBody = -1;	// negative: the usual ones of the model
+	std::string	visual;			// name in g_visuals, empty: the usual model
+	bool	atHead = false;			// "position"
+	bool	randomFlight = false;		// "fly_away", else away from the hit
+	float	atPlayerChance = 0.0f;
+	std::optional<int>	blood;
+};
+
 // when a monster may cry out, on top of what it does itself
 struct template_pain_t
 {

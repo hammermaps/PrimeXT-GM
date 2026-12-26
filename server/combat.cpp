@@ -24,6 +24,7 @@
 #include "util.h"
 #include "cbase.h"
 #include "entity_templates.h"
+#include "entity_template_rules.h"
 #include "monsters.h"
 #include "soundent.h"
 #include "decals.h"
@@ -380,6 +381,76 @@ void CBaseMonster::FadeMonster( void )
 // GibMonster - create some gore and get rid of a monster's
 // model.
 //=========================================================
+// the pieces that "gib_disposition" of a template lists
+static void SpawnGibsByDisposition( CBaseMonster *victim, const std::vector<template_gib_t> &gibs, bool human )
+{
+	entvars_t *pevVictim = victim->pev;
+	const char *usual = EntityTemplates_GibModel( victim );
+	int ownCount;
+	if( !usual )
+		usual = victim->OwnGibs( ownCount );
+	const char *standard = human ? "models/hgibs.mdl" : "models/agibs.mdl";
+
+	for( const template_gib_t &kind : gibs )
+	{
+		const char *model = EntityTemplates_GibPieceModel( kind );
+		if( !model )
+			model = usual ? usual : standard;
+
+		for( int i = 0; i < kind.count; i++ )
+		{
+			CGib *pGib = GetClassPtr( (CGib *)NULL );
+			pGib->Spawn( model );
+
+			int first = 0, last = CountBodies( pGib->edict( )) - 1;
+			if( model == standard && human )
+				first = 1, last = HUMAN_GIB_COUNT - 1;	// 0 is the skull
+			if( kind.atHead && model == standard && human )
+				first = last = 0;
+			if( kind.minBody >= 0 ) first = kind.minBody;
+			if( kind.maxBody >= 0 ) last = kind.maxBody;
+			pGib->pev->body = RANDOM_LONG( first, Q_max( first, last ));
+
+			Vector origin, velocity;
+			if( kind.atHead )
+			{
+				origin = victim->EyePosition();
+				velocity = Vector( RANDOM_FLOAT( -100, 100 ), RANDOM_FLOAT( -100, 100 ), RANDOM_FLOAT( 200, 300 ));
+			}
+			else
+			{
+				origin.x = pevVictim->absmin.x + pevVictim->size.x * RANDOM_FLOAT( 0, 1 );
+				origin.y = pevVictim->absmin.y + pevVictim->size.y * RANDOM_FLOAT( 0, 1 );
+				origin.z = pevVictim->absmin.z + pevVictim->size.z * RANDOM_FLOAT( 0, 1 ) + 1;
+				velocity = g_vecAttackDir * -1;
+				velocity.x += RANDOM_FLOAT( -0.25f, 0.25f );
+				velocity.y += RANDOM_FLOAT( -0.25f, 0.25f );
+				velocity.z += RANDOM_FLOAT( -0.25f, 0.25f );
+				velocity *= RANDOM_FLOAT( 300, 400 );
+			}
+			if( kind.randomFlight )
+				velocity = Vector( RANDOM_FLOAT( -1, 1 ), RANDOM_FLOAT( -1, 1 ), RANDOM_FLOAT( 0.2f, 1 )).Normalize() * RANDOM_FLOAT( 300, 400 );
+			pGib->SetAbsOrigin( origin );
+
+			edict_t *pentPlayer = FIND_CLIENT_IN_PVS( pGib->edict( ));
+			if( !FNullEnt( pentPlayer ) && RANDOM_FLOAT( 0.0f, 1.0f ) < kind.atPlayerChance )
+			{
+				velocity = ( CBaseEntity::Instance( pentPlayer )->EyePosition() - origin ).Normalize() * 300;
+				velocity.z += 100;
+			}
+
+			pGib->SetLocalAvelocity( Vector( RANDOM_FLOAT( 100, 200 ), RANDOM_FLOAT( 100, 300 ), 0 ));
+			pGib->m_bloodColor = kind.blood ? *kind.blood : victim->BloodColor();
+			pGib->AdjustVelocityBasedOnHealth( pevVictim->health, velocity );
+			pGib->SetAbsVelocity( velocity );
+			pGib->pev->solid = SOLID_BBOX;
+			UTIL_SetSize( pGib->pev, g_vecZero, g_vecZero );
+			pGib->LimitVelocity();
+			pGib->BecomeBody();
+		}
+	}
+}
+
 void CBaseMonster :: GibMonster( void )
 {
 	TraceResult	tr;
@@ -387,8 +458,16 @@ void CBaseMonster :: GibMonster( void )
 
 	EmitSoundScript( "NPC.Gibbed" );
 
+	const std::vector<template_gib_t> *disposition = EntityTemplates_GibDisposition( this );
+	if( disposition )
+	{
+		const bool human = HasHumanGibs();
+		if( CVAR_GET_FLOAT( human ? "violence_hgibs" : "violence_agibs" ) != 0 )
+			SpawnGibsByDisposition( this, *disposition, human );
+		gibbed = TRUE;
+	}
 	// only humans throw skulls !!!UNDONE - eventually monsters will have their own sets of gibs
-	if ( HasHumanGibs() )
+	else if ( HasHumanGibs() )
 	{
 		if ( CVAR_GET_FLOAT("violence_hgibs") != 0 )	// Only the player will ever get here
 		{

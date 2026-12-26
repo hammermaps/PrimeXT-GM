@@ -103,6 +103,7 @@ namespace
 		std::optional<int>	grappleSize;
 		std::string		displayName;
 		std::vector<std::pair<int, int>>	hitgroupBlood;	// hit group and color
+		std::vector<template_gib_t>	gibs;		// "gib_disposition"
 	};
 
 	struct named_value_t
@@ -182,6 +183,12 @@ namespace
 					"by_hitgroup": { "type": "array", "items": { "type": "object",
 						"properties": { "color": { "type": "string" }, "hitgroup": { "type": ["integer", "string"] } },
 						"required": ["color", "hitgroup"] } } } },
+				"gib_disposition": { "type": "array", "items": { "type": "object", "properties": {
+					"count": { "type": "integer", "minimum": 0, "maximum": 32 },
+					"body": { "type": "integer", "minimum": 0 }, "min_body": { "type": "integer", "minimum": 0 }, "max_body": { "type": "integer", "minimum": 0 },
+					"visual": { "type": ["string", "object"] }, "position": { "enum": ["box", "head"] },
+					"fly_away": { "enum": ["directed", "random"] }, "throw_at_player_chance": { "type": "number" }, "blood": { "type": "string" } },
+					"additionalProperties": false } },
 				"soundmask": { "type": ["array", "object"], "properties": {
 					"sounds": { "type": "array", "items": { "type": "string" } }, "op": { "enum": ["replace", "add", "remove"] } } },
 				"squad_capability": { "type": ["boolean", "object"] },
@@ -213,7 +220,7 @@ namespace
 		"inherits", "own_visual", "gib_visual", "classify", "health", "size", "blood", "field_of_view", "visuals", "soundscripts",
 		"sound_replacement", "precached_sounds", "precached_soundscripts", "speech_prefix", "npc_behavior", "take_damage", "trace_attack", "pain", "passive_regeneration", "active_regeneration", "regeneration_resource", "power_shield", "cloaking", "loot_drop", "equipment_drop", "skill",
 		"children",
-		"soundmask", "squad_capability", "open_door_capability", "collision_box", "size_for_grapple", "displayname",
+		"gib_disposition", "soundmask", "squad_capability", "open_door_capability", "collision_box", "size_for_grapple", "displayname",
 	};
 
 	std::map<std::string, entity_template_t, config::NoCase> g_templates;
@@ -393,6 +400,8 @@ namespace
 						Report( name, "\"blood\": there is no color \"" + std::string( text ) + "\"" );
 				}
 			}
+			if( value.HasMember( "gib_disposition" ))
+				ReadGibs( name, value["gib_disposition"], result );
 			if( value.HasMember( "soundmask" ))
 				ReadSoundMask( name, value["soundmask"], result );
 			if( value.HasMember( "squad_capability" ))
@@ -596,6 +605,33 @@ namespace
 				return;
 			for( const auto &item : value[key].GetArray( ))
 				names.push_back( item.GetString( ));
+		}
+
+		void ReadGibs( const std::string &name, const rapidjson::Value &list, entity_template_t &result )
+		{
+			result.gibs.clear();
+			for( const auto &item : list.GetArray( ))
+			{
+				template_gib_t gib;
+				if( item.HasMember( "count" )) gib.count = item["count"].GetInt();
+				if( item.HasMember( "min_body" )) gib.minBody = item["min_body"].GetInt();
+				if( item.HasMember( "max_body" )) gib.maxBody = item["max_body"].GetInt();
+				if( item.HasMember( "body" )) gib.minBody = gib.maxBody = item["body"].GetInt();
+				if( item.HasMember( "visual" ))
+					gib.visual = ReadVisual( name, "gib" + std::to_string( result.gibs.size( )), item["visual"] );
+				gib.atHead = item.HasMember( "position" ) && FStrEq( item["position"].GetString(), "head" );
+				gib.randomFlight = item.HasMember( "fly_away" ) && FStrEq( item["fly_away"].GetString(), "random" );
+				if( item.HasMember( "throw_at_player_chance" ))
+					gib.atPlayerChance = item["throw_at_player_chance"].GetFloat();
+				if( item.HasMember( "blood" ))
+				{
+					if( const auto color = FindValue( BLOOD, item["blood"].GetString( )))
+						gib.blood = *color;
+					else
+						Report( name, "\"gib_disposition\": unknown blood color" );
+				}
+				result.gibs.push_back( std::move( gib ));
+			}
 		}
 
 		void ReadSoundMask( const std::string &name, const rapidjson::Value &value, entity_template_t &result )
@@ -821,6 +857,12 @@ void EntityTemplates_Precache( CBaseEntity *entity )
 	if( !source )
 		return;
 
+	for( const template_gib_t &gib : source->gibs )
+	{
+		const visual_t *visual = g_visuals.Find( gib.visual );
+		if( visual && !visual->model.empty( ))
+			PRECACHE_MODEL( STRING( ALLOC_STRING( visual->model.c_str( ))));
+	}
 	for( const std::string &name : { source->ownVisual, source->gibVisual } )
 	{
 		if( const visual_t *visual = g_visuals.Find( name ))
@@ -1581,4 +1623,20 @@ int EntityTemplates_HitgroupBlood( const CBaseEntity *entity, int hitgroup, int 
 		}
 	}
 	return usual;
+}
+
+const std::vector<template_gib_t> *EntityTemplates_GibDisposition( const CBaseEntity *entity )
+{
+	const entity_template_t *source = TemplateOf( entity );
+	const CBaseMonster *monster = const_cast<CBaseEntity *>( entity )->MyMonsterPointer();
+	// a model of the map has its own pieces
+	if( !source || source->gibs.empty() || ( monster && !FStringNull( monster->m_iszGibModel )))
+		return nullptr;
+	return &source->gibs;
+}
+
+const char *EntityTemplates_GibPieceModel( const template_gib_t &gib )
+{
+	const visual_t *visual = g_visuals.Find( gib.visual );
+	return visual && !visual->model.empty() ? visual->model.c_str() : nullptr;
 }

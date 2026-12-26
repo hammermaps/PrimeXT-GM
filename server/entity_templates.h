@@ -7,6 +7,7 @@
 #pragma once
 #include <string>
 #include <string_view>
+#include <vector>
 #include "config_file.h"
 
 class CBaseEntity;
@@ -69,6 +70,10 @@ private:
 
 // "skill": the value of the current level for this entity, else that of the game
 float EntityTemplates_Skill( const CBaseEntity *entity, const char *name );
+// "gib_disposition": the pieces of the body, NULL without; the model of one of them, NULL: the usual one
+struct template_gib_t;
+const std::vector<struct template_gib_t> *EntityTemplates_GibDisposition( const CBaseEntity *entity );
+const char *EntityTemplates_GibPieceModel( const template_gib_t &gib );
 // "soundmask": what the monster hears, "usual" without the property
 int EntityTemplates_SoundMask( const CBaseEntity *entity, int usual );
 // "squad_capability": whether the leader may take the recruit, sameClass: both have the same class

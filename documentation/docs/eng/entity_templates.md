@@ -45,6 +45,27 @@ Values that the map sets for an entity (model, health, render mode, class) alway
 | `precached_sounds`, `precached_soundscripts` | Lists of sounds that the map triggers for this entity and that nothing else loads. |
 | `speech_prefix` | Beginning of the names of the sentences of a talking monster, like the key "Speak as". |
 
+## Gibs
+
+`gib_disposition` lists the pieces a gibbed monster leaves behind, in place of the usual ones. A model of the map (key `gibmodel`) comes first.
+
+```json
+"monster_zombie": { "gib_disposition": [
+	{ "count": 1, "position": "head" },
+	{ "count": 6, "min_body": 1, "max_body": 5, "fly_away": "random" }
+] }
+```
+
+| Property | Content |
+|---|---|
+| `count` | number of pieces (1) |
+| `body`, `min_body`, `max_body` | part of the model, without it the usual ones |
+| `visual` | other model or look, without it `gib_visual` or the usual model |
+| `position` | `box` (anywhere in the monster, default) or `head` |
+| `fly_away` | `directed` (away from the hit, default) or `random` |
+| `throw_at_player_chance` | 0 to 1 |
+| `blood` | color of the piece, without it that of the monster |
+
 ## Senses, squads and body
 
 | Property | Content |
