@@ -88,6 +88,19 @@ struct template_pain_t
 	bool	whenDying = false;
 };
 
+// one entry of "trace_hull_attacks", for the attack of one animation event; empty: as the monster does
+struct template_melee_t
+{
+	std::optional<float>	distance, height;
+	bool	heightIsFactor = false;	// of the height of the monster
+	std::optional<Vector>	punch;	// view kick: pitch, yaw, roll
+	std::optional<Vector>	knock;	// speed forward, right, up
+	bool	knockPlayerOnly = false;
+	std::optional<template_skill_t>	damage;
+	int	types = 0;
+	bool	replaceTypes = false;
+};
+
 // "passive_regeneration": health comes back by itself; "active_regeneration": the monster stops for it
 struct template_regeneration_t
 {
@@ -188,6 +201,7 @@ void ReadTemplateLoot( const rapidjson::Value &value, template_loot_t &loot );
 void ReadTemplateEquipment( const rapidjson::Value &value, std::vector<template_equipment_t> &equipment );
 std::string ReadTemplateCloak( const rapidjson::Value &value, template_cloak_t &cloak );
 int ReadTemplateHitgroup( const rapidjson::Value &value );	// number or name, -1 if unknown
+std::string ReadTemplateMelee( const rapidjson::Value &value, template_melee_t &melee );
 void ReadTemplateChild( const rapidjson::Value &value, template_child_t &child );
 
 // like ApplyDamageRules for one hit, changes the hit group and shows the effects

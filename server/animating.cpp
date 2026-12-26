@@ -27,6 +27,8 @@
 #include "saverestore.h"
 #include "studio.h"
 #include "bs_defs.h"
+#include "monsters.h"
+#include "entity_templates.h"
 
 BEGIN_DATADESC( CBaseAnimating )
 	DEFINE_FIELD( m_flFrameRate, FIELD_FLOAT ),
@@ -310,7 +312,18 @@ void CBaseAnimating :: DispatchAnimEvents ( float flInterval )
 
 	while ( (index = GetAnimationEvent( pmodel, pev->sequence, &event, flStart, flEnd, index ) ) != 0 )
 	{
+		CBaseMonster *monster = MyMonsterPointer();
+		if( !monster )
+		{
+			HandleAnimEvent( &event );
+			continue;
+		}
+		monster->m_iAttackEvent = event.event;
+		monster->m_pAttackHurt = nullptr;
 		HandleAnimEvent( &event );
+		if( monster->m_pAttackHurt )
+			EntityTemplates_MeleeAftermath( monster, event.event, monster->m_pAttackHurt, monster->m_vecHurtPunch, monster->m_vecHurtVelocity );
+		monster->m_iAttackEvent = 0;
 	}
 }
 

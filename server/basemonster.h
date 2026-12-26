@@ -127,6 +127,10 @@ public:
 	enum { GIB_POLICY_DEFAULT = 0, GIB_POLICY_PREFER_GIB, GIB_POLICY_PREFER_NOGIB };
 
 	void		ApplySpawnKeys( void );	// after Spawn, which has set the usual values
+	// the animation event that runs, and what it has hit (not saved, only during the event)
+	int		m_iAttackEvent = 0;
+	CBaseEntity	*m_pAttackHurt = nullptr;
+	Vector		m_vecHurtPunch, m_vecHurtVelocity;
 	int		HeardSounds( void );	// sound mask with the key of the map
 	bool		IsPrisonerFor( CBaseEntity *pOther );	// one of them is the prisoner of the other
 	bool		FCheckAITrigger( int condition );

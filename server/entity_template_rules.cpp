@@ -612,6 +612,69 @@ void ReadTemplateRegeneration( const rapidjson::Value &value, template_regenerat
 		regeneration.earlyFinish = value["early_finish"].GetBool();
 }
 
+std::string ReadTemplateMelee( const rapidjson::Value &value, template_melee_t &melee )
+{
+	if( !value.IsObject( ))
+		return "an attack is an object";
+	if( value.HasMember( "distance" ) && value["distance"].IsNumber( ))
+		melee.distance = value["distance"].GetFloat();
+	if( value.HasMember( "height" ))
+	{
+		const rapidjson::Value &height = value["height"];
+		melee.heightIsFactor = height.IsString() && *height.GetString() == '*';
+		if( melee.heightIsFactor )
+			melee.height = Q_atof( height.GetString() + 1 );
+		else if( height.IsNumber( ))
+			melee.height = height.GetFloat();
+		else
+			return "\"height\" is a number or \"*factor\"";
+	}
+	const auto readVector = []( const rapidjson::Value &object, const char *x, const char *y, const char *z )
+	{
+		Vector result( 0, 0, 0 );
+		const char *keys[3] = { x, y, z };
+		for( int i = 0; i < 3; i++ )
+		{
+			if( object.HasMember( keys[i] ) && object[keys[i]].IsNumber( ))
+				result[i] = object[keys[i]].GetFloat();
+		}
+		return result;
+	};
+	if( value.HasMember( "punchangle" ) && value["punchangle"].IsObject( ))
+		melee.punch = readVector( value["punchangle"], "pitch", "yaw", "roll" );
+	if( value.HasMember( "knock" ) && value["knock"].IsObject( ))
+	{
+		const rapidjson::Value &knock = value["knock"];
+		melee.knock = readVector( knock, "forward", "right", "up" );
+		melee.knockPlayerOnly = knock.HasMember( "player_only" ) && knock["player_only"].IsBool() && knock["player_only"].GetBool();
+	}
+	if( value.HasMember( "damage_info" ) && value["damage_info"].IsObject( ))
+	{
+		const rapidjson::Value &info = value["damage_info"];
+		if( info.HasMember( "damage" ))
+		{
+			const std::string message = ReadTemplateSkill( info["damage"], melee.damage.emplace( ));
+			if( !message.empty( ))
+				return "\"damage\" " + message;
+		}
+		if( info.HasMember( "type" ))
+		{
+			const rapidjson::Value &type = info["type"];
+			bool known = true;
+			if( type.IsArray( ))
+			{
+				for( const auto &item : type.GetArray( ))
+					known &= ReadType( item, melee.types );
+			}
+			else known = ReadType( type, melee.types );
+			if( !known )
+				return "unknown damage \"type\"";
+		}
+		melee.replaceTypes = info.HasMember( "type_policy" ) && info["type_policy"].IsString() && FStrEq( info["type_policy"].GetString(), "replace" );
+	}
+	return {};
+}
+
 std::string ReadTemplateShield( const rapidjson::Value &value, template_shield_t &shield )
 {
 	std::string message = ReadTemplateSkill( value["armor"], shield.armor );

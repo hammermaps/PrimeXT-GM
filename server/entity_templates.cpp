@@ -104,6 +104,7 @@ namespace
 		std::string		displayName;
 		std::vector<std::pair<int, int>>	hitgroupBlood;	// hit group and color
 		std::vector<template_gib_t>	gibs;		// "gib_disposition"
+		std::map<int, template_melee_t>	melee;		// "trace_hull_attacks" by animation event
 	};
 
 	struct named_value_t
@@ -183,6 +184,7 @@ namespace
 					"by_hitgroup": { "type": "array", "items": { "type": "object",
 						"properties": { "color": { "type": "string" }, "hitgroup": { "type": ["integer", "string"] } },
 						"required": ["color", "hitgroup"] } } } },
+				"trace_hull_attacks": { "type": "object" },
 				"gib_disposition": { "type": "array", "items": { "type": "object", "properties": {
 					"count": { "type": "integer", "minimum": 0, "maximum": 32 },
 					"body": { "type": "integer", "minimum": 0 }, "min_body": { "type": "integer", "minimum": 0 }, "max_body": { "type": "integer", "minimum": 0 },
@@ -220,7 +222,7 @@ namespace
 		"inherits", "own_visual", "gib_visual", "classify", "health", "size", "blood", "field_of_view", "visuals", "soundscripts",
 		"sound_replacement", "precached_sounds", "precached_soundscripts", "speech_prefix", "npc_behavior", "take_damage", "trace_attack", "pain", "passive_regeneration", "active_regeneration", "regeneration_resource", "power_shield", "cloaking", "loot_drop", "equipment_drop", "skill",
 		"children",
-		"gib_disposition", "soundmask", "squad_capability", "open_door_capability", "collision_box", "size_for_grapple", "displayname",
+		"trace_hull_attacks", "gib_disposition", "soundmask", "squad_capability", "open_door_capability", "collision_box", "size_for_grapple", "displayname",
 	};
 
 	std::map<std::string, entity_template_t, config::NoCase> g_templates;
@@ -398,6 +400,21 @@ namespace
 						result.blood = color;
 					else
 						Report( name, "\"blood\": there is no color \"" + std::string( text ) + "\"" );
+				}
+			}
+			if( value.HasMember( "trace_hull_attacks" ))
+			{
+				for( const auto &member : value["trace_hull_attacks"].GetObject( ))
+				{
+					const int event = Q_atoi( member.name.GetString( ));
+					template_melee_t melee;
+					const std::string message = ReadTemplateMelee( member.value, melee );
+					if( event <= 0 )
+						Report( name, "\"trace_hull_attacks\": the names are numbers of animation events" );
+					else if( !message.empty( ))
+						Report( name, "\"trace_hull_attacks\": " + message );
+					else
+						result.melee[event] = std::move( melee );
 				}
 			}
 			if( value.HasMember( "gib_disposition" ))
@@ -1639,4 +1656,45 @@ const char *EntityTemplates_GibPieceModel( const template_gib_t &gib )
 {
 	const visual_t *visual = g_visuals.Find( gib.visual );
 	return visual && !visual->model.empty() ? visual->model.c_str() : nullptr;
+}
+
+static const template_melee_t *MeleeOf( CBaseMonster *monster, int event )
+{
+	const entity_template_t *source = event ? TemplateOf( monster ) : nullptr;
+	if( !source )
+		return nullptr;
+	const auto it = source->melee.find( event );
+	return it != source->melee.end() ? &it->second : nullptr;
+}
+
+void EntityTemplates_MeleeTrace( CBaseMonster *monster, float &distance, float &height, int &damage, int &types )
+{
+	const template_melee_t *melee = MeleeOf( monster, monster->m_iAttackEvent );
+	if( !melee )
+		return;
+	if( melee->distance )
+		distance = *melee->distance;
+	if( melee->height )
+		height = melee->heightIsFactor ? monster->pev->size.z * *melee->height : *melee->height;
+	if( damage <= 0 )
+		return;	// only a test whether something is there
+	if( melee->damage )
+		damage = static_cast<int>( PickValue( *melee->damage, damage ));
+	if( melee->types )
+		types = melee->replaceTypes ? melee->types : types | melee->types;
+}
+
+void EntityTemplates_MeleeAftermath( CBaseMonster *monster, int event, CBaseEntity *hurt, const Vector &oldPunch, const Vector &oldVelocity )
+{
+	const template_melee_t *melee = MeleeOf( monster, event );
+	if( !melee || !FBitSet( hurt->pev->flags, FL_MONSTER | FL_CLIENT ))
+		return;
+	if( melee->punch )
+		hurt->pev->punchangle = oldPunch + *melee->punch;
+	if( melee->knock && ( !melee->knockPlayerOnly || hurt->IsPlayer( )))
+	{
+		UTIL_MakeVectors( monster->GetAbsAngles( ));
+		hurt->SetAbsVelocity( oldVelocity + gpGlobals->v_forward * melee->knock->x + gpGlobals->v_right * melee->knock->y +
+			gpGlobals->v_up * melee->knock->z );
+	}
 }

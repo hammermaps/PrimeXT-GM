@@ -70,6 +70,9 @@ private:
 
 // "skill": the value of the current level for this entity, else that of the game
 float EntityTemplates_Skill( const CBaseEntity *entity, const char *name );
+// "trace_hull_attacks": changes the attack of the current animation event, and what it does to the one that was hit
+void EntityTemplates_MeleeTrace( class CBaseMonster *monster, float &distance, float &height, int &damage, int &types );
+void EntityTemplates_MeleeAftermath( class CBaseMonster *monster, int event, CBaseEntity *hurt, const Vector &oldPunch, const Vector &oldVelocity );
 // "gib_disposition": the pieces of the body, NULL without; the model of one of them, NULL: the usual one
 struct template_gib_t;
 const std::vector<struct template_gib_t> *EntityTemplates_GibDisposition( const CBaseEntity *entity );

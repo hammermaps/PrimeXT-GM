@@ -45,6 +45,26 @@ Values that the map sets for an entity (model, health, render mode, class) alway
 | `precached_sounds`, `precached_soundscripts` | Lists of sounds that the map triggers for this entity and that nothing else loads. |
 | `speech_prefix` | Beginning of the names of the sentences of a talking monster, like the key "Speak as". |
 
+## Melee attacks
+
+`trace_hull_attacks` changes single attacks of a monster. The names are the numbers of the animation events of the model that perform the attacks (for `monster_zombie` 1, 2 and 3). What an entry doesn't set stays as the monster does it.
+
+```json
+"monster_zombie": { "trace_hull_attacks": {
+	"1": { "distance": 90, "damage_info": { "damage": "*2" }, "knock": { "up": 200 } }
+} }
+```
+
+| Property | Content |
+|---|---|
+| `distance` | reach of the attack |
+| `height` | height the attack starts at, a number or `"*0.75"` of the height of the monster |
+| `damage_info` | `damage` (written like a value of `skill`), `type` (a damage type or a list) and `type_policy`: `add` (default) or `replace` |
+| `punchangle` | kick of the view of the one that was hit: `pitch`, `yaw`, `roll` |
+| `knock` | speed it gets: `forward`, `right`, `up`, with `player_only` only players |
+
+This works for attacks of the monsters that use the usual test (not the kicks and swipes of the gargantuas). The sounds of the attacks are changed with `soundscripts`.
+
 ## Gibs
 
 `gib_disposition` lists the pieces a gibbed monster leaves behind, in place of the usual ones. A model of the map (key `gibmodel`) comes first.

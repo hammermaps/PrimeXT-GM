@@ -1384,8 +1384,11 @@ CBaseEntity* CBaseMonster :: CheckTraceHullAttack( float flDist, int iDamage, in
 	else
 		UTIL_MakeAimVectors( GetAbsAngles() );
 
+	float height = pev->size.z * 0.5f;
+	EntityTemplates_MeleeTrace( this, flDist, height, iDamage, iDmgType );
+
 	Vector vecStart = GetAbsOrigin();
-	vecStart.z += pev->size.z * 0.5;
+	vecStart.z += height;
 	Vector vecEnd = vecStart + (gpGlobals->v_forward * flDist );
 
 	UTIL_TraceHull( vecStart, vecEnd, dont_ignore_monsters, head_hull, edict(), &tr );
@@ -1393,6 +1396,13 @@ CBaseEntity* CBaseMonster :: CheckTraceHullAttack( float flDist, int iDamage, in
 	if ( tr.pHit )
 	{
 		CBaseEntity *pEntity = CBaseEntity::Instance( tr.pHit );
+
+		if( m_iAttackEvent && iDamage > 0 )
+		{
+			m_pAttackHurt = pEntity;
+			m_vecHurtPunch = pEntity->pev->punchangle;
+			m_vecHurtVelocity = pEntity->GetAbsVelocity();
+		}
 
 		if ( iDamage > 0 )
 		{
