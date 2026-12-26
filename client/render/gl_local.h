@@ -536,6 +536,7 @@ typedef struct
 	TextureHandle		brdfApproxTexture; // BRDF look-up table texture for PBR lighting
 	TextureHandle		defaultProjTexture;	// fallback for missed textures
 	TextureHandle		flashlightTexture;	// flashlight projection texture
+	TextureHandle		flashlightFileTexture;	// gfx/flashlight of the mod, if there is one
 	TextureHandle		spotlightTexture[8];// reserve for eight textures
 	TextureHandle		cinTextures[MAX_MOVIE_TEXTURES];
 	gl_texbuffer_t	subviewTextures[MAX_SUBVIEW_TEXTURES];

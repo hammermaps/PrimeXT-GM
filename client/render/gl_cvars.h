@@ -103,6 +103,8 @@ extern cvar_t *r_dynamic;
 extern cvar_t *r_finish;
 extern cvar_t *r_clear;
 extern cvar_t *r_flashlight_flicker;
+extern cvar_t *r_flashlight_brightness;
+extern cvar_t *r_flashlight_texture;
 extern cvar_t *r_grass;
 extern cvar_t *r_grass_alpha;
 extern cvar_t *r_grass_lighting;

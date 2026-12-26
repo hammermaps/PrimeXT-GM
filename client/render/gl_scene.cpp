@@ -448,8 +448,9 @@ static void R_SetupPlayerFlashlight(cl_entity_t *ent)
 	}
 
 	CDynLight *flashlight = CL_AllocDlight(FLASHLIGHT_KEY - ent->index);
-	R_SetupLightParams(flashlight, origin, angles, 700.0f, 35.0f + add, LIGHT_SPOT);
-	R_SetupLightTexture(flashlight, tr.flashlightTexture);
+	R_SetupLightParams(flashlight, origin, angles, 700.0f, 45.0f + add, LIGHT_SPOT);
+	const bool fromFile = CVAR_TO_BOOL(r_flashlight_texture) && tr.flashlightFileTexture.Initialized();
+	R_SetupLightTexture(flashlight, fromFile ? tr.flashlightFileTexture : tr.flashlightTexture);
 
 	flashlight->flags = DLF_PARENTENTITY_NOSHADOW;
 	flashlight->parentEntity = ent;
@@ -461,7 +462,8 @@ static void R_SetupPlayerFlashlight(cl_entity_t *ent)
 		battery = shown;
 	}
 	const float light = flashlight::Brightness(tr.time, ent->index, battery, bound(0.0f, r_flashlight_flicker->value, 2.0f));
-	flashlight->color = Vector(1.4f, 1.4f, 1.4f) * light; // make model dymanic lighting happy
+	const float brightness = bound(0.0f, r_flashlight_brightness->value, 4.0f);
+	flashlight->color = Vector(2.4f, 2.32f, 2.18f) * (light * brightness); // slightly warm
 	flashlight->die = tr.time + 0.05f;
 }
 

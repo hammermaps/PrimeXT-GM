@@ -842,6 +842,33 @@ void R_CreateSpotLightTexture( void )
 	tr.defaultProjTexture = CREATE_TEXTURE( "*spotlight", PROJ_SIZE, PROJ_SIZE, data, TF_SPOTLIGHT ); 
 }
 
+// Beam of the flashlight: a bright middle, a wide spill which fades out to nothing
+// and the faint ring of a reflector.
+static TextureHandle R_CreateFlashlightTexture( void )
+{
+	constexpr int size = 256;
+	static byte data[size * size * 4];
+	byte *p = data;
+
+	for( int i = 0; i < size; i++ )
+	{
+		for( int j = 0; j < size; j++, p += 4 )
+		{
+			const float dx = ( j + 0.5f ) / ( size * 0.5f ) - 1.0f;
+			const float dy = ( i + 0.5f ) / ( size * 0.5f ) - 1.0f;
+			const float r = sqrt( dx * dx + dy * dy );
+			const float edge = bound( 0.0f, ( r - 0.2f ) / 0.78f, 1.0f );
+			const float spill = 1.0f - edge * edge * ( 3.0f - 2.0f * edge );
+			const float middle = exp( -( r * r ) / ( 0.26f * 0.26f ));
+			const float ring = exp( -(( r - 0.6f ) * ( r - 0.6f )) / ( 0.07f * 0.07f ));
+			const float light = bound( 0.0f, 0.5f * middle + 0.5f * spill + 0.04f * ring * spill, 1.0f );
+			p[0] = p[1] = p[2] = p[3] = static_cast<byte>( light * 255.0f + 0.5f );
+		}
+	}
+
+	return CREATE_TEXTURE( "*flashlight", size, size, data, TF_SPOTLIGHT );
+}
+
 /*
 ==================
 R_InitBlankBumpTexture
@@ -1016,10 +1043,8 @@ static void GL_InitTextures( void )
 		char path[256];
 
 		tr.spotlightTexture[0] = tr.defaultProjTexture;	// always present
-		tr.flashlightTexture = LOAD_TEXTURE( "gfx/flashlight", NULL, 0, TF_SPOTLIGHT );
-		if (!tr.flashlightTexture.Initialized()) {
-			tr.flashlightTexture = tr.defaultProjTexture; // fallback
-		}
+		tr.flashlightTexture = R_CreateFlashlightTexture();
+		tr.flashlightFileTexture = LOAD_TEXTURE( "gfx/flashlight", NULL, 0, TF_SPOTLIGHT );
 
 		// 7 custom textures allowed
 		for( int i = 1; i < 8; i++ )

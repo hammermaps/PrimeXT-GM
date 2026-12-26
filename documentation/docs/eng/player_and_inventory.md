@@ -47,7 +47,7 @@ Which items are visible on the screen is described in [Hints, Message Boxes and 
 
 ## The flashlight
 
-The light of the flashlight wanders slightly in brightness and flickers for a moment about twice a minute. Below a quarter of the battery it gets darker and darker until it goes out. `r_flashlight_flicker` 0 to 2 sets the strength of the unrest and the flicker (1, kept in the configuration); the dimming of an empty battery stays.
+The light of the flashlight wanders slightly in brightness and flickers for a moment about twice a minute. Below a quarter of the battery it gets darker and darker until it goes out. `r_flashlight_flicker` 0 to 2 sets the strength of the unrest and the flicker (1, kept in the configuration); the dimming of an empty battery stays. `r_flashlight_brightness` 0 to 4 sets the brightness (1). The beam has a bright middle and fades softly to the edge; `r_flashlight_texture 1` uses `gfx/flashlight` of the mod instead.
 
 ## Checks
 
