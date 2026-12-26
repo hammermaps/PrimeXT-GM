@@ -124,6 +124,34 @@ Conditions and modifiers are those of `take_damage`, plus:
 
 `certain_on_new_frame` shows the effect for the first hit of a frame whatever the chance is. `inflictor` is the attacker here, the game doesn't pass the projectile of a hit.
 
+## Power shield
+
+`power_shield` gives a monster a second health. It takes the hits until it is used up and charges again from a reserve. Only monsters have it.
+
+```json
+"shielded": {
+	"power_shield": {
+		"armor": 40,
+		"absorption": 1.0,
+		"reserve": 100,
+		"recharge": { "delay_after_hurt": 3, "interval": 0.5, "armor_per_update": 5 },
+		"take_damage": [ { "conditions": { "dmg_type": "shock" }, "dmg_factor": 3 } ]
+	}
+}
+```
+
+| Name | Description |
+| --- | --- |
+| `armor` | strength of the shield: a value written like one of `skill`; `"*2"` is twice the health |
+| `absorption` | share of a hit the shield takes, 0 to 1 (1) |
+| `reserve` | all that can be charged again; without it the shield never comes back |
+| `recharge` | seconds without a hit before it charges (`delay_after_hurt`, 3), seconds between two steps (`interval`, 0.5) and the step (`armor_per_update`, 5) |
+| `take_damage` | what a hit costs the shield: `conditions` as in `take_damage` above and `dmg_factor`; the first rule that applies is used |
+| `render_shield` | the monster glows when it is hit, visual `PowerShield.Render` (true) |
+| `render_impact_debris` | sprite at the place of the hit, visual `PowerShield.Debris` (true) |
+
+With `absorption` 1 a hit on the shield shows no blood. `render_impact_particles` is read and has no effect. Turrets use the shield but don't charge it. The debug command `entity_inspect` shows the shield as `armor=now/full`.
+
 ## Pain sounds
 
 `pain` limits how often a monster cries out when it is hurt. It comes on top of what the monster does itself (many wait or roll a die already), so it can make a monster quieter, not louder.

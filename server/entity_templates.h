@@ -78,6 +78,10 @@ void EntityTemplates_Regenerate( class CBaseMonster *self );
 bool EntityTemplates_ReplacesTraceAttack( CBaseEntity *self );
 bool EntityTemplates_TraceAttack( CBaseEntity *self, entvars_t *pevAttacker, float &damage, const Vector &direction, TraceResult *ptr, int bitsDamageType );
 bool EntityTemplates_TakeDamage( CBaseEntity *self, entvars_t *pevInflictor, entvars_t *pevAttacker, float &damage, int bitsDamageType );
+// "power_shield" of the template: the part of a hit that the shield takes, the blood of a hit (true: none) and charging
+void EntityTemplates_ShieldTakeDamage( class CBaseMonster *self, entvars_t *pevInflictor, entvars_t *pevAttacker, float &damage, int bitsDamageType );
+bool EntityTemplates_ShieldTraceAttack( class CBaseMonster *self, const Vector &point );
+void EntityTemplates_RechargeShield( class CBaseMonster *self );
 // "children": what an entity creates, not spawned yet; without the property an entity of the given class
 CBaseEntity *EntityTemplates_CreateChild( CBaseEntity *owner, const char *defaultClass );
 // the same, spawned at a place; pentOwner becomes pev->owner

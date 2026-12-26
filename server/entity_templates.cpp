@@ -24,6 +24,11 @@
 
 static const char *TEMPLATES_FILE = "templates/entities.json";
 
+static const visual_default_t shieldRenderVisual = visual_default_t( "PowerShield.Render" )
+	.RenderFx( kRenderFxGlowShell ).Color( 0, 255, 0 ).Alpha( 10 ).Life( 0.5f );
+static const visual_default_t shieldDebrisVisual = visual_default_t( "PowerShield.Debris" )
+	.Model( "sprites/flare3.spr" ).RenderMode( kRenderGlow ).RenderFx( kRenderFxNoDissipation ).Alpha( 200 ).Scale( 0.5f ).Life( 0.2f );
+
 namespace
 {
 	using NameMap = std::map<std::string, std::string, config::NoCase>;
@@ -54,6 +59,7 @@ namespace
 		template_skills_t	skills;
 		std::optional<template_pain_t>	pain;
 		std::optional<template_regeneration_t>	regeneration;
+		std::optional<template_shield_t>	shield;
 		std::vector<template_child_t>	children;
 	};
 
@@ -150,7 +156,7 @@ namespace
 	const char *SUPPORTED[] =
 	{
 		"inherits", "own_visual", "gib_visual", "classify", "health", "size", "blood", "field_of_view", "visuals", "soundscripts",
-		"sound_replacement", "precached_sounds", "precached_soundscripts", "speech_prefix", "npc_behavior", "take_damage", "trace_attack", "pain", "passive_regeneration", "skill",
+		"sound_replacement", "precached_sounds", "precached_soundscripts", "speech_prefix", "npc_behavior", "take_damage", "trace_attack", "pain", "passive_regeneration", "power_shield", "skill",
 		"children",
 	};
 
@@ -396,6 +402,15 @@ namespace
 			if( value.HasMember( "passive_regeneration" ) &&
 				Check( name, "passive_regeneration", value["passive_regeneration"], REGENERATION_SCHEMA ))
 				ReadTemplateRegeneration( value["passive_regeneration"], result.regeneration.emplace( ));
+			if( value.HasMember( "power_shield" ) && Check( name, "power_shield", value["power_shield"], SHIELD_SCHEMA ))
+			{
+				const std::string message = ReadTemplateShield( value["power_shield"], result.shield.emplace( ));
+				if( !message.empty( ))
+				{
+					Report( name, "\"power_shield\": " + message );
+					result.shield.reset();
+				}
+			}
 			if( value.HasMember( "skill" ))
 			{
 				for( const auto &member : value["skill"].GetObject( ))
@@ -635,6 +650,11 @@ void EntityTemplates_Precache( CBaseEntity *entity )
 		UTIL_PrecacheSound( sound.c_str( ));
 	for( const std::string &script : source->precachedScripts )
 		CBaseEntity::PrecacheSoundScript( { script.c_str(), CHAN_AUTO, {} } );
+	if( source->shield )
+	{
+		CBaseEntity::PrecacheVisual( shieldRenderVisual );
+		CBaseEntity::PrecacheVisual( shieldDebrisVisual );
+	}
 }
 
 static const std::string *g_projectileTemplate;
@@ -680,6 +700,17 @@ CTemplateScope::CTemplateScope( CBaseEntity *entity ) : m_previous( g_currentEnt
 CTemplateScope::~CTemplateScope()
 {
 	g_currentEntity = m_previous;
+}
+
+// "normal" is what a factor refers to
+static float PickValue( const template_skill_t &value, float normal )
+{
+	if( !value.other.empty( ))
+		return SkillValue( value.other.c_str( ));
+	if( value.factor > 0.0f )
+		return normal * value.factor;
+	const auto &range = *value.ranges[bound( 1, gSkillData.iSkillLevel, 3 ) - 1];
+	return range.first < range.second ? RANDOM_FLOAT( range.first, range.second ) : range.first;
 }
 
 CTemplateSpawn::CTemplateSpawn( CBaseEntity *entity )
@@ -738,6 +769,15 @@ void CTemplateSpawn::Finish( CBaseEntity *entity )
 	{
 		if( source->blood ) monster->m_bloodColor = *source->blood;
 		if( source->fieldOfView ) monster->m_flFieldOfView = *source->fieldOfView;
+		if( source->shield )
+		{
+			const float armor = PickValue( source->shield->armor, monster->pev->health );
+			if( armor > 0.0f )
+			{
+				monster->pev->armorvalue = monster->pev->armortype = armor;
+				monster->m_flShieldReserve = source->shield->reserve ? PickValue( *source->shield->reserve, armor ) : 0.0f;
+			}
+		}
 	}
 }
 
@@ -762,12 +802,79 @@ float EntityTemplates_Skill( const CBaseEntity *entity, const char *name )
 	}
 	if( !skill )
 		return SkillValue( key );
-	if( !skill->other.empty( ))
-		return SkillValue( skill->other.c_str( ));
-	if( skill->factor > 0.0f )
-		return SkillValue( key ) * skill->factor;
-	const auto &range = *skill->ranges[bound( 1, gSkillData.iSkillLevel, 3 ) - 1];
-	return range.first < range.second ? RANDOM_FLOAT( range.first, range.second ) : range.first;
+	return PickValue( *skill, skill->factor > 0.0f ? SkillValue( key ) : 0.0f );
+}
+
+// the template of a monster whose shield still holds, else NULL
+static const template_shield_t *ActiveShield( CBaseMonster *self )
+{
+	const entity_template_t *source = TemplateOf( self );
+	if( !source || !source->shield || self->pev->armorvalue <= 0.0f || self->pev->armortype <= 0.0f )
+		return nullptr;
+	return &*source->shield;
+}
+
+static float ShieldAbsorption( const template_shield_t &shield )
+{
+	const float share = shield.absorption ? PickValue( *shield.absorption, 1.0f ) : 1.0f;
+	return share > 0.0f ? Q_min( share, 1.0f ) : 1.0f;
+}
+
+void EntityTemplates_ShieldTakeDamage( CBaseMonster *self, entvars_t *pevInflictor, entvars_t *pevAttacker, float &damage, int bitsDamageType )
+{
+	const template_shield_t *shield = ActiveShield( self );
+	if( !shield || damage <= 0.0f )
+		return;
+
+	entvars_t *pev = self->pev;
+	const float absorbed = Q_min( pev->armorvalue, damage * ShieldAbsorption( *shield ));
+	float cost = absorbed;
+	if( !ApplyDamageRules( shield->rules, self, pevInflictor, pevAttacker, cost, bitsDamageType ))
+		cost = 0.0f;
+	cost = bound( 0.0f, cost, pev->armorvalue );
+	pev->armorvalue -= cost;
+	damage -= absorbed;
+	self->m_flShieldHurt = gpGlobals->time;
+
+	if( shield->render && pev->armorvalue > 0.0f && cost > 0.0f )
+	{
+		// darker the weaker the shield is
+		visual_t look = *self->GetVisual( shieldRenderVisual );
+		const float share = bound( 0.4f, pev->armorvalue / pev->armortype, 1.0f );
+		for( int &channel : look.color )
+			channel = static_cast<int>( channel * share );
+		self->GlowShellOn( &look );
+	}
+}
+
+bool EntityTemplates_ShieldTraceAttack( CBaseMonster *self, const Vector &point )
+{
+	const template_shield_t *shield = ActiveShield( self );
+	if( !shield )
+		return false;
+	if( shield->debris )
+		SendVisualSprite( point, self->GetVisual( shieldDebrisVisual ));
+	// no blood while the shield takes all of the hit
+	return ShieldAbsorption( *shield ) >= 1.0f;
+}
+
+void EntityTemplates_RechargeShield( CBaseMonster *self )
+{
+	entvars_t *pev = self->pev;
+	if( pev->armortype <= 0.0f || pev->armorvalue >= pev->armortype || self->m_flShieldReserve <= 0.0f ||
+		self->m_flNextShieldCharge > gpGlobals->time || !self->IsAlive( ))
+		return;
+	const entity_template_t *source = TemplateOf( self );
+	if( !source || !source->shield )
+		return;
+
+	const template_shield_t &shield = *source->shield;
+	if( self->m_flShieldHurt > 0.0f && gpGlobals->time < self->m_flShieldHurt + shield.delayAfterHurt )
+		return;
+	self->m_flNextShieldCharge = gpGlobals->time + Q_max( shield.interval, 0.1f );
+	const float charge = Q_min( Q_min( shield.perUpdate, self->m_flShieldReserve ), pev->armortype - pev->armorvalue );
+	pev->armorvalue += charge;
+	self->m_flShieldReserve -= charge;
 }
 
 bool EntityTemplates_PainSound( CBaseMonster *self, float damage )

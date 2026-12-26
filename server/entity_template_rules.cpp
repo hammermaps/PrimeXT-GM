@@ -118,6 +118,37 @@ const char *REGENERATION_SCHEMA = R"({
 	"additionalProperties": false
 })";
 
+const char *SHIELD_SCHEMA = R"({
+	"type": "object",
+	"properties": {
+		"armor": { "type": ["number", "string", "array", "object"] },
+		"absorption": { "type": ["number", "string", "array", "object"] },
+		"reserve": { "type": ["number", "string", "array", "object"] },
+		"render_shield": { "type": "boolean" },
+		"render_impact_debris": { "type": "boolean" },
+		"render_impact_particles": { "type": "boolean" },
+		"recharge": {
+			"type": "object",
+			"properties": {
+				"delay_after_hurt": { "type": "number" },
+				"interval": { "type": "number" },
+				"armor_per_update": { "type": "number" }
+			},
+			"additionalProperties": false
+		},
+		"take_damage": {
+			"type": "array",
+			"items": {
+				"type": "object",
+				"properties": { "conditions": { "type": "object" }, "dmg_factor": { "type": "number" } },
+				"additionalProperties": false
+			}
+		}
+	},
+	"required": ["armor"],
+	"additionalProperties": false
+})";
+
 const char *CHILD_SCHEMA = R"({
 	"type": "object",
 	"properties": {
@@ -461,6 +492,58 @@ void ReadTemplateRegeneration( const rapidjson::Value &value, template_regenerat
 		if( value.HasMember( key ))
 			*result = value[key].GetFloat();
 	}
+}
+
+std::string ReadTemplateShield( const rapidjson::Value &value, template_shield_t &shield )
+{
+	std::string message = ReadTemplateSkill( value["armor"], shield.armor );
+	if( !message.empty( ))
+		return "\"armor\" " + message;
+	const std::pair<const char *, std::optional<template_skill_t> *> optional[] =
+		{ { "absorption", &shield.absorption }, { "reserve", &shield.reserve } };
+	for( const auto &[key, result] : optional )
+	{
+		if( !value.HasMember( key ))
+			continue;
+		message = ReadTemplateSkill( value[key], result->emplace( ));
+		if( !message.empty( ))
+			return "\"" + std::string( key ) + "\" " + message;
+	}
+	if( value.HasMember( "render_shield" ))
+		shield.render = value["render_shield"].GetBool();
+	if( value.HasMember( "render_impact_debris" ))
+		shield.debris = value["render_impact_debris"].GetBool();
+	if( value.HasMember( "recharge" ))
+	{
+		const rapidjson::Value &recharge = value["recharge"];
+		const std::pair<const char *, float *> values[] =
+		{
+			{ "delay_after_hurt", &shield.delayAfterHurt }, { "interval", &shield.interval },
+			{ "armor_per_update", &shield.perUpdate },
+		};
+		for( const auto &[key, result] : values )
+		{
+			if( recharge.HasMember( key ))
+				*result = recharge[key].GetFloat();
+		}
+	}
+	if( value.HasMember( "take_damage" ))
+	{
+		for( const auto &item : value["take_damage"].GetArray( ))
+		{
+			damage_rule_t rule;
+			message = ReadDamageRule( item, rule );
+			if( !message.empty( ))
+				return "\"take_damage\": " + message;
+			if( item.HasMember( "dmg_factor" ))
+			{
+				rule.change = damage_rule_t::Change::Factor;
+				rule.amount = item["dmg_factor"].GetFloat();
+			}
+			shield.rules.push_back( std::move( rule ));
+		}
+	}
+	return {};
 }
 
 void ReadTemplateChild( const rapidjson::Value &value, template_child_t &child )

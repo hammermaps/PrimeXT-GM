@@ -407,6 +407,8 @@ public:
 	virtual void PainSound ( void ) { return; };
 	float		m_flNextTemplatePain = 0.0f, m_flTemplatePainRoll = 0.0f;	// see EntityTemplates_PainSound
 	float		m_flNextRegeneration = 0.0f, m_flLastHurt = 0.0f;	// see EntityTemplates_Regenerate
+	// power shield of a template: pev->armorvalue is its state, pev->armortype the full one
+	float		m_flShieldReserve = 0.0f, m_flShieldHurt = 0.0f, m_flNextShieldCharge = 0.0f;
 	virtual void StepSound( void );
 	
 	virtual void StopFollowing( BOOL clearSchedule ) {}

@@ -992,6 +992,7 @@ int CBaseMonster :: TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker,
 	}
 
 	m_flLastHurt = gpGlobals->time;
+	EntityTemplates_ShieldTakeDamage( this, pevInflictor, pevAttacker, flDamage, bitsDamageType );
 
 	//!!!LATER - make armor consideration here!
 	flTake = flDamage;
@@ -1521,8 +1522,11 @@ void CBaseMonster :: TraceAttack( entvars_t *pevAttacker, float flDamage, Vector
 			break;
 		}
 
-		SpawnBlood(ptr->vecEndPos, BloodColor(), flDamage);// a little surface blood.
-		TraceBleed( flDamage, vecDir, ptr, bitsDamageType );
+		if( !EntityTemplates_ShieldTraceAttack( this, ptr->vecEndPos ))
+		{
+			SpawnBlood(ptr->vecEndPos, BloodColor(), flDamage);// a little surface blood.
+			TraceBleed( flDamage, vecDir, ptr, bitsDamageType );
+		}
 		AddMultiDamage( pevAttacker, this, flDamage, bitsDamageType );
 	}
 }

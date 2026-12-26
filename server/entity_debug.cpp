@@ -201,9 +201,9 @@ static void Cmd_EntInfo_f( void )
 			pev->modelindex, pev->sequence, pev->frame, pev->body, pev->skin, pev->scale );
 		EntityPrint( "      solid=%i movetype=%i spawnflags=0x%x flags=0x%x effects=0x%x\n", pev->solid, pev->movetype,
 			pev->spawnflags, pev->flags, pev->effects );
-		EntityPrint( "      rendermode=%i renderamt=%.0f renderfx=%i color=%.0f %.0f %.0f health=%.1f nextthink=%.2f (now %.2f)\n",
+		EntityPrint( "      rendermode=%i renderamt=%.0f renderfx=%i color=%.0f %.0f %.0f health=%.1f armor=%.1f/%.1f nextthink=%.2f (now %.2f)\n",
 			pev->rendermode, pev->renderamt, pev->renderfx, pev->rendercolor.x, pev->rendercolor.y, pev->rendercolor.z,
-			pev->health, pev->nextthink, gpGlobals->time );
+			pev->health, pev->armorvalue, pev->armortype, pev->nextthink, gpGlobals->time );
 		EntityPrint( "      state=%s style=%i parent=\"%s\" message=\"%s\"\n", GetStringForState( ent->GetState( )),
 			ent->m_iStyle, STRING( ent->m_iParent ), ent->GetMessage( ));
 	}

@@ -78,6 +78,20 @@ struct template_regeneration_t
 	float	delayAfterHurt = 5.0f;
 };
 
+// "power_shield": a second health that takes the hits and charges again
+struct template_shield_t
+{
+	template_skill_t	armor;
+	std::optional<template_skill_t>	absorption;	// share of the damage that the shield takes, 1 without it
+	std::optional<template_skill_t>	reserve;	// all that can be charged, none without it
+	float	delayAfterHurt = 3.0f;
+	float	interval = 0.5f;
+	float	perUpdate = 5.0f;
+	bool	render = true;	// glow when it is hit
+	bool	debris = true;	// sprite at the place of the hit
+	std::vector<damage_rule_t>	rules;	// what a hit costs the shield
+};
+
 struct template_child_t
 {
 	std::string	classname;	// empty: what the entity creates anyway
@@ -87,13 +101,14 @@ struct template_child_t
 
 using template_skills_t = std::map<std::string, template_skill_t, config::NoCase>;	// without "sk_"
 
-extern const char *DAMAGE_RULE_SCHEMA, *TRACE_RULE_SCHEMA, *PAIN_SCHEMA, *REGENERATION_SCHEMA, *CHILD_SCHEMA, *SKILL_SCHEMA;
+extern const char *DAMAGE_RULE_SCHEMA, *TRACE_RULE_SCHEMA, *PAIN_SCHEMA, *REGENERATION_SCHEMA, *SHIELD_SCHEMA, *CHILD_SCHEMA, *SKILL_SCHEMA;
 
 // messages: what is wrong, empty if the value was read
 std::string ReadDamageRule( const rapidjson::Value &value, damage_rule_t &rule );
 std::string ReadTemplateSkill( const rapidjson::Value &value, template_skill_t &skill );
 void ReadTemplatePain( const rapidjson::Value &value, template_pain_t &pain );
 void ReadTemplateRegeneration( const rapidjson::Value &value, template_regeneration_t &regeneration );
+std::string ReadTemplateShield( const rapidjson::Value &value, template_shield_t &shield );
 void ReadTemplateChild( const rapidjson::Value &value, template_child_t &child );
 
 // like ApplyDamageRules for one hit, changes the hit group and shows the effects
