@@ -54,6 +54,7 @@
 #include <set>
 #include "sv_materials.h"
 #include "entity_debug.h"
+#include "entity_templates.h"
 #include <algorithm>
 #include <vector>
 #include <locale>
@@ -646,6 +647,8 @@ void ServerDeactivate( void )
 	}
 
 	g_serveractive = 0;
+	// the engine frees the entities afterwards, their class names are gone then
+	EntityTemplates_Unload();
 	Physics_SetEdictBase( NULL );
 	EntityDebug_Reset();
 

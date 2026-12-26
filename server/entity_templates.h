@@ -14,6 +14,7 @@ class CBaseEntity;
 
 void EntityTemplates_Init( void );		// registers the command "dump_templates"
 void EntityTemplates_Load( void );		// for every map, after the sound scripts and visuals
+void EntityTemplates_Unload( void );	// when the map ends, before its strings are freed
 // Adds the templates that are written in another file. Those that exist already stay as they are.
 void EntityTemplates_Read( std::string_view text, const char *fileName );
 const config::ErrorList &EntityTemplates_Errors( void );

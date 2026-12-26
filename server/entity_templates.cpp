@@ -797,6 +797,11 @@ void EntityTemplates_Load( void )
 	EntityTemplates_Read( std::string_view( reinterpret_cast<const char *>( data.data( )), data.size( )), TEMPLATES_FILE );
 }
 
+void EntityTemplates_Unload( void )
+{
+	g_templates.clear();
+}
+
 void EntityTemplates_Read( std::string_view text, const char *fileName )
 {
 	const size_t known = g_templateErrors.Messages().size();
