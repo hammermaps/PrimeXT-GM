@@ -604,13 +604,6 @@ END_DATADESC()
 
 void CDynamicLight::Spawn()
 {
-	// Vanilla/GoldSrc BSP30 maps must not spawn environment dynamic lights.
-	if (!SV_IsPrimeXTMap())
-	{
-		REMOVE_ENTITY(edict());
-		return;
-	}
-
 	pev->solid = SOLID_NOT;
 	pev->movetype = MOVETYPE_NONE;
 

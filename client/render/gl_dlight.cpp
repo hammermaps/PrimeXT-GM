@@ -538,15 +538,6 @@ void R_SetupDynamicLights( void )
 	CDynLight *pl;
 	dlight_t *dl;
 
-	if( world && FBitSet( world->features, WORLD_VANILLA_BSP ))
-	{
-		for( CDynLight &light : tr.dlights )
-		{
-			if( !FBitSet( light.flags, DLF_VANILLA ))
-				memset( &light, 0, sizeof( light ));
-		}
-	}
-
 	const bool effectLights = EffectLights_Enabled();
 	for( int lnum = 0; lnum < MAX_ENGINE_DLIGHTS; lnum++ )
 	{
@@ -556,9 +547,7 @@ void R_SetupDynamicLights( void )
 		// NOTE: here we copies dlight settings 'as-is'
 		// without reallocating by key because key may
 		// be set indirectly without call CL_AllocDlight
-		// original maps keep their flashlight switched off, it is a light with the number of the player
-		const bool flashlight = world && FBitSet( world->features, WORLD_VANILLA_BSP ) && dl->key > 0 && dl->key <= gEngfuncs.GetMaxClients();
-		if( dl->die < GET_CLIENT_TIME() || !dl->radius || ( effectLights && dl->dark ) || flashlight )
+		if( dl->die < GET_CLIENT_TIME() || !dl->radius || ( effectLights && dl->dark ))
 		{
 			// light is expired. Clear it
 			memset( pl, 0, sizeof( *pl ));
@@ -574,7 +563,7 @@ void R_SetupDynamicLights( void )
 		pl->origin = dl->origin;
 		pl->radius = dl->radius;
 		pl->type = LIGHT_OMNI;
-		pl->flags = DLF_VANILLA;
+		pl->flags = 0;
 		pl->update = true;
 			
 		R_SetupLightProjection( pl );

@@ -33,7 +33,7 @@ GNU General Public License for more details.
 #define WORLD_HAS_DELUXEMAP	BIT( 5 )
 #define WORLD_HAS_SKYBOX	BIT( 6 )
 #define WORLD_WATERALPHA	BIT( 7 )
-#define WORLD_VANILLA_BSP	BIT( 8 ) // no PrimeXT map marker: use GoldSrc lighting behavior
+#define WORLD_VANILLA_BSP	BIT( 8 ) // no PrimeXT map marker: no extended data, no dynamic sun
 
 #define MAX_MAP_ELEMS	MAX_MAP_VERTS * 5	// should be enough
 #define SHADOW_ZBUF_RES	8		// 6 * 8 * 8 * 2 * 4 = 3k bytes per light

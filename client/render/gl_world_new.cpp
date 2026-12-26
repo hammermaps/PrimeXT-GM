@@ -1825,7 +1825,7 @@ static void Mod_LoadWorld( model_t *mod, const byte *buf )
 	else
 	{
 		SetBits(world->features, WORLD_VANILLA_BSP);
-		ALERT(at_console, "BSP v30 map format: vanilla/GoldSrc (dynamic environment lights disabled)\n");
+		ALERT(at_console, "BSP v30 map format: vanilla/GoldSrc\n");
 	}
 
 	R_CheckChanges(); // catch all the cvar changes

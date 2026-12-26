@@ -1,6 +1,6 @@
 # env_dlight
 
-Simple dynamic light. It works on all maps, also in the format BSP30, but has no shadows. [env_dynlight](env_dynlight.md) has more options.
+Simple dynamic light without shadows. [env_dynlight](env_dynlight.md) has more options. Both work on all maps, also on original maps in the format BSP30.
 
 ## Properties
 

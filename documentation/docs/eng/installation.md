@@ -9,6 +9,8 @@ It is recommended to periodically manually update the engine, as development doe
 
 :::tip Tip
 Keep in mind that PrimeXT only supports latest Xash3D FWGS builds, vanilla Xash3D or old FWGS builds will not work properly.
+
+Original maps in the format BSP30 get the same dynamic lights as maps built with our compilers: `env_dynlight`, the flashlight, explosions and glowing effects. What needs data of our compilers is missing there: cubemaps, smoothed normals, world lights, HDR and the dynamic sun.
 :::
 
 ## 1. Engine installation 

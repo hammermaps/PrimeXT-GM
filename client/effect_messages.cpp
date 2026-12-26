@@ -244,7 +244,7 @@ void EffectMessages_Frame( void )
 		CDynLight *pl = RendererAPI().AllocDlight( entry.first );
 		if( !pl )
 			continue;
-		RendererAPI().SetupLightParams( pl, LightOrigin( light ), g_vecZero, light.radius, 0.0f, LIGHT_OMNI, DLF_NOSHADOWS | DLF_VANILLA );
+		RendererAPI().SetupLightParams( pl, LightOrigin( light ), g_vecZero, light.radius, 0.0f, LIGHT_OMNI, DLF_NOSHADOWS );
 		RendererAPI().SetDlightColor( pl, light.color );
 		RendererAPI().SetDlightDie( pl, GET_CLIENT_TIME() + 0.05f );
 	}

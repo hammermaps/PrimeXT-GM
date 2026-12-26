@@ -72,6 +72,5 @@ typedef struct
 
 // dlight flags
 #define DLF_NOSHADOWS	BIT( 0 )
-#define DLF_VANILLA		BIT( 9 )
 
 #endif//RENDERER_TYPES_H

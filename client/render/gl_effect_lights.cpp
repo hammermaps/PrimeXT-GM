@@ -303,7 +303,7 @@ void EffectLights_Update( void )
 		CDynLight *pl = &tr.dlights[FIRST_SLOT + slot];
 		used[slot] = true;
 		pl->key = light.key;
-		R_SetupLightParams( pl, light.origin, g_vecZero, light.radius, 0.0f, LIGHT_OMNI, DLF_VANILLA | DLF_SOFT | ( light.shadows ? 0 : DLF_NOSHADOWS ));
+		R_SetupLightParams( pl, light.origin, g_vecZero, light.radius, 0.0f, LIGHT_OMNI, DLF_SOFT | ( light.shadows ? 0 : DLF_NOSHADOWS ));
 		R_SetDlightColor( pl, light.color );
 		R_SetDlightDie( pl, GET_CLIENT_TIME() + KEEP_TIME );
 	};

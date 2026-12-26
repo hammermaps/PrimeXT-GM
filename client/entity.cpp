@@ -296,7 +296,7 @@ void DLLEXPORT HUD_CreateEntities( void )
 void DlightFlash( const Vector &origin, int index )
 {
 	CDynLight *pl = RendererAPI().AllocDlight( index );
-	RendererAPI().SetupLightParams( pl, origin, g_vecZero, 128.0f, 0.0f, LIGHT_OMNI, DLF_NOSHADOWS | DLF_VANILLA );
+	RendererAPI().SetupLightParams( pl, origin, g_vecZero, 128.0f, 0.0f, LIGHT_OMNI, DLF_NOSHADOWS );
 	RendererAPI().SetDlightColor( pl, Vector( 1.75f, 1.5f, 1.25f ));
 	RendererAPI().SetDlightDie( pl, GET_CLIENT_TIME() + 0.06f );
 }

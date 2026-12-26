@@ -34,7 +34,6 @@ GNU General Public License for more details.
 #define DLF_FLIPTEXTURE				BIT( 6 )
 #define DLF_PARENTENTITY_NOSHADOW	BIT( 7 )
 #define DLF_MOVIE					BIT( 8 )
-#define DLF_VANILLA					BIT( 9 )		// also on vanilla maps, where other lights are disabled
 #define DLF_SOFT					BIT( 10 )	// fades out smoothly at its radius
 
 class CDynLight
