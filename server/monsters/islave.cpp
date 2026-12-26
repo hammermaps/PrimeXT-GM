@@ -19,6 +19,7 @@
 #include	"islave.h"
 #include "skill_values.h"
 #include "entity_sounds.h"
+#include "visuals.h"
 
 extern Schedule_t	slSlaveHeal[];
 
@@ -37,6 +38,15 @@ BEGIN_DATADESC( CISlave )
 	DEFINE_FIELD( m_fWasRevived, FIELD_BOOLEAN ),
 	DEFINE_FIELD( m_flFullHealth, FIELD_FLOAT ),
 END_DATADESC()
+
+// colours of their own, a template can change all beams of one vortigaunt with them
+static const visual_default_t VISUAL_ZAP_COLOR = visual_default_t( "Vortigaunt.ZapBeamColor" ).Color( 180, 255, 96 );
+static const visual_default_t VISUAL_ARM_COLOR = visual_default_t( "Vortigaunt.ArmBeamColor" ).Color( 96, 128, 16 );
+static const visual_default_t VISUAL_LIGHT_COLOR = visual_default_t( "Vortigaunt.BeamLightColor" ).Color( 255, 180, 96 );
+static const visual_default_t VISUAL_ZAP_BEAM = visual_default_t( "Vortigaunt.ZapBeam" ).Model( "sprites/lgtning.spr" ).Alpha( 255 ).Beam( 50, 20 );
+static const visual_default_t VISUAL_POWERUP_BEAM = visual_default_t( "Vortigaunt.PowerupBeam" ).Model( "sprites/lgtning.spr" ).Alpha( 64 ).Beam( 30, 80 );
+static const visual_default_t VISUAL_REVIVAL_BEAM = visual_default_t( "Vortigaunt.RevivalBeam" ).Model( "sprites/lgtning.spr" ).Alpha( 255 ).Beam( 30, 80 );
+static const visual_default_t VISUAL_POWERUP_LIGHT = visual_default_t( "Vortigaunt.PowerupLight" ).Radius( 120.0f );
 
 static const sound_script_default_t SOUND_IDLE = { "Vortigaunt.Idle", CHAN_VOICE,
 	{ "SLV_IDLE" }, PITCH_NORM, 0.85f };
@@ -275,19 +285,12 @@ void CISlave :: HandleAnimEvent( MonsterEvent_t *pEvent )
 
 			if (m_iBeams == 0)
 			{
-				Vector vecSrc = GetAbsOrigin() + gpGlobals->v_forward * 2;
-				MESSAGE_BEGIN( MSG_PVS, SVC_TEMPENTITY, vecSrc );
-					WRITE_BYTE(TE_DLIGHT);
-					WRITE_COORD(vecSrc.x);	// X
-					WRITE_COORD(vecSrc.y);	// Y
-					WRITE_COORD(vecSrc.z);	// Z
-					WRITE_BYTE( 12 );		// radius * 0.1
-					WRITE_BYTE( 255 );		// r
-					WRITE_BYTE( 180 );		// g
-					WRITE_BYTE( 96 );		// b
-					WRITE_BYTE( 20 / pev->framerate );		// time * 10
-					WRITE_BYTE( 0 );		// decay * 0.1
-				MESSAGE_END( );
+				visual_t light = *GetVisual( VISUAL_POWERUP_LIGHT );
+				if( !light.Has( VISUAL_COLOR ))
+					memcpy( light.color, GetVisual( VISUAL_LIGHT_COLOR )->color, sizeof( light.color ));
+				if( !light.Has( VISUAL_LIFE ))
+					light.life = 2.0f / pev->framerate;
+				SendVisualLight( GetAbsOrigin() + gpGlobals->v_forward * 2, &light );
 
 			}
 			if (m_hDead != NULL)
@@ -549,6 +552,8 @@ Schedule_t *CISlave :: GetHealSchedule( void )
 //=========================================================
 void CISlave :: Precache()
 {
+	for( const visual_default_t *visual : { &VISUAL_ZAP_COLOR, &VISUAL_ARM_COLOR, &VISUAL_LIGHT_COLOR, &VISUAL_ZAP_BEAM, &VISUAL_POWERUP_BEAM, &VISUAL_REVIVAL_BEAM, &VISUAL_POWERUP_LIGHT } )
+		PrecacheVisual( *visual );
 	if (pev->model)
 		PRECACHE_MODEL((char*)STRING(pev->model)); //LRC
 	else
@@ -750,6 +755,19 @@ Schedule_t *CISlave :: GetScheduleOfType ( int Type )
 // ArmBeam - small beam from arm to nearby geometry
 //=========================================================
 
+// the beam has the colour of its own visual or the shared one
+CBeam *CISlave :: CreateBeam( const visual_default_t &standard, const visual_default_t &colour )
+{
+	const visual_t *visual = GetVisual( standard );
+	CBeam *beam = CreateBeamFromVisual( visual );
+	if( beam && !visual->Has( VISUAL_COLOR ))
+	{
+		const visual_t *shared = GetVisual( colour );
+		beam->SetColor( shared->color[0], shared->color[1], shared->color[2] );
+	}
+	return beam;
+}
+
 void CISlave :: ArmBeam( int side )
 {
 	TraceResult tr;
@@ -779,16 +797,12 @@ void CISlave :: ArmBeam( int side )
 
 	DecalGunshot(&tr, BULLET_PLAYER_CROWBAR, vecSrc, tr.vecEndPos);
 
-	m_pBeam[m_iBeams] = CBeam::BeamCreate( "sprites/lgtning.spr", 30 );
+	m_pBeam[m_iBeams] = CreateBeam( VISUAL_POWERUP_BEAM, VISUAL_ARM_COLOR );
 	if (!m_pBeam[m_iBeams])
 		return;
 
 	m_pBeam[m_iBeams]->PointEntInit( tr.vecEndPos, entindex( ) );
 	m_pBeam[m_iBeams]->SetEndAttachment( side < 0 ? 2 : 1 );
-	// m_pBeam[m_iBeams]->SetColor( 180, 255, 96 );
-	m_pBeam[m_iBeams]->SetColor( 96, 128, 16 );
-	m_pBeam[m_iBeams]->SetBrightness( 64 );
-	m_pBeam[m_iBeams]->SetNoise( 80 );
 	m_pBeam[m_iBeams]->pev->spawnflags |= SF_BEAM_TEMPORARY;	// not into savegames and the next map
 	m_iBeams++;
 }
@@ -827,15 +841,12 @@ void CISlave :: WackBeam( int side, CBaseEntity *pEntity )
 	if (pEntity == NULL)
 		return;
 
-	m_pBeam[m_iBeams] = CBeam::BeamCreate( "sprites/lgtning.spr", 30 );
+	m_pBeam[m_iBeams] = CreateBeam( VISUAL_REVIVAL_BEAM, VISUAL_ZAP_COLOR );
 	if (!m_pBeam[m_iBeams])
 		return;
 
 	m_pBeam[m_iBeams]->PointEntInit( pEntity->Center(), entindex( ) );
 	m_pBeam[m_iBeams]->SetEndAttachment( side < 0 ? 2 : 1 );
-	m_pBeam[m_iBeams]->SetColor( 180, 255, 96 );
-	m_pBeam[m_iBeams]->SetBrightness( 255 );
-	m_pBeam[m_iBeams]->SetNoise( 80 );
 	m_pBeam[m_iBeams]->pev->spawnflags |= SF_BEAM_TEMPORARY;
 	m_iBeams++;
 }
@@ -858,15 +869,12 @@ void CISlave :: ZapBeam( int side )
 	vecAim = vecAim + side * gpGlobals->v_right * RANDOM_FLOAT( 0, deflection ) + gpGlobals->v_up * RANDOM_FLOAT( -deflection, deflection );
 	UTIL_TraceLine ( vecSrc, vecSrc + vecAim * 1024, dont_ignore_monsters, ENT( pev ), &tr);
 
-	m_pBeam[m_iBeams] = CBeam::BeamCreate( "sprites/lgtning.spr", 50 );
+	m_pBeam[m_iBeams] = CreateBeam( VISUAL_ZAP_BEAM, VISUAL_ZAP_COLOR );
 	if (!m_pBeam[m_iBeams])
 		return;
 
 	m_pBeam[m_iBeams]->PointEntInit( tr.vecEndPos, entindex( ) );
 	m_pBeam[m_iBeams]->SetEndAttachment( side < 0 ? 2 : 1 );
-	m_pBeam[m_iBeams]->SetColor( 180, 255, 96 );
-	m_pBeam[m_iBeams]->SetBrightness( 255 );
-	m_pBeam[m_iBeams]->SetNoise( 20 );
 	m_pBeam[m_iBeams]->pev->spawnflags |= SF_BEAM_TEMPORARY;
 	m_iBeams++;
 

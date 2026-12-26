@@ -71,6 +71,7 @@ public:
 	CUSTOM_SCHEDULES;
 	DECLARE_DATADESC();
 
+	CBeam *CreateBeam( const struct visual_default_t &standard, const struct visual_default_t &colour );
 	void ClearBeams( );
 	void ArmBeam( int side );
 	void WackBeam( int side, CBaseEntity *pEntity );
