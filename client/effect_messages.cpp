@@ -548,6 +548,25 @@ static int __MsgFunc_VisualFx( const char *pszName, int iSize, void *pbuf )
 		return 1;
 	}
 
+	if( type == VISUAL_FX_RISE )
+	{
+		const float life = READ_BYTE() * 0.1f;
+		const Vector velocity = ReadCoords();
+		const float fadeTime = READ_BYTE() * 0.1f;
+		TEMPENTITY *temp = gEngfuncs.pEfxAPI->CL_TempEntAlloc( const_cast<Vector &>( origin ), model );
+		if( !temp )
+			return 1;
+		setLook( temp );
+		temp->entity.baseline.origin = velocity;
+		temp->die = time + life;
+		if( fadeTime > 0.0f )
+		{
+			temp->flags |= FTENT_FADEOUT;
+			temp->fadeSpeed = 1.0f / fadeTime;
+		}
+		return 1;
+	}
+
 	// like R_Sprite_Spray of the engine
 	const Vector direction = ReadCoords();
 	const int count = READ_BYTE();

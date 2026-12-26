@@ -533,16 +533,26 @@ void ReadTemplateRegeneration( const rapidjson::Value &value, template_regenerat
 	}
 	if( value.HasMember( "resource_type" ))
 	{
-		// "native" is a store of the monster's own, which none of ours has
+		int count = 0;
+		auto add = [&]( const rapidjson::Value &item )
+		{
+			if( count >= 2 || !item.IsString( ))
+				return;
+			if( FStrEq( item.GetString(), "standard" ))
+				regeneration.resources[count++] = template_regeneration_t::RESOURCE_STANDARD;
+			else if( FStrEq( item.GetString(), "native" ))
+				regeneration.resources[count++] = template_regeneration_t::RESOURCE_NATIVE;
+		};
 		const rapidjson::Value &type = value["resource_type"];
-		auto standard = []( const rapidjson::Value &item ) { return item.IsString() && FStrEq( item.GetString(), "standard" ); };
-		regeneration.useResource = standard( type );
 		if( type.IsArray( ))
 		{
 			for( const auto &item : type.GetArray( ))
-				regeneration.useResource |= standard( item );
+				add( item );
 		}
+		else add( type );
 	}
+	if( value.HasMember( "particles_fade_time" ))
+		regeneration.particlesFade = value["particles_fade_time"].GetFloat();
 	if( value.HasMember( "play_sprite" ))
 		regeneration.sprite = value["play_sprite"].GetBool();
 	if( value.HasMember( "particles_per_update" ))

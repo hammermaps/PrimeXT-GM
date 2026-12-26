@@ -1049,13 +1049,35 @@ bool EntityTemplates_PainSound( CBaseMonster *self, float damage )
 	return true;
 }
 
+static float ResourceAmount( CBaseMonster *self, int type )
+{
+	return type == template_regeneration_t::RESOURCE_STANDARD ? Q_max( self->m_flRegenResource, 0.0f ) :
+		type == template_regeneration_t::RESOURCE_NATIVE ? self->NativeResource() : 0.0f;
+}
+
+static void SpendResources( CBaseMonster *self, const template_regeneration_t &regeneration, float amount )
+{
+	for( int type : regeneration.resources )
+	{
+		const float part = Q_min( amount, ResourceAmount( self, type ));
+		if( part <= 0.0f )
+			continue;
+		if( type == template_regeneration_t::RESOURCE_STANDARD )
+			self->m_flRegenResource -= part;
+		else self->SpendNativeResource( part );
+		amount -= part;
+	}
+}
+
 // what is left to heal up to the limit, 0 also without the resource that healing needs
 static float Healable( CBaseMonster *self, const template_regeneration_t &regeneration )
 {
 	if( regeneration.health <= 0.0f || !self->IsAlive( ))
 		return 0.0f;
 	const float left = Q_max( self->pev->max_health * regeneration.limit - self->pev->health, 0.0f );
-	return regeneration.useResource ? Q_min( left, self->m_flRegenResource ) : left;
+	if( regeneration.resources[0] == template_regeneration_t::RESOURCE_NONE )
+		return left;
+	return Q_min( left, ResourceAmount( self, regeneration.resources[0] ) + ResourceAmount( self, regeneration.resources[1] ));
 }
 
 // one step: health, the resource it takes, and the effects
@@ -1064,8 +1086,7 @@ static void RegenerationStep( CBaseMonster *self, const template_regeneration_t 
 	entvars_t *pev = self->pev;
 	const float health = Q_min( regeneration.health, Healable( self, regeneration ));
 	pev->health += health;
-	if( regeneration.useResource )
-		self->m_flRegenResource = Q_max( self->m_flRegenResource - health, 0.0f );
+	SpendResources( self, regeneration, health );
 
 	const float height = pev->absmax.z - pev->absmin.z;
 	const float side = ( pev->absmax.x - pev->absmin.x ) * 0.3f;
@@ -1077,7 +1098,7 @@ static void RegenerationStep( CBaseMonster *self, const template_regeneration_t 
 	if( regeneration.sprite )
 		SendVisualSprite( self->Center(), self->GetVisual( look.sprite ));
 	for( int i = 0; i < regeneration.particles; i++ )
-		SendVisualSprite( place(), self->GetVisual( look.particle ));
+		SendVisualRisingSprite( place(), self->GetVisual( look.particle ), Vector( 0.0f, 0.0f, 40.0f ), regeneration.particlesFade );
 	for( int i = 0; i < regeneration.beams; i++ )
 	{
 		const visual_t *visual = self->GetVisual( look.beam );

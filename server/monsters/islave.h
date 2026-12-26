@@ -82,6 +82,8 @@ public:
 	// energy from zapping pays for healing and reviving others of its kind, as in featureful
 	float MaxEnergy( void ) const { return pev->max_health; }
 	void SpendEnergy( float energy );
+	float NativeResource( void ) override { return Q_max( m_flEnergy, 0.0f ); }
+	void SpendNativeResource( float amount ) override { m_flEnergy -= amount; }
 	bool CanBeRevived( CBaseEntity *pEntity ) const;
 	bool IsWounded( CBaseEntity *pEntity ) const;
 	Schedule_t *GetHealSchedule( void );

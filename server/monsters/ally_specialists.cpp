@@ -327,6 +327,8 @@ public:
 	void RunTask( Task_t *pTask ) override;
 	void ScheduleChange( void ) override;
 	void SetAnswerQuestion( CTalkMonster *pSpeaker ) override;
+	float NativeResource( void ) override { return Q_max( m_flMedicine, 0.0f ); }
+	void SpendNativeResource( float amount ) override { m_flMedicine -= amount; }
 	bool ReadyToHeal( void ) override;
 	void StartHealing( CBaseEntity *pPatient ) override;
 

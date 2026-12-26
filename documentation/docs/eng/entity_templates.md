@@ -214,9 +214,10 @@ Both:
 | `health_per_update` | health for each step, without it nothing happens |
 | `interval` | seconds between two steps (default 0.5, at least 0.1) |
 | `health_fraction_limit` | stops at this part of the full health (default 1) |
-| `resource_type` | `"standard"`: the healed health is taken from `regeneration_resource`, nothing without it. `"native"` is accepted and has no effect |
+| `resource_type` | what the healed health is taken from, without it healing costs nothing: `"standard"` is `regeneration_resource`, `"native"` the monster's own store (energy of `monster_alien_slave`, medicine of `monster_human_medic_ally`, none for other monsters). Both as a list are used in that order |
 | `play_sprite` | sprite at the body for each step, visual `PassiveRegen.Sprite` or `ActiveRegen.Sprite` |
-| `particles_per_update` | number of glowing dots for each step (`...Regen.Particle`); they don't move |
+| `particles_per_update` | number of glowing dots for each step (`...Regen.Particle`); they rise for the `life` of the visual and then fade out |
+| `particles_fade_time` | seconds they take to fade out (default 0.5) |
 | `beams_per_update` | number of rising beams for each step (`...Regen.Beam`) |
 
 The sound scripts `PassiveRegen.Update` and `ActiveRegen.Update` are played with each step, they have no sound unless a map or template gives them one.
@@ -238,7 +239,7 @@ Active only:
 
 The monster starts it when it picks its next action, not in the middle of one. Heavy damage or a dangerous sound ends it. Monsters without their own think, such as turrets and helicopters, don't regenerate.
 
-`particles_fade_time` is accepted and has no effect. `regeneration_resource` is `{ "amount": ... }`, a value written like one of `skill`.
+`regeneration_resource` is `{ "amount": ... }`, a value written like one of `skill`.
 
 ## Drops
 

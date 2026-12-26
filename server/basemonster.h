@@ -409,6 +409,9 @@ public:
 	float		m_flNextRegeneration = 0.0f, m_flLastHurt = 0.0f;	// see EntityTemplates_Regenerate
 	float		m_flRegenResource = 0.0f, m_flNextActiveRegen = 0.0f;	// see EntityTemplates_Regenerate
 	bool		InRegeneration( void );
+	// a store of the monster's own that regeneration may use ("resource_type": "native")
+	virtual float	NativeResource( void ) { return 0.0f; }
+	virtual void	SpendNativeResource( float ) {}
 	bool		m_fEquipmentDropped = false;	// see EntityTemplates_DropEquipment
 	// power shield of a template: pev->armorvalue is its state, pev->armortype the full one
 	float		m_flShieldReserve = 0.0f, m_flShieldHurt = 0.0f, m_flNextShieldCharge = 0.0f;

@@ -76,9 +76,12 @@ struct template_regeneration_t
 	float	health = 0.0f;	// per interval
 	float	limit = 1.0f;	// of the full health
 	float	delayAfterHurt = 5.0f;	// passive only
-	bool	useResource = false;	// healing takes from "regeneration_resource"
+	// "resource_type": what healing takes from, in this order; none: it costs nothing
+	enum { RESOURCE_NONE, RESOURCE_STANDARD, RESOURCE_NATIVE };
+	int	resources[2] = { RESOURCE_NONE, RESOURCE_NONE };	// "regeneration_resource" or the monster's own store
 	bool	sprite = false;		// effects of one step
 	int	particles = 0;
+	float	particlesFade = 0.5f;	// seconds
 	int	beams = 0;
 	// active only
 	float	combatTrigger = 0.6f;	// share of the health below which it starts

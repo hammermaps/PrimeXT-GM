@@ -29,6 +29,8 @@ CBeam *CreateBeamFromVisual( const visual_t *visual );
 
 // effects that only exist on the client
 void SendVisualSprite( const Vector &origin, const visual_t *visual );	// runs through its frames once or for "life" seconds
+// a sprite that moves for "life" seconds and then fades out
+void SendVisualRisingSprite( const Vector &origin, const visual_t *visual, const Vector &velocity, float fadeTime );
 void SendVisualSpray( const Vector &origin, const Vector &direction, const visual_t *visual, int count, int speed, int noise );
 void SendVisualLight( const Vector &origin, const visual_t *visual );
 void SendVisualWave( const Vector &origin, float radius, const visual_t *visual );

@@ -209,6 +209,23 @@ void SendVisualSprite( const Vector &origin, const visual_t *visual )
 	MESSAGE_END();
 }
 
+void SendVisualRisingSprite( const Vector &origin, const visual_t *visual, const Vector &velocity, float fadeTime )
+{
+	const int model = ModelIndex( visual );
+	if( !model )
+		return;
+
+	MESSAGE_BEGIN( MSG_PVS, gmsgVisualFx, origin );
+		WRITE_BYTE( VISUAL_FX_RISE );
+		WriteVector( origin );
+		WRITE_SHORT( model );
+		WriteLook( visual );
+		WRITE_BYTE( PickInt( { visual->life.min * 10.0f, visual->life.max * 10.0f } ));
+		WriteVector( velocity );
+		WRITE_BYTE( bound( 0, (int)( fadeTime * 10.0f ), 255 ));
+	MESSAGE_END();
+}
+
 void SendVisualSpray( const Vector &origin, const Vector &direction, const visual_t *visual, int count, int speed, int noise )
 {
 	const int model = ModelIndex( visual );
